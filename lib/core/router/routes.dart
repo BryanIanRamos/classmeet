@@ -48,6 +48,10 @@ abstract final class Routes {
       '/study/reader/$materialId${tab == null ? '' : '?tab=$tab'}';
   static String studyTool(String tool) => '/study/tool/$tool';
 
+  /// "Quiz me" on a sentence in the reader (GAP-29, ComingSoon).
+  static String readerQuizMe(String materialId) =>
+      '/study/reader/$materialId/quiz-me';
+
   // Create (full-screen; the "+" sheet is an overlay in the shell).
   static const create = '/create';
   static const quizSource = '/create/quiz/source';

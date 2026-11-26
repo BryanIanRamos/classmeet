@@ -123,7 +123,7 @@ const sampleMaterialLabels = <String, String>{
 
 /// The text a [Highlight]'s `start`/`end` index into: the section's
 /// paragraphs joined by a blank line.
-String sectionText(ReaderSection section) => section.paragraphs.join('\n\n');
+String sectionText(ReaderSection section) => section.text;
 
 /// The existing highlight on frame 87.
 final sampleHighlights = <Highlight>[

@@ -47,6 +47,13 @@ final class ReaderSection {
   final String title;
   final List<String> paragraphs;
 
+  /// Between two paragraphs in [text].
+  static const paragraphBreak = '\n\n';
+
+  /// The paragraphs as one string, a blank line apart: what the offsets of a
+  /// [Highlight] in this section count in.
+  String get text => paragraphs.join(paragraphBreak);
+
   ReaderSection copyWith({
     String? id,
     String? materialId,
@@ -62,7 +69,8 @@ final class ReaderSection {
   );
 }
 
-/// A highlighted range inside a section (87).
+/// A highlighted range inside a section (87): [start] and [end] are offsets
+/// in [ReaderSection.text].
 final class Highlight {
   const Highlight({
     required this.id,

@@ -1,21 +1,241 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/screen_placeholder.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/feedback/app_loader.dart';
+import '../../../../core/widgets/feedback/empty_state.dart';
+import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../../../core/widgets/navigation/app_tabs.dart';
+import '../../../../data/models/reader.dart';
+import '../../application/reader_controller.dart';
+import '../widgets/explain_sheet.dart';
+import '../widgets/reader_listen_view.dart';
+import '../widgets/reader_read_view.dart';
+import '../widgets/reader_title_block.dart';
+import '../widgets/reader_visual_view.dart';
 
-/// Reader (frame 87, 88, 89, 91). Placeholder until task 6.5–6.8 builds it.
-class ReaderScreen extends StatelessWidget {
+/// The reader's modes, in tab order. [tab] is the `?tab=` value of the route.
+enum ReaderMode {
+  read('Read', 'read'),
+  visual('Visual', 'visual'),
+  listen('Listen', 'listen'),
+  summary('Summary', 'summary');
+
+  const ReaderMode(this.label, this.tab);
+  final String label;
+  final String tab;
+
+  /// The mode for a `?tab=` value; Read for none or an unknown one.
+  static ReaderMode fromTab(String? tab) =>
+      values.where((m) => m.tab == tab).firstOrNull ?? read;
+}
+
+/// The reviewer reader (frames 87–89): a back bar with "Week 1: Computer
+/// Basics", the title block (title, class, progress, "40% read") and the mode
+/// tabs Read / Visual / Listen / Summary over the mode's view.
+///
+/// The title block and the tabs stay put; each mode scrolls on its own. The
+/// route's `?tab=` picks the first mode (a mind map opens on Visual); switching
+/// tabs later does not change the URL. Summary is not designed (GAP-11) and
+/// shows a "coming soon" note in place.
+///
+/// In Read mode the toolbar over a picked sentence opens "Explain simply"
+/// (91) for Explain and Example, Quiz me's ComingSoon page (GAP-29), or saves
+/// a highlight.
+///
+/// Loading shows a loader; a failed load (or an unknown material) an
+/// [ErrorState] whose retry loads it again.
+///
+/// Sizes (spec 87): the content is 16 from the sides and 16 below the bar;
+/// 8 between the title block and the tab row, whose pills are 32 high with 8
+/// above and below. The pills share the width; when their labels cannot fit
+/// (a 360 screen, a large text scale) they hug them and scroll sideways. The
+/// spec spaces them 10 apart; AppTabs' pill style uses 8.
+class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({super.key, required this.materialId, this.tab});
 
   final String materialId;
   final String? tab;
 
   @override
+  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  late ReaderMode _mode = ReaderMode.fromTab(widget.tab);
+
+  /// Page padding around the content (spec "Frame 1147": 16).
+  static const _pagePadding = AppSpacing.md;
+
+  /// Space between the title block and the tab row.
+  static const _blockGap = AppSpacing.xs;
+
+  /// Space above and below the pills in the tab row.
+  static const _tabRowPadding = AppSpacing.xs;
+
+  @override
   Widget build(BuildContext context) {
-    return ScreenPlaceholder(
-      title: 'Reader',
-      frame: '87, 88, 89, 91',
-      task: '6.5–6.8',
-      details: ['materialId: $materialId', 'tab: $tab'],
+    final provider = readerControllerProvider(widget.materialId);
+    final reader = ref.watch(provider);
+    final material = reader.value?.material;
+    final title = switch (material) {
+      null => '',
+      final m when m.week != null => 'Week ${m.week}: ${m.title}',
+      final m => m.title,
+    };
+
+    return Scaffold(
+      backgroundColor: context.colors.surfaceWhite,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppNavbarTop(
+              title: title,
+              onBack: () => Navigator.maybePop(context),
+            ),
+            Expanded(
+              child: reader.hasError && !reader.isLoading
+                  ? Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(_pagePadding),
+                        child: ErrorState(
+                          onRetry: () => ref.invalidate(provider),
+                        ),
+                      ),
+                    )
+                  : switch (reader.value) {
+                      final value? => _loaded(value),
+                      null => const Center(child: AppLoader()),
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _loaded(ReaderState state) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        _pagePadding,
+        _pagePadding,
+        _pagePadding,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ReaderTitleBlock(
+            title: state.material.title,
+            subtitle: state.classLabel,
+            readFraction: state.readFraction,
+          ),
+          const SizedBox(height: _blockGap),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: _tabRowPadding),
+            child: _ModeTabs(
+              selected: _mode,
+              onChanged: (mode) => setState(() => _mode = mode),
+            ),
+          ),
+          Expanded(child: _modeView(state)),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeView(ReaderState state) {
+    return switch (_mode) {
+      ReaderMode.read => ReaderReadView(
+        state: state,
+        onAction: _onAction,
+        onDismissError: () => ref
+            .read(readerControllerProvider(widget.materialId).notifier)
+            .dismissHighlightError(),
+      ),
+      ReaderMode.visual => ReaderVisualView(materialId: widget.materialId),
+      ReaderMode.listen => ReaderListenView(materialId: widget.materialId),
+      ReaderMode.summary => const Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(AppSpacing.md),
+          child: EmptyState(
+            title: 'Summary is coming soon',
+            message: 'A short summary of this reviewer will appear here.',
+          ),
+        ),
+      ),
+    };
+  }
+
+  void _onAction(ExplainAction action, ReaderPick pick) {
+    switch (action) {
+      case ExplainAction.explain || ExplainAction.example:
+        showExplainSheet(
+          context,
+          materialId: widget.materialId,
+          text: pick.text,
+          action: action,
+        );
+      case ExplainAction.quizMe:
+        context.push(Routes.readerQuizMe(widget.materialId));
+      case ExplainAction.highlight:
+        ref
+            .read(readerControllerProvider(widget.materialId).notifier)
+            .highlight(
+              sectionId: pick.sectionId,
+              start: pick.range.start,
+              end: pick.range.end,
+              text: pick.text,
+            );
+    }
+  }
+}
+
+/// Read / Visual / Listen / Summary as [AppTabsStyle.pill] tabs that share
+/// the width, or hug their labels and scroll when a label would not fit.
+class _ModeTabs extends StatelessWidget {
+  const _ModeTabs({required this.selected, required this.onChanged});
+
+  final ReaderMode selected;
+  final ValueChanged<ReaderMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = AppTabsStyle.pill;
+    final scaler = MediaQuery.textScalerOf(context);
+    final widest = ReaderMode.values
+        .map((m) {
+          final painter = TextPainter(
+            text: TextSpan(text: m.label, style: style.textStyle),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        })
+        .reduce((a, b) => a > b ? a : b);
+    final count = ReaderMode.values.length;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final share =
+            (constraints.maxWidth - style.gap * (count - 1)) / count -
+            2 * style.horizontalPadding;
+        return AppTabs(
+          style: style,
+          scrollable: share < widest,
+          selectedIndex: selected.index,
+          onChanged: (i) => onChanged(ReaderMode.values[i]),
+          tabs: [for (final m in ReaderMode.values) AppTabItem(label: m.label)],
+        );
+      },
     );
   }
 }

@@ -39,6 +39,14 @@ final studyBranch = StatefulShellBranch(
             materialId: state.pathParameters['materialId']!,
             tab: state.uri.queryParameters['tab'],
           ),
+          routes: [
+            comingSoonRoute(
+              'quiz-me',
+              title: 'Quiz me',
+              gapId: 'GAP-29',
+              parentNavigatorKey: rootNavigatorKey,
+            ),
+          ],
         ),
         comingSoonRoute(
           'tool/:tool',
