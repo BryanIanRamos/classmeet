@@ -6,10 +6,8 @@ import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/layout/app_sheet.dart';
 import 'package:classmeet/core/widgets/navigation/app_tabs.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
-import 'package:classmeet/data/fakes/fake_reader_repository.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
-import 'package:classmeet/data/repositories/reader_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/study/application/reader_controller.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_listen_view.dart';
@@ -23,53 +21,31 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../home/home_test_helpers.dart';
+import 'reader_test_helpers.dart';
 
 const _highlighted = 'A computer follows the input–process–output cycle.';
 const _firstSentence =
     'A computer is an electronic device that accepts data as input, '
     'processes that data using instructions, and produces useful output.';
 
-/// The sample reader, with [addHighlight] replaced by [onAdd].
-class _Reader implements ReaderRepository {
-  _Reader(this.onAdd);
-
-  final Future<Highlight> Function(Highlight highlight, ReaderRepository base)
-  onAdd;
-  final _base = FakeReaderRepository(FakeConfig.instant);
-
-  @override
-  Future<List<ReaderSection>> fetchSections(String materialId) =>
-      _base.fetchSections(materialId);
-
-  @override
-  Future<List<Highlight>> fetchHighlights(String materialId) =>
-      _base.fetchHighlights(materialId);
-
-  @override
-  Future<Highlight> addHighlight(Highlight highlight) =>
-      onAdd(highlight, _base);
-
-  @override
-  Future<MindMap> fetchMindMap(String materialId) =>
-      _base.fetchMindMap(materialId);
-
-  @override
-  Future<Transcript> fetchTranscript(String materialId) =>
-      _base.fetchTranscript(materialId);
-}
-
 /// A reader whose highlights cannot be saved.
-_Reader _failingHighlights() =>
-    _Reader((_, _) async => throw const RepositoryException('save failed'));
+TestReaderRepository _failingHighlights() => TestReaderRepository(
+  onAddHighlight: (_, _) async =>
+      throw const RepositoryException('save failed'),
+);
 
 /// A reader that records the highlights it saves, answering after [delay].
-({_Reader repo, List<Highlight> saved}) _slowHighlights(Duration delay) {
+({TestReaderRepository repo, List<Highlight> saved}) _slowHighlights(
+  Duration delay,
+) {
   final saved = <Highlight>[];
-  final repo = _Reader((highlight, base) async {
-    await Future<void>.delayed(delay);
-    saved.add(highlight);
-    return base.addHighlight(highlight);
-  });
+  final repo = TestReaderRepository(
+    onAddHighlight: (highlight, base) async {
+      await Future<void>.delayed(delay);
+      saved.add(highlight);
+      return base.addHighlight(highlight);
+    },
+  );
   return (repo: repo, saved: saved);
 }
 

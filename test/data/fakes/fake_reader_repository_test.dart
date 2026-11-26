@@ -71,10 +71,10 @@ void main() {
         'Output',
         'Storage',
       ]);
+      expect(map.summary, 'Input → Process → Output');
       expect(
         map.caption,
-        'Input → Process → Output. This diagram summarizes the core '
-        'concepts from your reviewer.',
+        'This diagram summarizes the core concepts from your reviewer.',
       );
     });
 

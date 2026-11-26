@@ -133,19 +133,31 @@ final class MindMap {
   const MindMap({
     required this.materialId,
     required this.root,
+    this.summary = '',
     this.caption = '',
   });
 
   final String materialId;
   final MindMapNode root;
+
+  /// The card under the map: its bold line, e.g. "Input → Process → Output".
+  final String summary;
+
+  /// The card's grey line, e.g. "This diagram summarizes the core concepts
+  /// from your reviewer."
   final String caption;
 
-  MindMap copyWith({String? materialId, MindMapNode? root, String? caption}) =>
-      MindMap(
-        materialId: materialId ?? this.materialId,
-        root: root ?? this.root,
-        caption: caption ?? this.caption,
-      );
+  MindMap copyWith({
+    String? materialId,
+    MindMapNode? root,
+    String? summary,
+    String? caption,
+  }) => MindMap(
+    materialId: materialId ?? this.materialId,
+    root: root ?? this.root,
+    summary: summary ?? this.summary,
+    caption: caption ?? this.caption,
+  );
 }
 
 /// One sentence of the listen-tab transcript (89).

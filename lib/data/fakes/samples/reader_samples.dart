@@ -152,9 +152,8 @@ const sampleMindMap = MindMap(
       MindMapNode(id: 'storage', label: 'Storage'),
     ],
   ),
-  caption:
-      'Input → Process → Output. This diagram summarizes the core concepts '
-      'from your reviewer.',
+  summary: 'Input → Process → Output',
+  caption: 'This diagram summarizes the core concepts from your reviewer.',
 );
 
 /// Frame 89: the week-1 reviewer is 06:24 long.

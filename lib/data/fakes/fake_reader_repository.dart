@@ -61,6 +61,7 @@ final class FakeReaderRepository implements ReaderRepository {
               for (final s in sections) MindMapNode(id: s.id, label: s.title),
             ],
           ),
+          summary: [for (final s in sections) s.title].join(' → '),
           caption:
               'This diagram summarizes the core concepts from your '
               'reviewer.',

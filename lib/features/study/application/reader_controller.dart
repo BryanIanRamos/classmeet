@@ -150,3 +150,10 @@ class ReaderController extends AsyncNotifier<ReaderState> {
 
 final readerControllerProvider = AsyncNotifierProvider.autoDispose
     .family<ReaderController, ReaderState, String>(ReaderController.new);
+
+/// The mind map of a material, for the reader's Visual mode (88).
+final readerMindMapProvider = FutureProvider.autoDispose
+    .family<MindMap, String>(
+      (ref, materialId) =>
+          ref.watch(readerRepositoryProvider).fetchMindMap(materialId),
+    );

@@ -41,8 +41,15 @@ void main() {
     expect(root.copyWith().children, hasLength(1));
     expect(root.copyWith().label, 'Computer');
     expect(root.copyWith(label: 'X').children, hasLength(1));
-    const map = MindMap(materialId: 'm', root: root, caption: 'c');
+    const map = MindMap(
+      materialId: 'm',
+      root: root,
+      summary: 's',
+      caption: 'c',
+    );
     expect(map.copyWith().caption, 'c');
+    expect(map.copyWith().summary, 's');
+    expect(map.copyWith(summary: 't').caption, 'c');
     expect(map.copyWith().materialId, 'm');
     expect(map.copyWith().root, same(root));
     expect(map.copyWith(caption: 'd').materialId, 'm');

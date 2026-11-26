@@ -1,0 +1,48 @@
+/// Test doubles for the reader (87–89): the sample reader repository with
+/// single calls replaced.
+library;
+
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_reader_repository.dart';
+import 'package:classmeet/data/models/reader.dart';
+import 'package:classmeet/data/repositories/reader_repository.dart';
+
+/// The sample [FakeReaderRepository] (instant answers), with any of
+/// [onAddHighlight], [onMindMap] or [onTranscript] answering instead. Each
+/// gets the sample repository as `base` to fall back on.
+class TestReaderRepository implements ReaderRepository {
+  TestReaderRepository({
+    this.onAddHighlight,
+    this.onMindMap,
+    this.onTranscript,
+    FakeConfig config = FakeConfig.instant,
+  }) : base = FakeReaderRepository(config);
+
+  final FakeReaderRepository base;
+  final Future<Highlight> Function(Highlight highlight, ReaderRepository base)?
+  onAddHighlight;
+  final Future<MindMap> Function(String materialId, ReaderRepository base)?
+  onMindMap;
+  final Future<Transcript> Function(String materialId, ReaderRepository base)?
+  onTranscript;
+
+  @override
+  Future<List<ReaderSection>> fetchSections(String materialId) =>
+      base.fetchSections(materialId);
+
+  @override
+  Future<List<Highlight>> fetchHighlights(String materialId) =>
+      base.fetchHighlights(materialId);
+
+  @override
+  Future<Highlight> addHighlight(Highlight highlight) =>
+      onAddHighlight?.call(highlight, base) ?? base.addHighlight(highlight);
+
+  @override
+  Future<MindMap> fetchMindMap(String materialId) =>
+      onMindMap?.call(materialId, base) ?? base.fetchMindMap(materialId);
+
+  @override
+  Future<Transcript> fetchTranscript(String materialId) =>
+      onTranscript?.call(materialId, base) ?? base.fetchTranscript(materialId);
+}
