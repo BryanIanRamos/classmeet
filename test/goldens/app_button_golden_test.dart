@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// change with `flutter test --update-goldens test/goldens`.
 void main() {
   testWidgets('AppButton matrix', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1400, 1920));
+    await tester.binding.setSurfaceSize(const Size(1400, 2000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(

@@ -61,8 +61,8 @@ enum AppButtonSize {
 enum AppButtonStyle { filled, outline, clear }
 
 /// Colour family of a button. Sage is the default (Home 8); screens also use
-/// Plume (95 "Continue with Carsu", 92, 119, 122), Talon (13.1 "Join") and
-/// Sky (14). Each tone applies the DS state pattern with its own ramp. The
+/// Plume (95 "Continue with Carsu", 92, 119, 122), Talon (13.1 "Join"), Sky
+/// (14) and Neutral grey (91's outline buttons). Each tone applies the DS state pattern with its own ramp. The
 /// palette has no Plume-700/900, so a Plume button keeps Plume-500 when
 /// hovered or pressed (INC-12). The one Sky button (14 "Answer survey") is
 /// Sky-900, so white text passes contrast (Sky-500 would not); nothing is
@@ -99,6 +99,17 @@ enum AppButtonTone {
     AppColors.sky300,
     AppColors.sky50,
     AppColors.sky100,
+  ),
+
+  /// Grey-500, for the secondary outline buttons of sheets (91 "Give an
+  /// example" / "Even simpler": Grey-500 border and label on white).
+  neutral(
+    AppColors.grey500,
+    AppColors.grey600,
+    AppColors.grey900,
+    AppColors.grey300,
+    AppColors.grey50,
+    AppColors.grey100,
   );
 
   const AppButtonTone(
