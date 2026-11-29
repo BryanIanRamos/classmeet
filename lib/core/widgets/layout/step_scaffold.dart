@@ -27,6 +27,7 @@ enum StepScaffoldLook {
   /// Onboarding (96-99): inset 24, a giant CTA, on the doodle background.
   onboarding(
     pageInset: AppSpacing.sm,
+    barPadding: AppSpacing.none,
     headingGap: AppSpacing.xl,
     ctaSize: AppButtonSize.giant,
     bottomSpacer: AppSpacing.xl + AppSpacing.lg,
@@ -35,6 +36,7 @@ enum StepScaffoldLook {
   /// The quiz wizard (114-116): inset 28, a large CTA, on plain white.
   wizard(
     pageInset: AppSpacing.md,
+    barPadding: AppSpacing.xxs,
     headingGap: AppSpacing.md,
     ctaSize: AppButtonSize.large,
     bottomSpacer: AppSpacing.md,
@@ -42,6 +44,7 @@ enum StepScaffoldLook {
 
   const StepScaffoldLook({
     required this.pageInset,
+    required this.barPadding,
     required this.headingGap,
     required this.ctaSize,
     required this.bottomSpacer,
@@ -51,6 +54,9 @@ enum StepScaffoldLook {
   /// padding); the header, heading, content and an inline CTA add
   /// [StepScaffold.blockInset] again.
   final double pageInset;
+
+  /// Space above and below the progress bar.
+  final double barPadding;
 
   /// Space between the heading and the content.
   final double headingGap;
@@ -305,10 +311,13 @@ class StepScaffold extends StatelessWidget {
                 style: AppTypography.c1.copyWith(color: AppColors.grey500),
               ),
               const SizedBox(height: AppSpacing.xxs),
-              AppProgressBar(
-                value: step / totalSteps,
-                segments: totalSteps,
-                semanticLabel: 'Step $step of $totalSteps',
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: look.barPadding),
+                child: AppProgressBar(
+                  value: step / totalSteps,
+                  segments: totalSteps,
+                  semanticLabel: 'Step $step of $totalSteps',
+                ),
               ),
             ],
           ),
