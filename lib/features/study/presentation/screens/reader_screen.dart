@@ -84,11 +84,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final provider = readerControllerProvider(widget.materialId);
     final reader = ref.watch(provider);
     final material = reader.value?.material;
-    final title = switch (material) {
-      null => '',
-      final m when m.week != null => 'Week ${m.week}: ${m.title}',
-      final m => m.title,
-    };
+    final title = material?.weekTitle ?? '';
 
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,

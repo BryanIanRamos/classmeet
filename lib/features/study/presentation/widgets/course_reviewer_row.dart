@@ -61,10 +61,6 @@ class CourseReviewerRow extends StatelessWidget {
   /// Whether the student has read any of it.
   static bool isStarted(StudyMaterial m) => m.readDone > 0;
 
-  /// "Week 1: Computer Basics"; just the title when it has no week.
-  static String titleOf(StudyMaterial m) =>
-      m.week == null ? m.title : 'Week ${m.week}: ${m.title}';
-
   /// The parts of the source line: where it came from, then the note and the
   /// size when it has them, e.g. "PDF", "Merged from 2 files".
   static List<String> sourceParts(StudyMaterial m) {
@@ -107,7 +103,7 @@ class CourseReviewerRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  titleOf(material),
+                  material.weekTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.s1.copyWith(

@@ -316,13 +316,10 @@ void main() {
 
     test('the title carries the week as a prefix', () {
       expect(
-        CourseReviewerRow.titleOf(_reviewer('a', week: 2, title: 'Numbers')),
+        _reviewer('a', week: 2, title: 'Numbers').weekTitle,
         'Week 2: Numbers',
       );
-      expect(
-        CourseReviewerRow.titleOf(_reviewer('a', title: 'Numbers')),
-        'Numbers',
-      );
+      expect(_reviewer('a', title: 'Numbers').weekTitle, 'Numbers');
     });
 
     test(

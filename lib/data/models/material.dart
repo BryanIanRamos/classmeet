@@ -63,6 +63,10 @@ final class StudyMaterial {
   double get fraction =>
       readTotal <= 0 ? 0 : (readDone / readTotal).clamp(0.0, 1.0);
 
+  /// "Week 1: Computer Basics"; just the title when it has no week. A
+  /// material carries its week apart from its title (INC-5).
+  String get weekTitle => week == null ? title : 'Week $week: $title';
+
   StudyMaterial copyWith({
     String? id,
     String? classId,
