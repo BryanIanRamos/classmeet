@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/study_class.dart';
 import '../../../data/providers.dart';
+import '../../study/application/classes_providers.dart';
 
 /// Why a join attempt stopped, shown under the code field (13.1).
 enum JoinClassError {
@@ -113,6 +114,8 @@ class JoinClassController extends Notifier<JoinClassState> {
     try {
       await classes.joinClass(code);
       if (!ref.mounted) return false;
+      // My Classes (93) may be showing the list without the new class.
+      ref.invalidate(classesProvider);
       state = const JoinClassState();
       return true;
     } on Object {
