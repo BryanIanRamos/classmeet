@@ -9,11 +9,17 @@ class QuizGeneratingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ScreenPlaceholder(
+    return ScreenPlaceholder(
       title: 'Generating quiz',
       frame: '117',
       task: '7.6',
-      links: [PlaceholderLink('Done', Routes.quizReady, replace: true)],
+      links: [
+        PlaceholderLink(
+          'Done',
+          Routes.quizReady('intro-computing'),
+          replace: true,
+        ),
+      ],
     );
   }
 }

@@ -335,7 +335,7 @@ final devFrames = <DevFrame>[
     number: '118',
     slug: 'quiz_ready',
     title: 'Quiz ready',
-    path: Routes.quizReady,
+    path: '/create/quiz/ready/intro-computing',
   ),
   DevFrame(
     figmaId: '5453:13881',

@@ -30,7 +30,11 @@ final createRoutes = <RouteBase>[
         path: 'quiz/generating',
         builder: (_, _) => const QuizGeneratingScreen(),
       ),
-      GoRoute(path: 'quiz/ready', builder: (_, _) => const QuizReadyScreen()),
+      GoRoute(
+        path: 'quiz/ready/:quizId',
+        builder: (_, state) =>
+            QuizReadyScreen(quizId: state.pathParameters['quizId']!),
+      ),
       comingSoonRoute('tool/:tool', title: 'Create', gapId: 'GAP-14'),
     ],
   ),

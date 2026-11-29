@@ -65,7 +65,7 @@ abstract final class Routes {
   static const quizCustomize = '/create/quiz/customize';
   static const quizPreview = '/create/quiz/preview';
   static const quizGenerating = '/create/quiz/generating';
-  static const quizReady = '/create/quiz/ready';
+  static String quizReady(String quizId) => '/create/quiz/ready/$quizId';
   static String createTool(String tool) => '/create/tool/$tool';
 
   // Play tab.
