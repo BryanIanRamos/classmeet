@@ -10,6 +10,59 @@ import '../feedback/app_progress_bar.dart';
 import '../navigation/app_navbar_top.dart';
 import 'screen_background.dart';
 
+/// Where the primary button sits.
+enum StepCtaLayout {
+  /// Full width (inset 12) on a white band with a fade, over the scrolling
+  /// list (screen 98, whose cards run to the bottom).
+  sticky,
+
+  /// Under the content, inset 24 like the content, on the screen
+  /// background (screens 96, 97, 99: a spacer pushes it down). The list
+  /// scrolls above it and never under it.
+  inline,
+}
+
+/// The two step flows that share [StepScaffold], with their measurements.
+enum StepScaffoldLook {
+  /// Onboarding (96-99): inset 24, a giant CTA, on the doodle background.
+  onboarding(
+    pageInset: AppSpacing.sm,
+    headingGap: AppSpacing.xl,
+    ctaSize: AppButtonSize.giant,
+    bottomSpacer: AppSpacing.xl + AppSpacing.lg,
+  ),
+
+  /// The quiz wizard (114-116): inset 28, a large CTA, on plain white.
+  wizard(
+    pageInset: AppSpacing.md,
+    headingGap: AppSpacing.md,
+    ctaSize: AppButtonSize.large,
+    bottomSpacer: AppSpacing.md,
+  );
+
+  const StepScaffoldLook({
+    required this.pageInset,
+    required this.headingGap,
+    required this.ctaSize,
+    required this.bottomSpacer,
+  });
+
+  /// Side and top inset of the scrolling column (Frame 6 / Frame 1147
+  /// padding); the header, heading, content and an inline CTA add
+  /// [StepScaffold.blockInset] again.
+  final double pageInset;
+
+  /// Space between the heading and the content.
+  final double headingGap;
+
+  final AppButtonSize ctaSize;
+
+  /// Space under the CTA and its padding, above the safe-area inset. 96 and
+  /// 98 end the button 80 above the frame edge (12 + 44 + a 24 inset), 114
+  /// ends it 52 above (12 + 16 + 24).
+  final double bottomSpacer;
+}
+
 /// The shared shell of the onboarding steps (screens 96-99) and the
 /// create-quiz steps (114-116): a top bar with back and [title], then
 /// "Step [step] of [totalSteps]", a segmented progress bar, the [heading]
@@ -24,22 +77,15 @@ import 'screen_background.dart';
 /// safe-area inset; the CTA keeps the bottom inset. [background] defaults to
 /// [ScreenBackground]; pass a plain widget to turn the pattern off.
 ///
+/// [look] picks the measurements: the onboarding steps (96-99) or the
+/// create-quiz steps (114-116). [footerTop] sits above the CTA (the total cost
+/// card of 116).
+///
 /// Geometry (screen 98, 428 wide): bar 48; header, heading and [child] are
 /// inset 24 (12 + 12); the CTA is inset 12, 56 tall, with 12 above and below
 /// and 32 + the safe inset under it (the design shows the iPhone home
-/// indicator there).
-/// Where the primary button sits.
-enum StepCtaLayout {
-  /// Full width (inset 12) on a white band with a fade, over the scrolling
-  /// list (screen 98, whose cards run to the bottom).
-  sticky,
-
-  /// Under the content, inset 24 like the content, on the screen
-  /// background (screens 96, 97, 99: a spacer pushes it down). The list
-  /// scrolls above it and never under it.
-  inline,
-}
-
+/// indicator there). The quiz steps inset everything 28 (16 + 12), with a
+/// 48 tall CTA under the content, on plain white.
 class StepScaffold extends StatelessWidget {
   const StepScaffold({
     super.key,
@@ -55,12 +101,11 @@ class StepScaffold extends StatelessWidget {
     this.onBack,
     this.background,
     this.ctaLayout = StepCtaLayout.sticky,
+    this.look = StepScaffoldLook.onboarding,
+    this.footerTop,
   }) : assert(totalSteps > 0),
-       assert(step >= 0 && step <= totalSteps);
-
-  /// Side inset of the scrolling column (Frame 6 padding); the header,
-  /// heading and [child] add [blockInset] again, 24 in total.
-  static const contentInset = AppSpacing.sm;
+       assert(step >= 0 && step <= totalSteps),
+       assert(footerTop == null || ctaLayout == StepCtaLayout.inline);
 
   /// Inner side inset of each block (Frame 12/13/14 padding).
   static const blockInset = AppSpacing.sm;
@@ -74,18 +119,14 @@ class StepScaffold extends StatelessWidget {
   /// Fade height above the CTA area.
   static const fadeHeight = AppSpacing.xl;
 
-  /// Space under the CTA, above the safe-area inset: 96 and 98 both end
-  /// the button 80 above the frame edge (12 + 44 + a 24 inset).
-  static const bottomSpacer = AppSpacing.xl + AppSpacing.lg;
-
   /// Gap between the CTA and the [secondary] widget.
   static const secondaryGap = AppSpacing.xs;
 
   /// Height of a [secondary] button (large, 48).
   static const secondaryHeight = 48.0;
 
-  /// Height of the giant CTA button.
-  static const ctaHeight = 56.0;
+  /// Gap between [footerTop] and the CTA.
+  static const footerTopGap = AppSpacing.md;
 
   final String title;
   final int step;
@@ -105,6 +146,11 @@ class StepScaffold extends StatelessWidget {
 
   final StepCtaLayout ctaLayout;
 
+  final StepScaffoldLook look;
+
+  /// Shown above the CTA, [StepCtaLayout.inline] only.
+  final Widget? footerTop;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -112,16 +158,25 @@ class StepScaffold extends StatelessWidget {
     final footerHeight =
         fadeHeight +
         ctaPadding +
-        ctaHeight +
+        look.ctaSize.height +
         (secondary == null ? 0 : secondaryGap + secondaryHeight) +
         ctaPadding +
-        bottomSpacer +
+        look.bottomSpacer +
         bottomInset;
     return Material(
       type: MaterialType.transparency,
       child: Stack(
         children: [
-          Positioned.fill(child: background ?? const ScreenBackground()),
+          Positioned.fill(
+            child:
+                background ??
+                switch (look) {
+                  StepScaffoldLook.onboarding => const ScreenBackground(),
+                  StepScaffoldLook.wizard => ColoredBox(
+                    color: colors.surfaceWhite,
+                  ),
+                },
+          ),
           SafeArea(
             bottom: false,
             child: Column(
@@ -174,10 +229,10 @@ class StepScaffold extends StatelessWidget {
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      contentInset + blockInset,
+                      look.pageInset + blockInset,
                       ctaPadding,
-                      contentInset + blockInset,
-                      ctaPadding + bottomSpacer + bottomInset,
+                      look.pageInset + blockInset,
+                      ctaPadding + look.bottomSpacer + bottomInset,
                     ),
                     child: _actions(),
                   ),
@@ -193,16 +248,17 @@ class StepScaffold extends StatelessWidget {
   Widget _scroll(AppSemanticColors colors, {required double bottomPadding}) {
     return SingleChildScrollView(
       padding: EdgeInsets.only(
-        left: contentInset,
-        right: contentInset,
-        top: AppSpacing.sm,
+        left: look.pageInset,
+        right: look.pageInset,
+        top: look.pageInset,
         bottom: bottomPadding,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(colors),
-          const SizedBox(height: AppSpacing.sm),
+          // The heading block has 12 of its own under it.
+          SizedBox(height: look.headingGap - AppSpacing.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: blockInset),
             child: child,
@@ -216,11 +272,15 @@ class StepScaffold extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (footerTop case final top?) ...[
+          top,
+          const SizedBox(height: footerTopGap),
+        ],
         AppButton(
           key: const ValueKey('step-primary'),
           label: primaryLabel,
           onPressed: onPrimary,
-          size: AppButtonSize.giant,
+          size: look.ctaSize,
           expand: true,
         ),
         if (secondary != null) ...[
@@ -298,7 +358,7 @@ class StepScaffold extends StatelessWidget {
               ctaInset,
               ctaPadding,
               ctaInset,
-              ctaPadding + bottomSpacer + bottomInset,
+              ctaPadding + look.bottomSpacer + bottomInset,
             ),
             child: _actions(),
           ),

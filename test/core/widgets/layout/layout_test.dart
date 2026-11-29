@@ -383,6 +383,51 @@ void main() {
         expect(tester.getRect(find.byKey(const ValueKey('step-primary'))), cta);
       });
     }
+    group('wizard look (114-116)', () {
+      testWidgets('inset 28, a large CTA 52 above the edge, plain white', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          const MediaQuery(
+            data: MediaQueryData(
+              size: Size(428, 870),
+              padding: EdgeInsets.only(bottom: 24),
+            ),
+            child: StepScaffold(
+              look: StepScaffoldLook.wizard,
+              ctaLayout: StepCtaLayout.inline,
+              title: 'Preview',
+              step: 3,
+              totalSteps: 3,
+              heading: 'Ready to generate?',
+              subheading: 'Review your quiz settings.',
+              primaryLabel: 'Continue',
+              onPrimary: null,
+              footerTop: SizedBox(key: ValueKey('cost'), height: 48),
+              child: SizedBox(key: ValueKey('content'), height: 100),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final cta = tester.getRect(find.byKey(const ValueKey('step-primary')));
+        expect(cta.left, 28);
+        expect(cta.width, 428 - 56);
+        expect(cta.height, 48);
+        expect(870 - cta.bottom, 52);
+        expect(tester.getTopLeft(find.text('Step 3 of 3')).dx, 28);
+        final cost = tester.getRect(find.byKey(const ValueKey('cost')));
+        expect(cta.top - cost.bottom, 16);
+        expect(cost.left, 28);
+        // 16 from the heading to the content.
+        final content = tester.getRect(find.byKey(const ValueKey('content')));
+        final sub = tester.getRect(find.text('Review your quiz settings.'));
+        expect(content.top - sub.bottom, 16);
+        expect(content.left, 28);
+        expect(find.byType(ScreenBackground), findsNothing);
+      });
+    });
+
     group('inline CTA (96, 97, 99)', () {
       testWidgets('inset 24, 80 above the bottom edge, no white band', (
         tester,
