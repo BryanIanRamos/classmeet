@@ -37,6 +37,7 @@ final class Attempt {
     required this.id,
     required this.quizId,
     this.mode = GameMode.standard,
+    this.settings = const GameSettings(),
     this.answers = const [],
     this.heartsLeft = maxHearts,
     required this.startedAt,
@@ -53,6 +54,9 @@ final class Attempt {
   final String id;
   final String quizId;
   final GameMode mode;
+
+  /// The game settings the run was started with (123).
+  final GameSettings settings;
   final List<AnswerRecord> answers;
   final int heartsLeft;
   final DateTime startedAt;
@@ -70,6 +74,7 @@ final class Attempt {
     String? id,
     String? quizId,
     GameMode? mode,
+    GameSettings? settings,
     List<AnswerRecord>? answers,
     int? heartsLeft,
     DateTime? startedAt,
@@ -82,6 +87,7 @@ final class Attempt {
     id: id ?? this.id,
     quizId: quizId ?? this.quizId,
     mode: mode ?? this.mode,
+    settings: settings ?? this.settings,
     answers: answers ?? this.answers,
     heartsLeft: heartsLeft ?? this.heartsLeft,
     startedAt: startedAt ?? this.startedAt,

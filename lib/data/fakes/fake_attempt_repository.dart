@@ -65,6 +65,7 @@ class FakeAttemptRepository implements AttemptRepository {
         id: 'attempt-${_nextId++}',
         quizId: quizId,
         mode: mode,
+        settings: settings,
         startedAt: _clock(),
         total: quiz.questionCount,
       );
