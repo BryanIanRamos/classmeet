@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -173,19 +175,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     };
   }
 
-  void _onAction(ExplainAction action, ReaderPick pick) {
+  /// Completes when the explain sheet closes; at once for the others.
+  Future<void> _onAction(ExplainAction action, ReaderPick pick) async {
     switch (action) {
       case ExplainAction.explain || ExplainAction.example:
-        showExplainSheet(
+        await showExplainSheet(
           context,
           materialId: widget.materialId,
           text: pick.text,
           action: action,
         );
       case ExplainAction.quizMe:
-        context.push(Routes.readerQuizMe(widget.materialId));
+        unawaited(context.push(Routes.readerQuizMe(widget.materialId)));
       case ExplainAction.highlight:
-        ref
+        await ref
             .read(readerControllerProvider(widget.materialId).notifier)
             .highlight(
               sectionId: pick.sectionId,

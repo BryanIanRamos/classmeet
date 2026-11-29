@@ -25,6 +25,7 @@ final class FakeAiRepository implements AiRepository {
     required String text,
     ExplainAction action = ExplainAction.explain,
     ExplainLanguage language = ExplainLanguage.english,
+    bool simpler = false,
   }) async {
     // Scenario and latency first, so a failing call never costs talons.
     await _config.answer<void>('explain', () {});
@@ -38,7 +39,9 @@ final class FakeAiRepository implements AiRepository {
     await _wallet.spendTalons(talonCost, reason: 'AI ${action.label}');
     final topical = _isAboutCycle(text);
     return Explanation(
-      text: (topical ? _topical : _generic)[action]![language]!,
+      text: simpler
+          ? (topical ? _topicalSimpler : _genericSimpler)[language]!
+          : (topical ? _topical : _generic)[action]![language]!,
       language: language,
       // ignore: avoid_redundant_argument_values
       talonCost: talonCost,
@@ -96,6 +99,30 @@ final class FakeAiRepository implements AiRepository {
           'i-work ang data mo? (A) Input (B) Process (C) Output. Sagot: '
           'Process.',
     },
+  };
+
+  /// "Even simpler" (91), whatever the action.
+  static const _topicalSimpler = <ExplainLanguage, String>{
+    ExplainLanguage.english:
+        'A computer takes in information, works on it, and gives you an '
+        'answer.',
+    ExplainLanguage.tagalog:
+        'Ang computer ay tumatanggap ng impormasyon, ginagawa ito, at '
+        'binibigyan ka ng sagot.',
+    ExplainLanguage.taglish:
+        'Ang computer ay tumatanggap ng info, pino-process ito, at '
+        'binibigyan ka ng sagot.',
+  };
+
+  static const _genericSimpler = <ExplainLanguage, String>{
+    ExplainLanguage.english:
+        'This sentence has one big idea. Find it and say it in a few words.',
+    ExplainLanguage.tagalog:
+        'May isang malaking ideya ang pangungusap na ito. Hanapin ito at '
+        'sabihin sa ilang salita.',
+    ExplainLanguage.taglish:
+        'May isang big idea ang sentence na ito. Hanapin ito at sabihin in '
+        'a few words.',
   };
 
   static const _generic = <ExplainAction, Map<ExplainLanguage, String>>{

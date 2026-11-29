@@ -38,7 +38,7 @@ class ReaderReadView extends StatefulWidget {
   final ReaderState state;
 
   /// A toolbar button was tapped for [pick].
-  final void Function(ExplainAction action, ReaderPick pick) onAction;
+  final Future<void> Function(ExplainAction action, ReaderPick pick) onAction;
 
   /// Closes the "could not save" notice.
   final VoidCallback onDismissError;
@@ -85,11 +85,16 @@ class _ReaderReadViewState extends State<ReaderReadView> {
     if (_pick != null) setState(() => _pick = null);
   }
 
-  void _onAction(ExplainAction action) {
+  /// Explain and Example keep the pick and its toolbar under their sheet (91);
+  /// the pick goes when the sheet closes. The other actions let it go at once.
+  Future<void> _onAction(ExplainAction action) async {
     final pick = _pick;
     if (pick == null) return;
-    setState(() => _pick = null);
-    widget.onAction(action, pick);
+    final opensSheet =
+        action == ExplainAction.explain || action == ExplainAction.example;
+    if (!opensSheet) _clearPick();
+    await widget.onAction(action, pick);
+    if (mounted && opensSheet && _pick == pick) _clearPick();
   }
 
   /// Finds the section at the top of the view.

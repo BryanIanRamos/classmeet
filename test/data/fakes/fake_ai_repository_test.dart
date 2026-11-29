@@ -49,6 +49,25 @@ void main() {
     repo = FakeAiRepository(FakeConfig.instant, wallet: wallet);
   });
 
+  test('simpler answers are shorter and still cost a talon', () async {
+    for (final language in ExplainLanguage.values) {
+      final normal = await repo.explain(
+        materialId: 'week-1',
+        text: _sentence,
+        language: language,
+      );
+      final simple = await repo.explain(
+        materialId: 'week-1',
+        text: _sentence,
+        language: language,
+        simpler: true,
+      );
+      expect(simple.text.length, lessThan(normal.text.length));
+      expect(simple.language, language);
+    }
+    expect(wallet.talons, 24 - 2 * ExplainLanguage.values.length);
+  });
+
   test('explain returns the frame 91 answer and spends one talon', () async {
     final e = await repo.explain(materialId: 'week-1', text: _sentence);
     expect(
