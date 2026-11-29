@@ -143,6 +143,9 @@ Future<void> _pumpAt(
   await _loadImages(tester, allowMissing: allowMissingImages);
   if (settle) {
     await tester.pumpAndSettle();
+    // Images that came with the data (the avatar in the greeting header).
+    await _loadImages(tester, allowMissing: allowMissingImages);
+    await tester.pumpAndSettle();
   } else {
     await tester.pump(const Duration(milliseconds: 500));
   }
