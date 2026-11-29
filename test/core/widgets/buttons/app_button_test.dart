@@ -122,13 +122,13 @@ void main() {
       color: AppColors.sage300,
       width: AppButton.focusBorderWidth,
     );
-    const outline = BorderSide(
+    final outline = BorderSide(
       color: AppColors.sage500,
-      width: AppButton.outlineBorderWidth,
+      width: AppButtonSize.large.outlineWidth,
     );
-    const outlineDisabled = BorderSide(
+    final outlineDisabled = BorderSide(
       color: AppColors.grey200,
-      width: AppButton.outlineBorderWidth,
+      width: AppButtonSize.large.outlineWidth,
     );
     const transparent = Colors.transparent;
 

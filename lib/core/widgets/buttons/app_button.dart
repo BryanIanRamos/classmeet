@@ -14,30 +14,35 @@ enum AppButtonSize {
     padding: AppSpacing.xl,
     iconSize: 24,
     textStyle: AppTypography.buttonGiant,
+    outlineWidth: 1.5,
   ),
   large(
     height: 48,
     padding: AppSpacing.lg,
     iconSize: 24,
     textStyle: AppTypography.buttonLarge,
+    outlineWidth: 1,
   ),
   medium(
     height: 40,
     padding: AppSpacing.md,
     iconSize: 24,
     textStyle: AppTypography.buttonMedium,
+    outlineWidth: 1,
   ),
   small(
     height: 32,
     padding: AppSpacing.sm,
     iconSize: 24,
     textStyle: AppTypography.buttonSmall,
+    outlineWidth: 1,
   ),
   tiny(
     height: 24,
     padding: AppSpacing.xs,
     iconSize: 16,
     textStyle: AppTypography.buttonTiny,
+    outlineWidth: 1,
   );
 
   const AppButtonSize({
@@ -45,6 +50,7 @@ enum AppButtonSize {
     required this.padding,
     required this.iconSize,
     required this.textStyle,
+    required this.outlineWidth,
   });
 
   /// Fixed height. Icon-only buttons are square.
@@ -55,6 +61,11 @@ enum AppButtonSize {
 
   final double iconSize;
   final TextStyle textStyle;
+
+  /// Border width of the outline style. The screens draw 1.5 on the giant
+  /// buttons (95, 3.1) and 1 on the large ones (91, 116, 118, 129, 132); the
+  /// DS sheet's 1.5 on every size is the kit's (INC-6).
+  final double outlineWidth;
 }
 
 /// Figma "Style" axis of the Design System Button.
@@ -62,11 +73,12 @@ enum AppButtonStyle { filled, outline, clear }
 
 /// Colour family of a button. Sage is the default (Home 8); screens also use
 /// Plume (95 "Continue with Carsu", 92, 119, 122), Talon (13.1 "Join"), Sky
-/// (14) and Neutral grey (91's outline buttons). Each tone applies the DS state pattern with its own ramp. The
-/// palette has no Plume-700/900, so a Plume button keeps Plume-500 when
-/// hovered or pressed (INC-12). The one Sky button (14 "Answer survey") is
-/// Sky-900, so white text passes contrast (Sky-500 would not); nothing is
-/// darker, so it keeps Sky-900 when hovered or pressed.
+/// (14) and Neutral grey (the outline buttons of 91, 116, 118 and 129). Each
+/// tone applies the DS state pattern with its own ramp. The palette has no
+/// Plume-700/900, so a Plume button keeps Plume-500 when hovered or pressed
+/// (INC-12). The one Sky button (14 "Answer survey") is Sky-900, so white text
+/// passes contrast (Sky-500 would not); nothing is darker, so it keeps Sky-900
+/// when hovered or pressed.
 enum AppButtonTone {
   sage(
     AppColors.sage500,
@@ -203,8 +215,10 @@ class AppButton extends StatelessWidget {
   /// Width of the focus ring, drawn inside the edge.
   static const focusBorderWidth = 3.0;
 
-  /// Border width of the outline style.
-  static const outlineBorderWidth = 1.5;
+  /// Horizontal padding of an [expand]ed button, whose label is centred in
+  /// the full width anyway: the label gets the room before it ellipsizes
+  /// (91's two buttons side by side at 360).
+  static const expandedPadding = AppSpacing.xxs;
 
   final String? label;
   final IconData? icon;
@@ -258,7 +272,13 @@ class AppButton extends StatelessWidget {
         ),
       ),
       padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: _iconOnly ? 0 : size.padding),
+        EdgeInsets.symmetric(
+          horizontal: _iconOnly
+              ? 0
+              : expand
+              ? expandedPadding
+              : size.padding,
+        ),
       ),
       minimumSize: WidgetStatePropertyAll(Size.square(height)),
       maximumSize: WidgetStatePropertyAll(
@@ -309,17 +329,14 @@ class AppButton extends StatelessWidget {
     final outline = style == AppButtonStyle.outline;
     if (states.contains(WidgetState.disabled)) {
       return outline
-          ? const BorderSide(
-              color: AppColors.grey200,
-              width: outlineBorderWidth,
-            )
+          ? BorderSide(color: AppColors.grey200, width: size.outlineWidth)
           : BorderSide.none;
     }
     if (states.contains(WidgetState.focused)) {
       return BorderSide(color: tone.focusRing, width: focusBorderWidth);
     }
     return outline
-        ? BorderSide(color: tone.base, width: outlineBorderWidth)
+        ? BorderSide(color: tone.base, width: size.outlineWidth)
         : BorderSide.none;
   }
 
