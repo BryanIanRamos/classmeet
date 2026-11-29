@@ -11,11 +11,12 @@ import '../../theme/app_typography.dart';
 /// Action Sheet and Pop-up sheets show the kit's look, the screens win).
 ///
 /// Geometry from the screens: white, 1dp grey-200 border, 24dp top corners,
-/// a sage-300 grabber (74 x 3, in a 24dp row), 12dp padding around, 16dp
-/// between sections. [child] sits 28dp from the sides (the screens' 12 + 16),
-/// [footer] (the action buttons) 24dp. The panel scrolls its [child] when
-/// the sheet is taller than the screen; the [footer] stays visible. The
-/// bottom keeps the safe-area inset. [title] (B2) and [onClose] (a close
+/// a sage-300 grabber (74 x 3, in a 24dp row), 12dp padding around, 12dp
+/// between the grabber, the header and the content. [child] sits 28dp from the sides (the screens' 12 + 16),
+/// [footer] (the action buttons) 24dp, with 12 of its own above and below
+/// ("Frame 17" in 91, 129 and 133) and a 16 gap under it. The panel scrolls
+/// its [child] when the sheet is taller than the screen; the [footer] stays
+/// visible. The bottom keeps the safe-area inset. [title] (B2) and [onClose] (a close
 /// button) are optional, for sheets that need a header row.
 ///
 /// Open it with [showAppSheet]; the panel can also be used inline.
@@ -40,14 +41,22 @@ class AppSheet extends StatelessWidget {
   /// Space above and below the panel content.
   static const padding = AppSpacing.sm;
 
-  /// Gap between grabber, header, content and footer.
+  /// Gap above the [footer] block, and above the content when there is no
+  /// grabber (119).
   static const gap = AppSpacing.md;
+
+  /// Gap between the grabber, the header and the content ("Frame 1245" in 91,
+  /// 128, 129 and 133).
+  static const contentGap = AppSpacing.sm;
 
   /// Side inset of [child] (12 + 16 in the screens).
   static const contentInset = AppSpacing.xl + AppSpacing.xxs;
 
   /// Side inset of [footer].
   static const footerInset = AppSpacing.xl;
+
+  /// Space the [footer] keeps above and below itself.
+  static const footerPadding = AppSpacing.sm;
 
   /// Size of the close button's icon.
   static const closeIconSize = 24.0;
@@ -105,8 +114,11 @@ class AppSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (hasHeader) ...[const SizedBox(height: gap), _header(colors)],
-              const SizedBox(height: gap),
+              if (hasHeader) ...[
+                SizedBox(height: showGrabber ? contentGap : gap),
+                _header(colors),
+              ],
+              SizedBox(height: showGrabber || hasHeader ? contentGap : gap),
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: contentInset),
@@ -116,7 +128,12 @@ class AppSheet extends StatelessWidget {
               if (footer != null) ...[
                 const SizedBox(height: gap),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: footerInset),
+                  padding: const EdgeInsets.fromLTRB(
+                    footerInset,
+                    footerPadding,
+                    footerInset,
+                    footerPadding + gap,
+                  ),
                   child: footer,
                 ),
               ],
