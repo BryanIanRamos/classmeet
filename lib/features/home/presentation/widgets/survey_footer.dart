@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
-import '../../application/home_providers.dart';
 
 /// The foot of the survey (frame 16, "Frame 17"): the submit button and the
 /// "Skip survey" link under it, with an error notice above them when sending
@@ -45,7 +45,7 @@ class SurveyFooter extends StatelessWidget {
   /// nothing just says "Submit survey".
   static String submitLabel(int rewardTalons) => rewardTalons > 0
       ? 'Submit survey · Earn $rewardTalons '
-            '${countLabel(rewardTalons, 'Talon')}'
+            '${nounFor(rewardTalons, 'Talon')}'
       : 'Submit survey';
 
   @override

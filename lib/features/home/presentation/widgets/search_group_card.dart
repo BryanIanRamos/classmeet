@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -36,8 +37,7 @@ class SearchGroupCard extends StatelessWidget {
   static const _lineWidth = 1.0;
 
   /// "1 result", "2 results".
-  static String countLabel(int count) =>
-      count == 1 ? '1 result' : '$count results';
+  static String countLabel(int count) => countNoun(count, 'result');
 
   @override
   Widget build(BuildContext context) {

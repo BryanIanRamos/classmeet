@@ -8,11 +8,9 @@ import '../../../data/models/streak.dart';
 import '../../../data/models/study_plan.dart';
 import '../../../data/models/wallet.dart';
 import '../../../data/providers.dart';
+import '../../profile/application/profile_providers.dart';
 
-/// Talon, study-point and XP balances (Home talon card, 14, 122).
-final walletProvider = FutureProvider<Wallet>(
-  (ref) => ref.watch(walletRepositoryProvider).fetchWallet(),
-);
+export '../../profile/application/profile_providers.dart' show walletProvider;
 
 /// Progress toward the next talon reward: "+16 talons", 171/300 (14).
 final rewardProgressProvider = FutureProvider<RewardProgress>(
@@ -58,8 +56,3 @@ final homeSummaryProvider = FutureProvider<HomeSummary>((ref) async {
   ).wait;
   return (today: today, streak: streak, wallet: wallet);
 });
-
-/// The noun for [count]: [singular] for 1, else [plural] (default: an "s"
-/// added), as in "1 day" and "6 days".
-String countLabel(int count, String singular, [String? plural]) =>
-    count == 1 ? singular : (plural ?? '${singular}s');

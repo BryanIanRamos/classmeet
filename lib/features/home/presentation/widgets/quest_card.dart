@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/assets/app_images.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -10,7 +11,6 @@ import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/display/app_list_row.dart';
 import '../../../../core/widgets/display/illustrated_card.dart';
 import '../../../../data/models/quest.dart';
-import '../../application/home_providers.dart';
 import '../home_format.dart';
 import 'home_meta_line.dart';
 import 'talon_chip.dart';
@@ -264,7 +264,7 @@ class QuestCard extends StatelessWidget {
         const SizedBox(width: _chipGap),
         TalonChip(
           label: '+$reward',
-          semanticLabel: '+$reward ${countLabel(reward, 'talon')}',
+          semanticLabel: '+${countNoun(reward, 'talon')}',
         ),
       ],
     );
@@ -274,7 +274,7 @@ class QuestCard extends StatelessWidget {
   /// Sunday".
   Widget? _subtitle(AppSemanticColors colors) {
     if (quest.kind != QuestKind.survey) {
-      final days = countLabel(quest.total, 'day');
+      final days = nounFor(quest.total, 'day');
       return Text(
         '${quest.done} of ${quest.total} $days completed',
         style: AppTypography.c1.copyWith(color: colors.textSecondary),
@@ -283,7 +283,7 @@ class QuestCard extends StatelessWidget {
     final minutes = quest.durationMinutes;
     final until = quest.availableUntil;
     final parts = [
-      if (minutes != null) '$minutes ${countLabel(minutes, 'minute')}',
+      if (minutes != null) countNoun(minutes, 'minute'),
       if (until != null) availableUntilLabel(until),
     ];
     if (parts.isEmpty) return null;
@@ -341,7 +341,7 @@ class QuestCard extends StatelessWidget {
 
   ({String label, VoidCallback? onPressed, AppButtonDisabledLook disabledLook})
   _action() {
-    final days = countLabel(quest.total, 'day');
+    final days = nounFor(quest.total, 'day');
     final locked = (
       label: 'Complete ${quest.total} $days to unlock',
       onPressed: null,

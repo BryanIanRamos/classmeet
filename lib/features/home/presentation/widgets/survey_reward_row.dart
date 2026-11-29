@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../application/home_providers.dart';
 
 /// The strip under the survey's bar (frame 16, "Frame 1197"): how long the
 /// survey is open on the left and the reward on the right.
@@ -52,7 +52,7 @@ class SurveyRewardRow extends StatelessWidget {
             ),
             const SizedBox(width: gap),
             Text(
-              '+$rewardTalons ${countLabel(rewardTalons, 'talon')}',
+              '+${countNoun(rewardTalons, 'talon')}',
               maxLines: 1,
               style: AppTypography.c1Bold.copyWith(color: colors.textWarning),
             ),

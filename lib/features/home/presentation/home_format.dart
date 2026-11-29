@@ -1,4 +1,4 @@
-import '../application/home_providers.dart';
+import '../../../core/format/count_noun.dart';
 
 /// Copy helpers shared by the Home screens (8, 14–16), so the same data
 /// reads the same everywhere.
@@ -27,12 +27,12 @@ int daysUntil(DateTime now, DateTime due) {
 /// "Today", "In 1 day" or "In 5 days". Past dates read "Today".
 String dueLabel(int days) {
   if (days <= 0) return 'Today';
-  return 'In $days ${countLabel(days, 'day')}';
+  return 'In ${countNoun(days, 'day')}';
 }
 
 /// "3 activities left", "1 activity left".
 String activitiesLeftLabel(int remaining) =>
-    '$remaining ${countLabel(remaining, 'activity', 'activities')} left';
+    '${countNoun(remaining, 'activity', 'activities')} left';
 
 /// "Available until Sunday" (8, 14): the weekday the quest closes.
 String availableUntilLabel(DateTime until) =>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -8,7 +9,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
-import '../../application/home_providers.dart';
 import '../../application/weekly_survey_controller.dart';
 
 /// Opens the result sheet over the sent survey and completes when it closes.
@@ -101,7 +101,7 @@ class SurveyResultSheet extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
-                        '+$talons ${countLabel(talons, 'talon')} earned',
+                        '+${countNoun(talons, 'talon')} earned',
                         style: AppTypography.b2.copyWith(
                           color: colors.textPrimary,
                         ),

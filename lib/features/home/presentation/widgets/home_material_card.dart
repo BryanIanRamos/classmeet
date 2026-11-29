@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/widgets/display/app_list_row.dart';
 import '../../../../core/widgets/feedback/app_progress_bar.dart';
 import '../../../../data/models/material.dart';
-import '../../application/home_providers.dart';
 import 'home_goal_card.dart';
 import 'home_meta_line.dart';
 
@@ -29,7 +29,7 @@ class HomeMaterialCard extends StatelessWidget {
       title: material.title,
       subtitleWidget: HomeMetaLine(
         parts: [
-          TextSpan(text: '$left ${countLabel(left, 'module')} left'),
+          TextSpan(text: '${countNoun(left, 'module')} left'),
           TextSpan(text: '$percent% read'),
         ],
       ),

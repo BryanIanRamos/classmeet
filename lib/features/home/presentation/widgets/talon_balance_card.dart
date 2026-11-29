@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/assets/app_images.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/illustrated_card.dart';
 import '../../../../data/models/wallet.dart';
-import '../../application/home_providers.dart';
 import 'talon_chip.dart';
 import 'talon_progress_bar.dart';
 
@@ -135,7 +135,7 @@ class _Balance extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
-            countLabel(talons, 'talon'),
+            nounFor(talons, 'talon'),
             style: AppTypography.c1.copyWith(color: AppColors.talon700),
           ),
         ],
@@ -170,7 +170,7 @@ class _NextReward extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.xs),
             TalonChip(
-              label: '+$reward ${countLabel(reward, 'talon')}',
+              label: '+${countNoun(reward, 'talon')}',
               tone: TalonChipTone.next,
             ),
           ],

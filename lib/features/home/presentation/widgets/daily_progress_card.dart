@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -7,7 +8,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/display/illustrated_card.dart';
 import '../../../../data/models/study_plan.dart';
-import '../../application/home_providers.dart';
 
 /// The Home hero card (frame 8, "Frame 1180"): "YOUR DAILY PROGRESS",
 /// "You got this!", the activities left today and "Continue studying".
@@ -66,7 +66,7 @@ class DailyProgressCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
             child: Text(
               remaining > 0
-                  ? '$remaining ${countLabel(remaining, 'activity', 'activities')} remaining'
+                  ? '${countNoun(remaining, 'activity', 'activities')} remaining'
                   : 'All done for today',
               style: AppTypography.c1.copyWith(color: accent),
             ),

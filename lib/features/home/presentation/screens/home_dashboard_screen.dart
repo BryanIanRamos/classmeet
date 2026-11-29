@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/clock.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -213,11 +214,11 @@ class _StatCards extends StatelessWidget {
           child: HomeStatCard(
             tone: HomeStatTone.streak,
             value: '$days',
-            unit: countLabel(days, 'day'),
+            unit: nounFor(days, 'day'),
             title: 'Study streak',
             caption: freezes == 0
                 ? 'No streak freezes left'
-                : '$freezes ${countLabel(freezes, 'streak freeze', 'streak freezes')} left',
+                : '${countNoun(freezes, 'streak freeze', 'streak freezes')} left',
             linkLabel: 'View streak',
             onTap: onStreakTap,
           ),
@@ -227,7 +228,7 @@ class _StatCards extends StatelessWidget {
           child: HomeStatCard(
             tone: HomeStatTone.talons,
             value: '$talons',
-            unit: countLabel(talons, 'talon'),
+            unit: nounFor(talons, 'talon'),
             title: 'Talon credits',
             caption: 'Earn by studying',
             linkLabel: 'View credits',

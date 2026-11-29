@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -9,7 +10,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
 import '../../application/daily_quiz_controller.dart';
-import '../../application/home_providers.dart';
 
 /// Opens the result sheet over the finished quiz and completes when it
 /// closes. "Done" is its only way out: no scrim tap or drag.
@@ -115,7 +115,7 @@ class DailyQuizResultSheet extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
-                        '+$talons ${countLabel(talons, 'talon')} earned',
+                        '+${countNoun(talons, 'talon')} earned',
                         style: AppTypography.b2.copyWith(
                           color: colors.textPrimary,
                         ),

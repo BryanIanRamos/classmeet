@@ -1,7 +1,6 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
-import 'package:classmeet/features/home/application/home_providers.dart';
 import 'package:classmeet/features/home/presentation/home_format.dart';
 import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/notifications_screen.dart';
@@ -197,15 +196,6 @@ void main() {
       expect(greetingFor(DateTime(2026, 1, 1, 12)), 'Good afternoon');
       expect(greetingFor(DateTime(2026, 1, 1, 17, 59)), 'Good afternoon');
       expect(greetingFor(DateTime(2026, 1, 1, 18)), 'Good evening');
-    });
-  });
-
-  group('countLabel', () {
-    test('singular for 1, plural otherwise', () {
-      expect(countLabel(1, 'day'), 'day');
-      expect(countLabel(0, 'day'), 'days');
-      expect(countLabel(6, 'day'), 'days');
-      expect(countLabel(2, 'activity', 'activities'), 'activities');
     });
   });
 }
