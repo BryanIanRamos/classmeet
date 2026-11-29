@@ -29,7 +29,7 @@ enum AppBottomNavTab {
 /// Play, Friends. The tabs map to branch indexes 0..3 via [currentIndex] and
 /// [onTabSelected]. The selected tab shows a plume-300 line selector and an
 /// accent label; the others are disabled-grey. While [createOpen], the "+"
-/// shows a "x".
+/// shows a "x" and no tab is selected (119, 121).
 ///
 /// The bar is 58dp of items plus a 12dp gap and a bottom area of 24dp (the
 /// home indicator), or the device's bottom inset if that is larger. Fill
@@ -37,8 +37,8 @@ enum AppBottomNavTab {
 ///
 /// INC: the DS sheet shows 78x48 items with a full-width selector, a kit blue
 /// and Inter labels; the screens win (78x58, 30dp selector, Plus Jakarta
-/// Sans, plume). Screen 119 draws the open "x" button in sage-500; frame 8
-/// uses plume-500 for the "+", and so does this widget in both states.
+/// Sans, plume). Screens 119 and 121 draw the open "x" button in sage-500; frame 8
+/// uses plume-500 for the "+".
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -128,7 +128,8 @@ class AppBottomNav extends StatelessWidget {
                             )
                           : _TabItem(
                               tab: AppBottomNavTab.values[_branch(slot)],
-                              selected: currentIndex == _branch(slot),
+                              selected:
+                                  !createOpen && currentIndex == _branch(slot),
                               onTap: () => onTabSelected(_branch(slot)),
                             ),
                     ),

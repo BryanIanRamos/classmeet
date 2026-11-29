@@ -92,6 +92,16 @@ void main() {
     expect(find.byIcon(AppIcons.plus), findsNothing);
   });
 
+  testWidgets('no tab is selected while Create is open (119, 121)', (
+    tester,
+  ) async {
+    await pumpNav(tester, open: true);
+    for (final tab in AppBottomNavTab.values) {
+      expect(selectorColor(tester, tab.name), Colors.transparent);
+      expect(labelColor(tester, tab.label), AppColors.grey200);
+    }
+  });
+
   testWidgets('the + is Plume-500 (8), the open x Sage-500 (119)', (
     tester,
   ) async {
