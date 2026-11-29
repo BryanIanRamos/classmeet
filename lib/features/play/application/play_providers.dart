@@ -1,0 +1,41 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../data/models/attempt.dart';
+import '../../../data/models/login_reward.dart';
+import '../../../data/models/quiz.dart';
+import '../../../data/providers.dart';
+
+/// "My quizzes" on the Play hub (122), newest first.
+final myQuizzesProvider = FutureProvider<List<Quiz>>(
+  (ref) => ref.watch(quizRepositoryProvider).fetchQuizzes(),
+);
+
+/// The quiz the Play hub banner offers to continue (122), if any.
+final continueQuizProvider = FutureProvider<Quiz?>(
+  (ref) => ref.watch(quizRepositoryProvider).fetchContinueQuiz(),
+);
+
+/// "Daily login rewards" (122).
+final loginRewardsProvider = FutureProvider<LoginRewardWeek>(
+  (ref) => ref.watch(questRepositoryProvider).fetchLoginRewards(),
+);
+
+/// One quiz (123). An unknown id fails.
+final quizProvider = FutureProvider.autoDispose.family<Quiz, String>(
+  (ref, quizId) => ref.watch(quizRepositoryProvider).fetchQuiz(quizId),
+);
+
+/// A finished attempt and the one before it on the same quiz (132).
+typedef AttemptReport = ({Attempt attempt, Attempt? previous, Quiz quiz});
+
+final attemptReportProvider = FutureProvider.autoDispose
+    .family<AttemptReport, String>((ref, attemptId) async {
+      final attempts = ref.watch(attemptRepositoryProvider);
+      final quizzes = ref.watch(quizRepositoryProvider);
+      final (attempt, previous) = await (
+        attempts.fetchAttempt(attemptId),
+        attempts.fetchPreviousAttempt(attemptId),
+      ).wait;
+      final quiz = await quizzes.fetchQuiz(attempt.quizId);
+      return (attempt: attempt, previous: previous, quiz: quiz);
+    });
