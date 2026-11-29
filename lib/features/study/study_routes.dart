@@ -20,6 +20,14 @@ final studyBranch = StatefulShellBranch(
           path: 'add',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const AddReviewerScreen(),
+          routes: [
+            comingSoonRoute(
+              'more',
+              title: 'More ways to import',
+              gapId: 'GAP-13',
+              parentNavigatorKey: rootNavigatorKey,
+            ),
+          ],
         ),
         GoRoute(
           path: 'downloads',
@@ -44,6 +52,12 @@ final studyBranch = StatefulShellBranch(
               'quiz-me',
               title: 'Quiz me',
               gapId: 'GAP-29',
+              parentNavigatorKey: rootNavigatorKey,
+            ),
+            comingSoonRoute(
+              'notes',
+              title: 'Notes',
+              gapId: 'GAP-30',
               parentNavigatorKey: rootNavigatorKey,
             ),
           ],

@@ -42,6 +42,9 @@ abstract final class Routes {
   static const study = '/study';
   static const studyClasses = '/study?tab=classes';
   static const addReviewer = '/study/add';
+
+  /// "More ways to import" in Add reviewer (GAP-13, ComingSoon).
+  static const addReviewerMore = '/study/add/more';
   static const downloads = '/study/downloads';
   static String course(String courseId) => '/study/course/$courseId';
   static String reader(String materialId, {String? tab}) =>
@@ -51,6 +54,10 @@ abstract final class Routes {
   /// "Quiz me" on a sentence in the reader (GAP-29, ComingSoon).
   static String readerQuizMe(String materialId) =>
       '/study/reader/$materialId/quiz-me';
+
+  /// "Save to notes" in the explain sheet (GAP-30, ComingSoon).
+  static String readerNotes(String materialId) =>
+      '/study/reader/$materialId/notes';
 
   // Create (full-screen; the "+" sheet is an overlay in the shell).
   static const create = '/create';

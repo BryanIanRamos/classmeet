@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/assets/app_icons.dart';
+import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+
+/// "More ways to import ⌄" under the source tiles (frame 86): a C2 grey label,
+/// 12 gap and a 24 chevron, centred in a 24 high row.
+///
+/// The design shows the row but no list behind it, so the screen opens a
+/// coming-soon page for it (GAP-13).
+class AddReviewerMoreWays extends StatelessWidget {
+  const AddReviewerMoreWays({super.key, required this.onTap});
+
+  /// Gap between the label and the chevron.
+  static const gap = AppSpacing.sm;
+
+  /// Height of the row and size of the chevron.
+  static const height = 24.0;
+
+  final VoidCallback onTap;
+
+  static const label = 'More ways to import';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: height,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.c2.copyWith(color: colors.textSecondary),
+                ),
+              ),
+              const SizedBox(width: gap),
+              Icon(AppIcons.chevronDown, size: height, color: colors.iconGrey),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
