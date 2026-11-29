@@ -92,7 +92,6 @@ final allPaths = [
   Routes.quizSource,
   Routes.quizCustomize,
   Routes.quizPreview,
-  Routes.quizGenerating,
   Routes.quizReady('intro-computing'),
   Routes.createTool('flashcards'),
   Routes.play,

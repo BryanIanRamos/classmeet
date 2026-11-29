@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/create.dart';
+import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../profile/application/profile_providers.dart';
 
@@ -98,6 +99,11 @@ class QuizGenerationController extends Notifier<QuizGenerationState> {
     );
   }
 }
+
+/// The quiz that was made (118). An unknown id fails.
+final createdQuizProvider = FutureProvider.autoDispose.family<Quiz, String>(
+  (ref, quizId) => ref.watch(quizRepositoryProvider).fetchQuiz(quizId),
+);
 
 final quizGenerationProvider =
     NotifierProvider.autoDispose<QuizGenerationController, QuizGenerationState>(
