@@ -7,6 +7,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/buttons/app_button.dart';
 import '../../widgets/display/app_illustration.dart';
+import '../../widgets/display/celebration_hero.dart';
 import '../../widgets/display/illustrated_card.dart';
 import '../../widgets/feedback/coming_soon_screen.dart';
 
@@ -171,6 +172,31 @@ class _StatCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// [CelebrationHero] at the design's width (118) and cropped at 360.
+class CelebrationHeroMatrix extends StatelessWidget {
+  const CelebrationHeroMatrix({super.key});
+
+  static const _widths = [428.0, 360.0];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.md,
+      children: [
+        for (final width in _widths)
+          SizedBox(
+            width: width,
+            child: const CelebrationHero(
+              owl: AppImages.createReadyOwl,
+              owlOffset: Offset(120, 55),
+            ),
+          ),
+      ],
     );
   }
 }

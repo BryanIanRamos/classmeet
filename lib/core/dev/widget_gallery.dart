@@ -136,6 +136,13 @@ class WidgetGallery extends StatelessWidget {
           SizedBox(height: AppSpacing.sm),
           AppStepperMatrix(),
           SizedBox(height: AppSpacing.xl),
+          Text('Celebration hero', style: AppTypography.h5),
+          SizedBox(height: AppSpacing.sm),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: CelebrationHeroMatrix(),
+          ),
+          SizedBox(height: AppSpacing.xl),
           Text('Illustration', style: AppTypography.h5),
           SizedBox(height: AppSpacing.sm),
           SingleChildScrollView(

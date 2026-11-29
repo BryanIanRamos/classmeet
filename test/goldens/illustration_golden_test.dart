@@ -36,4 +36,32 @@ void main() {
       matchesGoldenFile('illustration.png'),
     );
   });
+
+  testWidgets('CelebrationHero matrix', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(460, 530));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        debugShowCheckedModeBanner: false,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(16),
+            child: CelebrationHeroMatrix(),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        final image = (element.widget as Image).image;
+        await precacheImage(image, element);
+      }
+    });
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(CelebrationHeroMatrix),
+      matchesGoldenFile('celebration_hero.png'),
+    );
+  });
 }
