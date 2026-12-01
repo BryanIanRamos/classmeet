@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/core/widgets/buttons/app_button.dart';
+import 'package:classmeet/core/widgets/feedback/app_alert.dart';
+import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
+import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/core/widgets/selection/app_toggle.dart';
+import 'package:classmeet/data/models/attempt.dart';
+import 'package:classmeet/data/models/quiz.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/data/repositories/attempt_repository.dart';
+import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/quiz_mode_row.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../home/home_test_helpers.dart';
+
+const _tall = Size(428, 1300);
+final _setup = Routes.quizSetup('intro-computing');
+
+class _Attempts implements AttemptRepository {
+  final starts = <({String quizId, GameMode mode, GameSettings settings})>[];
+  bool fail = false;
+  Completer<void>? gate;
+
+  @override
+  Future<Attempt> startAttempt({
+    required String quizId,
+    required GameMode mode,
+    required GameSettings settings,
+  }) async {
+    starts.add((quizId: quizId, mode: mode, settings: settings));
+    await gate?.future;
+    if (fail) throw const RepositoryException('start');
+    return Attempt(
+      id: 'attempt-9',
+      quizId: quizId,
+      mode: mode,
+      settings: settings,
+      startedAt: DateTime(2026),
+    );
+  }
+
+  @override
+  Future<Attempt> fetchAttempt(String attemptId) async =>
+      throw const RepositoryException('not here');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<_Attempts> _open(
+  WidgetTester tester, {
+  String? location,
+  Size size = _tall,
+}) async {
+  final attempts = _Attempts();
+  await pumpHome(
+    tester,
+    location: location ?? _setup,
+    size: size,
+    overrides: <Override>[
+      attemptRepositoryProvider.overrideWithValue(attempts),
+    ],
+  );
+  return attempts;
+}
+
+Iterable<GameMode> _selected(WidgetTester tester) => tester
+    .widgetList<QuizModeRow>(find.byType(QuizModeRow))
+    .where((r) => r.selected)
+    .map((r) => r.mode);
+
+void main() {
+  group('QuizSetupScreen (123)', () {
+    testWidgets('shows the quiz, the modes and the settings', (tester) async {
+      await _open(tester);
+      expect(find.text('Intro to Computing Quiz'), findsNWidgets(2));
+      expect(find.text('ITE13 · 20 items · Mixed difficulty'), findsOneWidget);
+      expect(find.text('Multiple choice'), findsOneWidget);
+      expect(find.text('Identification'), findsOneWidget);
+      for (final mode in GameMode.values) {
+        expect(find.text(mode.label), findsOneWidget);
+        expect(find.text(mode.longCaption), findsOneWidget);
+      }
+      expect(_selected(tester), [GameMode.standard]);
+      for (final copy in [
+        'Game mode',
+        'Choose how you want to play',
+        'Game settings',
+        'Ask before revealing answers',
+        'Try again before seeing the solution',
+        'Student comments',
+        'Show class discussion after answering',
+        'Timed practice',
+        'Add a timer to each question',
+      ]) {
+        expect(find.text(copy), findsOneWidget, reason: copy);
+      }
+      expect(
+        tester
+            .widgetList<AppToggle>(find.byType(AppToggle))
+            .map((t) => t.value),
+        [true, true, false],
+      );
+    });
+
+    testWidgets('the chapters note belongs to Reviewer Quest', (tester) async {
+      await _open(tester);
+      expect(find.text(QuizSetupScreen.questNote), findsNothing);
+      await tester.tap(find.text('Reviewer Quest'));
+      await tester.pumpAndSettle();
+      expect(_selected(tester), [GameMode.reviewerQuest]);
+      expect(find.text(QuizSetupScreen.questNote), findsOneWidget);
+    });
+
+    testWidgets('a mode in the route is chosen first', (tester) async {
+      await _open(
+        tester,
+        location: Routes.quizSetup('intro-computing', mode: 'streakRun'),
+      );
+      expect(_selected(tester), [GameMode.streakRun]);
+    });
+
+    testWidgets('an unknown mode in the route is Standard', (tester) async {
+      await _open(
+        tester,
+        location: Routes.quizSetup('intro-computing', mode: 'nope'),
+      );
+      expect(_selected(tester), [GameMode.standard]);
+    });
+
+    testWidgets('Start playing starts the run with the choices', (
+      tester,
+    ) async {
+      final attempts = await _open(tester);
+      await tester.tap(find.text('Streak Run'));
+      await tester.tap(find.byType(AppToggle).at(0));
+      await tester.tap(find.byType(AppToggle).at(1));
+      await tester.tap(find.byType(AppToggle).at(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      final start = attempts.starts.single;
+      expect(start.quizId, 'intro-computing');
+      expect(start.mode, GameMode.streakRun);
+      expect(start.settings.askBeforeReveal, isFalse);
+      expect(start.settings.showComments, isFalse);
+      expect(start.settings.timed, isTrue);
+      expect(location(tester), Routes.question('attempt-9'));
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      // The setup was replaced.
+      router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('a double tap starts one run', (tester) async {
+      final attempts = await _open(tester);
+      attempts.gate = Completer<void>();
+      await tester.tap(find.text('Start playing'));
+      await tester.pump();
+      expect(
+        tester
+            .widget<AppButton>(find.widgetWithText(AppButton, 'Start playing'))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Start playing'), warnIfMissed: false);
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(attempts.starts, hasLength(1));
+    });
+
+    testWidgets('a failed start can be tried again', (tester) async {
+      final attempts = await _open(tester);
+      attempts.fail = true;
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppAlert), findsOneWidget);
+      attempts.fail = false;
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.question('attempt-9'));
+    });
+
+    testWidgets('leaving while it starts opens nothing', (tester) async {
+      final attempts = await _open(tester);
+      attempts.gate = Completer<void>();
+      await tester.tap(find.text('Start playing'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Quiz Battle opens its coming-soon page (GAP-15)', (
+      tester,
+    ) async {
+      final attempts = await _open(tester);
+      await tester.tap(find.text('Quiz Battle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      expect(attempts.starts, isEmpty);
+      expect(find.byType(ComingSoonScreen), findsOneWidget);
+    });
+
+    testWidgets('an unknown quiz shows an error state', (tester) async {
+      await _open(tester, location: Routes.quizSetup('nope'));
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text('Start playing'), findsNothing);
+    });
+
+    testWidgets('a mode row is a radio for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester);
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('mode-streakRun'))),
+        isSemantics(
+          label:
+              'Streak Run, Earn bonus points for consecutive correct answers',
+          isButton: true,
+          hasCheckedState: true,
+          isChecked: false,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    for (final size in const [Size(360, 640), Size(428, 926)]) {
+      testWidgets('no overflow at $size', (tester) async {
+        await _open(tester, size: size);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

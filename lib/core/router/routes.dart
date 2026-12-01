@@ -74,7 +74,8 @@ abstract final class Routes {
   static const quizBattle = '/play/battle';
   static const leaderboard = '/play/leaderboard';
   static const myQuizzes = '/play/quizzes';
-  static String quizSetup(String quizId) => '/play/setup/$quizId';
+  static String quizSetup(String quizId, {String? mode}) =>
+      '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';
   static String question(String attemptId) => '/play/run/$attemptId';
   static String quizResults(String attemptId) => '/play/results/$attemptId';
 

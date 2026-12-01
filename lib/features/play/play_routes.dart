@@ -2,11 +2,17 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
+import '../../data/models/quiz.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
 import 'presentation/screens/quiz_results_screen.dart';
 import 'presentation/screens/quiz_setup_screen.dart';
+
+/// The game mode of a `?mode=` value; Standard for none or an unknown one.
+GameMode _modeNamed(String? name) =>
+    GameMode.values.where((m) => m.name == name).firstOrNull ??
+    GameMode.standard;
 
 /// The Play tab (122). Quiz setup, the question run, results and the mistake
 /// bank (123–133) are nested under `/play` on the root navigator.
@@ -19,8 +25,10 @@ final playBranch = StatefulShellBranch(
         GoRoute(
           path: 'setup/:quizId',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (_, state) =>
-              QuizSetupScreen(quizId: state.pathParameters['quizId']!),
+          builder: (_, state) => QuizSetupScreen(
+            quizId: state.pathParameters['quizId']!,
+            mode: _modeNamed(state.uri.queryParameters['mode']),
+          ),
         ),
         GoRoute(
           path: 'run/:attemptId',
