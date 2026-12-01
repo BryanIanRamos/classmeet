@@ -3,7 +3,10 @@ import 'package:classmeet/core/router/app_bottom_nav.dart';
 import 'package:classmeet/core/router/app_shell.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -45,10 +48,6 @@ GoRouter buildRouter() {
         ],
       ),
       GoRoute(
-        path: Routes.create,
-        builder: (_, _) => const Text('Create page'),
-      ),
-      GoRoute(
         path: Routes.quizSource,
         builder: (_, _) => const Text('Quiz source page'),
       ),
@@ -63,7 +62,12 @@ Future<GoRouter> pumpShell(WidgetTester tester, {double width = 428}) async {
   final router = buildRouter();
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    // The Create sheet reads the wallet (its balance pill).
+    ProviderScope(
+      overrides: [fakeConfigProvider.overrideWithValue(FakeConfig.instant)],
+      retry: (_, _) => null,
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    ),
   );
   await tester.pumpAndSettle();
   return router;
@@ -165,15 +169,6 @@ void main() {
     await tester.tap(find.text('Quizzes'));
     await tester.pumpAndSettle();
     expect(find.text('Quiz source page'), findsOneWidget);
-  });
-
-  testWidgets('See all tools opens the Create screen', (tester) async {
-    await pumpShell(tester);
-    await tester.tap(find.byIcon(AppIcons.plus));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('See all tools'));
-    await tester.pumpAndSettle();
-    expect(find.text('Create page'), findsOneWidget);
   });
 
   for (final width in [360.0, 428.0]) {
