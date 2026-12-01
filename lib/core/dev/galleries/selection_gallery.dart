@@ -385,7 +385,8 @@ class AppAnswerOptionMatrix extends StatelessWidget {
   }
 }
 
-/// [AppToggleRow] on, off, disabled and with a text that wraps (115, 123).
+/// [AppToggleRow]: small on, off, disabled and with a text that wraps (115,
+/// 123); medium on and off (90).
 class AppToggleRowMatrix extends StatelessWidget {
   const AppToggleRowMatrix({super.key});
 
@@ -428,6 +429,20 @@ class AppToggleRowMatrix extends StatelessWidget {
                     'reaches the toggle at the end of the row',
                 value: true,
                 onChanged: _noopBool,
+              ),
+              AppToggleRow(
+                title: 'Download on Wi-Fi only (medium)',
+                caption: 'Avoid using mobile data',
+                value: true,
+                onChanged: _noopBool,
+                size: AppToggleRowSize.medium,
+              ),
+              AppToggleRow(
+                title: 'Auto-download new reviewers (medium)',
+                caption: 'Save new course materials automatically',
+                value: false,
+                onChanged: _noopBool,
+                size: AppToggleRowSize.medium,
               ),
             ],
           ),

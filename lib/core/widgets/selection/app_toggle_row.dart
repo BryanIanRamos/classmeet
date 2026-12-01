@@ -5,13 +5,32 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import 'app_toggle.dart';
 
-/// A setting with a toggle (115 "Quiz preferences", 123 "Game settings"): the
-/// title (C2) over a caption (C3 Grey-500), 4 apart, and an [AppToggle] 16
-/// from them, centred.
+/// The text size of an [AppToggleRow], with its height when the title and
+/// the caption fit on one line each.
+enum AppToggleRowSize {
+  /// C2 title over a C3 caption (115 "Quiz preferences", 123 "Game
+  /// settings"): 16 + 4 + 14.
+  small(AppTypography.c2, AppTypography.c3, 34),
+
+  /// B4 title over a C1 caption (90 Downloads settings): 20 + 4 + 16.
+  medium(AppTypography.b4, AppTypography.c1, 40);
+
+  const AppToggleRowSize(this.titleStyle, this.captionStyle, this.height);
+
+  final TextStyle titleStyle;
+  final TextStyle captionStyle;
+
+  /// The row's height with one-line texts.
+  final double height;
+}
+
+/// A setting with a toggle (115 "Quiz preferences", 123 "Game settings", 90
+/// Downloads): the title (Grey-900) over a caption (Grey-500), 4 apart, and
+/// an [AppToggle] 16 from them, centred. [size] picks the text styles.
 ///
 /// The row is as tall as its text, also under a bounded parent. The text
-/// wraps before it runs into the toggle. Screen readers hear one
-/// switch with the title and the caption. A null [onChanged] disables it.
+/// wraps before it runs into the toggle. Screen readers hear one switch with
+/// the title and the caption. A null [onChanged] disables it.
 class AppToggleRow extends StatelessWidget {
   const AppToggleRow({
     super.key,
@@ -19,6 +38,7 @@ class AppToggleRow extends StatelessWidget {
     required this.caption,
     required this.value,
     required this.onChanged,
+    this.size = AppToggleRowSize.small,
   });
 
   /// Space between the title and the caption.
@@ -31,6 +51,7 @@ class AppToggleRow extends StatelessWidget {
   final String caption;
   final bool value;
   final ValueChanged<bool>? onChanged;
+  final AppToggleRowSize size;
 
   @override
   Widget build(BuildContext context) {
@@ -45,12 +66,14 @@ class AppToggleRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTypography.c2.copyWith(color: colors.textPrimary),
+                  style: size.titleStyle.copyWith(color: colors.textPrimary),
                 ),
                 const SizedBox(height: textGap),
                 Text(
                   caption,
-                  style: AppTypography.c3.copyWith(color: colors.textSecondary),
+                  style: size.captionStyle.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
               ],
             ),

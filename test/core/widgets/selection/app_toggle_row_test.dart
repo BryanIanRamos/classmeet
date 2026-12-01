@@ -1,4 +1,5 @@
 import 'package:classmeet/core/theme/app_theme.dart';
+import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle_row.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ Future<void> _pump(
   ValueChanged<bool>? onChanged,
   double width = 394,
   String title = 'Ask',
+  AppToggleRowSize size = AppToggleRowSize.small,
 }) => tester.pumpWidget(
   MaterialApp(
     theme: AppTheme.light,
@@ -22,6 +24,7 @@ Future<void> _pump(
             caption: 'Try again',
             value: value,
             onChanged: onChanged,
+            size: size,
           ),
         ),
       ),
@@ -45,6 +48,17 @@ void main() {
           tester.getBottomLeft(find.text('Ask')).dy,
       4,
     );
+  });
+
+  testWidgets('medium: 40 tall, a B4 title over a C1 caption', (tester) async {
+    await _pump(tester, onChanged: (_) {}, size: AppToggleRowSize.medium);
+    expect(tester.getRect(find.byType(AppToggleRow)).height, 40);
+    final title = tester.widget<Text>(find.text('Ask')).style!;
+    final caption = tester.widget<Text>(find.text('Try again')).style!;
+    expect(title.fontSize, AppTypography.b4.fontSize);
+    expect(title.fontWeight, AppTypography.b4.fontWeight);
+    expect(caption.fontSize, AppTypography.c1.fontSize);
+    expect(caption.fontWeight, AppTypography.c1.fontWeight);
   });
 
   testWidgets('tapping the toggle reports the new value', (tester) async {
