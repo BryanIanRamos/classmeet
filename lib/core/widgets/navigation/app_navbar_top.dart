@@ -16,7 +16,8 @@ import 'app_navbar_item.dart';
 /// where the title and subtitle are start-aligned next to the avatar.
 ///
 /// It is just the bar: the shell adds the safe-area inset. It is one row, so
-/// a second bar (study tabs, task 2.9) can be stacked under it.
+/// a second bar (study tabs, task 2.9) can be stacked under it. It grows past
+/// 48 only when large text needs it (a title with a subtitle at text ×1.3).
 ///
 /// Geometry follows the screens: 48dp tall, white, 16dp from the edge to the
 /// first icon (the DS sheet shows 44dp on grey-50 with Inter text). The title
@@ -122,8 +123,8 @@ class AppNavbarTop extends StatelessWidget {
             ? const Border(bottom: BorderSide(color: AppColors.grey100))
             : null,
       ),
-      child: SizedBox(
-        height: height,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: height),
         child: Padding(
           padding: hasAvatar
               ? EdgeInsets.zero
@@ -142,6 +143,7 @@ class AppNavbarTop extends StatelessWidget {
     return Semantics(
       header: true,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: crossAxis,
         children: [

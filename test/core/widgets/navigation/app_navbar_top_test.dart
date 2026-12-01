@@ -279,6 +279,27 @@ void main() {
       expect(tester.getSize(find.byType(AppNavbarTop)).width, 360);
     });
 
+    testWidgets('a title and subtitle grow the bar only for large text', (
+      tester,
+    ) async {
+      Widget bar() =>
+          AppNavbarTop(title: 'Title', subtitle: 'Subtitle', onBack: () {});
+      await pumpBar(tester, bar());
+      expect(
+        tester.getSize(find.byType(AppNavbarTop)).height,
+        AppNavbarTop.height,
+      );
+
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpBar(tester, bar());
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(AppNavbarTop)).height,
+        greaterThan(AppNavbarTop.height),
+      );
+    });
+
     testWidgets('long home header ellipsizes at 360', (tester) async {
       await pumpBar(
         tester,
