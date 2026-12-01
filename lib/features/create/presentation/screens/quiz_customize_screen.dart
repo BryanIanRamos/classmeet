@@ -10,7 +10,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../../core/widgets/layout/step_scaffold.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
-import '../../../../core/widgets/selection/app_toggle.dart';
+import '../../../../core/widgets/selection/app_toggle_row.dart';
 import '../../../../data/models/create.dart';
 import '../../application/quiz_draft_controller.dart';
 import '../widgets/quiz_option_card.dart';
@@ -150,14 +150,14 @@ class _QuizCustomizeScreenState extends ConsumerState<QuizCustomizeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Preference(
+                AppToggleRow(
                   title: 'Show explanations',
                   caption: 'Review answers after submitting',
                   value: setup.showExplanations,
                   onChanged: controller.setShowExplanations,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _Preference(
+                AppToggleRow(
                   title: 'Shuffle questions',
                   caption: 'Change the question order each attempt',
                   value: setup.shuffle,
@@ -240,51 +240,6 @@ class _ChipRow<T> extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// A preference: its title (C2) over a caption (C3 Grey-500), 4 apart, and a
-/// toggle 16 from them (spec 115, "Frame 1155").
-class _Preference extends StatelessWidget {
-  const _Preference({
-    required this.title,
-    required this.caption,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final String caption;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return MergeSemantics(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.c2.copyWith(color: colors.textPrimary),
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  caption,
-                  style: AppTypography.c3.copyWith(color: colors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          AppToggle(value: value, onChanged: onChanged),
-        ],
-      ),
     );
   }
 }

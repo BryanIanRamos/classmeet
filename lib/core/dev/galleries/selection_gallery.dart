@@ -6,6 +6,7 @@ import '../../widgets/selection/app_answer_option.dart';
 import '../../widgets/selection/app_checkbox.dart';
 import '../../widgets/selection/app_radio.dart';
 import '../../widgets/selection/app_toggle.dart';
+import '../../widgets/selection/app_toggle_row.dart';
 import '../../widgets/selection/selectable_card.dart';
 import '../../widgets/selection/selection_support.dart';
 
@@ -384,6 +385,60 @@ class AppAnswerOptionMatrix extends StatelessWidget {
   }
 }
 
+/// [AppToggleRow] on, off, disabled and with a text that wraps (115, 123).
+class AppToggleRowMatrix extends StatelessWidget {
+  const AppToggleRowMatrix({super.key});
+
+  static const _width = 370.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Toggle row', style: AppTypography.h5),
+        SizedBox(height: AppSpacing.md),
+        SizedBox(
+          width: _width,
+          child: Column(
+            spacing: AppSpacing.md,
+            children: [
+              AppToggleRow(
+                title: 'Show explanations',
+                caption: 'Review answers after submitting',
+                value: true,
+                onChanged: _noopBool,
+              ),
+              AppToggleRow(
+                title: 'Shuffle questions',
+                caption: 'Change the question order each attempt',
+                value: false,
+                onChanged: _noopBool,
+              ),
+              AppToggleRow(
+                title: 'Timed practice (disabled)',
+                caption: 'Add a timer to each question',
+                value: true,
+                onChanged: null,
+              ),
+              AppToggleRow(
+                title: 'A setting with a long title that needs a second line',
+                caption:
+                    'And a caption that is long enough to wrap before it '
+                    'reaches the toggle at the end of the row',
+                value: true,
+                onChanged: _noopBool,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+void _noopBool(bool _) {}
+
 /// All selection matrices, stacked; used by the golden and `/dev/widgets`.
 class SelectionGallery extends StatelessWidget {
   const SelectionGallery({super.key});
@@ -398,6 +453,8 @@ class SelectionGallery extends StatelessWidget {
         AppCheckboxMatrix(),
         SizedBox(height: AppSpacing.xl),
         AppToggleMatrix(),
+        SizedBox(height: AppSpacing.xl),
+        AppToggleRowMatrix(),
         SizedBox(height: AppSpacing.xl),
         SelectableCardMatrix(),
         SizedBox(height: AppSpacing.xl),

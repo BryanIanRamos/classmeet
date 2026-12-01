@@ -46,6 +46,14 @@ void main() {
     );
   });
 
+  testWidgets('AppToggleRow matrix', (tester) async {
+    await pump(tester, const AppToggleRowMatrix());
+    await expectLater(
+      find.byType(AppToggleRowMatrix),
+      matchesGoldenFile('selection_toggle_row.png'),
+    );
+  });
+
   testWidgets('AppAnswerOption matrix', (tester) async {
     await pump(tester, const AppAnswerOptionMatrix());
     await expectLater(
