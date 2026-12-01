@@ -64,9 +64,7 @@ void useSize(WidgetTester tester, Size size) {
 }
 
 /// Opens the signed-in app on Home at [size] and then the Create overlay with
-/// the bottom nav's "+". [tab] moves to another tab root first: the Home and
-/// Study greeting header overflows by 4 dp at text size 1.3 (AppNavbarTop), so
-/// the large-text checks of the sheet run over a tab without it.
+/// the bottom nav's "+". [tab] moves to another tab root first.
 Future<void> pumpCreateSheet(
   WidgetTester tester, {
   FakeConfig config = FakeConfig.instant,

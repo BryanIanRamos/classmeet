@@ -1,4 +1,5 @@
 import 'package:classmeet/app.dart';
+import 'package:classmeet/core/env.dart';
 import 'package:classmeet/core/router/app_bottom_nav.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/core/router/not_found_screen.dart';
@@ -161,12 +162,16 @@ void main() {
       Routes.notifications,
       Routes.course('ite13'),
       Routes.quizSetup('q1'),
-      Routes.create,
       Routes.profile,
     ]) {
       await goTo(tester, container, detail);
       expect(find.byType(AppBottomNav), findsNothing, reason: detail);
     }
+    // The Create screen (121) covers the shell but draws its own bar.
+    await goTo(tester, container, Routes.create);
+    expect(find.byType(AppBottomNav), findsOneWidget);
+    // Its wallet and drafts load without a loader: let the fakes answer.
+    await tester.pump(const Duration(milliseconds: Env.fakeLatencyMs));
   });
 
   testWidgets('a nested detail keeps its tab root underneath', (tester) async {
