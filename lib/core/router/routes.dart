@@ -71,6 +71,12 @@ abstract final class Routes {
   // Play tab.
   static const play = '/play';
   static const mistakeBank = '/play/mistakes';
+
+  /// "Practice due mistakes" and a missed question on the Mistake Bank (127):
+  /// no practice run is designed yet (GAP-32, ComingSoon).
+  static const mistakePractice = '/play/mistakes/practice';
+  static String mistakeQuestion(String questionId) =>
+      '/play/mistakes/question/$questionId';
   static const quizBattle = '/play/battle';
   static const leaderboard = '/play/leaderboard';
   static const myQuizzes = '/play/quizzes';
