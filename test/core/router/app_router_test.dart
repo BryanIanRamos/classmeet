@@ -29,6 +29,8 @@ Future<ProviderContainer> pumpApp(
 }) async {
   final container = ProviderContainer(
     overrides: [initialSessionStatusProvider.overrideWithValue(status)],
+    // A failed load stays failed: no retry timers outlive a test.
+    retry: (_, _) => null,
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(
@@ -101,7 +103,10 @@ final allPaths = [
   Routes.leaderboard,
   Routes.myQuizzes,
   Routes.quizSetup('intro-computing'),
-  Routes.question('attempt-1'),
+  // The seeded runs are finished, and the question route of a finished run
+  // replaces itself with the results; a run the fakes do not know stays on
+  // its route (the question screen's error state).
+  Routes.question('attempt-unknown'),
   Routes.quizResults('attempt-1'),
   Routes.friends,
   Routes.profile,

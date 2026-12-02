@@ -1,28 +1,314 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
-import '../../../../core/router/screen_placeholder.dart';
+import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/feedback/app_loader.dart';
+import '../../../../core/widgets/feedback/coming_soon_screen.dart';
+import '../../../../core/widgets/feedback/empty_state.dart';
+import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../../../data/models/comment.dart';
+import '../../application/quiz_run_controller.dart';
+import '../widgets/question_content.dart';
+import '../widgets/question_footer.dart';
+import '../widgets/question_sheets.dart';
 
-/// Question (frame 124, 125, 126, 128, 129). Placeholder until task 8.4–8.6 builds it.
-class QuestionScreen extends StatelessWidget {
+/// Question (frames 124, 125, 126 and the wrong-answer sheet, 129): one
+/// question of a run at a time, from `/play/run/:attemptId`.
+///
+/// A back bar titled "Question 1 of 20", then, scrolling, the progress, the
+/// game mode, the question type and the hearts, the question and its answers,
+/// over a pinned button. Pick an option (or type the answer of an
+/// identification question, GAP-16) and "Check answer" (waiting until there
+/// is an answer) records it:
+/// - right (125): the option turns Sprout, a card says "Nice work!" with the
+///   10 points of a first try, and the button reads "Next question" (INC-4),
+///   or "Finish quiz" after the last one;
+/// - wrong: a heart goes, and the wrong-answer sheet (129) asks for "Try
+///   again" or "Reveal answer & comments", or, once the student ticked
+///   "Don't ask again" (or the game settings say not to ask), the answer
+///   shows at once;
+/// - revealed (126): the pick turns Talon and the right option Sprout, the
+///   card names the answer, and the class discussion shows under it (when the
+///   game settings show comments). Its links open a coming-soon page until
+///   the discussion sheet (128) is built.
+///
+/// The last heart ends the run (GAP-18): a provisional sheet says so and
+/// leads to the results. After the last question "Finish quiz" scores the run
+/// and replaces this screen with the results (132), so Back does not return
+/// into the run. Back mid-run just leaves: every answer is saved as it is
+/// checked, and opening the run again goes on with the first open question
+/// (no "leave the quiz?" question is designed, GAP-33).
+///
+/// Loading shows a loader, a failed load an [ErrorState] whose retry loads the
+/// run again, and a quiz without questions an [EmptyState] (provisional copy,
+/// GAP-21). A failed save puts a notice above the button, which tries again.
+class QuestionScreen extends ConsumerStatefulWidget {
   const QuestionScreen({super.key, required this.attemptId});
 
   final String attemptId;
 
+  /// Labels of the pinned button.
+  static const checkLabel = 'Check answer';
+  static const nextLabel = 'Next question';
+  static const finishLabel = 'Finish quiz';
+
+  /// Titles of the notice over the button after a failed save.
+  static const checkFailure = "Couldn't check your answer";
+  static const finishFailure = "Couldn't finish the quiz";
+
+  /// Copy of the empty state (a quiz without questions). Provisional.
+  static const emptyTitle = 'No questions yet';
+  static const emptyMessage = 'This quiz has no questions to answer.';
+  static const emptyAction = 'Go back';
+
+  /// Titles of the coming-soon pages the discussion's links open.
+  static const discussionTitle = 'Class discussion';
+  static const reportTitle = 'Report a comment';
+  static const reportGapId = 'GAP-19';
+
+  /// Space around the page (spec 124, "Frame 1147": 16).
+  static const pageInset = AppSpacing.md;
+
+  @override
+  ConsumerState<QuestionScreen> createState() => _QuestionScreenState();
+}
+
+class _QuestionScreenState extends ConsumerState<QuestionScreen> {
+  /// How long the page takes to scroll the answer's feedback into view.
+  static const _revealDuration = Duration(milliseconds: 250);
+
+  final _feedbackKey = GlobalKey();
+
+  /// A sheet (wrong answer, out of hearts) is on screen.
+  bool _sheetOpen = false;
+  bool _syncQueued = false;
+
+  /// The results are being opened, so nothing else should happen here.
+  bool _left = false;
+
+  QuizRunController get _controller =>
+      ref.read(quizRunControllerProvider(widget.attemptId).notifier);
+
+  /// Opens the sheet or the results the run's state asks for, after the
+  /// frame. It is asked after every build and when a sheet has closed, and
+  /// looks at the run as it is then, so a missed change cannot leave a wrong
+  /// answer without its sheet.
+  void _queueSync() {
+    if (_syncQueued) return;
+    _syncQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncQueued = false;
+      if (mounted) _sync();
+    });
+  }
+
+  void _sync() {
+    if (_left || _sheetOpen) return;
+    final run = ref.read(quizRunControllerProvider(widget.attemptId)).value;
+    if (run == null) return;
+    if (run.finished != null) {
+      _openResults();
+    } else if (run.phase == QuizRunPhase.wrong) {
+      _showSheet(
+        showWrongAnswerSheet(
+          context,
+          attemptId: widget.attemptId,
+          answer: run.answerText,
+        ),
+      );
+    } else if (run.phase == QuizRunPhase.outOfHearts) {
+      _showSheet(showOutOfHeartsSheet(context, attemptId: widget.attemptId));
+    }
+  }
+
+  void _showSheet(Future<void> sheet) {
+    _sheetOpen = true;
+    unawaited(
+      sheet.whenComplete(() {
+        _sheetOpen = false;
+        if (mounted) _queueSync();
+      }),
+    );
+  }
+
+  /// The run is scored: the results replace the question, so Back does not
+  /// return into the run.
+  void _openResults() {
+    _left = true;
+    context.pushReplacement(Routes.quizResults(widget.attemptId));
+  }
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.play);
+    }
+  }
+
+  /// After the answer is checked, scrolls the feedback card into view if it
+  /// sits below the fold (long questions, small screens). Nothing moves when
+  /// it is visible.
+  void _revealFeedback() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _feedbackKey.currentContext;
+      if (!mounted || target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: _revealDuration,
+        curve: Curves.easeOut,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  /// The discussion sheet (128) is a later task: until it is built, "View
+  /// all", Helpful, Reply and "Add a comment" open a coming-soon page.
+  void _openDiscussion() {
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              const ComingSoonScreen(title: QuestionScreen.discussionTitle),
+        ),
+      ),
+    );
+  }
+
+  /// Report on [comment]: its coming-soon route (GAP-19).
+  void _openReport(Comment comment) {
+    context.push(Routes.reportComment(comment.id));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ScreenPlaceholder(
-      title: 'Question',
-      frame: '124, 125, 126, 128, 129',
-      task: '8.4–8.6',
-      details: ['attemptId: $attemptId'],
-      links: [
-        PlaceholderLink(
-          'Finish',
-          Routes.quizResults('attempt-1'),
-          replace: true,
+    final provider = quizRunControllerProvider(widget.attemptId);
+    final run = ref.watch(provider);
+    // Scroll the feedback into view the moment the question is over.
+    ref.listen(provider.select((s) => s.value?.phase), (previous, phase) {
+      final over =
+          phase == QuizRunPhase.correct || phase == QuizRunPhase.revealed;
+      if (over && previous != phase) _revealFeedback();
+    });
+    _queueSync();
+
+    final data = run.value;
+    return Scaffold(
+      backgroundColor: context.colors.surfaceWhite,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            AppNavbarTop(
+              title: data != null && data.hasQuestions
+                  ? 'Question ${data.number} of ${data.total}'
+                  : null,
+              onBack: _back,
+            ),
+            Expanded(child: _body(run)),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _body(AsyncValue<QuizRun> run) {
+    if (run.hasError && !run.isLoading) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(QuestionScreen.pageInset),
+          child: ErrorState(
+            onRetry: () =>
+                ref.invalidate(quizRunControllerProvider(widget.attemptId)),
+          ),
+        ),
+      );
+    }
+    if (!run.hasValue || run.isLoading) {
+      return const Center(child: AppLoader());
+    }
+    final data = run.requireValue;
+    if (!data.hasQuestions) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(QuestionScreen.pageInset),
+          child: EmptyState(
+            title: QuestionScreen.emptyTitle,
+            message: QuestionScreen.emptyMessage,
+            actionLabel: QuestionScreen.emptyAction,
+            onAction: _back,
+          ),
+        ),
+      );
+    }
+    return _question(data);
+  }
+
+  /// The question over its pinned button.
+  Widget _question(QuizRun run) {
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            // A new scroll view per question starts it at the top.
+            key: ValueKey(run.index),
+            padding: const EdgeInsets.fromLTRB(
+              QuestionScreen.pageInset,
+              QuestionScreen.pageInset,
+              QuestionScreen.pageInset,
+              AppSpacing.none,
+            ),
+            child: QuestionContent(
+              run: run,
+              onSelect: _controller.select,
+              onTyped: _controller.setTyped,
+              onSubmitTyped: () => unawaited(_controller.check()),
+              onOpenDiscussion: _openDiscussion,
+              onReport: _openReport,
+              feedbackKey: _feedbackKey,
+            ),
+          ),
+        ),
+        _footer(run),
       ],
     );
+  }
+
+  /// The pinned button of the state the run is in: "Check answer" while
+  /// answering (waiting for an answer, and while the wrong-answer sheet or the
+  /// out-of-hearts sheet has the say), "Next question" or "Finish quiz" once
+  /// the question is over.
+  Widget _footer(QuizRun run) {
+    switch (run.phase) {
+      case QuizRunPhase.answering:
+        return QuestionFooter(
+          label: QuestionScreen.checkLabel,
+          onPressed: run.canCheck ? () => unawaited(_controller.check()) : null,
+          failure: run.saveFailed ? QuestionScreen.checkFailure : null,
+        );
+      case QuizRunPhase.wrong:
+      case QuizRunPhase.outOfHearts:
+        return const QuestionFooter(
+          label: QuestionScreen.checkLabel,
+          onPressed: null,
+        );
+      case QuizRunPhase.correct:
+      case QuizRunPhase.revealed:
+        return QuestionFooter(
+          label: run.isLast
+              ? QuestionScreen.finishLabel
+              : QuestionScreen.nextLabel,
+          onPressed: run.canContinue
+              ? () => unawaited(_controller.next())
+              : null,
+          failure: run.saveFailed ? QuestionScreen.finishFailure : null,
+        );
+    }
   }
 }

@@ -62,6 +62,12 @@ final playBranch = StatefulShellBranch(
           ],
         ),
         comingSoonRoute(
+          'report/:commentId',
+          title: QuestionScreen.reportTitle,
+          gapId: QuestionScreen.reportGapId,
+          parentNavigatorKey: rootNavigatorKey,
+        ),
+        comingSoonRoute(
           'battle',
           title: 'Quiz Battle',
           gapId: 'GAP-15',

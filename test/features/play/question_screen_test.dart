@@ -1,0 +1,1156 @@
+import 'dart:async';
+
+import 'package:classmeet/core/assets/app_icons.dart';
+import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/core/widgets/feedback/app_alert.dart';
+import 'package:classmeet/core/widgets/feedback/app_feedback_card.dart';
+import 'package:classmeet/core/widgets/feedback/app_loader.dart';
+import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
+import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
+import 'package:classmeet/core/widgets/feedback/empty_state.dart';
+import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
+import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
+import 'package:classmeet/data/models/attempt.dart';
+import 'package:classmeet/data/models/comment.dart';
+import 'package:classmeet/data/models/quiz.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_comment_tile.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_footer.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_out_of_hearts_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/wrong_answer_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/app_fonts.dart';
+import 'question_test_helpers.dart';
+
+const _idle = AppAnswerOptionState.idle;
+const _picked = AppAnswerOptionState.selected;
+const _right = AppAnswerOptionState.correct;
+const _wrong = AppAnswerOptionState.wrong;
+
+/// The states of the four options of the sample question, in order.
+List<AppAnswerOptionState> _states(WidgetTester tester) => [
+  for (final label in [wrongOption, rightOption, ...otherOptions])
+    optionState(tester, label),
+];
+
+/// The attempt's state as the screen shows it: hearts in play.
+int _fullHearts(WidgetTester tester) => [
+  for (var i = 0; i < Attempt.maxHearts; i++)
+    tester.widget<Icon>(find.byKey(ValueKey('heart-$i'))).color,
+].where((color) => color == QuestionHearts.fullColor).length;
+
+Finder _sheet() => find.byType(WrongAnswerSheet);
+
+void main() {
+  // Real type, so the wraps and heights are the shipped ones.
+  setUpAll(loadAppFonts);
+
+  group('QuestionScreen (124)', () {
+    testWidgets('opens at the first question, nothing picked', (tester) async {
+      await openQuestion(tester);
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      expect(find.text('Reviewer Quest'), findsOneWidget);
+      expect(find.text('Multiple choice'), findsOneWidget);
+      // The sample question has no topic of its own, so its quiz stands in.
+      expect(find.text('INTRO TO COMPUTING QUIZ'), findsOneWidget);
+      expect(
+        find.text(
+          'Which part of the computer carries out instructions from programs?',
+        ),
+        findsOneWidget,
+      );
+      expect(_states(tester), everyElement(_idle));
+      expect(_fullHearts(tester), 5);
+      expect(find.byType(AppFeedbackCard), findsNothing);
+      expect(find.text('Class discussion (13)'), findsNothing);
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+    });
+
+    testWidgets('picking an option selects it, and enables Check answer', (
+      tester,
+    ) async {
+      await openQuestion(tester);
+      await tapAndSettle(tester, option(rightOption));
+      expect(_states(tester), [_idle, _picked, _idle, _idle]);
+      expect(isEnabled(tester, 'Check answer'), isTrue);
+      // Another pick moves the choice.
+      await tapAndSettle(tester, option(wrongOption));
+      expect(_states(tester), [_picked, _idle, _idle, _idle]);
+    });
+
+    testWidgets('Check answer records the answer once', (tester) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, rightOption);
+      final record = attempts.recorded.single;
+      expect(record.questionId, 'intro-computing-q1');
+      expect(record.chosenIndex, 1);
+      expect(record.isCorrect, isTrue);
+      expect(record.tries, 1);
+    });
+  });
+
+  group('a right answer (125)', () {
+    testWidgets('turns the option Sprout and says Nice work! with points', (
+      tester,
+    ) async {
+      await openQuestion(tester);
+      await answer(tester, rightOption);
+      expect(_states(tester), [_idle, _right, _idle, _idle]);
+      final card = tester.widget<AppFeedbackCard>(find.byType(AppFeedbackCard));
+      expect(card.correct, isTrue);
+      expect(card.points, 10);
+      expect(find.text('Nice work!'), findsOneWidget);
+      expect(find.text('+10 points'), findsOneWidget);
+      expect(
+        find.text(
+          'The CPU executes program instructions and performs calculations '
+          'and control operations.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Based on your Week 1: Computer Basics Reviewer'),
+        findsOneWidget,
+      );
+      // 125 has no discussion; it belongs to the revealed answer.
+      expect(find.text('Class discussion (13)'), findsNothing);
+      expect(_fullHearts(tester), 5);
+    });
+
+    testWidgets('locks the options and offers Next question (INC-4)', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, rightOption);
+      expect(button('Next question'), findsOneWidget);
+      expect(button('Check answer'), findsNothing);
+      await tester.tap(option(wrongOption));
+      await tester.pumpAndSettle();
+      expect(_states(tester), [_idle, _right, _idle, _idle], reason: 'locked');
+      expect(attempts.recorded, hasLength(1));
+    });
+
+    testWidgets('a right answer on the second try earns no points', (
+      tester,
+    ) async {
+      await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Try again'));
+      await answer(tester, rightOption);
+      expect(find.text('Nice work!'), findsOneWidget);
+      expect(find.textContaining('points'), findsNothing);
+    });
+  });
+
+  group('a wrong answer (129)', () {
+    testWidgets('takes a heart and asks what to do', (tester) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      expect(attempts.recorded.single.isCorrect, isFalse);
+      expect(_fullHearts(tester), 4);
+      expect(_sheet(), findsOneWidget);
+      expect(find.text('Not quite!'), findsOneWidget);
+      expect(find.text('Every mistake is a chance to learn.'), findsOneWidget);
+      expect(find.text('YOUR ANSWER'), findsOneWidget);
+      expect(
+        find.descendant(of: _sheet(), matching: find.text(wrongOption)),
+        findsOneWidget,
+      );
+      expect(button('Try again'), findsOneWidget);
+      expect(button('Reveal answer & comments'), findsOneWidget);
+      // Behind the sheet the pick is Talon and the right answer still hidden.
+      expect(_states(tester), [_wrong, _idle, _idle, _idle]);
+      expect(find.byType(AppFeedbackCard), findsNothing);
+    });
+
+    testWidgets('Try again goes back to the same question with no pick', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Try again'));
+      expect(_sheet(), findsNothing);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      expect(_states(tester), everyElement(_idle));
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+      expect(_fullHearts(tester), 4, reason: 'the heart stays gone');
+      // Picking again records a second try.
+      await answer(tester, rightOption);
+      expect(attempts.recorded.last.tries, 2);
+    });
+
+    testWidgets('the sheet opens again after another wrong answer', (
+      tester,
+    ) async {
+      await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Try again'));
+      await answer(tester, otherOptions.first);
+      expect(_sheet(), findsOneWidget);
+      expect(_fullHearts(tester), 3);
+      expect(
+        find.descendant(of: _sheet(), matching: find.text(otherOptions.first)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Reveal shows the answer, with the discussion (126)', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(_sheet(), findsNothing);
+      expect(attempts.recorded.last.wasRevealed, isTrue);
+      // Only the pick and the right option are listed.
+      expect(find.byType(AppAnswerOption), findsNWidgets(2));
+      expect(optionState(tester, wrongOption), _wrong);
+      expect(optionState(tester, rightOption), _right);
+      final card = tester.widget<AppFeedbackCard>(find.byType(AppFeedbackCard));
+      expect(card.correct, isFalse);
+      expect(card.points, 0);
+      expect(
+        find.text('Correct answer: Central Processing Unit'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('points'), findsNothing);
+      expect(find.text('Class discussion (13)'), findsOneWidget);
+      expect(find.byType(QuestionCommentTile), findsNWidgets(2));
+      expect(find.text('Bryan Ramos'), findsOneWidget);
+      expect(find.text('Ara Matias'), findsOneWidget);
+      expect(find.text('View all'), findsOneWidget);
+      expect(button('Next question'), findsOneWidget);
+      expect(_fullHearts(tester), 4, reason: 'a reveal costs no heart');
+    });
+  });
+
+  group('asking before revealing', () {
+    testWidgets("Don't ask again with Reveal reveals the next wrong answer", (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, find.byKey(const ValueKey('dont-ask-again')));
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      await tapAndSettle(tester, button('Next question'));
+      expect(find.text('Question 2 of 20'), findsOneWidget);
+      // The next wrong answer goes straight to the answer: no sheet.
+      await answer(tester, 'Monitor');
+      expect(_sheet(), findsNothing);
+      expect(find.text('Correct answer: Keyboard'), findsOneWidget);
+      expect(attempts.recorded.last.wasRevealed, isTrue);
+      expect(_fullHearts(tester), 3);
+    });
+
+    testWidgets("Don't ask again with Try again also stops the question", (
+      tester,
+    ) async {
+      await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, find.byKey(const ValueKey('dont-ask-again')));
+      await tapAndSettle(tester, button('Try again'));
+      expect(_sheet(), findsNothing);
+      await answer(tester, otherOptions.first);
+      expect(_sheet(), findsNothing);
+      expect(
+        find.text('Correct answer: Central Processing Unit'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the game settings can turn the question off', (tester) async {
+      final attempts = await openQuestion(
+        tester,
+        attempts: QuestionAttempts(
+          newAttempt(settings: const GameSettings(askBeforeReveal: false)),
+        ),
+      );
+      await answer(tester, wrongOption);
+      expect(_sheet(), findsNothing);
+      expect(attempts.recorded, hasLength(2));
+      expect(attempts.recorded.last.wasRevealed, isTrue);
+      expect(_fullHearts(tester), 4);
+      expect(find.text('Class discussion (13)'), findsOneWidget);
+    });
+
+    testWidgets('the game settings can hide the discussion', (tester) async {
+      await openQuestion(
+        tester,
+        attempts: QuestionAttempts(
+          newAttempt(settings: const GameSettings(showComments: false)),
+        ),
+      );
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(find.byType(AppFeedbackCard), findsOneWidget);
+      expect(find.textContaining('Class discussion'), findsNothing);
+      expect(find.byType(QuestionCommentTile), findsNothing);
+    });
+  });
+
+  group('next question', () {
+    testWidgets('moves on, with the bar one question further', (tester) async {
+      await openQuestion(tester);
+      double bar() =>
+          tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value;
+      expect(bar(), closeTo(1 / 20, 1e-9));
+      await answer(tester, rightOption);
+      await tapAndSettle(tester, button('Next question'));
+      expect(find.text('Question 2 of 20'), findsOneWidget);
+      expect(find.text('Which of these is an input device?'), findsOneWidget);
+      expect(bar(), closeTo(2 / 20, 1e-9));
+      expect(find.byType(AppFeedbackCard), findsNothing);
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+      expect(
+        [
+          for (final l in ['Monitor', 'Printer', 'Keyboard', 'Speaker']) l,
+        ].map((l) => optionState(tester, l)),
+        everyElement(_idle),
+      );
+    });
+
+    testWidgets('the next question starts at the top', (tester) async {
+      await openQuestion(
+        tester,
+        size: const Size(360, 640),
+        questions: [
+          multipleChoice(1, sourceLabel: 'Source'),
+          multipleChoice(2),
+        ],
+      );
+      await answer(tester, 'B');
+      final scroll = find.byType(SingleChildScrollView).first;
+      final position = tester.state<ScrollableState>(
+        find.descendant(of: scroll, matching: find.byType(Scrollable)).first,
+      );
+      expect(position.position.pixels, greaterThan(0), reason: 'card scrolled');
+      await tapAndSettle(tester, button('Next question'));
+      final next = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(SingleChildScrollView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(next.position.pixels, 0);
+      expect(find.text('Question 2 of 2'), findsOneWidget);
+    });
+  });
+
+  group('the end of the run', () {
+    final single = [multipleChoice(1)];
+
+    testWidgets('the last question says Finish quiz and opens the results', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        questions: single,
+        attempts: QuestionAttempts(newAttempt(total: 1)),
+      );
+      await answer(tester, 'B');
+      expect(button('Next question'), findsNothing);
+      await tapAndSettle(tester, button('Finish quiz'));
+      expect(attempts.finishes, 1);
+      expect(location(tester), Routes.quizResults(runId));
+      expect(find.byType(QuizResultsScreen), findsOneWidget);
+      // The results replaced the run: Back leaves for where it was opened.
+      router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('a revealed last question ends the same way', (tester) async {
+      final attempts = await openQuestion(
+        tester,
+        questions: single,
+        attempts: QuestionAttempts(newAttempt(total: 1)),
+      );
+      await answer(tester, 'A');
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      await tapAndSettle(tester, button('Finish quiz'));
+      expect(attempts.finishes, 1);
+      expect(location(tester), Routes.quizResults(runId));
+    });
+
+    testWidgets('a double tap on Finish quiz ends the run once', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        questions: single,
+        attempts: QuestionAttempts(newAttempt(total: 1)),
+      );
+      await answer(tester, 'B');
+      attempts.gate = Completer<void>();
+      await tester.tap(button('Finish quiz'));
+      await tester.pump();
+      expect(isEnabled(tester, 'Finish quiz'), isFalse);
+      await tester.tap(button('Finish quiz'), warnIfMissed: false);
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(attempts.finishes, 1);
+      expect(location(tester), Routes.quizResults(runId));
+    });
+
+    testWidgets('a failed end shows a notice, and the button tries again', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        questions: single,
+        attempts: QuestionAttempts(newAttempt(total: 1)),
+      );
+      await answer(tester, 'B');
+      attempts.fail = true;
+      await tapAndSettle(tester, button('Finish quiz'));
+      expect(find.text(QuestionScreen.finishFailure), findsOneWidget);
+      expect(find.byType(AppAlert), findsOneWidget);
+      expect(isEnabled(tester, 'Finish quiz'), isTrue);
+      expect(location(tester), Routes.question(runId));
+      attempts.fail = false;
+      await tapAndSettle(tester, button('Finish quiz'));
+      expect(find.text(QuestionScreen.finishFailure), findsNothing);
+      expect(location(tester), Routes.quizResults(runId));
+    });
+
+    testWidgets('a finished run opens the results at once', (tester) async {
+      await openQuestion(
+        tester,
+        attempts: QuestionAttempts(newAttempt(finishedAt: DateTime(2026))),
+      );
+      expect(location(tester), Routes.quizResults(runId));
+      expect(find.byType(QuestionScreen), findsNothing);
+      router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('a run with answers goes on at its first open question', (
+      tester,
+    ) async {
+      await openQuestion(
+        tester,
+        attempts: QuestionAttempts(
+          newAttempt(
+            hearts: 4,
+            answers: const [
+              AnswerRecord(
+                questionId: 'intro-computing-q1',
+                chosenIndex: 1,
+                isCorrect: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('Question 2 of 20'), findsOneWidget);
+      expect(_fullHearts(tester), 4);
+    });
+  });
+
+  group('out of hearts (GAP-18)', () {
+    testWidgets('the last heart ends the run with a sheet to the results', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        attempts: QuestionAttempts(newAttempt(hearts: 1)),
+      );
+      await answer(tester, wrongOption);
+      expect(_fullHearts(tester), 0);
+      expect(find.byType(OutOfHeartsSheet), findsOneWidget);
+      expect(_sheet(), findsNothing);
+      expect(find.text('Out of hearts'), findsOneWidget);
+      expect(find.text(OutOfHeartsSheet.message), findsOneWidget);
+      expect(find.byType(AppFeedbackCard), findsNothing);
+      expect(attempts.recorded, hasLength(1), reason: 'no reveal');
+      await tapAndSettle(tester, button('See results'));
+      expect(attempts.finishes, 1);
+      expect(location(tester), Routes.quizResults(runId));
+      router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('a double tap on See results ends the run once', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        attempts: QuestionAttempts(newAttempt(hearts: 1)),
+      );
+      await answer(tester, wrongOption);
+      attempts.gate = Completer<void>();
+      await tester.tap(button('See results'));
+      await tester.pump();
+      expect(isEnabled(tester, 'See results'), isFalse);
+      await tester.tap(button('See results'), warnIfMissed: false);
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(attempts.finishes, 1);
+    });
+
+    testWidgets('a failed end shows a notice, and the button tries again', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        attempts: QuestionAttempts(newAttempt(hearts: 1)),
+      );
+      await answer(tester, wrongOption);
+      attempts.fail = true;
+      await tapAndSettle(tester, button('See results'));
+      expect(find.text(OutOfHeartsSheet.failedTitle), findsOneWidget);
+      expect(isEnabled(tester, 'See results'), isTrue);
+      attempts.fail = false;
+      await tapAndSettle(tester, button('See results'));
+      expect(location(tester), Routes.quizResults(runId));
+    });
+
+    testWidgets('a run that is already out of hearts shows the sheet', (
+      tester,
+    ) async {
+      await openQuestion(
+        tester,
+        attempts: QuestionAttempts(newAttempt(hearts: 0)),
+      );
+      expect(find.byType(OutOfHeartsSheet), findsOneWidget);
+    });
+  });
+
+  group('an identification question (GAP-16)', () {
+    final typed = [identification(1)];
+
+    Finder field() => find.byType(AppTextField);
+
+    /// Types [text], and lets the screen see it.
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(field(), text);
+      await tester.pump();
+    }
+
+    testWidgets('is answered in words, with no options', (tester) async {
+      await openQuestion(tester, questions: typed);
+      expect(find.byType(AppAnswerOption), findsNothing);
+      expect(find.text('Identification'), findsOneWidget);
+      expect(field(), findsOneWidget);
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+      await type(tester, '   ');
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+      await type(tester, 'central processing  UNIT');
+      expect(isEnabled(tester, 'Check answer'), isTrue);
+    });
+
+    testWidgets('a right answer, whatever its case, is Nice work!', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester, questions: typed);
+      await type(tester, 'central processing  UNIT');
+      await tapAndSettle(tester, button('Check answer'));
+      expect(find.text('Nice work!'), findsOneWidget);
+      expect(field(), findsNothing);
+      // What was typed shows as the right option.
+      expect(
+        optionState(tester, 'central processing  UNIT'),
+        AppAnswerOptionState.correct,
+      );
+      expect(attempts.recorded.single.isCorrect, isTrue);
+      expect(attempts.recorded.single.chosenIndex, -1);
+    });
+
+    testWidgets('the Done key checks the answer', (tester) async {
+      final attempts = await openQuestion(tester, questions: typed);
+      await type(tester, 'Central Processing Unit');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(attempts.recorded, hasLength(1));
+      expect(find.text('Nice work!'), findsOneWidget);
+    });
+
+    testWidgets('a wrong answer asks, and Try again empties the box', (
+      tester,
+    ) async {
+      await openQuestion(tester, questions: typed);
+      await type(tester, 'RAM');
+      await tapAndSettle(tester, button('Check answer'));
+      expect(_sheet(), findsOneWidget);
+      expect(
+        find.descendant(of: _sheet(), matching: find.text('RAM')),
+        findsOneWidget,
+      );
+      expect(optionState(tester, 'RAM'), _wrong);
+      await tapAndSettle(tester, button('Try again'));
+      expect(field(), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+    });
+
+    testWidgets('Reveal lists what was typed and the right answer', (
+      tester,
+    ) async {
+      await openQuestion(tester, questions: typed);
+      await type(tester, 'RAM');
+      await tapAndSettle(tester, button('Check answer'));
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(optionState(tester, 'RAM'), _wrong);
+      expect(optionState(tester, 'Central Processing Unit'), _right);
+      expect(
+        find.text('Correct answer: Central Processing Unit'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('loading, empty and error', () {
+    testWidgets('a loader shows while the run loads', (tester) async {
+      final attempts = QuestionAttempts(newAttempt())
+        ..fetchGate = Completer<void>();
+      await openQuestion(tester, attempts: attempts, navigate: false);
+      unawaited(router(tester).push(Routes.question(runId)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(AppLoader), findsOneWidget);
+      expect(find.text('Question 1 of 20'), findsNothing);
+      expect(find.byType(AppFeedbackCard), findsNothing);
+      attempts.fetchGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppLoader), findsNothing);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+    });
+
+    testWidgets('empty scenario: a quiz without questions', (tester) async {
+      await openQuestion(tester, config: emptyConfig);
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(find.text(QuestionScreen.emptyTitle), findsOneWidget);
+      expect(find.text(QuestionScreen.emptyMessage), findsOneWidget);
+      expect(find.byType(AppAnswerOption), findsNothing);
+      expect(button('Check answer'), findsNothing);
+      await tapAndSettle(tester, button(QuestionScreen.emptyAction));
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('error scenario: a retryable error', (tester) async {
+      await openQuestion(tester, config: errorConfig);
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.byType(AppAnswerOption), findsNothing);
+      expect(find.text('Question 1 of 20'), findsNothing);
+    });
+
+    testWidgets('retry loads the run again', (tester) async {
+      final attempts = QuestionAttempts(newAttempt())..failFetch = true;
+      await openQuestion(tester, attempts: attempts);
+      expect(find.byType(ErrorState), findsOneWidget);
+      final fetches = attempts.fetches;
+      attempts.failFetch = false;
+      await tapAndSettle(tester, button('Try again'));
+      expect(attempts.fetches, greaterThan(fetches));
+      expect(find.byType(ErrorState), findsNothing);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+    });
+
+    testWidgets('an unknown run shows an error state', (tester) async {
+      // The fake attempts know "attempt-0" and "attempt-1" only.
+      await pumpAnyRun(tester, 'nope');
+      expect(find.byType(ErrorState), findsOneWidget);
+    });
+  });
+
+  group('a failed save', () {
+    testWidgets('Check answer shows a notice, keeps the pick, tries again', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester);
+      attempts.fail = true;
+      await answer(tester, rightOption);
+      expect(find.text(QuestionScreen.checkFailure), findsOneWidget);
+      expect(find.byType(AppAlert), findsOneWidget);
+      expect(optionState(tester, rightOption), _picked);
+      expect(isEnabled(tester, 'Check answer'), isTrue);
+      expect(attempts.recorded, isEmpty);
+      attempts.fail = false;
+      await tapAndSettle(tester, button('Check answer'));
+      expect(find.text(QuestionScreen.checkFailure), findsNothing);
+      expect(find.byType(AppAlert), findsNothing);
+      expect(find.text('Nice work!'), findsOneWidget);
+      expect(attempts.recorded, hasLength(1));
+    });
+
+    testWidgets('a failed reveal keeps the sheet, with a notice', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      attempts.fail = true;
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(_sheet(), findsOneWidget);
+      expect(find.text(WrongAnswerSheet.failedTitle), findsOneWidget);
+      expect(isEnabled(tester, 'Try again'), isTrue);
+      expect(isEnabled(tester, 'Reveal answer & comments'), isTrue);
+      attempts.fail = false;
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(_sheet(), findsNothing);
+      expect(find.text('Correct answer: Central Processing Unit'), findsOne);
+      expect(find.text('Class discussion (13)'), findsOneWidget);
+    });
+
+    testWidgets('Try again still works after a failed reveal', (tester) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      attempts.fail = true;
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      await tapAndSettle(tester, button('Try again'));
+      expect(_sheet(), findsNothing);
+      expect(_states(tester), everyElement(_idle));
+    });
+  });
+
+  group('double taps', () {
+    testWidgets('Check answer records once', (tester) async {
+      final attempts = await openQuestion(tester);
+      await tapAndSettle(tester, option(rightOption));
+      attempts.gate = Completer<void>();
+      await tester.tap(button('Check answer'));
+      await tester.pump();
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+      await tester.tap(button('Check answer'), warnIfMissed: false);
+      // The options wait too: a pick during the save changes nothing.
+      await tester.tap(option(wrongOption), warnIfMissed: false);
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(attempts.recorded, hasLength(1));
+      expect(attempts.recorded.single.chosenIndex, 1);
+    });
+
+    testWidgets('Reveal answer & comments records once', (tester) async {
+      final attempts = await openQuestion(tester);
+      await answer(tester, wrongOption);
+      attempts.gate = Completer<void>();
+      await tester.tap(button('Reveal answer & comments'));
+      await tester.pump();
+      expect(isEnabled(tester, 'Reveal answer & comments'), isFalse);
+      expect(isEnabled(tester, 'Try again'), isFalse);
+      await tester.tap(button('Reveal answer & comments'), warnIfMissed: false);
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(attempts.recorded.where((a) => a.wasRevealed), hasLength(1));
+      expect(_sheet(), findsNothing);
+    });
+  });
+
+  group('leaving', () {
+    testWidgets('Back leaves the run for where it was opened', (tester) async {
+      await openQuestion(tester);
+      await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(location(tester), Routes.home);
+      expect(find.byType(QuestionScreen), findsNothing);
+    });
+
+    testWidgets('a run opened from a link goes back to Play', (tester) async {
+      await openQuestion(tester, deepLink: true);
+      expect(location(tester), Routes.question(runId));
+      await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(location(tester), Routes.play);
+    });
+
+    testWidgets('leaving while an answer saves does not throw', (tester) async {
+      final attempts = await openQuestion(tester);
+      await tapAndSettle(tester, option(rightOption));
+      attempts.gate = Completer<void>();
+      await tester.tap(button('Check answer'));
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      attempts.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+      expect(attempts.recorded, hasLength(1), reason: 'saved all the same');
+      expect(tester.takeException(), isNull);
+    });
+
+    // A sheet that was popped would come back (the screen shows the sheet of
+    // the state the run is in), so these look at the sheet while the gesture
+    // is under way, not after the screen has settled.
+    testWidgets(
+      'the wrong-answer sheet needs a choice: no back, scrim or drag',
+      (tester) async {
+        await openQuestion(tester);
+        await answer(tester, wrongOption);
+        final top = tester.getTopLeft(_sheet()).dy;
+        double now() => tester.getTopLeft(_sheet()).dy;
+
+        // The system back key.
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(now(), top, reason: 'back does not close the sheet');
+        expect(location(tester), Routes.question(runId));
+
+        // A tap on the scrim.
+        await tester.tapAt(const Offset(20, 60));
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(now(), top, reason: 'the scrim does not close the sheet');
+
+        // A drag down: the sheet does not follow the finger.
+        final drag = await tester.startGesture(
+          tester.getCenter(find.text('Not quite!')),
+        );
+        await drag.moveBy(const Offset(0, 120));
+        await tester.pump();
+        expect(now(), top, reason: 'the sheet cannot be dragged');
+        await drag.up();
+        await tester.pumpAndSettle();
+
+        expect(_sheet(), findsOneWidget);
+        expect(_fullHearts(tester), 4);
+      },
+    );
+
+    testWidgets('the out-of-hearts sheet cannot be dismissed either', (
+      tester,
+    ) async {
+      await openQuestion(
+        tester,
+        attempts: QuestionAttempts(newAttempt(hearts: 1)),
+      );
+      await answer(tester, wrongOption);
+      final sheet = find.byType(OutOfHeartsSheet);
+      final top = tester.getTopLeft(sheet).dy;
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.getTopLeft(sheet).dy, top, reason: 'back');
+      await tester.tapAt(const Offset(20, 60));
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.getTopLeft(sheet).dy, top, reason: 'the scrim');
+      final drag = await tester.startGesture(
+        tester.getCenter(find.text('Out of hearts')),
+      );
+      await drag.moveBy(const Offset(0, 120));
+      await tester.pump();
+      expect(tester.getTopLeft(sheet).dy, top, reason: 'a drag');
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+    });
+  });
+
+  group('the class discussion', () {
+    Comment comment(int n, {Set<CommentTag> tags = const {}}) => Comment(
+      id: 'c$n',
+      questionId: 'q',
+      authorId: 'u$n',
+      authorName: 'Student $n',
+      authorMeta: 'BSIT - II',
+      postedAt: DateTime(2026, 11, 24, 18),
+      body: 'Comment $n.',
+      helpfulCount: n,
+      tags: tags,
+    );
+
+    Future<QuestionComments> reveal(
+      WidgetTester tester,
+      QuestionComments comments,
+    ) async {
+      await openQuestion(tester, comments: comments);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      return comments;
+    }
+
+    testWidgets('shows the count and the first two comments', (tester) async {
+      await reveal(
+        tester,
+        QuestionComments([for (var i = 1; i <= 5; i++) comment(i)]),
+      );
+      expect(find.text('Class discussion (5)'), findsOneWidget);
+      expect(find.text('View all'), findsOneWidget);
+      expect(find.byType(QuestionCommentTile), findsNWidgets(2));
+      expect(find.text('Student 1'), findsOneWidget);
+      expect(find.text('Student 2'), findsOneWidget);
+      expect(find.text('Student 3'), findsNothing);
+      expect(find.text('1 hr ago'), findsNWidgets(2));
+    });
+
+    testWidgets('nothing shows while the comments load', (tester) async {
+      final comments = QuestionComments([comment(1)])..gate = Completer<void>();
+      await reveal(tester, comments);
+      expect(find.textContaining('Class discussion'), findsNothing);
+      expect(find.byType(QuestionCommentTile), findsNothing);
+      expect(button('Next question'), findsOneWidget);
+      comments.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Class discussion (1)'), findsOneWidget);
+    });
+
+    testWidgets('no comments says so and offers Add a comment', (tester) async {
+      await reveal(tester, QuestionComments([]));
+      expect(find.text('Class discussion (0)'), findsOneWidget);
+      expect(find.text('View all'), findsNothing);
+      expect(
+        find.text('No comments yet. Be the first to explain this one.'),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, find.text('Add a comment'));
+      expect(find.byType(ComingSoonScreen), findsOneWidget);
+    });
+
+    testWidgets('comments that fail to load can be loaded again', (
+      tester,
+    ) async {
+      final comments = QuestionComments([comment(1)])..fail = true;
+      await reveal(tester, comments);
+      expect(find.text('Class discussion'), findsOneWidget);
+      expect(find.text("Couldn't load the class discussion."), findsOneWidget);
+      expect(find.byType(QuestionCommentTile), findsNothing);
+      comments.fail = false;
+      await tapAndSettle(tester, find.text('Try again'));
+      expect(find.text('Class discussion (1)'), findsOneWidget);
+      expect(find.text("Couldn't load the class discussion."), findsNothing);
+      expect(find.byType(QuestionCommentTile), findsOneWidget);
+    });
+
+    testWidgets('View all, Helpful and Reply open a coming-soon page', (
+      tester,
+    ) async {
+      await reveal(tester, QuestionComments([comment(1), comment(2)]));
+      for (final target in [
+        find.text('View all'),
+        find.text('Helpful · 1'),
+        find.text('Reply').first,
+      ]) {
+        await tapAndSettle(tester, target);
+        expect(find.byType(ComingSoonScreen), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(ComingSoonScreen),
+            matching: find.text(QuestionScreen.discussionTitle),
+          ),
+          findsOneWidget,
+        );
+        // Back returns to the revealed question, with its discussion.
+        await tapAndSettle(
+          tester,
+          find.descendant(
+            of: find.byType(ComingSoonScreen),
+            matching: find.byIcon(AppIcons.chevronLeft),
+          ),
+        );
+        expect(find.byType(ComingSoonScreen), findsNothing);
+        expect(find.text('Class discussion (2)'), findsOneWidget);
+        expect(button('Next question'), findsOneWidget);
+      }
+    });
+
+    testWidgets('Report opens its own coming-soon page', (tester) async {
+      await reveal(tester, QuestionComments([comment(1)]));
+      await tapAndSettle(tester, find.text('Report'));
+      expect(location(tester), Routes.reportComment(comment(1).id));
+      expect(
+        find.descendant(
+          of: find.byType(ComingSoonScreen),
+          matching: find.text(QuestionScreen.reportTitle),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('layout', () {
+    const longText =
+        'A deliberately long sentence that has to wrap over several lines on '
+        'a small screen at a large text size, like the longest real ones';
+
+    Question long(int n, {String? sourceLabel}) => Question(
+      id: 'long-$n',
+      prompt: '$longText?',
+      category: 'Understanding the Self, Society and the Modern World',
+      options: [
+        for (final w in ['first', 'second', 'third', 'fourth'])
+          'The $w answer, $longText',
+      ],
+      correctIndex: 1,
+      explanation: 'The second one is right. $longText.',
+      sourceLabel: 'Based on your Week 1: Computer Basics Reviewer, $longText',
+    );
+
+    Comment longComment(int n) => Comment(
+      id: 'c$n',
+      questionId: 'q',
+      authorId: 'u$n',
+      authorName: 'A student with a very long name indeed $n',
+      authorMeta: 'Bachelor of Science in Information Technology - II',
+      postedAt: DateTime(2026, 11, 20),
+      body: '$longText. $longText. $longText.',
+      helpfulCount: 1234,
+      tags: const {CommentTag.mostHelpful, CommentTag.creator},
+    );
+
+    for (final size in questionSizes) {
+      for (final scale in [1.0, questionLargeText]) {
+        testWidgets('no overflow at $size, text x$scale, in every state', (
+          tester,
+        ) async {
+          // Three hearts: the last wrong answer ends the run.
+          await openQuestion(
+            tester,
+            size: size,
+            textScale: scale,
+            attempts: QuestionAttempts(newAttempt(hearts: 3, total: 4)),
+            questions: [
+              long(1),
+              long(2),
+              identification(3, answer: longText),
+              long(4),
+            ],
+            quizTitle: longText,
+            comments: QuestionComments([longComment(1), longComment(2)]),
+          );
+          void noOverflow(String state) =>
+              expect(tester.takeException(), isNull, reason: state);
+
+          noOverflow('answering');
+          await answer(tester, 'The first answer, $longText');
+          noOverflow('wrong answer sheet');
+          expect(_sheet(), findsOneWidget);
+          await tapAndSettle(tester, button('Reveal answer & comments'));
+          noOverflow('revealed with the discussion');
+          expect(find.byType(QuestionCommentTile), findsNWidgets(2));
+          await tapAndSettle(tester, button('Next question'));
+
+          await answer(tester, 'The second answer, $longText');
+          noOverflow('correct');
+          expect(find.text('Nice work!'), findsOneWidget);
+          await tapAndSettle(tester, button('Next question'));
+
+          noOverflow('typed question');
+          await tester.enterText(find.byType(AppTextField), longText);
+          await tester.pump();
+          await tester.enterText(find.byType(AppTextField), 'RAM');
+          await tester.pump();
+          await tapAndSettle(tester, button('Check answer'));
+          noOverflow('typed wrong answer sheet');
+          await tapAndSettle(tester, button('Try again'));
+          await tester.enterText(find.byType(AppTextField), longText);
+          await tester.pump();
+          await tapAndSettle(tester, button('Check answer'));
+          noOverflow('typed correct');
+          await tapAndSettle(tester, button('Next question'));
+
+          await answer(tester, 'The first answer, $longText');
+          noOverflow('out of hearts sheet');
+          expect(find.byType(OutOfHeartsSheet), findsOneWidget);
+        });
+      }
+    }
+
+    testWidgets('the feedback card is scrolled into view on a small screen', (
+      tester,
+    ) async {
+      await openQuestion(
+        tester,
+        size: const Size(360, 640),
+        questions: [long(1), long(2)],
+      );
+      await answer(tester, 'The second answer, $longText');
+      final footerTop = tester.getTopLeft(find.byType(QuestionFooter)).dy;
+      final card = tester.getRect(find.byType(AppFeedbackCard));
+      expect(card.bottom, lessThanOrEqualTo(footerTop));
+      expect(card.top, greaterThanOrEqualTo(0));
+    });
+  });
+
+  group('semantics', () {
+    testWidgets('the title, the progress and the hearts are read once', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(find.bySemanticsLabel('Question 1 of 20'), findsOneWidget);
+      expect(find.bySemanticsLabel('4 of 5 hearts left'), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.byType(AppProgressBar))
+            .getSemanticsData()
+            .value,
+        '5%',
+      );
+      expect(
+        tester
+            .getSemantics(find.byType(AppProgressBar))
+            .getSemanticsData()
+            .label,
+        'Quiz progress',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the options say how the answer went', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openQuestion(tester);
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(
+        find.bySemanticsLabel('Monitor, your answer, incorrect'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Central Processing Unit, correct answer'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the sheet is announced with its heading', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openQuestion(tester);
+      await answer(tester, wrongOption);
+      final heading = tester
+          .getSemantics(find.text('Not quite!'))
+          .getSemanticsData();
+      expect(heading.flagsCollection.isHeader, isTrue);
+      handle.dispose();
+    });
+  });
+
+  group('on the real fakes', () {
+    testWidgets('a run plays through: wrong, reveal, next', (tester) async {
+      useQuestionSize(tester, const Size(428, 926));
+      await pumpHome(tester);
+      final attempt = await container(tester)
+          .read(attemptRepositoryProvider)
+          .startAttempt(
+            quizId: 'intro-computing',
+            mode: GameMode.reviewerQuest,
+            settings: const GameSettings(),
+          );
+      unawaited(router(tester).push(Routes.question(attempt.id)));
+      await tester.pumpAndSettle();
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      await answer(tester, wrongOption);
+      expect(_sheet(), findsOneWidget);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      // The fake discussion has 13 comments on this question.
+      expect(find.text('Class discussion (13)'), findsOneWidget);
+      await tapAndSettle(tester, button('Next question'));
+      expect(find.text('Question 2 of 20'), findsOneWidget);
+      final saved = await container(
+        tester,
+      ).read(attemptRepositoryProvider).fetchAttempt(attempt.id);
+      expect(saved.answers, hasLength(1));
+      expect(saved.answers.single.wasRevealed, isTrue);
+      expect(saved.heartsLeft, 4);
+    });
+  });
+}

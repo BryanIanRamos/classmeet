@@ -1,9 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/attempt.dart';
+import '../../../data/models/comment.dart';
 import '../../../data/models/login_reward.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
+
+/// The class discussion of a question (126, and the discussion sheet, 128),
+/// newest as the repository lists them. Alive only while a page shows it.
+final questionCommentsProvider = FutureProvider.autoDispose
+    .family<List<Comment>, String>(
+      (ref, questionId) =>
+          ref.watch(commentRepositoryProvider).fetchComments(questionId),
+    );
 
 /// "My quizzes" on the Play hub (122), newest first.
 final myQuizzesProvider = FutureProvider<List<Quiz>>(
