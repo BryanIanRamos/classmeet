@@ -51,13 +51,12 @@ void main() {
     });
 
     test('waits for the latency before answering', () async {
-      const config = FakeConfig(latency: Duration(milliseconds: 20));
-      var done = false;
-      final answer = config.answer('op', () => 1).then((v) => done = true);
-      await Future<void>.delayed(Duration.zero);
-      expect(done, isFalse);
-      await answer;
-      expect(done, isTrue);
+      // Measured, not raced: a busy machine can only make the answer later.
+      const latency = Duration(milliseconds: 20);
+      const config = FakeConfig(latency: latency);
+      final watch = Stopwatch()..start();
+      expect(await config.answer('op', () => 1), 1);
+      expect(watch.elapsed, greaterThanOrEqualTo(latency));
     });
   });
 
