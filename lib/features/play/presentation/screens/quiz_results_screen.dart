@@ -1,26 +1,197 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
-import '../../../../core/router/screen_placeholder.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/feedback/app_loader.dart';
+import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../application/play_providers.dart';
+import '../../application/results_controller.dart';
+import '../widgets/ranking_privacy_sheet.dart';
+import '../widgets/results_actions.dart';
+import '../widgets/results_comparison_card.dart';
+import '../widgets/results_headline.dart';
+import '../widgets/results_hero.dart';
+import '../widgets/results_leaderboard.dart';
 
-/// Results (frame 132, 133). Placeholder until task 8.7–8.8 builds it.
-class QuizResultsScreen extends StatelessWidget {
+/// The results of a finished run (frame 132, `/play/results/:attemptId`),
+/// reached from the last question, which it replaces: the celebration art,
+/// "Nice work!" with the points and XP earned, this attempt against the one
+/// before it, the class leaderboard, and "Review missed" and "Done" pinned
+/// under them.
+///
+/// The page waits for the attempt (a loader under a back bar) and shows an
+/// [ErrorState] with a retry if it, the previous attempt or the quiz fail to
+/// load. The leaderboard loads on its own ([ResultsLeaderboardController]), so
+/// it never holds the scores back: while it loads, fails or is empty, its
+/// section says so and the rest stays. With no previous attempt the card shows
+/// this attempt alone. The one message under the art is the design's whatever
+/// the score (GAP-38).
+///
+/// Navigation: "Review missed" → the Mistake Bank (127); "View all" → the full
+/// leaderboard (coming soon, GAP-19); "Done" → the Play tab, which reloads
+/// itself on being shown (the points and best score moved). The current
+/// user's row opens the ranking privacy sheet (133); the design does not say
+/// what opens it, so the row is the button (GAP-37). While a page or the sheet
+/// opened from here is up, further taps are ignored, so a double tap opens one.
+class QuizResultsScreen extends ConsumerStatefulWidget {
   const QuizResultsScreen({super.key, required this.attemptId});
 
   final String attemptId;
 
+  /// Space around the page's content and between its blocks (spec 132,
+  /// "Frame 1149": padding 16, gap 12).
+  static const pagePadding = AppSpacing.md;
+  static const gap = AppSpacing.sm;
+
+  /// Padding of the buttons' frame (spec "Frame 17": 12).
+  static const actionsInset = AppSpacing.sm;
+
+  @override
+  ConsumerState<QuizResultsScreen> createState() => _QuizResultsScreenState();
+}
+
+class _QuizResultsScreenState extends ConsumerState<QuizResultsScreen> {
+  /// True while a page or the sheet opened from here is up (see the class
+  /// comment).
+  bool _opening = false;
+
+  Future<void> _open(Future<Object?> Function() open) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await open();
+    } finally {
+      _opening = false;
+    }
+  }
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.play);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ScreenPlaceholder(
-      title: 'Results',
-      frame: '132, 133',
-      task: '8.7–8.8',
-      details: ['attemptId: $attemptId'],
-      links: const [
-        PlaceholderLink('Review missed', Routes.mistakeBank),
-        PlaceholderLink('Class leaderboard', Routes.leaderboard),
-        PlaceholderLink('Done', Routes.play, replace: true),
-      ],
+    final report = ref.watch(attemptReportProvider(widget.attemptId));
+    if (report.value case final value?) return _page(context, value);
+
+    final Widget body;
+    if (report.hasError && !report.isLoading) {
+      body = Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(QuizResultsScreen.pagePadding),
+          child: ErrorState(
+            onRetry: () =>
+                ref.invalidate(attemptReportProvider(widget.attemptId)),
+          ),
+        ),
+      );
+    } else {
+      body = const Center(child: AppLoader());
+    }
+    return Scaffold(
+      backgroundColor: context.colors.surfaceWhite,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            AppNavbarTop(onBack: _back),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, AttemptReport report) {
+    const pagePadding = QuizResultsScreen.pagePadding;
+    const gap = QuizResultsScreen.gap;
+    const inset = QuizResultsScreen.actionsInset;
+    final insets = MediaQuery.paddingOf(context);
+    final quizId = report.quiz.id;
+    final provider = resultsLeaderboardProvider(quizId);
+    final leaderboard = ref.watch(provider);
+    final controller = ref.read(provider.notifier);
+    return Scaffold(
+      backgroundColor: AppColors.sprout50,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The art is white up to the top of the screen.
+                  ColoredBox(
+                    color: context.colors.surfaceWhite,
+                    child: SizedBox(height: insets.top),
+                  ),
+                  const ResultsHero(),
+                  Padding(
+                    padding: const EdgeInsets.all(pagePadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ResultsHeadline(
+                          studyPoints: report.attempt.studyPointsEarned,
+                          xp: report.attempt.xpEarned,
+                        ),
+                        const SizedBox(height: gap),
+                        ResultsComparisonCard(
+                          attempt: report.attempt,
+                          previous: report.previous,
+                        ),
+                        const SizedBox(height: gap),
+                        ResultsLeaderboard(
+                          scope: leaderboard.scope,
+                          status: leaderboard.status,
+                          entries: leaderboard.entries,
+                          onScopeSelected: controller.selectScope,
+                          onRetry: controller.retry,
+                          onViewAll: () => _open(
+                            () => context.push<Object?>(Routes.leaderboard),
+                          ),
+                          onYouTap: (entry) => _open(
+                            () => showRankingPrivacySheet(
+                              context,
+                              quizId: quizId,
+                              entry: entry,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Pinned under the scrolling page, clear of the system navigation
+          // bar.
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              pagePadding + inset,
+              inset,
+              pagePadding + inset,
+              inset + pagePadding + insets.bottom,
+            ),
+            child: ResultsActions(
+              onReviewMissed: () =>
+                  _open(() => context.push<Object?>(Routes.mistakeBank)),
+              onDone: () => context.go(Routes.play),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
