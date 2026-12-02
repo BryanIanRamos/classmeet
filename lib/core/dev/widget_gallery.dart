@@ -91,6 +91,13 @@ class WidgetGallery extends StatelessWidget {
             child: AppAlertMatrix(),
           ),
           SizedBox(height: AppSpacing.xl),
+          Text('Feedback card', style: AppTypography.h5),
+          SizedBox(height: AppSpacing.sm),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: AppFeedbackCardMatrix(),
+          ),
+          SizedBox(height: AppSpacing.xl),
           Text('Loader and tooltip', style: AppTypography.h5),
           SizedBox(height: AppSpacing.sm),
           AppLoaderMatrix(),

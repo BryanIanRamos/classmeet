@@ -5,6 +5,7 @@ import '../../assets/app_images.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/feedback/app_alert.dart';
+import '../../widgets/feedback/app_feedback_card.dart';
 import '../../widgets/feedback/app_loader.dart';
 import '../../widgets/feedback/app_tooltip.dart';
 import '../../widgets/feedback/empty_state.dart';
@@ -12,6 +13,9 @@ import '../../widgets/feedback/error_state.dart';
 
 const _labelWidth = 100.0;
 const _alertWidth = 418.0;
+
+/// The width of the feedback cards in frames 125 and 126.
+const _feedbackWidth = 370.0;
 const _toneLabels = {
   AppAlertTone.normal: 'Default',
   AppAlertTone.success: 'Success',
@@ -177,6 +181,69 @@ class FeedbackStatesMatrix extends StatelessWidget {
           ),
         ),
         Expanded(child: ErrorState(onRetry: () {})),
+      ],
+    );
+  }
+}
+
+/// [AppFeedbackCard] as frames 125 and 126 draw it (the right answer with its
+/// "+10 points" chip, and the revealed answer), and in its plain form without
+/// a source, as the daily quiz (15) uses it.
+class AppFeedbackCardMatrix extends StatelessWidget {
+  const AppFeedbackCardMatrix({super.key});
+
+  static const _explanation =
+      'The CPU executes program instructions and performs calculations and '
+      'control operations.';
+  static const _source = 'Based on your Week 1: Computer Basics Reviewer';
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Row(
+          label: 'Correct (125)',
+          children: [
+            SizedBox(
+              width: _feedbackWidth,
+              child: AppFeedbackCard(
+                correct: true,
+                answer: 'Central Processing Unit',
+                explanation: _explanation,
+                source: _source,
+                points: 10,
+              ),
+            ),
+          ],
+        ),
+        _Row(
+          label: 'Revealed (126)',
+          children: [
+            SizedBox(
+              width: _feedbackWidth,
+              child: AppFeedbackCard(
+                correct: false,
+                answer: 'Central Processing Unit',
+                explanation: _explanation,
+                source: _source,
+              ),
+            ),
+          ],
+        ),
+        _Row(
+          label: 'Plain (15)',
+          children: [
+            SizedBox(
+              width: _feedbackWidth,
+              child: AppFeedbackCard(
+                correct: true,
+                answer: 'Central Processing Unit',
+                explanation: _explanation,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

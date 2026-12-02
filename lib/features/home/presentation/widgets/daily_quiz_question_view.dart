@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/feedback/app_feedback_card.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../../../data/models/quiz.dart';
 import 'daily_quiz_counter.dart';
-import 'daily_quiz_feedback_card.dart';
 import 'daily_quiz_info_card.dart';
 
 /// One question of the daily quiz as the scrolling part of frame 15: the
@@ -18,9 +18,9 @@ import 'daily_quiz_info_card.dart';
 /// the card, 16 between options. The screen adds the 12 of the page itself.
 ///
 /// After [checked] the options lock ([onSelect] is no longer called): the
-/// right one turns Sprout and a wrong [selected] one Talon, and a
-/// [DailyQuizFeedbackCard] takes the info card's place under them. The hint
-/// stays. [feedbackKey] marks the card, so the screen can scroll it into view.
+/// right one turns Sprout and a wrong [selected] one Talon, and an
+/// [AppFeedbackCard] takes the info card's place under them. The hint stays.
+/// [feedbackKey] marks the card, so the screen can scroll it into view.
 class DailyQuizQuestionView extends StatelessWidget {
   const DailyQuizQuestionView({
     super.key,
@@ -108,7 +108,7 @@ class DailyQuizQuestionView extends StatelessWidget {
               ],
               const SizedBox(height: cardGap),
               if (checked)
-                DailyQuizFeedbackCard(
+                AppFeedbackCard(
                   key: feedbackKey,
                   correct: selected == question.correctIndex,
                   answer: question.options[question.correctIndex],

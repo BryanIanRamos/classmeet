@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Goldens of the feedback widgets, laid out like the DS sheets
 /// (`design/ref/ds/alert_5248-2071.png`, `loader_5248-1522.png`,
-/// `tooltip_5248-1502.png`). Regenerate with
+/// `tooltip_5248-1502.png`), and the feedback card like frames 125 and 126.
+/// Regenerate with
 /// `flutter test --update-goldens test/goldens/feedback_golden_test.dart`.
 void main() {
   Future<void> golden(
@@ -38,6 +39,15 @@ void main() {
       const SingleChildScrollView(child: AppAlertMatrix()),
       const Size(1100, 1000),
       'feedback_alert.png',
+    );
+  });
+
+  testWidgets('AppFeedbackCard matrix', (tester) async {
+    await golden(
+      tester,
+      const AppFeedbackCardMatrix(),
+      const Size(540, 400),
+      'feedback_card.png',
     );
   });
 

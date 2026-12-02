@@ -5,6 +5,7 @@ import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
+import 'package:classmeet/core/widgets/feedback/app_feedback_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
@@ -23,7 +24,6 @@ import 'package:classmeet/features/home/application/daily_quiz_controller.dart';
 import 'package:classmeet/features/home/application/home_providers.dart';
 import 'package:classmeet/features/home/presentation/screens/daily_quiz_screen.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_counter.dart';
-import 'package:classmeet/features/home/presentation/widgets/daily_quiz_feedback_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_footer.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_info_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_question_view.dart';
@@ -273,7 +273,7 @@ void main() {
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(find.byType(DailyQuizFeedbackCard), findsNothing);
+      expect(find.byType(AppFeedbackCard), findsNothing);
       expect(_states(tester, 0), everyElement(_idle));
       expect(_enabled(tester, 'Check answer'), isFalse);
 
@@ -307,8 +307,8 @@ void main() {
       await _answer(tester, 0, 0);
 
       expect(_states(tester, 0), [_correct, _idle, _idle, _idle]);
-      final card = find.byType(DailyQuizFeedbackCard);
-      expect(tester.widget<DailyQuizFeedbackCard>(card).correct, isTrue);
+      final card = find.byType(AppFeedbackCard);
+      expect(tester.widget<AppFeedbackCard>(card).correct, isTrue);
       expect(find.text('Nice work!'), findsOneWidget);
       expect(find.text(dailyQuizQuestions[0].explanation!), findsOneWidget);
       // The feedback takes the info card's place; the question stays.
@@ -330,8 +330,8 @@ void main() {
       await _answer(tester, 0, 1);
 
       expect(_states(tester, 0), [_correct, _wrong, _idle, _idle]);
-      final card = find.byType(DailyQuizFeedbackCard);
-      expect(tester.widget<DailyQuizFeedbackCard>(card).correct, isFalse);
+      final card = find.byType(AppFeedbackCard);
+      expect(tester.widget<AppFeedbackCard>(card).correct, isFalse);
       expect(
         find.text('Correct answer: ${dailyQuizQuestions[0].options[0]}'),
         findsOneWidget,
@@ -658,7 +658,7 @@ void main() {
       await _answer(tester, 0, 1, quiz: _longQuiz);
       // The card sits above the pinned footer, on the screen.
       final footerTop = tester.getTopLeft(find.byType(DailyQuizFooter)).dy;
-      final card = tester.getRect(find.byType(DailyQuizFeedbackCard));
+      final card = tester.getRect(find.byType(AppFeedbackCard));
       expect(card.bottom, lessThanOrEqualTo(footerTop));
       expect(card.top, greaterThanOrEqualTo(0));
       expect(position().pixels, greaterThan(0));
@@ -767,7 +767,7 @@ void main() {
 
       await _answer(tester, 0, 1);
       final feedback = tester
-          .getSemantics(find.byType(DailyQuizFeedbackCard))
+          .getSemantics(find.byType(AppFeedbackCard))
           .getSemanticsData();
       expect(feedback.flagsCollection.isLiveRegion, isTrue);
       expect(feedback.label, contains('Correct answer:'));
