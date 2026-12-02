@@ -39,7 +39,7 @@ void main() {
   });
 
   test('ranking visibility persists', () async {
-    expect(await repo.fetchRankingVisibility(), RankingVisibility.displayName);
+    expect(await repo.fetchRankingVisibility(), sampleRankingVisibility);
     await repo.saveRankingVisibility(RankingVisibility.anonymous);
     expect(await repo.fetchRankingVisibility(), RankingVisibility.anonymous);
   });

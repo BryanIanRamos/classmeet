@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:classmeet/data/fakes/samples/leaderboard_samples.dart';
+import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
 import 'package:classmeet/features/play/application/results_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -519,7 +520,7 @@ void main() {
       expect(empty.state.hasValue, isTrue);
       expect(
         empty.data.saved,
-        RankingVisibility.displayName,
+        sampleRankingVisibility,
         reason: "the sample's saved choice",
       );
     });

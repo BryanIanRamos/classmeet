@@ -24,4 +24,4 @@ const sampleUser = UserProfile(
 const sampleOnboardingPrefs = OnboardingPrefs(schoolId: 'csu');
 
 /// Default of the ranking privacy sheet (133).
-const sampleRankingVisibility = RankingVisibility.displayName;
+const sampleRankingVisibility = RankingVisibility.nickname;
