@@ -7,13 +7,15 @@ import '../../theme/app_semantic_colors.dart';
 import 'app_illustration.dart';
 
 /// The celebration art at the top of "Quiz setup complete!" (frame 118) and
-/// the quiz results (frame 132): a Talon-300 glow rising behind two Plume-50
-/// clouds, a fade to Plume-50, and Ollie ([owl]) in front.
+/// the quiz results (frame 132): a Talon-300 glow rising behind two clouds, a
+/// fade to the page colour, and Ollie ([owl]) in front.
 ///
 /// Geometry from the frames' "Frame 1183" (426 wide, clipped): the art keeps
 /// its size and stays centred, so a narrow screen crops its sides and a wide
-/// one shows more of the clouds. The page under it is Plume-50 and starts at
-/// [height], where the design lays it over the art.
+/// one shows more of the clouds. The page under it ([pageColor]: Plume-50 in
+/// 118, Sprout-50 in 132) starts at [height], where the design lays it over
+/// the art. The cloud art is Plume-50 with white detail; on another page
+/// colour it is recoloured ([recolorMatrix]).
 ///
 /// [overlay] is drawn over the clouds and under Ollie, at the art's origin
 /// and width (the confetti of 132). The glow is a blurred ellipse in Figma
@@ -25,6 +27,7 @@ class CelebrationHero extends StatelessWidget {
     required this.owl,
     required this.owlOffset,
     this.height = defaultHeight,
+    this.pageColor = AppColors.plume50,
     this.overlay,
   });
 
@@ -34,6 +37,9 @@ class CelebrationHero extends StatelessWidget {
 
   /// How much of the art shows (118: 235 of 308).
   final double height;
+
+  /// The page under the art: the fade ends in it and the clouds take it.
+  final Color pageColor;
 
   final Widget? overlay;
 
@@ -65,8 +71,9 @@ class CelebrationHero extends StatelessWidget {
   static const _leftCloud = Offset(-86, 79);
   static const _rightCloud = Offset(259.5, 101);
 
-  /// Top and height of the fade to Plume-50 (the gradient's last stop is at
-  /// 0.284 of the 176 high rectangle; Plume-50 below it).
+  /// Top and height of the fade to the page colour (the gradient's last stop
+  /// is at 0.284 of the 176 high rectangle, in 118 and 132; the page colour
+  /// below it).
   static const _fadeTop = 132.0;
   static const _fadeHeight = 50.0;
 
@@ -77,6 +84,40 @@ class CelebrationHero extends StatelessWidget {
     ],
     stops: [for (final (distance, _) in _glowFalloff) distance / _glowReach],
   );
+
+  /// The colour the cloud art is drawn in.
+  static const cloudColor = AppColors.plume50;
+
+  /// The colour matrix (for [ColorFilter.matrix]) that turns [from] into [to]
+  /// and leaves white as it is: each channel is stretched so [from] lands on
+  /// [to] and 1 stays at 1.
+  static List<double> recolorMatrix({required Color from, required Color to}) {
+    // Colour channels are 0 to 1; the matrix's offsets are 0 to 255.
+    const byte = 255.0;
+    double scale(double from, double to) =>
+        from >= 1 ? 1 : (1 - to) / (1 - from);
+    final r = scale(from.r, to.r);
+    final g = scale(from.g, to.g);
+    final b = scale(from.b, to.b);
+    return [
+      ...[r, 0, 0, 0, (1 - r) * byte],
+      ...[0, g, 0, 0, (1 - g) * byte],
+      ...[0, 0, b, 0, (1 - b) * byte],
+      ...const [0, 0, 0, 1, 0],
+    ];
+  }
+
+  /// A cloud in the page colour.
+  Widget _cloud(AppImage image) {
+    final cloud = AppIllustration(image);
+    if (pageColor == cloudColor) return cloud;
+    return ColorFiltered(
+      colorFilter: ColorFilter.matrix(
+        recolorMatrix(from: cloudColor, to: pageColor),
+      ),
+      child: cloud,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,15 +147,10 @@ class CelebrationHero extends StatelessWidget {
                         ),
                       ),
                     ),
-                    at(
-                      _leftCloud,
-                      const AppIllustration(AppImages.createCelebrateCloudLeft),
-                    ),
+                    at(_leftCloud, _cloud(AppImages.createCelebrateCloudLeft)),
                     at(
                       _rightCloud,
-                      const AppIllustration(
-                        AppImages.createCelebrateCloudRight,
-                      ),
+                      _cloud(AppImages.createCelebrateCloudRight),
                     ),
                     Positioned(
                       left: 0,
@@ -123,16 +159,16 @@ class CelebrationHero extends StatelessWidget {
                       height: _fadeHeight,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: AppGradients.fade(AppColors.plume50),
+                          gradient: AppGradients.fade(pageColor),
                         ),
                       ),
                     ),
-                    const Positioned(
+                    Positioned(
                       left: 0,
                       right: 0,
                       top: _fadeTop + _fadeHeight,
                       bottom: 0,
-                      child: ColoredBox(color: AppColors.plume50),
+                      child: ColoredBox(color: pageColor),
                     ),
                     if (overlay case final overlay?)
                       at(

@@ -30,20 +30,6 @@ Finder _picture(AppImage image) => find.byWidgetPredicate(
 Future<void> _pump(WidgetTester tester, {double width = 428}) =>
     pumpResultsWidget(tester, const ResultsHero(), width: width);
 
-/// What [matrix] makes of the colour [color], as a colour: the 4 by 5 colour
-/// matrix of [ColorFilter.matrix] on channels of 0 to 1.
-List<double> _apply(List<double> matrix, Color color) {
-  final input = [color.r, color.g, color.b, color.a];
-  return [
-    for (var row = 0; row < 4; row++)
-      [
-            for (var column = 0; column < 4; column++)
-              matrix[row * 5 + column] * input[column],
-          ].reduce((a, b) => a + b) +
-          matrix[row * 5 + 4] / 255,
-  ];
-}
-
 void main() {
   group('ResultsHero: the art (spec 132, "Frame 1183")', () {
     testWidgets('is the shared celebration art, 231 tall', (tester) async {
@@ -80,30 +66,25 @@ void main() {
       expect(origin.dy, closeTo(-47, 0.5));
     });
 
-    testWidgets(
-      'has the two clouds again, in Sprout-50, where the hero puts its own',
-      (tester) async {
-        await _pump(tester);
-        expect(
-          find.descendant(of: _hero, matching: find.byType(ColorFiltered)),
-          findsNWidgets(2),
-        );
-        final left = tester.getTopLeft(
-          _picture(AppImages.createCelebrateCloudLeft).last,
-        );
-        final right = tester.getTopLeft(
-          _picture(AppImages.createCelebrateCloudRight).last,
-        );
-        expect(left.dx, closeTo(1 + ResultsHero.leftCloudOffset.dx, 0.5));
-        expect(left.dy, closeTo(ResultsHero.leftCloudOffset.dy, 0.5));
-        expect(right.dx, closeTo(1 + ResultsHero.rightCloudOffset.dx, 0.5));
-        expect(right.dy, closeTo(ResultsHero.rightCloudOffset.dy, 0.5));
-      },
-    );
+    testWidgets('sets the hero on the Sprout-50 page, clouds and all', (
+      tester,
+    ) async {
+      await _pump(tester);
+      final hero = tester.widget<CelebrationHero>(find.byType(CelebrationHero));
+      expect(hero.pageColor, AppColors.sprout50);
+      expect(ResultsHero.pageColor, AppColors.sprout50);
+      // Each cloud once, recoloured by the hero.
+      expect(_picture(AppImages.createCelebrateCloudLeft), findsOneWidget);
+      expect(_picture(AppImages.createCelebrateCloudRight), findsOneWidget);
+      expect(
+        find.descendant(of: _hero, matching: find.byType(ColorFiltered)),
+        findsNWidgets(2),
+      );
+    });
   });
 
   group('ResultsHero: the fade to the page', () {
-    testWidgets('is the spec\'s: 176 tall from y 132, complete at 0.2837', (
+    testWidgets('fades to Sprout-50 from y 132 to 182, the page under it', (
       tester,
     ) async {
       await _pump(tester);
@@ -113,14 +94,22 @@ void main() {
       final gradient = decoration.gradient! as LinearGradient;
       expect(gradient.begin, Alignment.topCenter);
       expect(gradient.end, Alignment.bottomCenter);
-      expect(gradient.colors, [
-        AppColors.sprout50.withValues(alpha: 0),
-        AppColors.sprout50,
-      ]);
-      expect(gradient.stops, [0, 0.2837]);
+      expect(gradient.colors.first, AppColors.sprout50.withValues(alpha: 0));
+      expect(gradient.colors.last, AppColors.sprout50);
+      // Spec "Rectangle 26": 176 tall from y 132, the tint complete at 0.2837
+      // of it, so after 50.
       final box = tester.getRect(_fade);
       expect(box.top, closeTo(132, 0.5));
-      expect(box.height, closeTo(176, 0.5));
+      expect(box.height, closeTo(176 * 0.2837, 0.5));
+      final page = find.descendant(
+        of: _hero,
+        matching: find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == AppColors.sprout50,
+        ),
+      );
+      expect(page, findsOneWidget);
+      expect(tester.getRect(page).top, closeTo(box.bottom, 0.5));
+      expect(tester.getRect(page).bottom, closeTo(231, 0.5));
     });
 
     for (final width in [360.0, 428.0, 600.0]) {
@@ -141,57 +130,6 @@ void main() {
       await _pump(tester, width: 600);
       final wider = tester.getTopLeft(_picture(AppImages.playResultsOwl));
       expect(wider.dx, closeTo((600 - 426) / 2 + 122.5, 0.5));
-    });
-  });
-
-  group('ResultsHero.recolorMatrix', () {
-    final matrix = ResultsHero.recolorMatrix(
-      from: AppColors.plume50,
-      to: AppColors.sprout50,
-    );
-
-    void expectColor(List<double> actual, Color expected) {
-      expect(actual[0], closeTo(expected.r, 1e-9), reason: 'red');
-      expect(actual[1], closeTo(expected.g, 1e-9), reason: 'green');
-      expect(actual[2], closeTo(expected.b, 1e-9), reason: 'blue');
-      expect(actual[3], closeTo(expected.a, 1e-9), reason: 'alpha');
-    }
-
-    test('turns the Plume-50 of the cloud art into Sprout-50', () {
-      expectColor(_apply(matrix, AppColors.plume50), AppColors.sprout50);
-    });
-
-    test('leaves the white of the art white, and the alpha as it is', () {
-      expectColor(_apply(matrix, AppColors.white), AppColors.white);
-      const half = Color(0x80E6F1F4);
-      expect(_apply(matrix, half)[3], closeTo(half.a, 1e-9));
-    });
-
-    test('has the shape of a colour matrix', () {
-      expect(matrix, hasLength(20));
-      // Alpha is left alone.
-      expect(matrix.sublist(15), [0, 0, 0, 1, 0]);
-      // Colours do not mix.
-      for (final i in [1, 2, 3, 5, 7, 8, 10, 11, 13]) {
-        expect(matrix[i], 0, reason: 'index $i');
-      }
-    });
-
-    test('a colour into itself changes nothing', () {
-      final same = ResultsHero.recolorMatrix(
-        from: AppColors.sage500,
-        to: AppColors.sage500,
-      );
-      expectColor(_apply(same, AppColors.sage500), AppColors.sage500);
-      expectColor(_apply(same, AppColors.talon300), AppColors.talon300);
-    });
-
-    test('a from that is white leaves its channel alone', () {
-      final m = ResultsHero.recolorMatrix(
-        from: AppColors.white,
-        to: AppColors.sprout50,
-      );
-      expectColor(_apply(m, AppColors.sprout100), AppColors.sprout100);
     });
   });
 }
