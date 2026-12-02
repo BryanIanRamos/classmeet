@@ -31,10 +31,14 @@ String commentAgeLabel(DateTime postedAt, DateTime now) {
 /// avatar with the green status dot on a Plume-300 circle, the name (B3) over
 /// "BSIT - II · 3 days ago" (C3 Grey-500, 6 apart), and the tags ("Most
 /// helpful" Sprout, "Creator" Sky) at the end. Then the text (C1, three lines
-/// at most), and a 48-tall row of the Helpful and Reply pills with Report at
-/// the end, all bold C3 on Grey-600. The Helpful pill of a "Most helpful"
-/// comment is Talon (a Talon-100 fill, Talon-700 label), as the design draws
-/// it (assumed: the design shows one such tile).
+/// at most, or all of it with [maxBodyLines] null), and a 48-tall row of the
+/// Helpful and Reply pills with Report at the end, all bold C3 on Grey-600.
+/// The Helpful pill of a "Most helpful" comment is Talon (a Talon-100 fill,
+/// Talon-700 label), as 126 draws it, and so is the pill of a comment the
+/// student marked ([helpfulMarked]), as the "on" look (INC-38: 128 draws the
+/// Talon pill on its Creator comment and a grey one on its Most helpful
+/// comment, and no marked state; the one rule that fits 126 is kept and the
+/// mark borrows it).
 ///
 /// The design has no status data, so every avatar shows the dot.
 class QuestionCommentTile extends StatelessWidget {
@@ -45,6 +49,8 @@ class QuestionCommentTile extends StatelessWidget {
     required this.onHelpful,
     required this.onReply,
     required this.onReport,
+    this.helpfulMarked = false,
+    this.maxBodyLines = bodyLines,
   });
 
   final Comment comment;
@@ -54,6 +60,13 @@ class QuestionCommentTile extends StatelessWidget {
   final VoidCallback onHelpful;
   final VoidCallback onReply;
   final VoidCallback onReport;
+
+  /// The student marked this comment helpful: its Helpful pill is Talon.
+  final bool helpfulMarked;
+
+  /// How many lines of the text show before it is cut; null shows all of it
+  /// (the discussion sheet, where the comments are read in full).
+  final int? maxBodyLines;
 
   /// Padding inside the card, and the radius (spec 126: 12 and 12).
   static const padding = AppSpacing.sm;
@@ -74,7 +87,8 @@ class QuestionCommentTile extends StatelessWidget {
 
   static const iconSize = 16.0;
 
-  /// The body is cut after this many lines.
+  /// The body is cut after this many lines, unless [maxBodyLines] says
+  /// otherwise.
   static const bodyLines = 3;
 
   Color _tagFill(CommentTag tag) => switch (tag) {
@@ -90,7 +104,8 @@ class QuestionCommentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final highlighted = comment.tags.contains(CommentTag.mostHelpful);
+    final highlighted =
+        helpfulMarked || comment.tags.contains(CommentTag.mostHelpful);
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.grey50,
@@ -145,8 +160,11 @@ class QuestionCommentTile extends StatelessWidget {
             ),
             Text(
               comment.body,
-              maxLines: bodyLines,
-              overflow: TextOverflow.ellipsis,
+              maxLines: maxBodyLines,
+              // An ellipsis with no line limit would cut the text to one line.
+              overflow: maxBodyLines == null
+                  ? TextOverflow.clip
+                  : TextOverflow.ellipsis,
               style: AppTypography.c1.copyWith(color: colors.textPrimary),
             ),
             Padding(
@@ -166,6 +184,7 @@ class QuestionCommentTile extends StatelessWidget {
                           color: highlighted
                               ? AppColors.talon700
                               : AppColors.grey600,
+                          selected: helpfulMarked,
                           onTap: onHelpful,
                         ),
                         _Pill(
@@ -246,6 +265,7 @@ class _Pill extends StatelessWidget {
     this.icon,
     this.fill,
     this.bold = true,
+    this.selected,
   });
 
   final String label;
@@ -253,6 +273,10 @@ class _Pill extends StatelessWidget {
   final Color color;
   final Color? fill;
   final bool bold;
+
+  /// Whether a screen reader hears the button as on: the student marked it
+  /// (null for a button that has no on state).
+  final bool? selected;
   final VoidCallback onTap;
 
   @override
@@ -260,6 +284,7 @@ class _Pill extends StatelessWidget {
     final style = bold ? AppTypography.c3Bold : AppTypography.c3;
     return Semantics(
       button: true,
+      selected: selected,
       label: label,
       excludeSemantics: true,
       onTap: onTap,

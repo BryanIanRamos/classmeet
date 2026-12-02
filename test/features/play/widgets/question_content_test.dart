@@ -35,6 +35,7 @@ Future<List<String>> _pump(
       onTyped: (text) => calls.add('typed $text'),
       onSubmitTyped: () => calls.add('submit'),
       onOpenDiscussion: () => calls.add('open'),
+      onReply: () => calls.add('reply'),
       onReport: (_) => calls.add('report'),
       feedbackKey: feedbackKey,
     ),
@@ -281,8 +282,9 @@ void main() {
         comments: QuestionComments([commentOf(1), commentOf(2)]),
       );
       await tapAndSettle(tester, find.text('View all'));
+      await tapAndSettle(tester, find.text('Reply').first);
       await tapAndSettle(tester, find.text('Report').first);
-      expect(calls, ['open', 'report']);
+      expect(calls, ['open', 'reply', 'report']);
     });
 
     testWidgets('a revealed answer nobody picked names the right option', (

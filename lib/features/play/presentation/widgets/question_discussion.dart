@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../data/models/comment.dart';
+import '../../application/discussion_controller.dart';
 import '../../application/play_providers.dart';
 import 'question_comment_tile.dart';
 
@@ -14,27 +17,39 @@ import 'question_comment_tile.dart';
 /// above and below), then the tiles 10 apart. The comments come from
 /// [questionCommentsProvider].
 ///
-/// Every action here calls [onOpen] (the link, Helpful, Reply) or [onReport]
-/// (with the comment): the discussion sheet (128) is a later task, so the
-/// screen opens a coming-soon page for them. The section waits (nothing shows) while the
-/// comments load; with none it says so and offers "Add a comment" in place of
-/// "View all"; when they cannot be loaded it says so and offers to try again
-/// (provisional copy, GAP-21).
+/// "View all" and "Add a comment" call [onOpen], which opens the discussion
+/// sheet (128); Reply calls [onReply] (the sheet with the composer focused: no
+/// reply thread is designed, GAP-40); Report calls [onReport] with the comment.
+/// Helpful marks the comment right here ([helpfulMarksProvider]): its pill
+/// turns Talon at once, the count follows the repository's answer, and a
+/// failed mark says so under the header (the pill tries again).
+///
+/// The section waits (nothing shows) while the comments load; with none it
+/// says so and offers "Add a comment" in place of "View all"; when they cannot
+/// be loaded it says so and offers to try again (provisional copy, GAP-21).
 class QuestionDiscussion extends ConsumerWidget {
   const QuestionDiscussion({
     super.key,
     required this.questionId,
     required this.onOpen,
+    required this.onReply,
     required this.onReport,
   });
 
   final String questionId;
 
-  /// View all, Helpful, Reply and "Add a comment".
+  /// View all and "Add a comment".
   final VoidCallback onOpen;
+
+  /// Reply on a comment.
+  final VoidCallback onReply;
 
   /// Report on a comment.
   final ValueChanged<Comment> onReport;
+
+  /// What the note says after a Helpful mark failed.
+  static const markFailedNote =
+      "Couldn't mark that comment helpful. Tap Helpful to try again.";
 
   /// Tiles shown before "View all".
   static const previewCount = 2;
@@ -59,6 +74,7 @@ class QuestionDiscussion extends ConsumerWidget {
     final list = comments.value;
     if (list == null) return const SizedBox.shrink();
     final now = ref.watch(clockProvider)();
+    final marks = ref.watch(helpfulMarksProvider);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,6 +85,8 @@ class QuestionDiscussion extends ConsumerWidget {
           onLink: onOpen,
           note: list.isEmpty
               ? 'No comments yet. Be the first to explain this one.'
+              : marks.failedIn(questionId) != null
+              ? markFailedNote
               : null,
         ),
         for (final comment in list.take(previewCount)) ...[
@@ -77,8 +95,13 @@ class QuestionDiscussion extends ConsumerWidget {
             key: ValueKey('comment-${comment.id}'),
             comment: comment,
             now: now,
-            onHelpful: onOpen,
-            onReply: onOpen,
+            helpfulMarked: marks.isOn(comment.id),
+            onHelpful: () => unawaited(
+              ref
+                  .read(helpfulMarksProvider.notifier)
+                  .mark(comment, questionId: questionId),
+            ),
+            onReply: onReply,
             onReport: () => onReport(comment),
           ),
         ],

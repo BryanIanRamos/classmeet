@@ -8,12 +8,12 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
-import '../../../../core/widgets/feedback/coming_soon_screen.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/comment.dart';
 import '../../application/quiz_run_controller.dart';
+import '../widgets/discussion_sheet.dart';
 import '../widgets/question_content.dart';
 import '../widgets/question_footer.dart';
 import '../widgets/question_sheets.dart';
@@ -35,8 +35,10 @@ import '../widgets/question_sheets.dart';
 ///   shows at once;
 /// - revealed (126): the pick turns Talon and the right option Sprout, the
 ///   card names the answer, and the class discussion shows under it (when the
-///   game settings show comments). Its links open a coming-soon page until
-///   the discussion sheet (128) is built.
+///   game settings show comments). "View all" and "Add a comment" open the
+///   discussion sheet (128), Reply opens it with the composer focused, Helpful
+///   marks the comment on the spot, and Report opens its coming-soon page
+///   (GAP-19).
 ///
 /// The last heart ends the run (GAP-18): a provisional sheet says so and
 /// leads to the results. After the last question "Finish quiz" scores the run
@@ -67,8 +69,7 @@ class QuestionScreen extends ConsumerStatefulWidget {
   static const emptyMessage = 'This quiz has no questions to answer.';
   static const emptyAction = 'Go back';
 
-  /// Titles of the coming-soon pages the discussion's links open.
-  static const discussionTitle = 'Class discussion';
+  /// Title and gap id of the coming-soon page Report opens.
   static const reportTitle = 'Report a comment';
   static const reportGapId = 'GAP-19';
 
@@ -168,15 +169,17 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     });
   }
 
-  /// The discussion sheet (128) is a later task: until it is built, "View
-  /// all", Helpful, Reply and "Add a comment" open a coming-soon page.
-  void _openDiscussion() {
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              const ComingSoonScreen(title: QuestionScreen.discussionTitle),
-        ),
+  /// Opens the discussion sheet (128) of the question [questionId], with the
+  /// composer focused for Reply. One sheet at a time: a second tap while it is
+  /// opening does nothing.
+  void _openDiscussion(String questionId, {bool focusComposer = false}) {
+    if (_sheetOpen) return;
+    _showSheet(
+      showDiscussionSheet(
+        context,
+        questionId: questionId,
+        onReport: _openReport,
+        focusComposer: focusComposer,
       ),
     );
   }
@@ -269,7 +272,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
               onSelect: _controller.select,
               onTyped: _controller.setTyped,
               onSubmitTyped: () => unawaited(_controller.check()),
-              onOpenDiscussion: _openDiscussion,
+              onOpenDiscussion: () => _openDiscussion(run.question.id),
+              onReply: () =>
+                  _openDiscussion(run.question.id, focusComposer: true),
               onReport: _openReport,
               feedbackKey: _feedbackKey,
             ),

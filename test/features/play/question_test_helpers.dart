@@ -159,17 +159,54 @@ class QuestionQuizzes implements QuizRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// A comment repository serving [comments] (for any question), which can be
-/// failed ([fail]) and counted ([fetches]).
+/// A comment repository serving [comments] (for any question), whose calls a
+/// test can count, hold and fail:
+/// - loading: [fetches], [filters] (the filter of each call), [fail], [gate]
+///   (holds every load) and [filterGates] (holds the loads of one filter);
+/// - posting: [posted] (the text of each call), [failPost], [postGate] and
+///   [hidePosted];
+/// - marking helpful: [marked] (the comment of each call), [failHelpful] and
+///   [helpfulGate].
+///
+/// A gate holds a call until it completes, and fails it when it completes with
+/// an error. A load answers with the list of the moment it was called, however
+/// long a gate holds it, as a slow network would. A posted comment goes first,
+/// as the fake's does, and a mark adds one to the count.
 class QuestionComments implements CommentRepository {
-  QuestionComments(this.comments);
+  QuestionComments(List<Comment> comments) : comments = List.of(comments);
 
   List<Comment> comments;
   int fetches = 0;
   bool fail = false;
+  final filters = <CommentFilter>[];
 
   /// While set, loading the comments waits for it.
   Completer<void>? gate;
+
+  /// While a gate is set for a filter, loading that filter waits for it.
+  final filterGates = <CommentFilter, Completer<void>>{};
+
+  final posted = <String>[];
+  bool failPost = false;
+  Completer<void>? postGate;
+
+  /// A posted comment is answered, but not listed (a backend that is slow to
+  /// show it).
+  bool hidePosted = false;
+
+  final marked = <String>[];
+  bool failHelpful = false;
+  Completer<void>? helpfulGate;
+
+  /// The comments [filter] lists, as the fake lists them.
+  List<Comment> listFor(CommentFilter filter) => switch (filter) {
+    CommentFilter.all => List.of(comments),
+    CommentFilter.mostHelpful =>
+      comments.where((c) => c.tags.contains(CommentTag.mostHelpful)).toList()
+        ..sort((a, b) => b.helpfulCount.compareTo(a.helpfulCount)),
+    CommentFilter.fromCreator =>
+      comments.where((c) => c.tags.contains(CommentTag.creator)).toList(),
+  };
 
   @override
   Future<List<Comment>> fetchComments(
@@ -177,13 +214,43 @@ class QuestionComments implements CommentRepository {
     CommentFilter filter = CommentFilter.all,
   }) async {
     fetches++;
+    filters.add(filter);
+    final answer = listFor(filter);
     await gate?.future;
+    await filterGates[filter]?.future;
     if (fail) throw stubFailure;
-    return comments;
+    return answer;
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  Future<Comment> postComment(String questionId, String body) async {
+    posted.add(body);
+    await postGate?.future;
+    if (failPost) throw stubFailure;
+    final comment = Comment(
+      id: 'posted-${posted.length}',
+      questionId: questionId,
+      authorId: 'me',
+      authorName: 'Bryan Ramos',
+      authorMeta: 'BSIT - II',
+      postedAt: DateTime(2026, 11, 24, 19, 30),
+      body: body,
+    );
+    if (!hidePosted) comments = [comment, ...comments];
+    return comment;
+  }
+
+  @override
+  Future<Comment> markHelpful(String commentId) async {
+    marked.add(commentId);
+    await helpfulGate?.future;
+    if (failHelpful) throw stubFailure;
+    final index = comments.indexWhere((c) => c.id == commentId);
+    comments[index] = comments[index].copyWith(
+      helpfulCount: comments[index].helpfulCount + 1,
+    );
+    return comments[index];
+  }
 }
 
 /// A multiple-choice question whose right option is [correct].

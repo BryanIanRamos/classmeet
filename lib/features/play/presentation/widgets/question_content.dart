@@ -24,7 +24,8 @@ import 'question_prompt.dart';
 ///   to show comments ("Student comments", 123).
 ///
 /// [feedbackKey] marks the feedback card, so the screen can scroll it into
-/// view. Every discussion action calls [onOpenDiscussion] or [onReport].
+/// view. The discussion's links call [onOpenDiscussion] (View all, Add a
+/// comment), [onReply] or [onReport]; Helpful marks the comment on its own.
 class QuestionContent extends StatelessWidget {
   const QuestionContent({
     super.key,
@@ -33,6 +34,7 @@ class QuestionContent extends StatelessWidget {
     required this.onTyped,
     required this.onSubmitTyped,
     required this.onOpenDiscussion,
+    required this.onReply,
     required this.onReport,
     this.feedbackKey,
   });
@@ -42,6 +44,7 @@ class QuestionContent extends StatelessWidget {
   final ValueChanged<String> onTyped;
   final VoidCallback onSubmitTyped;
   final VoidCallback onOpenDiscussion;
+  final VoidCallback onReply;
   final ValueChanged<Comment> onReport;
   final Key? feedbackKey;
 
@@ -126,6 +129,7 @@ class QuestionContent extends StatelessWidget {
           QuestionDiscussion(
             questionId: question.id,
             onOpen: onOpenDiscussion,
+            onReply: onReply,
             onReport: onReport,
           ),
       ],

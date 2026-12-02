@@ -17,7 +17,10 @@ import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/discussion_composer.dart';
+import 'package:classmeet/features/play/presentation/widgets/discussion_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_comment_tile.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_discussion.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_footer.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_out_of_hearts_sheet.dart';
@@ -867,6 +870,25 @@ void main() {
       return comments;
     }
 
+    /// The sheet, and what is in it.
+    Finder sheet() => find.byType(DiscussionSheet);
+    Finder inSheet(Finder finder) =>
+        find.descendant(of: sheet(), matching: finder);
+
+    /// The preview's tile for [id].
+    QuestionCommentTile preview(WidgetTester tester, String id) =>
+        tester.widget<QuestionCommentTile>(find.byKey(ValueKey('comment-$id')));
+
+    bool composerFocused(WidgetTester tester) => tester
+        .widget<EditableText>(inSheet(find.byType(EditableText)))
+        .focusNode
+        .hasFocus;
+
+    Future<void> closeSheet(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('shows the count and the first two comments', (tester) async {
       await reveal(
         tester,
@@ -879,6 +901,7 @@ void main() {
       expect(find.text('Student 2'), findsOneWidget);
       expect(find.text('Student 3'), findsNothing);
       expect(find.text('1 hr ago'), findsNWidgets(2));
+      expect(sheet(), findsNothing);
     });
 
     testWidgets('nothing shows while the comments load', (tester) async {
@@ -901,7 +924,9 @@ void main() {
         findsOneWidget,
       );
       await tapAndSettle(tester, find.text('Add a comment'));
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(sheet(), findsOneWidget);
+      expect(inSheet(find.text('No comments yet')), findsOneWidget);
+      expect(inSheet(find.text('0 comments')), findsOneWidget);
     });
 
     testWidgets('comments that fail to load can be loaded again', (
@@ -919,39 +944,160 @@ void main() {
       expect(find.byType(QuestionCommentTile), findsOneWidget);
     });
 
-    testWidgets('View all, Helpful and Reply open a coming-soon page', (
+    testWidgets('View all opens the discussion sheet, with every comment', (
+      tester,
+    ) async {
+      await reveal(
+        tester,
+        QuestionComments([for (var i = 1; i <= 5; i++) comment(i)]),
+      );
+      await tapAndSettle(tester, find.text('View all'));
+      expect(sheet(), findsOneWidget);
+      expect(find.byType(ComingSoonScreen), findsNothing);
+      expect(inSheet(find.text('Class discussion')), findsOneWidget);
+      expect(inSheet(find.text('5 comments')), findsOneWidget);
+      expect(inSheet(find.byType(QuestionCommentTile)), findsNWidgets(5));
+      // The question is still behind the sheet.
+      expect(location(tester), Routes.question(runId));
+      expect(find.text('Class discussion (5)'), findsOneWidget);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      expect(
+        tester
+            .widget<EditableText>(inSheet(find.byType(EditableText)))
+            .focusNode,
+        isNotNull,
+      );
+      expect(composerFocused(tester), isFalse);
+    });
+
+    testWidgets('Reply opens the sheet with the composer focused', (
       tester,
     ) async {
       await reveal(tester, QuestionComments([comment(1), comment(2)]));
-      for (final target in [
-        find.text('View all'),
-        find.text('Helpful · 1'),
-        find.text('Reply').first,
-      ]) {
-        await tapAndSettle(tester, target);
-        expect(find.byType(ComingSoonScreen), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(ComingSoonScreen),
-            matching: find.text(QuestionScreen.discussionTitle),
-          ),
-          findsOneWidget,
-        );
-        // Back returns to the revealed question, with its discussion.
-        await tapAndSettle(
-          tester,
-          find.descendant(
-            of: find.byType(ComingSoonScreen),
-            matching: find.byIcon(AppIcons.chevronLeft),
-          ),
-        );
-        expect(find.byType(ComingSoonScreen), findsNothing);
-        expect(find.text('Class discussion (2)'), findsOneWidget);
-        expect(button('Next question'), findsOneWidget);
-      }
+      await tapAndSettle(tester, find.text('Reply').first);
+      expect(sheet(), findsOneWidget);
+      expect(composerFocused(tester), isTrue);
+      expect(find.byType(ComingSoonScreen), findsNothing);
     });
 
-    testWidgets('Report opens its own coming-soon page', (tester) async {
+    testWidgets('Helpful marks the comment on the spot, with no sheet', (
+      tester,
+    ) async {
+      final comments = await reveal(
+        tester,
+        QuestionComments([comment(1), comment(2)]),
+      );
+      await tapAndSettle(tester, find.text('Helpful · 1'));
+      expect(sheet(), findsNothing);
+      expect(comments.marked, ['c1']);
+      expect(preview(tester, 'c1').comment.helpfulCount, 2);
+      expect(preview(tester, 'c1').helpfulMarked, isTrue);
+      expect(preview(tester, 'c2').helpfulMarked, isFalse);
+      // Once only.
+      await tapAndSettle(tester, find.text('Helpful · 2').first);
+      expect(comments.marked, ['c1']);
+    });
+
+    testWidgets('a failed Helpful says so under the header, and tries again', (
+      tester,
+    ) async {
+      final comments = await reveal(
+        tester,
+        QuestionComments([comment(1), comment(2)])..failHelpful = true,
+      );
+      await tapAndSettle(tester, find.text('Helpful · 1'));
+      expect(find.text(QuestionDiscussion.markFailedNote), findsOneWidget);
+      expect(preview(tester, 'c1').comment.helpfulCount, 1);
+      expect(preview(tester, 'c1').helpfulMarked, isFalse);
+      comments.failHelpful = false;
+      await tapAndSettle(tester, find.text('Helpful · 1'));
+      expect(find.text(QuestionDiscussion.markFailedNote), findsNothing);
+      expect(preview(tester, 'c1').comment.helpfulCount, 2);
+    });
+
+    testWidgets('a comment posted in the sheet shows in the preview when it '
+        'closes', (tester) async {
+      final comments = await reveal(
+        tester,
+        QuestionComments([comment(1), comment(2), comment(3)]),
+      );
+      await tapAndSettle(tester, find.text('View all'));
+      await tester.enterText(
+        inSheet(find.byType(EditableText)),
+        'My explanation',
+      );
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(DiscussionComposer.sendKey));
+      expect(comments.posted, ['My explanation']);
+      expect(inSheet(find.text('4 comments')), findsOneWidget);
+      expect(
+        tester
+            .widgetList<QuestionCommentTile>(
+              inSheet(find.byType(QuestionCommentTile)),
+            )
+            .first
+            .comment
+            .body,
+        'My explanation',
+      );
+
+      await closeSheet(tester);
+      expect(sheet(), findsNothing);
+      expect(find.text('Class discussion (4)'), findsOneWidget);
+      final tiles = tester.widgetList<QuestionCommentTile>(
+        find.byType(QuestionCommentTile),
+      );
+      expect(
+        [for (final t in tiles) t.comment.body],
+        ['My explanation', 'Comment 1.'],
+      );
+    });
+
+    testWidgets('a mark in the sheet shows in the preview when it closes', (
+      tester,
+    ) async {
+      final comments = await reveal(
+        tester,
+        QuestionComments([comment(1), comment(2), comment(3)]),
+      );
+      await tapAndSettle(tester, find.text('View all'));
+      await tapAndSettle(tester, inSheet(find.text('Helpful · 2')));
+      expect(comments.marked, ['c2']);
+      expect(
+        inSheet(find.text('Helpful · 3')).evaluate().length,
+        greaterThan(0),
+      );
+      await closeSheet(tester);
+      expect(preview(tester, 'c2').comment.helpfulCount, 3);
+      expect(preview(tester, 'c2').helpfulMarked, isTrue);
+      expect(preview(tester, 'c1').helpfulMarked, isFalse);
+    });
+
+    testWidgets('closing the sheet while a comment posts still shows it', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final comments = await reveal(
+        tester,
+        QuestionComments([comment(1), comment(2)]),
+      );
+      comments.postGate = gate;
+      await tapAndSettle(tester, find.text('Reply').first);
+      await tester.enterText(inSheet(find.byType(EditableText)), 'Hello');
+      await tester.pump();
+      await tester.tap(find.byKey(DiscussionComposer.sendKey));
+      await tester.pump();
+      await closeSheet(tester);
+      expect(find.text('Class discussion (2)'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Class discussion (3)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Report in the preview opens its own coming-soon page', (
+      tester,
+    ) async {
       await reveal(tester, QuestionComments([comment(1)]));
       await tapAndSettle(tester, find.text('Report'));
       expect(location(tester), Routes.reportComment(comment(1).id));
@@ -962,6 +1108,81 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('Report in the sheet opens the page over the sheet, and Back '
+        'returns to the sheet', (tester) async {
+      await reveal(tester, QuestionComments([comment(1), comment(2)]));
+      await tapAndSettle(tester, find.text('View all'));
+      await tapAndSettle(tester, inSheet(find.text('Report')).last);
+      expect(location(tester), Routes.reportComment('c2'));
+      final page = find.byType(ComingSoonScreen);
+      expect(page, findsOneWidget);
+      expect(
+        find.descendant(
+          of: page,
+          matching: find.text(QuestionScreen.reportTitle),
+        ),
+        findsOneWidget,
+      );
+      expect(page.hitTestable(), findsOneWidget, reason: 'the page is on top');
+      expect(sheet().hitTestable(), findsNothing);
+
+      await tapAndSettle(
+        tester,
+        find.descendant(of: page, matching: find.byIcon(AppIcons.chevronLeft)),
+      );
+      expect(location(tester), Routes.question(runId));
+      expect(find.byType(ComingSoonScreen), findsNothing);
+      expect(sheet(), findsOneWidget);
+      expect(sheet().hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a double tap on View all opens one sheet', (tester) async {
+      await reveal(tester, QuestionComments([comment(1), comment(2)]));
+      await tester.tap(find.text('View all'));
+      await tester.tap(find.text('View all'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(sheet(), findsOneWidget);
+      await closeSheet(tester);
+      expect(sheet(), findsNothing);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+    });
+
+    testWidgets('after the sheet the question goes on as before', (
+      tester,
+    ) async {
+      final attempts = await openQuestion(
+        tester,
+        comments: QuestionComments([comment(1), comment(2)]),
+      );
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      await tapAndSettle(tester, find.text('View all'));
+      await tester.tapAt(const Offset(20, 40));
+      await tester.pumpAndSettle();
+      expect(sheet(), findsNothing);
+      expect(_sheet(), findsNothing, reason: 'no wrong-answer sheet either');
+      expect(button('Next question'), findsOneWidget);
+      await tapAndSettle(tester, button('Next question'));
+      expect(find.text('Question 2 of 20'), findsOneWidget);
+      expect(attempts.recorded, hasLength(2));
+    });
+
+    testWidgets('the sheet is not offered without "Student comments"', (
+      tester,
+    ) async {
+      await openQuestion(
+        tester,
+        comments: QuestionComments([comment(1)]),
+        attempts: QuestionAttempts(
+          newAttempt(settings: const GameSettings(showComments: false)),
+        ),
+      );
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(find.text('View all'), findsNothing);
+      expect(sheet(), findsNothing);
     });
   });
 
@@ -1025,6 +1246,16 @@ void main() {
           await tapAndSettle(tester, button('Reveal answer & comments'));
           noOverflow('revealed with the discussion');
           expect(find.byType(QuestionCommentTile), findsNWidgets(2));
+          await tapAndSettle(tester, find.text('View all'));
+          noOverflow('discussion sheet');
+          expect(find.byType(DiscussionSheet), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tapAndSettle(tester, find.text('Reply').first);
+          noOverflow('discussion sheet for a reply');
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(DiscussionSheet), findsNothing);
           await tapAndSettle(tester, button('Next question'));
 
           await answer(tester, 'The second answer, $longText');
@@ -1151,6 +1382,76 @@ void main() {
       expect(saved.answers, hasLength(1));
       expect(saved.answers.single.wasRevealed, isTrue);
       expect(saved.heartsLeft, 4);
+    });
+
+    testWidgets('the discussion sheet reads, posts and marks, and the preview '
+        'follows', (tester) async {
+      useQuestionSize(tester, const Size(428, 926));
+      await pumpHome(tester);
+      final attempt = await container(tester)
+          .read(attemptRepositoryProvider)
+          .startAttempt(
+            quizId: 'intro-computing',
+            mode: GameMode.reviewerQuest,
+            settings: const GameSettings(),
+          );
+      unawaited(router(tester).push(Routes.question(attempt.id)));
+      await tester.pumpAndSettle();
+      await answer(tester, wrongOption);
+      await tapAndSettle(tester, button('Reveal answer & comments'));
+      expect(find.text('Class discussion (13)'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('View all'));
+      final sheet = find.byType(DiscussionSheet);
+      Finder inSheet(Finder finder) =>
+          find.descendant(of: sheet, matching: finder);
+      expect(inSheet(find.text('13 comments')), findsOneWidget);
+      expect(
+        inSheet(find.text('Bryan Ramos')).evaluate().length,
+        greaterThan(0),
+      );
+      // The chips filter the real fake's list.
+      await tapAndSettle(tester, inSheet(find.text('From creator')));
+      expect(
+        tester
+            .widgetList<QuestionCommentTile>(
+              inSheet(find.byType(QuestionCommentTile)),
+            )
+            .map((t) => t.comment.authorName)
+            .toSet(),
+        {'Rhea Beye'},
+      );
+      expect(inSheet(find.text('13 comments')), findsOneWidget);
+      await tapAndSettle(tester, inSheet(find.text('All')));
+
+      // Post one.
+      await tester.enterText(
+        inSheet(find.byType(EditableText)),
+        'The CPU runs the programs.',
+      );
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(DiscussionComposer.sendKey));
+      expect(inSheet(find.text('14 comments')), findsOneWidget);
+      expect(inSheet(find.text('The CPU runs the programs.')), findsOneWidget);
+
+      // Mark Ara's: 2 becomes 3 (other comments have 2 or 3 as well).
+      final ara = find.byKey(const ValueKey('discussion-comment-comment-2'));
+      await tapAndSettle(
+        tester,
+        find.descendant(of: ara, matching: find.text('Helpful · 2')),
+      );
+      expect(
+        find.descendant(of: ara, matching: find.text('Helpful · 3')),
+        findsOneWidget,
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Class discussion (14)'), findsOneWidget);
+      expect(find.text('The CPU runs the programs.'), findsOneWidget);
+      // The preview's two tiles are the new comment and Bryan's.
+      expect(find.byType(QuestionCommentTile), findsNWidgets(2));
+      expect(find.text('Bryan Ramos'), findsNWidgets(2));
     });
   });
 }

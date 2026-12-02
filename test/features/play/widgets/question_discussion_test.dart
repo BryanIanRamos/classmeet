@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/clock.dart';
@@ -50,6 +51,8 @@ Future<List<String>> _pumpTile(
   Comment comment, {
   double width = 394,
   double textScale = 1,
+  bool helpfulMarked = false,
+  int? maxBodyLines = QuestionCommentTile.bodyLines,
 }) async {
   final taps = <String>[];
   await pumpQuestionWidget(
@@ -57,6 +60,8 @@ Future<List<String>> _pumpTile(
     QuestionCommentTile(
       comment: comment,
       now: _now,
+      helpfulMarked: helpfulMarked,
+      maxBodyLines: maxBodyLines,
       onHelpful: () => taps.add('helpful'),
       onReply: () => taps.add('reply'),
       onReport: () => taps.add('report'),
@@ -246,6 +251,28 @@ void main() {
       expect(icon.size, 16);
     });
 
+    testWidgets('the Helpful pill of a comment the student marked is Talon', (
+      tester,
+    ) async {
+      await _pumpTile(tester, _ara, helpfulMarked: true);
+      final pill = tester.widget<DecoratedBox>(
+        find
+            .ancestor(
+              of: find.text('Helpful · 2'),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((pill.decoration as BoxDecoration).color, AppColors.talon100);
+      expect(_style(tester, 'Helpful · 2').color, AppColors.talon700);
+      expect(
+        tester.widget<Icon>(find.byIcon(AppIcons.lightbulb)).color,
+        AppColors.talon700,
+      );
+      // Reply stays grey.
+      expect(_style(tester, 'Reply').color, AppColors.grey600);
+    });
+
     testWidgets('the other buttons are grey: no fill, Grey-600, bold', (
       tester,
     ) async {
@@ -314,6 +341,25 @@ void main() {
       expect(taps, ['helpful', 'reply', 'report']);
     });
 
+    testWidgets('Helpful tells screen readers whether it was marked', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      Tristate selected(String label) => tester
+          .getSemantics(find.bySemanticsLabel(label))
+          .getSemanticsData()
+          .flagsCollection
+          .isSelected;
+      await _pumpTile(tester, _ara);
+      expect(selected('Helpful · 2'), Tristate.isFalse);
+      await _pumpTile(tester, _ara, helpfulMarked: true);
+      expect(selected('Helpful · 2'), Tristate.isTrue);
+      // Reply and Report are plain buttons.
+      expect(selected('Reply'), Tristate.none);
+      expect(selected('Report'), Tristate.none);
+      handle.dispose();
+    });
+
     testWidgets('each button is a labelled button for screen readers', (
       tester,
     ) async {
@@ -334,6 +380,21 @@ void main() {
       expect(text.maxLines, 3);
       expect(text.overflow, TextOverflow.ellipsis);
       expect(_rect(tester, find.textContaining('word word')).height, 3 * 16);
+    });
+
+    testWidgets('with no line limit the whole comment shows', (tester) async {
+      await _pumpTile(
+        tester,
+        _bryan.copyWith(body: 'word ' * 200),
+        maxBodyLines: null,
+      );
+      final text = tester.widget<Text>(find.textContaining('word word'));
+      expect(text.maxLines, isNull);
+      expect(
+        _rect(tester, find.textContaining('word word')).height,
+        greaterThan(3 * 16),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     for (final (width, scale) in const [
@@ -374,6 +435,7 @@ void main() {
         QuestionDiscussion(
           questionId: 'q',
           onOpen: () => taps?.add('open'),
+          onReply: () => taps?.add('reply'),
           onReport: (_) => taps?.add('report'),
         ),
         width: width,
@@ -434,7 +496,9 @@ void main() {
       expect(QuestionDiscussion.previewCount, 2);
     });
 
-    testWidgets('every action but Report opens the discussion', (tester) async {
+    testWidgets('View all opens, Reply replies, Report reports', (
+      tester,
+    ) async {
       final taps = <String>[];
       await pumpDiscussion(
         tester,
@@ -442,10 +506,123 @@ void main() {
         taps: taps,
       );
       await tester.tap(find.text('View all'));
-      await tester.tap(find.text('Helpful · 42'));
       await tester.tap(find.text('Reply').first);
       await tester.tap(find.text('Report').first);
-      expect(taps, ['open', 'open', 'open', 'report']);
+      expect(taps, ['open', 'reply', 'report']);
+    });
+
+    testWidgets('Helpful marks the comment here, and calls nothing', (
+      tester,
+    ) async {
+      final taps = <String>[];
+      final comments = QuestionComments([_bryan, _ara]);
+      await pumpDiscussion(tester, comments, taps: taps);
+      await tester.tap(find.text('Helpful · 2'));
+      await tester.pumpAndSettle();
+      expect(taps, isEmpty);
+      expect(comments.marked, ['c2']);
+    });
+
+    testWidgets('a marked comment is Talon, and its count is the answer\'s', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final comments = QuestionComments([_bryan, _ara])..helpfulGate = gate;
+      await pumpDiscussion(tester, comments);
+      QuestionCommentTile tile(String id) => tester.widget<QuestionCommentTile>(
+        find.byKey(ValueKey('comment-$id')),
+      );
+      expect(tile('c2').helpfulMarked, isFalse);
+      await tester.tap(find.text('Helpful · 2'));
+      await tester.pump();
+      expect(tile('c2').helpfulMarked, isTrue, reason: 'at once');
+      expect(find.text('Helpful · 2'), findsOneWidget, reason: 'not counted');
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tile('c2').helpfulMarked, isTrue);
+      expect(find.text('Helpful · 3'), findsOneWidget);
+      expect(tile('c1').helpfulMarked, isFalse);
+      // The pill is Talon, as for a Most helpful comment.
+      final pill = tester.widget<DecoratedBox>(
+        find
+            .ancestor(
+              of: find.text('Helpful · 3'),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((pill.decoration as BoxDecoration).color, AppColors.talon100);
+    });
+
+    testWidgets('a comment is marked once', (tester) async {
+      final comments = QuestionComments([_bryan, _ara]);
+      await pumpDiscussion(tester, comments);
+      await tester.tap(find.text('Helpful · 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Helpful · 3'));
+      await tester.pumpAndSettle();
+      expect(comments.marked, ['c2']);
+      expect(find.text('Helpful · 3'), findsOneWidget);
+    });
+
+    testWidgets('a failed mark leaves the count and says so; Helpful tries '
+        'again', (tester) async {
+      final comments = QuestionComments([_bryan, _ara])..failHelpful = true;
+      await pumpDiscussion(tester, comments);
+      await tester.tap(find.text('Helpful · 2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Helpful · 2'), findsOneWidget);
+      expect(find.text(QuestionDiscussion.markFailedNote), findsOneWidget);
+      expect(
+        tester
+            .widget<QuestionCommentTile>(
+              find.byKey(const ValueKey('comment-c2')),
+            )
+            .helpfulMarked,
+        isFalse,
+      );
+
+      comments.failHelpful = false;
+      await tester.tap(find.text('Helpful · 2'));
+      await tester.pumpAndSettle();
+      expect(find.text(QuestionDiscussion.markFailedNote), findsNothing);
+      expect(find.text('Helpful · 3'), findsOneWidget);
+    });
+
+    testWidgets('the failure note belongs to its own question', (tester) async {
+      final question = ValueNotifier('q');
+      addTearDown(question.dispose);
+      final comments = QuestionComments([_bryan, _ara])..failHelpful = true;
+      await pumpQuestionWidget(
+        tester,
+        ValueListenableBuilder<String>(
+          valueListenable: question,
+          builder: (context, id, _) => QuestionDiscussion(
+            questionId: id,
+            onOpen: () {},
+            onReply: () {},
+            onReport: (_) {},
+          ),
+        ),
+        scrollable: true,
+        overrides: [
+          commentRepositoryProvider.overrideWithValue(comments),
+          clockProvider.overrideWithValue(() => _now),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Helpful · 2'));
+      await tester.pumpAndSettle();
+      expect(find.text(QuestionDiscussion.markFailedNote), findsOneWidget);
+
+      // The next question's discussion does not show it, and this one still does.
+      question.value = 'other';
+      await tester.pumpAndSettle();
+      expect(find.text(QuestionDiscussion.markFailedNote), findsNothing);
+      question.value = 'q';
+      await tester.pumpAndSettle();
+      expect(find.text(QuestionDiscussion.markFailedNote), findsOneWidget);
     });
 
     testWidgets('with no comments it says so and offers to add one', (
@@ -483,7 +660,12 @@ void main() {
       final comments = QuestionComments([_ara])..gate = Completer<void>();
       await pumpQuestionWidget(
         tester,
-        QuestionDiscussion(questionId: 'q', onOpen: () {}, onReport: (_) {}),
+        QuestionDiscussion(
+          questionId: 'q',
+          onOpen: () {},
+          onReply: () {},
+          onReport: (_) {},
+        ),
         scrollable: true,
         overrides: [
           commentRepositoryProvider.overrideWithValue(comments),
