@@ -15,9 +15,11 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/display/celebration_hero.dart';
+import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../data/models/quiz.dart';
+import '../../../play/application/generated_quiz_starter.dart';
 import '../../application/quiz_draft_controller.dart';
 import '../../application/quiz_generation_controller.dart';
 
@@ -25,9 +27,12 @@ import '../../application/quiz_generation_controller.dart';
 /// "Take quiz now" and "Create another quiz".
 ///
 /// The wizard is done, so leaving it never goes back into its steps: "Take
-/// quiz now" rebuilds the stack as Play with the quiz setup (123) on it,
-/// "Create another quiz" as Study with a new wizard on it, and the system
-/// back goes to Study. The quiz comes from [createdQuizProvider]: a loader
+/// quiz now" starts the quiz as a generated run (v2: QS1, no setup) and
+/// rebuilds the stack as Study, "Your quizzes" (CS5) and the run, so "Exit
+/// quiz" lands on CS5; "Create another quiz" rebuilds it as Study with a new
+/// wizard on it, and the system back goes to Study. While the run starts the
+/// button waits; a failed start shows a notice over the buttons (provisional
+/// copy), and the button tries again. The quiz comes from [createdQuizProvider]: a loader
 /// while it loads, an [ErrorState] if that fails (or the id is unknown).
 ///
 /// The design's line ("... is ready for the next generation step in this
@@ -48,9 +53,15 @@ class QuizReadyScreen extends ConsumerWidget {
       'Your ${quiz.questionCount}-question '
       '${quiz.difficulty.label.toLowerCase()} quiz is ready to practice.';
 
-  void _take(BuildContext context) {
-    final router = GoRouter.of(context)..go(Routes.play);
-    unawaited(router.push(Routes.quizSetup(quizId)));
+  /// "Take quiz now" (v2): the new quiz starts as a generated run (QS1) over
+  /// "Your quizzes" (CS5), where its "Exit quiz" leads.
+  Future<void> _take(BuildContext context, WidgetRef ref) async {
+    final attemptId = await ref
+        .read(generatedQuizStarterProvider.notifier)
+        .start(quizId);
+    if (attemptId == null || !context.mounted) return;
+    final router = GoRouter.of(context)..go(Routes.studyQuizzes);
+    unawaited(router.push(Routes.question(attemptId)));
   }
 
   void _another(BuildContext context, WidgetRef ref) {
@@ -90,6 +101,7 @@ class QuizReadyScreen extends ConsumerWidget {
 
   Widget _content(BuildContext context, WidgetRef ref, Quiz quiz) {
     final colors = context.colors;
+    final start = ref.watch(generatedQuizStarterProvider);
     final insets = MediaQuery.paddingOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,10 +173,18 @@ class QuizReadyScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (start.failed) ...[
+                const AppAlert(
+                  tone: AppAlertTone.error,
+                  title: GeneratedQuizStarter.failureTitle,
+                  message: GeneratedQuizStarter.failureMessage,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
               AppButton(
                 label: 'Take quiz now',
                 expand: true,
-                onPressed: () => _take(context),
+                onPressed: start.starting ? null : () => _take(context, ref),
               ),
               const SizedBox(height: AppSpacing.xs),
               _WhiteButton(

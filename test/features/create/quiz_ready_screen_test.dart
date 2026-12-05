@@ -1,11 +1,17 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/display/celebration_hero.dart';
+import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
+import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/create/application/quiz_generation_controller.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_ready_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_source_screen.dart';
+import 'package:classmeet/features/play/application/generated_quiz_starter.dart';
+import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,14 +61,46 @@ void main() {
       expect(find.text('10 Questions'), findsOneWidget);
     });
 
-    testWidgets('Take quiz now: the setup on top of Play', (tester) async {
+    testWidgets('Take quiz now: a generated run over Your quizzes (QS1)', (
+      tester,
+    ) async {
+      await pumpWizard(tester, Routes.quizReady('number-systems'));
+      await tester.tap(find.text('Take quiz now'));
+      await tester.pumpAndSettle();
+      expect(location(tester), startsWith('/play/run/'));
+      expect(find.text('Question 1 of 10'), findsOneWidget);
+      expect(find.text('AI-generated'), findsOneWidget);
+      expect(find.text(QuestionScreen.tapLabel), findsOneWidget);
+      final attemptId = location(tester).split('/').last;
+      final attempt = await container(
+        tester,
+      ).read(attemptRepositoryProvider).fetchAttempt(attemptId);
+      expect(attempt.kind, AttemptKind.generated);
+      expect(attempt.quizId, 'number-systems');
+
+      // "Exit quiz" lands on CS5, then Study.
+      router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.studyQuizzes);
+      expect(find.byType(YourQuizzesScreen), findsOneWidget);
+      router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.study);
+    });
+
+    testWidgets('Take quiz now: a failed start says so and stays', (
+      tester,
+    ) async {
+      // The overridden quiz "new" is unknown to the attempt fake.
       await pumpWizard(tester, Routes.quizReady('new'), overrides: _made);
       await tester.tap(find.text('Take quiz now'));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.quizSetup('new'));
-      router(tester).pop();
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.play);
+      expect(location(tester), Routes.quizReady('new'));
+      expect(
+        find.widgetWithText(AppAlert, GeneratedQuizStarter.failureTitle),
+        findsOneWidget,
+      );
+      expect(find.text('Take quiz now'), findsOneWidget);
     });
 
     testWidgets('Create another quiz: a fresh wizard on top of Study', (
