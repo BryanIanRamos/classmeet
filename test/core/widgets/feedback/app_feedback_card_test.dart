@@ -271,4 +271,101 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('large look (v2: QF3, QF4)', () {
+    BoxDecoration deco(WidgetTester tester) =>
+        tester
+                .widget<DecoratedBox>(
+                  find
+                      .descendant(
+                        of: find.byType(AppFeedbackCard),
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                )
+                .decoration
+            as BoxDecoration;
+
+    testWidgets('a right pick: "Correct!", Sprout-50 with a Grey-300 border', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const AppFeedbackCard(
+          correct: true,
+          answer: 'Keyboard',
+          explanation: 'It is an input device.',
+          source: 'Week 1 · Computer Basics',
+          points: 10,
+          look: AppFeedbackLook.large,
+        ),
+      );
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(
+        find.text('Correct answer: Keyboard. It is an input device.'),
+        findsOneWidget,
+      );
+      expect(find.text('+10 points'), findsNothing, reason: 'no chip in v2');
+      final d = deco(tester);
+      expect(d.color, AppColors.sprout50);
+      expect(d.border, Border.all(color: AppColors.grey300));
+      expect(
+        tester.widget<Icon>(find.byIcon(AppIcons.circleCheck)).color,
+        AppColors.sprout700,
+      );
+      final body = tester.widget<Text>(
+        find.text('Correct answer: Keyboard. It is an input device.'),
+      );
+      expect(body.style!.fontSize, AppTypography.b3.fontSize);
+      expect(body.style!.color, AppColors.grey900);
+      final source = tester.widget<Text>(find.text('Week 1 · Computer Basics'));
+      expect(source.style!.fontSize, AppTypography.c1.fontSize);
+      expect(source.style!.color, AppColors.grey500);
+      // Border 1 + 12 + title 20 + 12 + body 20 + 12 + source 16 + 12 + 1.
+      expect(tester.getSize(find.byType(AppFeedbackCard)).height, 106);
+      expect(
+        tester.getTopLeft(find.byIcon(AppIcons.circleCheck)) -
+            tester.getTopLeft(find.byType(AppFeedbackCard)),
+        const Offset(13, 15),
+      );
+    });
+
+    testWidgets('a wrong pick: "Not quite", Talon-50 with a Talon-500 border', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const AppFeedbackCard(
+          correct: false,
+          answer: 'Keyboard',
+          look: AppFeedbackLook.large,
+        ),
+      );
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(find.text('Correct answer: Keyboard.'), findsOneWidget);
+      final d = deco(tester);
+      expect(d.color, AppColors.talon50);
+      expect(d.border, Border.all(color: AppColors.talon500));
+      expect(
+        tester.widget<Icon>(find.byIcon(AppIcons.circleX)).color,
+        AppColors.talon500,
+      );
+    });
+
+    testWidgets('no overflow at 296 wide, text x1.3', (tester) async {
+      await _pump(
+        tester,
+        AppFeedbackCard(
+          correct: false,
+          answer: 'A long right answer ' * 3,
+          explanation: _explanation,
+          source: _source,
+          look: AppFeedbackLook.large,
+        ),
+        width: 296,
+        textScale: 1.3,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

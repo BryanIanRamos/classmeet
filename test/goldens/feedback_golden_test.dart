@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Goldens of the feedback widgets, laid out like the DS sheets
 /// (`design/ref/ds/alert_5248-2071.png`, `loader_5248-1522.png`,
-/// `tooltip_5248-1502.png`), and the feedback card like frames 125 and 126.
+/// `tooltip_5248-1502.png`), and the feedback card like frames 125 and 126 (and the v2 QF3/QF4 card).
 /// Regenerate with
 /// `flutter test --update-goldens test/goldens/feedback_golden_test.dart`.
 void main() {
@@ -46,7 +46,7 @@ void main() {
     await golden(
       tester,
       const AppFeedbackCardMatrix(),
-      const Size(540, 400),
+      const Size(540, 760),
       'feedback_card.png',
     );
   });

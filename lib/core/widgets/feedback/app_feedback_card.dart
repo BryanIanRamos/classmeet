@@ -23,6 +23,9 @@ import '../../theme/app_typography.dart';
 /// 125's card, 110 for 126's (no chip, so its row is 20 tall, not 22).
 ///
 /// The card is a live region, so screen readers announce it when it appears.
+///
+/// [look] [AppFeedbackLook.large] is the v2 card (quiz frames QF1–QF6,
+/// GQ, RQ2/RQ3, "Answer explanation"): see [AppFeedbackLook].
 class AppFeedbackCard extends StatelessWidget {
   const AppFeedbackCard({
     super.key,
@@ -31,6 +34,7 @@ class AppFeedbackCard extends StatelessWidget {
     this.explanation,
     this.source,
     this.points,
+    this.look = AppFeedbackLook.compact,
   });
 
   /// True for "Nice work!", false for "Correct answer: …".
@@ -45,8 +49,14 @@ class AppFeedbackCard extends StatelessWidget {
   /// Where the question came from, under the explanation.
   final String? source;
 
-  /// Points earned: shows the "+10 points" chip when above 0.
+  /// Points earned: shows the "+10 points" chip when above 0 (compact look
+  /// only; the v2 card has no chip).
   final int? points;
+
+  final AppFeedbackLook look;
+
+  /// Border width of the large card (in layout).
+  static const largeBorderWidth = 1.0;
 
   /// Icon size (spec 125: 16).
   static const iconSize = 16.0;
@@ -71,8 +81,21 @@ class AppFeedbackCard extends StatelessWidget {
     return '+${countNoun(points, 'point')}';
   }
 
+  /// The large card's title: "Correct!" or "Not quite".
+  String get largeTitle => correct ? 'Correct!' : 'Not quite';
+
+  /// The large card's body: "Correct answer: X." and the explanation, the
+  /// same for a right and a wrong pick.
+  String get largeBody {
+    final explanation = this.explanation;
+    return explanation == null
+        ? 'Correct answer: $answer.'
+        : 'Correct answer: $answer. $explanation';
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (look == AppFeedbackLook.large) return _buildLarge(context);
     final colors = context.colors;
     final explanation = this.explanation;
     final source = this.source;
@@ -133,6 +156,79 @@ class AppFeedbackCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildLarge(BuildContext context) {
+    final colors = context.colors;
+    final source = this.source;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: correct ? AppColors.sprout50 : AppColors.talon50,
+          borderRadius: const BorderRadius.all(Radius.circular(radius)),
+          border: Border.all(
+            color: correct ? AppColors.grey300 : AppColors.talon500,
+          ),
+        ),
+        child: Padding(
+          // The border is laid out (INC-14): QF3's card is 1 + 12 + 20 + 12 +
+          // 60 + 12 + 16 + 12 + 1 = 146 tall.
+          padding: const EdgeInsets.all(padding + largeBorderWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    correct ? AppIcons.circleCheck : AppIcons.circleX,
+                    size: iconSize,
+                    color: correct ? AppColors.sprout700 : AppColors.talon500,
+                  ),
+                  const SizedBox(width: titleGap),
+                  Expanded(
+                    child: Text(
+                      largeTitle,
+                      style: AppTypography.b4.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: gap),
+              Text(
+                largeBody,
+                style: AppTypography.b3.copyWith(color: colors.textPrimary),
+              ),
+              if (source != null) ...[
+                const SizedBox(height: gap),
+                Text(
+                  source,
+                  style: AppTypography.c1.copyWith(color: AppColors.grey500),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Which feedback card to draw.
+enum AppFeedbackLook {
+  /// v1 (125, 126, 15): always Sprout-50, "Nice work!" / "Correct answer: …"
+  /// in B4 Sprout-700, C3 explanation and source, the optional points chip.
+  compact,
+
+  /// v2 (QF1–QF6, GQ, RQ2/RQ3): a right pick is Sprout-50 with a 1 Grey-300
+  /// border and a Sprout-700 circle-check, a wrong one Talon-50 with a 1
+  /// Talon-500 border and a Talon-500 circle-x; title "Correct!" / "Not
+  /// quite" B4 Grey-900, body "Correct answer: X. …" B3 Grey-900, source C1
+  /// Grey-500; radius 16, 12 inside and between rows, no chip.
+  large,
 }
 
 /// The "+10 points" chip of 125 ("Frame 1277"): Sprout-300, radius 12, 4 above

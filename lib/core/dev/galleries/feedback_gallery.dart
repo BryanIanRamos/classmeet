@@ -232,6 +232,40 @@ class AppFeedbackCardMatrix extends StatelessWidget {
           ],
         ),
         _Row(
+          label: 'v2 correct (QF3)',
+          children: [
+            SizedBox(
+              width: _feedbackWidth,
+              child: AppFeedbackCard(
+                correct: true,
+                answer: 'Keyboard',
+                explanation:
+                    'A keyboard is an input device used to enter letters, '
+                    'numbers, and symbols.',
+                source: 'Week 1 · Computer Basics',
+                look: AppFeedbackLook.large,
+              ),
+            ),
+          ],
+        ),
+        _Row(
+          label: 'v2 not quite (QF4)',
+          children: [
+            SizedBox(
+              width: _feedbackWidth,
+              child: AppFeedbackCard(
+                correct: false,
+                answer: 'Keyboard',
+                explanation:
+                    'A keyboard is an input device used to enter letters, '
+                    'numbers, and symbols.',
+                source: 'Week 1 · Computer Basics',
+                look: AppFeedbackLook.large,
+              ),
+            ),
+          ],
+        ),
+        _Row(
           label: 'Plain (15)',
           children: [
             SizedBox(
