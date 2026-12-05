@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/inputs/app_answer_field.dart';
 import '../../widgets/selection/app_answer_option.dart';
 import '../../widgets/selection/app_checkbox.dart';
 import '../../widgets/selection/app_radio.dart';
@@ -387,6 +388,9 @@ class AppAnswerOptionMatrix extends StatelessWidget {
                 state: AppAnswerOptionState.idle,
                 onTap: _noop,
               ),
+              // The typed counterpart (RQ5, RQ6), empty and disabled.
+              AppAnswerField(),
+              AppAnswerField(enabled: false),
             ],
           ),
         ),

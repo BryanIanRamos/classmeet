@@ -8,8 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// `toggle_5248-2021.png`). Regenerate after an intended change with
 /// `flutter test --update-goldens test/goldens/selection_golden_test.dart`.
 void main() {
-  Future<void> pump(WidgetTester tester, Widget matrix) async {
-    await tester.binding.setSurfaceSize(const Size(900, 700));
+  Future<void> pump(
+    WidgetTester tester,
+    Widget matrix, {
+    double height = 700,
+  }) async {
+    await tester.binding.setSurfaceSize(Size(900, height));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
@@ -55,7 +59,8 @@ void main() {
   });
 
   testWidgets('AppAnswerOption matrix', (tester) async {
-    await pump(tester, const AppAnswerOptionMatrix());
+    // Taller: the answer options and the two answer fields.
+    await pump(tester, const AppAnswerOptionMatrix(), height: 840);
     await expectLater(
       find.byType(AppAnswerOptionMatrix),
       matchesGoldenFile('selection_answer_option.png'),
