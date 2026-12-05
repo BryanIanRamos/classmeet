@@ -27,6 +27,16 @@ enum AppAnswerOptionState {
     label: AppColors.white,
   ),
 
+  /// Chosen, not yet checked, in the v2 quiz player (QS3): Sage-100 fill
+  /// with the Sage-500 outline and ring, a Plume-500 dot and the idle label.
+  picked(
+    fill: AppColors.sage100,
+    border: AppColors.sage500,
+    ring: AppColors.sage500,
+    dot: AppColors.plume500,
+    label: AppColors.grey900,
+  ),
+
   /// The right answer after checking: Sprout-50 with a Sprout-500 outline,
   /// ring and dot, and a circle-check (125, 126).
   correct(

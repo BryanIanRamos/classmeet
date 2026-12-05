@@ -82,6 +82,14 @@ void main() {
           null,
         ),
         (
+          AppAnswerOptionState.picked,
+          AppColors.sage100,
+          AppColors.sage500,
+          AppColors.grey900,
+          true,
+          null,
+        ),
+        (
           AppAnswerOptionState.correct,
           AppColors.sprout50,
           AppColors.sprout500,
@@ -123,6 +131,12 @@ void main() {
         find.byKey(const ValueKey('answer-radio-dot')),
         dot ? findsOneWidget : findsNothing,
       );
+      if (dot) {
+        final box = tester.widget<Container>(
+          find.byKey(const ValueKey('answer-radio-dot')),
+        );
+        expect((box.decoration! as BoxDecoration).color, state.dot);
+      }
       if (trailing == null) {
         expect(find.byIcon(AppIcons.circleCheck), findsNothing);
         expect(find.byIcon(AppIcons.circleX), findsNothing);

@@ -351,6 +351,11 @@ class AppAnswerOptionMatrix extends StatelessWidget {
                 onTap: _noop,
               ),
               AppAnswerOption(
+                label: 'Random access memory (RAM), picked (v2)',
+                state: AppAnswerOptionState.picked,
+                onTap: _noop,
+              ),
+              AppAnswerOption(
                 label: 'B. RA 10175 · Cybercrime Prevention Act',
                 state: AppAnswerOptionState.idle,
                 onTap: _noop,
