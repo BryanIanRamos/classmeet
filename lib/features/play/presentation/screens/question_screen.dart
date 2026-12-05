@@ -11,6 +11,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../../../data/models/attempt.dart';
 import '../../../../data/models/comment.dart';
 import '../../application/quiz_run_controller.dart';
 import '../widgets/discussion_sheet.dart';
@@ -43,6 +44,13 @@ import '../widgets/question_sheets.dart';
 ///   marks the comment on the spot, and Report opens its coming-soon page
 ///   (GAP-19).
 ///
+/// That is a game ([AttemptKind.game], QS2/QS3). The two runs without hearts
+/// differ: a generated quiz (QS1, QF1, QF2) says "AI-generated", checks a tap
+/// at once under a waiting "Tap an answer above", and ends with "See
+/// results"; mistake practice (QS4, QF5, QF6) is titled "Practice question
+/// 1", says "Mistake practice" and goes on with "Continue practice". Both
+/// show a wrong answer at once (no sheet, no heart, no discussion).
+///
 /// The last heart ends the run (GAP-18): a provisional sheet says so and
 /// leads to the results. After the last question "Finish quiz" scores the run
 /// and replaces this screen with the results (132), so Back does not return
@@ -62,6 +70,26 @@ class QuestionScreen extends ConsumerStatefulWidget {
   static const checkLabel = 'Check answer';
   static const nextLabel = 'Next question';
   static const finishLabel = 'Finish quiz';
+
+  /// A generated quiz: the waiting button (QS1) and the last one (GQ26).
+  static const tapLabel = 'Tap an answer above';
+  static const seeResultsLabel = 'See results';
+
+  /// Mistake practice, after every answer (QF5, QF6).
+  static const continuePracticeLabel = 'Continue practice';
+
+  /// The bar's title: "Question 2 of 20", or "Practice question 1" in
+  /// mistake practice (QS4).
+  static String titleOf(QuizRun run) => run.kind == AttemptKind.mistakePractice
+      ? 'Practice question ${run.number}'
+      : 'Question ${run.number} of ${run.total}';
+
+  /// The button once the question is over, by the kind of run.
+  static String continueLabelOf(QuizRun run) => switch (run.kind) {
+    AttemptKind.game => run.isLast ? finishLabel : nextLabel,
+    AttemptKind.generated => run.isLast ? seeResultsLabel : nextLabel,
+    AttemptKind.mistakePractice => continuePracticeLabel,
+  };
 
   /// Titles of the notice over the button after a failed save.
   static const checkFailure = "Couldn't check your answer";
@@ -213,7 +241,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
           children: [
             AppNavbarTop(
               title: data != null && data.hasQuestions
-                  ? 'Question ${data.number} of ${data.total}'
+                  ? QuestionScreen.titleOf(data)
                   : null,
               onBack: _back,
             ),
@@ -290,10 +318,17 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
 
   /// The pinned button of the state the run is in: "Check answer" while
   /// answering (waiting for an answer, and while the wrong-answer sheet or the
-  /// out-of-hearts sheet has the say), "Next question" or "Finish quiz" once
-  /// the question is over.
+  /// out-of-hearts sheet has the say), and [QuestionScreen.continueLabelOf]
+  /// once the question is over. In a generated quiz a tap checks, so the
+  /// button only waits, "Tap an answer above" (QS1), unless that check
+  /// failed: then it is "Check answer" again, to retry.
   Widget _footer(QuizRun run) {
     switch (run.phase) {
+      case QuizRunPhase.answering when run.checksOnTap && !run.saveFailed:
+        return const QuestionFooter(
+          label: QuestionScreen.tapLabel,
+          onPressed: null,
+        );
       case QuizRunPhase.answering:
         return QuestionFooter(
           label: QuestionScreen.checkLabel,
@@ -309,9 +344,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
       case QuizRunPhase.correct:
       case QuizRunPhase.revealed:
         return QuestionFooter(
-          label: run.isLast
-              ? QuestionScreen.finishLabel
-              : QuestionScreen.nextLabel,
+          label: QuestionScreen.continueLabelOf(run),
           onPressed: run.canContinue
               ? () => unawaited(_controller.next())
               : null,

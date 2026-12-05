@@ -22,6 +22,12 @@ import 'quiz_pill.dart';
 /// is 24 tall: the game mode (grey,
 /// with its icon) and the type (Sage) side by side, and the hearts at the end.
 /// The pills wrap onto a second line on a narrow screen or with large text.
+///
+/// The first pill follows [kind]: a game names its mode with the mode's icon
+/// (QS2), a generated quiz says "AI-generated" (QS1) and mistake practice
+/// "Mistake practice" (QS4), both without an icon. Only a game shows hearts;
+/// without them the row is the pills' 22, so the block is 70 tall (QS1, QS4)
+/// instead of 72.
 class QuestionHeader extends StatelessWidget {
   const QuestionHeader({
     super.key,
@@ -30,14 +36,20 @@ class QuestionHeader extends StatelessWidget {
     required this.mode,
     required this.typeLabel,
     required this.heartsLeft,
+    this.kind = AttemptKind.game,
     this.maxHearts = Attempt.maxHearts,
   }) : assert(total > 0),
        assert(number >= 0 && number <= total);
+
+  /// The first pill of a generated quiz and of mistake practice.
+  static const generatedLabel = 'AI-generated';
+  static const practiceLabel = 'Mistake practice';
 
   /// The question being answered, from 1, of [total].
   final int number;
   final int total;
   final GameMode mode;
+  final AttemptKind kind;
 
   /// "Multiple choice", "True or false", …
   final String typeLabel;
@@ -84,8 +96,14 @@ class QuestionHeader extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     QuizPill(
-                      label: mode.label,
-                      icon: gameModeIcon(mode),
+                      label: switch (kind) {
+                        AttemptKind.game => mode.label,
+                        AttemptKind.generated => generatedLabel,
+                        AttemptKind.mistakePractice => practiceLabel,
+                      },
+                      icon: kind == AttemptKind.game
+                          ? gameModeIcon(mode)
+                          : null,
                       color: AppColors.grey100,
                       textColor: AppColors.grey500,
                     ),
@@ -93,8 +111,10 @@ class QuestionHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: heartsGap),
-              QuestionHearts(left: heartsLeft, max: maxHearts),
+              if (kind.hasHearts) ...[
+                const SizedBox(width: heartsGap),
+                QuestionHearts(left: heartsLeft, max: maxHearts),
+              ],
             ],
           ),
         ],

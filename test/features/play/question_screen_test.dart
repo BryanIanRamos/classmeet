@@ -1310,6 +1310,116 @@ void main() {
     });
   });
 
+  group('a generated quiz (QS1, QF1, QF2)', () {
+    Future<QuestionAttempts> openGenerated(
+      WidgetTester tester, {
+      List<Question>? questions,
+    }) => openQuestion(
+      tester,
+      attempts: QuestionAttempts(newAttempt(kind: AttemptKind.generated)),
+      questions: questions,
+    );
+
+    testWidgets('says AI-generated, has no hearts and waits for a tap', (
+      tester,
+    ) async {
+      await openGenerated(tester);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      expect(find.text('AI-generated'), findsOneWidget);
+      expect(find.text('Reviewer Quest'), findsNothing);
+      expect(find.byType(QuestionHearts), findsNothing);
+      expect(button('Tap an answer above'), findsOneWidget);
+      expect(isEnabled(tester, 'Tap an answer above'), isFalse);
+      expect(button('Check answer'), findsNothing);
+    });
+
+    testWidgets('a tap on the right option checks it: Correct!', (
+      tester,
+    ) async {
+      final attempts = await openGenerated(tester);
+      await tapAndSettle(tester, option(rightOption));
+      expect(attempts.recorded.single.isCorrect, isTrue);
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(optionState(tester, rightOption), _right);
+      expect(button('Next question'), findsOneWidget);
+    });
+
+    testWidgets('a wrong tap shows the answer at once, no sheet, no heart', (
+      tester,
+    ) async {
+      final attempts = await openGenerated(tester);
+      await tapAndSettle(tester, option(wrongOption));
+      expect(_sheet(), findsNothing);
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(optionState(tester, wrongOption), _wrong);
+      expect(optionState(tester, rightOption), AppAnswerOptionState.revealed);
+      expect(attempts.recorded.last.wasRevealed, isTrue);
+      expect(attempts.attempt.heartsLeft, Attempt.maxHearts);
+      expect(find.text('Class discussion (13)'), findsNothing);
+      expect(button('Next question'), findsOneWidget);
+    });
+
+    testWidgets('the last question offers See results', (tester) async {
+      await openGenerated(tester, questions: [designQuestion]);
+      await tapAndSettle(tester, option(rightOption));
+      expect(button('See results'), findsOneWidget);
+      expect(button('Finish quiz'), findsNothing);
+    });
+
+    testWidgets('a failed tap check turns the button into Check answer', (
+      tester,
+    ) async {
+      final attempts = await openGenerated(tester);
+      attempts.fail = true;
+      await tapAndSettle(tester, option(rightOption));
+      expect(find.text(QuestionScreen.checkFailure), findsOneWidget);
+      expect(isEnabled(tester, 'Check answer'), isTrue);
+      attempts.fail = false;
+      await tapAndSettle(tester, button('Check answer'));
+      expect(find.text('Correct!'), findsOneWidget);
+    });
+  });
+
+  group('mistake practice (QS4, QF5, QF6)', () {
+    Future<QuestionAttempts> openPractice(WidgetTester tester) => openQuestion(
+      tester,
+      attempts: QuestionAttempts(newAttempt(kind: AttemptKind.mistakePractice)),
+    );
+
+    testWidgets('is "Practice question 1" with its pill and no hearts', (
+      tester,
+    ) async {
+      await openPractice(tester);
+      expect(find.text('Practice question 1'), findsOneWidget);
+      expect(find.text('Question 1 of 20'), findsNothing);
+      expect(find.text('Mistake practice'), findsOneWidget);
+      expect(find.byType(QuestionHearts), findsNothing);
+      expect(isEnabled(tester, 'Check answer'), isFalse);
+    });
+
+    testWidgets('Check answer, then Continue practice', (tester) async {
+      await openPractice(tester);
+      await tapAndSettle(tester, option(rightOption));
+      expect(find.text('Correct!'), findsNothing, reason: 'waits for Check');
+      await answer(tester, rightOption);
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(button('Continue practice'), findsOneWidget);
+      await tapAndSettle(tester, button('Continue practice'));
+      expect(find.text('Practice question 2'), findsOneWidget);
+    });
+
+    testWidgets('a wrong answer shows it at once, without the sheet', (
+      tester,
+    ) async {
+      final attempts = await openPractice(tester);
+      await answer(tester, wrongOption);
+      expect(_sheet(), findsNothing);
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(attempts.attempt.heartsLeft, Attempt.maxHearts);
+      expect(button('Continue practice'), findsOneWidget);
+    });
+  });
+
   group('semantics', () {
     testWidgets('the title, the progress and the hearts are read once', (
       tester,

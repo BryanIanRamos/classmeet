@@ -89,6 +89,13 @@ final class QuizRun {
   int get heartsLeft => attempt.heartsLeft;
   GameMode get mode => attempt.mode;
 
+  /// A game, a generated quiz or mistake practice.
+  AttemptKind get kind => attempt.kind;
+
+  /// A tap on an option checks it at once (a generated quiz, QS1); typed
+  /// answers still wait for "Check answer".
+  bool get checksOnTap => kind == AttemptKind.generated && !isTyped;
+
   /// The question is answered in words, not picked (GAP-16): an
   /// identification question whose only option is the answer.
   bool get isTyped => hasQuestions && isTypedQuestion(question);
@@ -193,9 +200,11 @@ final class QuizRun {
 /// and the end.
 ///
 /// Every checked answer is recorded through the attempt repository, which
-/// takes a heart for a wrong one and files it in the mistake bank. A wrong
-/// answer asks what to do ([QuizRunPhase.wrong]) or, when the student does not
-/// want to be asked, shows the answer at once. With no hearts left the run is
+/// takes a heart for a wrong one in a game and files it in the mistake bank.
+/// In a game a wrong answer asks what to do ([QuizRunPhase.wrong]) or, when
+/// the student does not want to be asked, shows the answer at once; a run
+/// without hearts (generated, mistake practice) always shows it at once. In a
+/// generated quiz [select] checks the pick straight away. With no hearts left the run is
 /// over ([QuizRunPhase.outOfHearts]). After the last question (or out of
 /// hearts) [finish] scores the attempt and refreshes the wallet.
 ///
@@ -252,11 +261,12 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
 
   void _set(QuizRun run) => state = AsyncData(run);
 
-  /// Picks the option [index].
+  /// Picks the option [index]; in a generated quiz this checks it too.
   void select(int index) {
     final run = _run;
     if (run == null || !run.canAnswer) return;
     _set(run.copyWith(selected: index));
+    if (run.checksOnTap) unawaited(check());
   }
 
   /// The typed answer as it changes (GAP-16).
@@ -292,8 +302,9 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
     if (run == null || !run.canCheck) return;
     final correct = run.isCorrect;
     final tries = run.tries + 1;
-    // Straight to the answer, in one save, when the student is not asked.
-    final reveal = !correct && !run.askBeforeReveal;
+    // Straight to the answer, in one save, when the student is not asked
+    // (always in a run without hearts).
+    final reveal = !correct && (!run.kind.hasHearts || !run.askBeforeReveal);
     final repository = ref.read(attemptRepositoryProvider);
     final answer = AnswerRecord(
       questionId: run.question.id,

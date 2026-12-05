@@ -3,6 +3,7 @@ import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/widgets/feedback/app_feedback_card.dart';
 import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
+import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
@@ -10,6 +11,7 @@ import 'package:classmeet/features/play/application/quiz_run_controller.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_content.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_discussion.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_header.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -289,6 +291,23 @@ void main() {
       );
       expect(optionState(tester, 'Monitor'), AppAnswerOptionState.idle);
     });
+  });
+
+  group('runs without hearts (QF2, QF6)', () {
+    for (final kind in [AttemptKind.generated, AttemptKind.mistakePractice]) {
+      testWidgets('${kind.name}: a revealed answer has no discussion', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          runOf(phase: QuizRunPhase.revealed, selected: 0, kind: kind),
+        );
+        expect(find.text('Not quite'), findsOneWidget);
+        expect(find.byType(QuestionDiscussion), findsNothing);
+        expect(_decoration(tester).border, isNull);
+        expect(find.byType(QuestionHearts), findsNothing);
+      });
+    }
   });
 
   group('a wrong answer (frame 129, behind the sheet)', () {

@@ -73,7 +73,8 @@ class _Attempts implements AttemptRepository {
           if (a.questionId != answer.questionId) a,
         answer,
       ],
-      heartsLeft: !answer.isCorrect && !answer.wasRevealed
+      heartsLeft:
+          attempt.kind.hasHearts && !answer.isCorrect && !answer.wasRevealed
           ? attempt.heartsLeft - 1
           : attempt.heartsLeft,
     );
@@ -457,5 +458,80 @@ void main() {
     expect(done.percent, 100);
     expect(done.studyPointsEarned, 10);
     expect(done.xpEarned, 50);
+  });
+
+  group('runs without hearts', () {
+    Attempt of(AttemptKind kind) => Attempt(
+      id: 'run',
+      quizId: 'quiz',
+      kind: kind,
+      startedAt: DateTime(2026),
+      total: 3,
+    );
+
+    test('a generated quiz checks a tap at once', () async {
+      await open(attempt: of(AttemptKind.generated));
+      expect(run().kind, AttemptKind.generated);
+      expect(run().checksOnTap, isTrue);
+      controller().select(1);
+      await pumpEventQueue();
+      expect(run().phase, QuizRunPhase.correct);
+      expect(attempts.recorded.single.isCorrect, isTrue);
+      // Locked now: another tap changes nothing.
+      controller().select(0);
+      await pumpEventQueue();
+      expect(attempts.recorded, hasLength(1));
+      expect(run().selected, 1);
+    });
+
+    test('a wrong tap shows the answer, costs no heart, never asks', () async {
+      await open(attempt: of(AttemptKind.generated));
+      expect(run().askBeforeReveal, isTrue, reason: 'the default settings');
+      controller().select(0);
+      await pumpEventQueue();
+      expect(run().phase, QuizRunPhase.revealed);
+      expect(run().heartsLeft, Attempt.maxHearts);
+      expect(attempts.recorded.last.wasRevealed, isTrue);
+    });
+
+    test('a typed question in a generated quiz waits for Check', () async {
+      await open(
+        attempt: of(AttemptKind.generated),
+        questions: [_q(1, type: QuestionType.identification)],
+      );
+      expect(run().checksOnTap, isFalse);
+    });
+
+    test('a failed tap check can be tried again with Check', () async {
+      await open(attempt: of(AttemptKind.generated));
+      attempts.fail = true;
+      controller().select(1);
+      await pumpEventQueue();
+      expect(run().saveFailed, isTrue);
+      expect(run().phase, QuizRunPhase.answering);
+      expect(run().selected, 1);
+      attempts.fail = false;
+      await controller().check();
+      expect(run().phase, QuizRunPhase.correct);
+    });
+
+    test('mistake practice checks with the button and reveals', () async {
+      await open(attempt: of(AttemptKind.mistakePractice));
+      expect(run().checksOnTap, isFalse);
+      controller().select(0);
+      await pumpEventQueue();
+      expect(run().phase, QuizRunPhase.answering, reason: 'waits for Check');
+      await controller().check();
+      expect(run().phase, QuizRunPhase.revealed);
+      expect(run().heartsLeft, Attempt.maxHearts);
+    });
+
+    test('a game still asks before revealing', () async {
+      await open(attempt: of(AttemptKind.game));
+      expect(run().checksOnTap, isFalse);
+      await answer(0);
+      expect(run().phase, QuizRunPhase.wrong);
+      expect(run().heartsLeft, Attempt.maxHearts - 1);
+    });
   });
 }

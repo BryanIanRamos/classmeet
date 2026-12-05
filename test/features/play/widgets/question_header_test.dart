@@ -18,6 +18,7 @@ QuestionHeader _header({
   int number = 1,
   int total = 20,
   GameMode mode = GameMode.reviewerQuest,
+  AttemptKind kind = AttemptKind.game,
   String typeLabel = 'Multiple choice',
   int hearts = 5,
   int maxHearts = Attempt.maxHearts,
@@ -25,6 +26,7 @@ QuestionHeader _header({
   number: number,
   total: total,
   mode: mode,
+  kind: kind,
   typeLabel: typeLabel,
   heartsLeft: hearts,
   maxHearts: maxHearts,
@@ -150,6 +152,43 @@ void main() {
         reason: 'QS3 draws 352 of 370',
       );
     });
+
+    for (final (kind, label) in [
+      (AttemptKind.generated, 'AI-generated'),
+      (AttemptKind.mistakePractice, 'Mistake practice'),
+    ]) {
+      testWidgets('${kind.name}: "$label" without icon or hearts, 70 tall', (
+        tester,
+      ) async {
+        await pumpQuestionWidget(tester, _header(kind: kind));
+        expect(find.text(label), findsOneWidget);
+        expect(find.text('Reviewer Quest'), findsNothing);
+        expect(find.byIcon(AppIcons.swords), findsNothing);
+        expect(find.byType(QuestionHearts), findsNothing);
+        expect(find.text('Multiple choice'), findsOneWidget);
+        // QS1/QS4 "Progress and quiz mode": 12 + 16 + 8 + 22 + 12.
+        expect(
+          tester.getSize(find.byType(QuestionHeader)),
+          const Size(394, 70),
+        );
+        final pill = _pill(tester, 0);
+        expect(pill.height, 22);
+        expect(_pill(tester, 1).left - pill.right, 12);
+        final decoration =
+            tester
+                    .widget<Container>(
+                      find
+                          .descendant(
+                            of: find.byType(QuizPill).first,
+                            matching: find.byType(Container),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(decoration.color, AppColors.grey100);
+      });
+    }
 
     testWidgets('rejects a question outside the quiz', (tester) async {
       expect(() => _header(number: 21), throwsAssertionError);

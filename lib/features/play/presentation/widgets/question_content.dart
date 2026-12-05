@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/feedback/app_feedback_card.dart';
+import '../../../../data/models/attempt.dart';
 import '../../../../data/models/comment.dart';
 import '../../application/quiz_run_controller.dart';
 import 'question_discussion.dart';
@@ -62,9 +63,12 @@ class QuestionContent extends StatelessWidget {
   bool get showsFeedback =>
       run.phase == QuizRunPhase.correct || run.phase == QuizRunPhase.revealed;
 
-  /// Whether the class discussion shows under the question.
+  /// Whether the class discussion shows under the question: in a game only
+  /// (QF2 and QF6, a generated quiz and mistake practice, have none).
   bool get showsDiscussion =>
-      run.phase == QuizRunPhase.revealed && run.attempt.settings.showComments;
+      run.kind == AttemptKind.game &&
+      run.phase == QuizRunPhase.revealed &&
+      run.attempt.settings.showComments;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,7 @@ class QuestionContent extends StatelessWidget {
           number: run.number,
           total: run.total,
           mode: run.mode,
+          kind: run.kind,
           typeLabel: question.type.label,
           heartsLeft: run.heartsLeft,
         ),

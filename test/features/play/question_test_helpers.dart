@@ -52,6 +52,7 @@ const stubFailure = RepositoryException('stub failure');
 /// A run on the sample quiz that has not started: every heart, no answers.
 Attempt newAttempt({
   String quizId = 'intro-computing',
+  AttemptKind kind = AttemptKind.game,
   GameMode mode = GameMode.reviewerQuest,
   GameSettings settings = const GameSettings(),
   int hearts = Attempt.maxHearts,
@@ -61,6 +62,7 @@ Attempt newAttempt({
 }) => Attempt(
   id: runId,
   quizId: quizId,
+  kind: kind,
   mode: mode,
   settings: settings,
   answers: answers,
@@ -116,7 +118,8 @@ class QuestionAttempts implements AttemptRepository {
           if (a.questionId != answer.questionId) a,
         answer,
       ],
-      heartsLeft: !answer.isCorrect && !answer.wasRevealed
+      heartsLeft:
+          attempt.kind.hasHearts && !answer.isCorrect && !answer.wasRevealed
           ? attempt.heartsLeft - 1
           : attempt.heartsLeft,
     );
@@ -422,11 +425,13 @@ QuizRun runOf({
   bool saveFailed = false,
   GameSettings settings = const GameSettings(),
   GameMode mode = GameMode.reviewerQuest,
+  AttemptKind kind = AttemptKind.game,
   int hearts = Attempt.maxHearts,
 }) {
   final list = questions ?? const [designQuestion];
   return QuizRun(
     attempt: newAttempt(
+      kind: kind,
       mode: mode,
       settings: settings,
       hearts: hearts,
