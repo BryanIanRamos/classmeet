@@ -166,10 +166,9 @@ class _Progress extends StatelessWidget {
             height: QuizGeneratingScreen._topSpacer + AppSpacing.xs,
           ),
           const Center(
-            // Provisional: the frame's own art (create_generating) arrives
-            // with the manual exports (1.8).
+            // Narrower screens scale the art down inside its 160 slot.
             child: AppIllustration(
-              AppImages.createReadyOwl,
+              AppImages.createGenerating,
               height: QuizGeneratingScreen.artHeight,
             ),
           ),

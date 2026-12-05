@@ -192,6 +192,14 @@ abstract final class AppImages {
     height: 919 / 3,
   );
 
+  /// Ollie at a laptop among clouds, on white: the art of "Frame 1265"
+  /// without the copy under it (Figma 5444:11887, frame 117; 1.8).
+  static const createGenerating = AppImage(
+    'assets/images/create/create_generating.png',
+    width: 394,
+    height: 160,
+  );
+
   /// happy Ollie, 199.5×165 (Figma 5444:12128, frames 118).
   static const createReadyOwl = AppImage(
     'assets/images/create/create_ready_owl.png',
@@ -238,6 +246,7 @@ abstract final class AppImages {
     signupOwl,
     createCelebrateCloudLeft,
     createCelebrateCloudRight,
+    createGenerating,
     createReadyOwl,
     playConfetti,
     playResultsOwl,
