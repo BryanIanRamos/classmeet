@@ -534,4 +534,30 @@ void main() {
       expect(run().heartsLeft, Attempt.maxHearts - 1);
     });
   });
+
+  test('fill in the blank and identification are typed (RQ5, RQ6)', () {
+    for (final type in [
+      QuestionType.identification,
+      QuestionType.fillInTheBlanks,
+    ]) {
+      expect(
+        QuizRun.isTypedQuestion(
+          Question(
+            id: 'q',
+            prompt: 'Binary uses the digits 0 and ____.',
+            type: type,
+            options: const ['1'],
+            correctIndex: 0,
+          ),
+        ),
+        isTrue,
+        reason: type.name,
+      );
+    }
+    expect(QuizRun.isTypedQuestion(_q(1)), isFalse);
+    expect(
+      QuizRun.isTypedQuestion(_q(1, type: QuestionType.trueOrFalse)),
+      isFalse,
+    );
+  });
 }
