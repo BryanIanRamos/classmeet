@@ -16,6 +16,15 @@
 //                            Custom: images <label> --ids 1:2,3:4 --scale 3
 //   spec <frame id|all|ds>   Write design/specs/<no>_<slug>.md (offline); ds
 //                            writes one spec per DS sheet to design/specs/ds/.
+//   compose <asset|section|all>
+//                            Text-free card art for the MANUAL rows of
+//                            design/illustrations.csv (task 1.8): renders each
+//                            card's art layers at 3x (one request per section
+//                            and export mode) and stacks them over the card's
+//                            fill and border into design/inbox/art/<asset>.png.
+//                            Cards it cannot reproduce stay on the manual
+//                            checklist. --plan: list the layers, offline.
+//                            --force: replace files already in the inbox.
 //
 // Options
 //   --dry-run   List requests without sending anything (no token needed).
@@ -27,6 +36,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'figma/client.dart';
+import 'figma/compose.dart';
 import 'figma/config.dart';
 import 'figma/frames.dart';
 import 'figma/spec.dart';
@@ -53,6 +63,8 @@ Future<void> main(List<String> argv) async {
         await _images(client, target, args);
       case 'spec':
         target == 'ds' ? _specDesignSystem() : _spec(target);
+      case 'compose':
+        await _compose(client, target, args);
       default:
         stderr.writeln('Unknown command "$command".\n\n$_usage');
         exitCode = 64;
@@ -71,7 +83,8 @@ Future<void> main(List<String> argv) async {
 const _usage = '''
 Usage: dart run tool/figma_harvest.dart <command> [options] [--dry-run]
   plan | nodes <sections|design-system|drafts|label --ids ..> | frames
-  images <section|all|label --ids ..> [--scale 2] [--format png] | spec <id|all>''';
+  images <section|all|label --ids ..> [--scale 2] [--format png] | spec <id|all>
+  compose <asset|section|all> [--plan] [--force]''';
 
 // ---------------------------------------------------------------- requests
 
@@ -281,6 +294,111 @@ void _writeSpec(String path, String md) {
   );
 }
 
+Future<void> _compose(FigmaClient client, String? target, _Args args) async {
+  if (target == null) {
+    throw const FigmaError(64, 'compose needs an asset, a section or all');
+  }
+  final rows = [
+    for (final row in parseArtRows(File(illustrationsCsv).readAsStringSync()))
+      if (row.isManual &&
+          (target == 'all' || row.section == target || row.asset == target))
+        row,
+  ];
+  if (rows.isEmpty) throw FigmaError(64, 'no MANUAL rows for "$target"');
+  final planOnly = args.flags.contains('plan');
+  final force = args.flags.contains('force');
+
+  final plans = <ArtRow, ArtPlan>{};
+  for (final row in rows) {
+    final cache = File(nodesCachePath(row.section));
+    if (!cache.existsSync()) {
+      stderr.writeln('SKIP    ${row.asset}: no cached ${row.section} nodes');
+      continue;
+    }
+    final json = jsonDecode(cache.readAsStringSync()) as Map<String, dynamic>;
+    final card = findInNodesResponse(json, row.node);
+    if (card == null) {
+      stderr.writeln('SKIP    ${row.asset}: ${row.node} is not in the cache');
+      continue;
+    }
+    final plan = planArt(card);
+    stdout.writeln(
+      '${plan.composable ? 'plan   ' : 'MANUAL '} ${row.asset}: '
+      '${plan.layers.length} layers'
+      '${plan.composable ? '' : ' (${plan.problems.join('; ')})'}',
+    );
+    if (planOnly) {
+      for (final layer in plan.layers) {
+        stdout.writeln(
+          '          ${layer.export.name}  ${layer.id}  ${layer.name}',
+        );
+      }
+    }
+    if (!plan.composable) continue;
+    if (!force && File(row.inboxPath).existsSync()) {
+      stdout.writeln('cached  ${row.inboxPath} (--force to redo)');
+      continue;
+    }
+    plans[row] = plan;
+  }
+  if (planOnly || plans.isEmpty) return;
+
+  // One request per section and export mode; the renders are cached.
+  final renders = <String, String>{};
+  final sectionsUsed = {for (final row in plans.keys) row.section};
+  for (final section in sectionsUsed) {
+    for (final mode in ArtExport.values) {
+      final ids = {
+        for (final MapEntry(key: row, value: plan) in plans.entries)
+          if (row.section == section)
+            for (final layer in plan.layers)
+              if (layer.export == mode) layer.id,
+      }.toList();
+      if (ids.isEmpty) continue;
+      final label = 'art-$section-${mode.name}';
+      final json = await client.fetch(
+        imagesRequest(
+          label,
+          ids,
+          scale: 3,
+          absoluteBounds: mode == ArtExport.box,
+        ),
+      );
+      if (json == null) continue; // dry run
+      final urls = (json['images'] as Map<String, dynamic>? ?? const {})
+          .cast<String, String?>();
+      for (final MapEntry(key: id, value: url) in urls.entries) {
+        if (url == null) {
+          stderr.writeln('WARN    Figma could not render $id');
+          continue;
+        }
+        final path = imageFilePath(label, id, 3, 'png');
+        await client.download(url, path);
+        renders[id] = path;
+      }
+    }
+  }
+  if (client.dryRun) return;
+
+  for (final MapEntry(key: row, value: plan) in plans.entries) {
+    final missing = [
+      for (final layer in plan.layers)
+        if (!renders.containsKey(layer.id)) layer.name,
+    ];
+    if (missing.isNotEmpty) {
+      stderr.writeln(
+        'MANUAL  ${row.asset}: no render for ${missing.join(', ')}',
+      );
+      continue;
+    }
+    final art = composeArt(plan, {
+      for (final layer in plan.layers) layer.id: readPng(renders[layer.id]!),
+    });
+    writePng(art, row.inboxPath);
+    stdout.writeln('art     ${row.inboxPath}  ${art.width}×${art.height}');
+  }
+}
+
 // ---------------------------------------------------------------- args
 
 final class _Args {
@@ -300,7 +418,7 @@ final class _Args {
       final eq = name.indexOf('=');
       if (eq > 0) {
         options[name.substring(0, eq)] = name.substring(eq + 1);
-      } else if (const {'dry-run', 'help'}.contains(name)) {
+      } else if (const {'dry-run', 'help', 'plan', 'force'}.contains(name)) {
         flags.add(name);
       } else if (i + 1 < argv.length) {
         options[name] = argv[++i];

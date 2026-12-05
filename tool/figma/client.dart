@@ -52,17 +52,27 @@ FigmaRequest nodesRequest(
       'nodes $label ${ids.join(',')}${depth == null ? '' : ' depth=$depth'}',
 );
 
+/// [absoluteBounds] renders each node at exactly its bounding box
+/// (`use_absolute_bounds`), not grown by its effects or cropped to its paint.
 FigmaRequest imagesRequest(
   String label,
   List<String> ids, {
   required num scale,
   String format = 'png',
+  bool absoluteBounds = false,
 }) => FigmaRequest(
   label: label,
   endpoint: '/images/$fileKey',
-  query: {'ids': ids.join(','), 'scale': '$scale', 'format': format},
+  query: {
+    'ids': ids.join(','),
+    'scale': '$scale',
+    'format': format,
+    if (absoluteBounds) 'use_absolute_bounds': 'true',
+  },
   cachePath: imageUrlsCachePath(label, scale, format),
-  summary: 'images $label ×${ids.length} @${scale}x $format',
+  summary:
+      'images $label ×${ids.length} @${scale}x $format'
+      '${absoluteBounds ? ' absolute bounds' : ''}',
 );
 
 final class RateLimited implements Exception {

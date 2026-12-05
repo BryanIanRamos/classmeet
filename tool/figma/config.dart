@@ -24,6 +24,7 @@ const requestLog = '$figmaDir/requests.log';
 const refDir = 'design/ref';
 const specsDir = 'design/specs';
 const framesCsv = 'design/frames.csv';
+const illustrationsCsv = 'design/illustrations.csv';
 const inventoryPath = 'design/notes/screen_inventory.md';
 const trackerPath = 'DEV_TRACKER.md';
 
