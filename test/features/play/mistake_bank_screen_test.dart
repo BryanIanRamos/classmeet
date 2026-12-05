@@ -2,19 +2,30 @@ import 'dart:async';
 
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
+import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/selection/app_chip.dart';
+import 'package:classmeet/data/fakes/fake_attempt_repository.dart';
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_mistake_repository.dart';
+import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
+import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/mistake.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/application/mistake_practice_starter.dart';
 import 'package:classmeet/features/play/presentation/screens/mistake_bank_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/mistake_class_filter.dart';
 import 'package:classmeet/features/play/presentation/widgets/mistake_row.dart';
 import 'package:classmeet/features/play/presentation/widgets/mistake_summary_card.dart';
+import 'package:classmeet/features/play/presentation/widgets/question_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/app_fonts.dart';
@@ -26,6 +37,9 @@ const _practiceLabel = 'Practice due mistakes';
 final _rows = find.byType(MistakeRow);
 final _practice = find.widgetWithText(AppButton, _practiceLabel);
 final _back = find.bySemanticsLabel('Back');
+
+/// Where a run opens: `/play/run/<attempt id>`.
+final _runPrefix = Routes.question('');
 
 Finder _chip(String? classCode) =>
     find.byKey(MistakeClassFilter.chipKey(classCode));
@@ -70,6 +84,44 @@ Future<void> _chooseWhileLoading(WidgetTester tester, String? classCode) async {
 bool _cut(WidgetTester tester, String text) => tester
     .renderObjectList<RenderParagraph>(find.text(text))
     .any((paragraph) => paragraph.didExceedMaxLines);
+
+/// The start notice sits over the practice button, both whole and on a
+/// screen of [size], with nothing overflowing.
+void _expectNoticeOverButton(WidgetTester tester, Size size) {
+  expect(tester.takeException(), isNull);
+  final notice = tester.getRect(find.byType(AppAlert));
+  final button = tester.getRect(_practice);
+  expect(notice.bottom, lessThanOrEqualTo(button.top));
+  expect(notice.top, greaterThanOrEqualTo(0));
+  expect(button.bottom, lessThanOrEqualTo(size.height));
+  expect(notice.left, button.left);
+  expect(notice.right, button.right);
+}
+
+/// The app's attempt fake, on the app's quiz and mistake fakes, whose
+/// practice starts are counted and can fail ([fail], on by default) or be
+/// held ([hold]).
+class _FlakyPractice extends FakeAttemptRepository {
+  _FlakyPractice(Ref ref)
+    : super(
+        FakeConfig.instant,
+        quizzes: ref.watch(quizRepositoryProvider) as FakeQuizRepository,
+        mistakes: ref.watch(mistakeRepositoryProvider) as FakeMistakeRepository,
+        wallet: ref.watch(walletRepositoryProvider),
+      );
+
+  bool fail = true;
+  Completer<void>? hold;
+  int starts = 0;
+
+  @override
+  Future<Attempt?> startMistakePractice({String? classCode}) async {
+    starts++;
+    await hold?.future;
+    if (fail) throw stubFailure;
+    return super.startMistakePractice(classCode: classCode);
+  }
+}
 
 void main() {
   // Real type, so wraps and heights are the shipped ones.
@@ -586,37 +638,6 @@ void main() {
       expect(tester.widgetList(find.byType(AppChip)), hasLength(2));
     });
 
-    testWidgets('"Practice due mistakes" opens the coming-soon page', (
-      tester,
-    ) async {
-      await openBank(tester);
-      await tester.tap(_practice);
-      await tester.pumpAndSettle();
-
-      expect(location(tester), Routes.mistakePractice);
-      final soon = tester.widget<ComingSoonScreen>(
-        find.byType(ComingSoonScreen),
-      );
-      expect(soon.title, _practiceLabel);
-      expect(soon.gapId, 'GAP-32');
-      expect(soon.gapId, MistakeBankScreen.practiceGapId);
-      expect(
-        find.descendant(
-          of: find.byType(ComingSoonScreen),
-          matching: find.text('Coming soon'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('GAP-32'), findsOneWidget, reason: 'shown in debug');
-
-      // Back returns to the bank, still loaded and on the same chip.
-      await tester.tap(_back);
-      await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonScreen), findsNothing);
-      expect(find.text('38 questions'), findsOneWidget);
-      expect(location(tester), Routes.mistakeBank);
-    });
-
     testWidgets('a row opens the coming-soon page of its question', (
       tester,
     ) async {
@@ -642,12 +663,158 @@ void main() {
       tester,
     ) async {
       await openBank(tester);
+      await _choose(tester, 'ITE13');
+      await tester.tap(_practice);
+      await tester.pumpAndSettle();
+      expect(location(tester), startsWith(_runPrefix));
+      await tester.tap(_back);
+      await tester.pumpAndSettle();
+      expect(_chosen(tester), 'ITE13');
+    });
+
+    testWidgets('"Practice due mistakes" opens practice on the due '
+        'questions (QS4)', (tester) async {
+      await openBank(tester);
+      await tester.tap(_practice);
+      await tester.pumpAndSettle();
+
+      // The sample bank's one question with answers saved: the RAM one.
+      expect(location(tester), startsWith(_runPrefix));
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      expect(find.text('Practice question 1'), findsOneWidget);
+      expect(find.text(QuestionHeader.practiceLabel), findsOneWidget);
+      expect(find.text('ITE13 · MISSED 3 TIMES'), findsOneWidget);
+      expect(find.text('What does RAM stand for?'), findsOneWidget);
+      for (final option in [
+        'Read Access Memory',
+        'Rapid Application Module',
+        'Random Access Memory',
+        'Read-Only Application Memory',
+      ]) {
+        expect(find.text(option), findsOneWidget, reason: option);
+      }
+
+      // Back returns to the bank, still loaded.
+      await tester.tap(_back);
+      await tester.pumpAndSettle();
+      expect(find.byType(QuestionScreen), findsNothing);
+      expect(location(tester), Routes.mistakeBank);
+      expect(find.text('38 questions'), findsOneWidget);
+      expect(find.byType(AppAlert), findsNothing);
+    });
+
+    testWidgets('a class without answers to practise with says so, until '
+        'another class is chosen', (tester) async {
+      await openBank(tester);
       await _choose(tester, 'CSC126');
       await tester.tap(_practice);
       await tester.pumpAndSettle();
+
+      expect(location(tester), Routes.mistakeBank);
+      final notice = tester.widget<AppAlert>(find.byType(AppAlert));
+      expect(notice.tone, AppAlertTone.info);
+      expect(find.text(MistakePracticeStarter.nothingTitle), findsOneWidget);
+      expect(find.text('Nothing to practise yet'), findsOneWidget);
+      expect(find.text(MistakePracticeStarter.nothingMessage), findsOneWidget);
+      expect(_practiceButton(tester).onPressed, isNotNull);
+
+      await _choose(tester, 'ITE13');
+      expect(find.byType(AppAlert), findsNothing);
+      await tester.tap(_practice);
+      await tester.pumpAndSettle();
+      expect(location(tester), startsWith(_runPrefix));
+    });
+
+    testWidgets('a failed start says so, and the button tries again', (
+      tester,
+    ) async {
+      late _FlakyPractice attempts;
+      await openBank(
+        tester,
+        overrides: [
+          attemptRepositoryProvider.overrideWith(
+            (ref) => attempts = _FlakyPractice(ref),
+          ),
+        ],
+      );
+      await tester.tap(_practice);
+      await tester.pumpAndSettle();
+
+      expect(attempts.starts, 1);
+      expect(location(tester), Routes.mistakeBank);
+      final notice = tester.widget<AppAlert>(find.byType(AppAlert));
+      expect(notice.tone, AppAlertTone.error);
+      expect(find.text("Couldn't start practice"), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(_practiceButton(tester).onPressed, isNotNull);
+
+      attempts.fail = false;
+      await tester.tap(_practice);
+      await tester.pumpAndSettle();
+      expect(attempts.starts, 2);
+      expect(location(tester), startsWith(_runPrefix));
+      expect(find.text('Practice question 1'), findsOneWidget);
+
+      // The notice went with the start that worked.
       await tester.tap(_back);
       await tester.pumpAndSettle();
-      expect(_chosen(tester), 'CSC126');
+      expect(find.byType(AppAlert), findsNothing);
+    });
+
+    testWidgets('the button waits while a session starts: a double tap '
+        'starts one', (tester) async {
+      late _FlakyPractice attempts;
+      final gate = Completer<void>();
+      await openBank(
+        tester,
+        overrides: [
+          attemptRepositoryProvider.overrideWith(
+            (ref) => attempts = _FlakyPractice(ref)
+              ..fail = false
+              ..hold = gate,
+          ),
+        ],
+      );
+      await tester.tap(_practice);
+      await tester.pump();
+      expect(_practiceButton(tester).onPressed, isNull);
+      await tester.tap(_practice, warnIfMissed: false);
+      await tester.pump();
+      expect(attempts.starts, 1);
+      expect(location(tester), Routes.mistakeBank);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(attempts.starts, 1);
+      expect(location(tester), startsWith(_runPrefix));
+      expect(find.byType(QuestionScreen), findsOneWidget);
+    });
+
+    testWidgets('a start that ends after the bank is gone opens nothing', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await openBank(
+        tester,
+        overrides: [
+          attemptRepositoryProvider.overrideWith(
+            (ref) => _FlakyPractice(ref)
+              ..fail = false
+              ..hold = gate,
+          ),
+        ],
+      );
+      await tester.tap(_practice);
+      await tester.pump();
+      await tester.tap(_back);
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+      expect(find.byType(QuestionScreen), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -838,6 +1005,34 @@ void main() {
           );
           expect(find.byType(EmptyState), findsOneWidget);
           expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('the start notices fit over the button at $where', (
+          tester,
+        ) async {
+          late _FlakyPractice attempts;
+          await openBank(
+            tester,
+            size: size,
+            textScale: scale,
+            overrides: [
+              attemptRepositoryProvider.overrideWith(
+                (ref) => attempts = _FlakyPractice(ref),
+              ),
+            ],
+          );
+          // A failed start, then a class without answers to practise with.
+          await tester.tap(_practice);
+          await tester.pumpAndSettle();
+          expect(find.text(MistakePracticeStarter.failureTitle), findsOne);
+          _expectNoticeOverButton(tester, size);
+
+          attempts.fail = false;
+          await _choose(tester, 'CSC126');
+          await tester.tap(_practice);
+          await tester.pumpAndSettle();
+          expect(find.text(MistakePracticeStarter.nothingTitle), findsOne);
+          _expectNoticeOverButton(tester, size);
         });
 
         testWidgets('the error state fits at $where', (tester) async {

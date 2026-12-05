@@ -33,7 +33,6 @@ class DevCatalog extends StatelessWidget {
     Routes.quizBattle,
     Routes.leaderboard,
     Routes.myQuizzes,
-    Routes.mistakePractice,
     Routes.mistakeQuestion('sample'),
     Routes.reportComment('comment-1'),
     Routes.friends,

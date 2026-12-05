@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,12 +8,14 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
+import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/mistake.dart';
 import '../../application/mistake_bank_controller.dart';
+import '../../application/mistake_practice_starter.dart';
 import '../widgets/mistake_class_filter.dart';
 import '../widgets/mistake_row.dart';
 import '../widgets/mistake_summary_card.dart';
@@ -31,11 +35,15 @@ import '../widgets/mistake_summary_card.dart';
 /// button; a chip with no questions shows one in the list's place. The empty
 /// and error copy is provisional (GAP-21).
 ///
-/// No practice run is designed, and a missed question carries no answers to
-/// practise with, so "Practice due mistakes" ([Routes.mistakePractice]) and a
-/// row ([Routes.mistakeQuestion]) open coming-soon pages ([practiceGapId]).
-/// The button waits for a question to master: with every question mastered it
-/// is disabled.
+/// "Practice due mistakes" starts mistake practice (QS4) on the due
+/// questions of the chosen class ([MistakePracticeStarter]) and opens the run
+/// over the bank; the run's answers change the bank, which loads again when
+/// the run ends. The button waits for a question to master (with every
+/// question mastered it is disabled) and while a session starts; a failed
+/// start, or due questions without answers to practise with, show a notice
+/// over it (provisional copy, GAP-44), which a chip change clears. A row
+/// opens a coming-soon page ([Routes.mistakeQuestion], [rowGapId]): no
+/// page for a single missed question is designed.
 ///
 /// Back pops, or goes to the Play tab when nothing is under the screen (a deep
 /// link).
@@ -67,9 +75,9 @@ class MistakeBankScreen extends ConsumerWidget {
   /// Items that come before the rows: the summary card and the chips.
   static const _leadingItems = 2;
 
-  /// The gap-register id the coming-soon pages carry: no practice run for
-  /// missed questions is designed (GAP-32).
-  static const practiceGapId = 'GAP-32';
+  /// The gap-register id the rows' coming-soon page carries: no page for a
+  /// single missed question is designed (GAP-32).
+  static const rowGapId = 'GAP-32';
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -79,17 +87,38 @@ class MistakeBankScreen extends ConsumerWidget {
     }
   }
 
+  /// Starts practice on the due questions of [classCode] and opens the run.
+  Future<void> _practice(
+    BuildContext context,
+    WidgetRef ref,
+    String? classCode,
+  ) async {
+    final attemptId = await ref
+        .read(mistakePracticeStarterProvider.notifier)
+        .start(classCode: classCode);
+    if (attemptId == null || !context.mounted) return;
+    unawaited(context.push<void>(Routes.question(attemptId)));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bank = ref.watch(mistakeBankControllerProvider);
     final controller = ref.read(mistakeBankControllerProvider.notifier);
+    final start = ref.watch(mistakePracticeStarterProvider);
+    // A notice about the last start belongs to the class it was for.
+    ref.listen(
+      mistakeBankControllerProvider.select((s) => s.value?.classCode),
+      (_, _) => ref.read(mistakePracticeStarterProvider.notifier).clear(),
+    );
 
     final Widget body;
     if (bank.hasValue) {
+      final data = bank.requireValue;
       body = _Bank(
-        data: bank.requireValue,
+        data: data,
         controller: controller,
-        onPractice: () => context.push(Routes.mistakePractice),
+        start: start,
+        onPractice: () => _practice(context, ref, data.classCode),
         onOpenEntry: (entry) =>
             context.push(Routes.mistakeQuestion(entry.questionId)),
       );
@@ -125,12 +154,14 @@ class _Bank extends StatelessWidget {
   const _Bank({
     required this.data,
     required this.controller,
+    required this.start,
     required this.onPractice,
     required this.onOpenEntry,
   });
 
   final MistakeBankData data;
   final MistakeBankController controller;
+  final MistakePracticeStart start;
   final VoidCallback onPractice;
   final ValueChanged<MistakeEntry> onOpenEntry;
 
@@ -191,10 +222,35 @@ class _Bank extends StatelessWidget {
             gap + inset,
             inset + gap + MediaQuery.paddingOf(context).bottom,
           ),
-          child: AppButton(
-            label: MistakeBankScreen.practiceLabel,
-            expand: true,
-            onPressed: data.dueCount > 0 ? onPractice : null,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (start == MistakePracticeStart.failed)
+                const _Notice(
+                  AppAlert(
+                    tone: AppAlertTone.error,
+                    title: MistakePracticeStarter.failureTitle,
+                    message: MistakePracticeStarter.failureMessage,
+                  ),
+                ),
+              if (start == MistakePracticeStart.nothingToPractise)
+                const _Notice(
+                  AppAlert(
+                    tone: AppAlertTone.info,
+                    title: MistakePracticeStarter.nothingTitle,
+                    message: MistakePracticeStarter.nothingMessage,
+                  ),
+                ),
+              AppButton(
+                label: MistakeBankScreen.practiceLabel,
+                expand: true,
+                onPressed:
+                    data.dueCount > 0 && start != MistakePracticeStart.starting
+                    ? onPractice
+                    : null,
+              ),
+            ],
           ),
         ),
       ],
@@ -228,4 +284,17 @@ class _ListMessage extends StatelessWidget {
       ),
     };
   }
+}
+
+/// A notice over the practice button, [inset] above it.
+class _Notice extends StatelessWidget {
+  const _Notice(this.alert);
+
+  final AppAlert alert;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: MistakeBankScreen.inset),
+    child: alert,
+  );
 }

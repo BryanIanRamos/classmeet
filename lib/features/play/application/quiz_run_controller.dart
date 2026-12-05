@@ -7,6 +7,7 @@ import '../../../data/models/create.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../profile/application/profile_providers.dart';
+import 'mistake_bank_controller.dart';
 
 /// Where the current question stands.
 enum QuizRunPhase {
@@ -404,8 +405,12 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
     run,
     () => ref.read(attemptRepositoryProvider).finishAttempt(attemptId),
     (run, attempt) {
-      // The points and XP are in the wallet now.
-      ref.invalidate(walletProvider);
+      // The points and XP are in the wallet now, and the answers changed the
+      // Mistake Bank (misses, practice streaks): a bank page under the run
+      // loads again.
+      ref
+        ..invalidate(walletProvider)
+        ..invalidate(mistakeBankControllerProvider);
       return run.copyWith(attempt: attempt, finished: attempt);
     },
   );

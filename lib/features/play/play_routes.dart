@@ -48,15 +48,9 @@ final playBranch = StatefulShellBranch(
           builder: (_, _) => const MistakeBankScreen(),
           routes: [
             comingSoonRoute(
-              'practice',
-              title: MistakeBankScreen.practiceLabel,
-              gapId: MistakeBankScreen.practiceGapId,
-              parentNavigatorKey: rootNavigatorKey,
-            ),
-            comingSoonRoute(
               'question/:questionId',
               title: MistakeBankScreen.rowComingSoonTitle,
-              gapId: MistakeBankScreen.practiceGapId,
+              gapId: MistakeBankScreen.rowGapId,
               parentNavigatorKey: rootNavigatorKey,
             ),
           ],

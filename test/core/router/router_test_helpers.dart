@@ -99,7 +99,6 @@ final allPaths = [
   Routes.createTool('flashcards'),
   Routes.play,
   Routes.mistakeBank,
-  Routes.mistakePractice,
   Routes.mistakeQuestion('sample'),
   Routes.quizBattle,
   Routes.leaderboard,

@@ -8,6 +8,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/quiz_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/application/mistake_bank_controller.dart';
 import 'package:classmeet/features/play/application/quiz_run_controller.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -261,6 +262,22 @@ void main() {
     expect(run().canContinue, isFalse);
     expect(reads, greaterThan(0));
     wallet.close();
+  });
+
+  test('the end also reloads a Mistake Bank under the run', () async {
+    await open(questions: [_q(1)]);
+    final bank = c.listen(mistakeBankControllerProvider, (_, _) {});
+    await c.read(mistakeBankControllerProvider.future);
+    var changes = 0;
+    c.listen(mistakeBankControllerProvider, (_, _) => changes++);
+    await answer(1);
+    expect(changes, 0, reason: 'an answer alone leaves the bank');
+    await controller().next();
+    expect(run().finished, isNotNull);
+    await pumpEventQueue();
+    expect(changes, greaterThan(0));
+    expect(c.read(mistakeBankControllerProvider).hasValue, isTrue);
+    bank.close();
   });
 
   test('a double tap on Check records once', () async {
