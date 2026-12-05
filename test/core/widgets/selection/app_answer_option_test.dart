@@ -90,6 +90,14 @@ void main() {
           AppIcons.circleCheck,
         ),
         (
+          AppAnswerOptionState.revealed,
+          AppColors.sprout50,
+          AppColors.sprout500,
+          AppColors.grey900,
+          false,
+          AppIcons.circleCheck,
+        ),
+        (
           AppAnswerOptionState.wrong,
           AppColors.talon50,
           AppColors.talon500,
@@ -190,6 +198,26 @@ void main() {
     expect(data.label, 'Monitor, your answer, incorrect');
     expect(data.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
     expect(data.flagsCollection.isChecked, CheckedState.isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('semantics: the revealed answer is correct but not checked', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pump(
+      tester,
+      const AppAnswerOption(
+        label: 'Keyboard',
+        state: AppAnswerOptionState.revealed,
+        onTap: null,
+      ),
+    );
+    final data = tester
+        .getSemantics(find.byType(AppAnswerOption))
+        .getSemanticsData();
+    expect(data.label, 'Keyboard, correct answer');
+    expect(data.flagsCollection.isChecked, CheckedState.isFalse);
     handle.dispose();
   });
 }

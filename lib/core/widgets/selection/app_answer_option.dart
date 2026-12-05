@@ -38,6 +38,16 @@ enum AppAnswerOptionState {
     trailing: AppIcons.circleCheck,
   ),
 
+  /// The right answer the student did not pick, shown after a wrong one
+  /// (v2 QF2, QF4, QF6): as [correct], but the ring stays empty.
+  revealed(
+    fill: AppColors.sprout50,
+    border: AppColors.sprout500,
+    ring: AppColors.sprout500,
+    label: AppColors.grey900,
+    trailing: AppIcons.circleCheck,
+  ),
+
   /// The student's wrong pick after checking: Talon-50 with a Talon-500
   /// outline, ring and dot, and a circle-x (126; Talon, not Ember).
   wrong(
@@ -70,7 +80,7 @@ enum AppAnswerOptionState {
   final IconData? trailing;
 }
 
-/// A quiz answer option (frames 15, 124–126): a radio, the answer text and,
+/// A quiz answer option (frames 15, 124–126, QS/QF): a radio, the answer text and,
 /// after checking, a check or cross at the end.
 ///
 /// 50 tall for one line: a 1 Sage-500 border laid out outside the 12 padding
@@ -80,8 +90,9 @@ enum AppAnswerOptionState {
 /// answers wrap; the radio stays on the first line.
 ///
 /// A null [onTap] makes the option static (after the answer is checked).
-/// Screen readers hear a radio button in a group, checked when [state] is
-/// not [AppAnswerOptionState.idle], plus "correct answer" or "your answer,
+/// Screen readers hear a radio button in a group, checked when the student
+/// picked it (any state but [AppAnswerOptionState.idle] and
+/// [AppAnswerOptionState.revealed]), plus "correct answer" or "your answer,
 /// incorrect" after checking.
 class AppAnswerOption extends StatelessWidget {
   const AppAnswerOption({
@@ -111,10 +122,12 @@ class AppAnswerOption extends StatelessWidget {
     final shape = BorderRadius.circular(AppRadii.md);
     return Semantics(
       inMutuallyExclusiveGroup: true,
-      checked: s != AppAnswerOptionState.idle,
+      checked:
+          s != AppAnswerOptionState.idle && s != AppAnswerOptionState.revealed,
       enabled: onTap != null,
       label: switch (s) {
-        AppAnswerOptionState.correct => '$label, correct answer',
+        AppAnswerOptionState.correct ||
+        AppAnswerOptionState.revealed => '$label, correct answer',
         AppAnswerOptionState.wrong => '$label, your answer, incorrect',
         _ => label,
       },

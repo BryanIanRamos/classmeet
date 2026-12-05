@@ -366,6 +366,11 @@ class AppAnswerOptionMatrix extends StatelessWidget {
                 onTap: null,
               ),
               AppAnswerOption(
+                label: 'Keyboard (right answer, not picked)',
+                state: AppAnswerOptionState.revealed,
+                onTap: null,
+              ),
+              AppAnswerOption(
                 label: 'Keyboard (static after checking)',
                 state: AppAnswerOptionState.idle,
                 onTap: null,
