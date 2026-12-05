@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_download_repository.dart';
+import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/models/offline_pack.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,47 @@ void main() {
       final a = sample();
       await a.removePack('ite16-finals');
       expect(await sample().fetchPacks(), hasLength(3));
+    });
+  });
+
+  group('settings on the device (D-22)', () {
+    test('a save lands in the prefs and a new repository reads it', () async {
+      final prefs = MemoryDevicePrefs();
+      await FakeDownloadRepository(
+        FakeConfig.instant,
+        prefs: prefs,
+      ).saveSettings(const DownloadSettings(wifiOnly: false));
+      expect(prefs.values, {
+        PrefKeys.downloadsWifiOnly: false,
+        PrefKeys.downloadsAutoDownload: true,
+      });
+
+      final next = FakeDownloadRepository(FakeConfig.instant, prefs: prefs);
+      final settings = await next.fetchSettings();
+      expect(settings.wifiOnly, isFalse);
+      expect(settings.autoDownload, isTrue);
+    });
+
+    test('saved settings hold in the empty scenario too', () async {
+      final prefs = MemoryDevicePrefs({PrefKeys.downloadsAutoDownload: false});
+      final settings = await FakeDownloadRepository(
+        _empty,
+        prefs: prefs,
+      ).fetchSettings();
+      expect(settings.wifiOnly, isTrue);
+      expect(settings.autoDownload, isFalse);
+    });
+
+    test('a failed save stores nothing', () async {
+      final prefs = MemoryDevicePrefs();
+      await expectLater(
+        FakeDownloadRepository(
+          _error,
+          prefs: prefs,
+        ).saveSettings(const DownloadSettings(wifiOnly: false)),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(prefs.values, isEmpty);
     });
   });
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -48,9 +49,11 @@ Duration _s(num seconds) => Duration(milliseconds: (seconds * 1000).round());
 /// default).
 ProviderContainer _container({
   Future<Transcript> Function(String id)? onTranscript,
+  DevicePrefs? prefs,
 }) {
   final container = ProviderContainer(
     overrides: [
+      if (prefs != null) devicePrefsProvider.overrideWithValue(prefs),
       readerRepositoryProvider.overrideWithValue(
         TestReaderRepository(
           onTranscript: (id, _) =>
@@ -67,8 +70,10 @@ ProviderContainer _container({
 /// A container with the Listen controller open, counting how often its state
 /// changes (a timer that keeps running makes it change).
 class _Rig {
-  _Rig({Future<Transcript> Function(String id)? onTranscript})
-    : c = _container(onTranscript: onTranscript) {
+  _Rig({
+    Future<Transcript> Function(String id)? onTranscript,
+    DevicePrefs? prefs,
+  }) : c = _container(onTranscript: onTranscript, prefs: prefs) {
     sub = c.listen(_listen, (_, _) => changes++);
   }
 
@@ -104,6 +109,26 @@ Future<_Rig> _loaded(WidgetTester tester) async {
 
 void main() {
   group('ListenController', () {
+    group('the remembered speed (D-22)', () {
+      test('starts at 1x, and at the speed picked last time', () {
+        expect(_Rig().state.speed, PlaybackSpeed.x1);
+        final prefs = MemoryDevicePrefs({PrefKeys.listenSpeed: 'x125'});
+        expect(_Rig(prefs: prefs).state.speed, PlaybackSpeed.x125);
+      });
+
+      test('an unknown saved speed starts at 1x', () {
+        final prefs = MemoryDevicePrefs({PrefKeys.listenSpeed: 'x3'});
+        expect(_Rig(prefs: prefs).state.speed, PlaybackSpeed.x1);
+      });
+
+      test('a new speed is saved for the next Listen', () {
+        final prefs = MemoryDevicePrefs();
+        _Rig(prefs: prefs).controller.setSpeed(PlaybackSpeed.x075);
+        expect(prefs.getString(PrefKeys.listenSpeed), 'x075');
+        expect(_Rig(prefs: prefs).state.speed, PlaybackSpeed.x075);
+      });
+    });
+
     testWidgets('loads the transcript, then waits at the start', (
       tester,
     ) async {
@@ -529,7 +554,9 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('coming back starts from the beginning', (tester) async {
+      testWidgets('coming back starts from the beginning, at the last speed', (
+        tester,
+      ) async {
         final rig = await _loaded(tester);
         rig.controller
           ..setSpeed(PlaybackSpeed.x15)
@@ -538,7 +565,7 @@ void main() {
         rig.c.listen(_listen, (_, _) {});
         await tester.pump();
         expect(rig.state.position, Duration.zero);
-        expect(rig.state.speed, PlaybackSpeed.x1);
+        expect(rig.state.speed, PlaybackSpeed.x15, reason: 'remembered, D-22');
       });
     });
   });

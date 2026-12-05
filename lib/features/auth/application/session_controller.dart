@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/env.dart';
+import '../../../data/local/device_prefs.dart';
+import '../../../data/providers.dart';
 
 /// Where the user is in the sign-up journey. The router's onboarding gate
 /// reads it: only [ready] users reach the tabs and detail flows.
@@ -15,24 +19,45 @@ enum SessionStatus {
   ready,
 }
 
-/// The status the app starts with. A normal launch starts signed out (there
-/// is no persistence yet, Phase 10). Launching one screen for review with
-/// `--dart-define=INITIAL_ROUTE=<route>` starts [SessionStatus.ready], so any
-/// screen opens directly. Tests override this provider.
-final initialSessionStatusProvider = Provider<SessionStatus>(
-  (ref) =>
-      Env.initialRoute == '/' ? SessionStatus.signedOut : SessionStatus.ready,
-);
+/// The status the app starts with. A normal launch picks up where the last
+/// session stopped ([SessionController] keeps it on the device, D-22), and
+/// starts signed out the first time or when the saved value is unknown.
+/// Launching one screen for review with `--dart-define=INITIAL_ROUTE=<route>`
+/// starts [SessionStatus.ready], so any screen opens directly. Tests
+/// override this provider, or seed `devicePrefsProvider`.
+final initialSessionStatusProvider = Provider<SessionStatus>((ref) {
+  if (Env.initialRoute != '/') return SessionStatus.ready;
+  final saved = ref
+      .watch(devicePrefsProvider)
+      .getString(PrefKeys.sessionStatus);
+  return SessionStatus.values.asNameMap()[saved] ?? SessionStatus.signedOut;
+});
 
 /// The current [SessionStatus]. The auth repository (task 3.6) will drive it;
-/// until then the onboarding screens call these methods directly.
+/// until then the onboarding screens call these methods directly. Every
+/// change is saved on the device, so the next launch opens where this one
+/// stopped (signed out on the splash, mid-onboarding on step 96, ready on
+/// Home).
 final sessionProvider = NotifierProvider<SessionController, SessionStatus>(
   SessionController.new,
 );
 
 class SessionController extends Notifier<SessionStatus> {
   @override
-  SessionStatus build() => ref.watch(initialSessionStatusProvider);
+  SessionStatus build() {
+    listenSelf((previous, next) {
+      if (previous != null && previous != next) unawaited(_save(next));
+    });
+    return ref.watch(initialSessionStatusProvider);
+  }
+
+  Future<void> _save(SessionStatus status) {
+    final prefs = ref.read(devicePrefsProvider);
+    return writeOrReport(
+      () => prefs.setString(PrefKeys.sessionStatus, status.name),
+      what: 'the session status',
+    );
+  }
 
   /// Sign up finished (3.1): the onboarding steps come next.
   void signedUp() => state = SessionStatus.onboarding;

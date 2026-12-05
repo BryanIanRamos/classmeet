@@ -3,8 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/app_retry.dart';
+import 'data/local/shared_device_prefs.dart';
+import 'data/providers.dart';
 
-void main() {
-  // A failed load shows its error state within a second (see appRetry).
-  runApp(const ProviderScope(retry: appRetry, child: ClassMeetApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Settings and flags load before the first frame, so the router knows
+  // where the last session stopped (D-22).
+  final prefs = await SharedDevicePrefs.loadOrMemory();
+  runApp(
+    ProviderScope(
+      overrides: [devicePrefsProvider.overrideWithValue(prefs)],
+      // A failed load shows its error state within a second (see appRetry).
+      retry: appRetry,
+      child: const ClassMeetApp(),
+    ),
+  );
 }

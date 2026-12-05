@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/local/device_prefs.dart';
 import '../../../data/models/reader.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/reader_repository.dart';
@@ -25,7 +26,8 @@ final class ListenState {
   /// The audio is playing. It is paused otherwise, also at the end.
   final bool playing;
 
-  /// How fast the audio plays; 1x until the student picks another speed.
+  /// How fast the audio plays: 1x until the student picks another speed,
+  /// then the last one picked (remembered on the device, D-22).
   final PlaybackSpeed speed;
 
   /// The sentences of the loaded transcript, in playing order.
@@ -104,7 +106,10 @@ class ListenController extends Notifier<ListenState> {
   ListenState build() {
     ref.onDispose(_stop);
     unawaited(_load(ref.watch(readerRepositoryProvider)));
-    return const ListenState();
+    final saved = ref.read(devicePrefsProvider).getString(PrefKeys.listenSpeed);
+    return ListenState(
+      speed: PlaybackSpeed.values.asNameMap()[saved] ?? PlaybackSpeed.x1,
+    );
   }
 
   Future<void> _load(ReaderRepository repository) async {
@@ -147,10 +152,18 @@ class ListenController extends Notifier<ListenState> {
   /// Plays when paused, pauses when playing.
   void togglePlaying() => state.playing ? pause() : play();
 
-  /// Plays at [speed] from now on. The position stays where it is.
+  /// Plays at [speed] from now on. The position stays where it is. The
+  /// speed is remembered on this device for the next Listen (D-22).
   void setSpeed(PlaybackSpeed speed) {
     if (speed == state.speed) return;
     state = state.copyWith(speed: speed);
+    final prefs = ref.read(devicePrefsProvider);
+    unawaited(
+      writeOrReport(
+        () => prefs.setString(PrefKeys.listenSpeed, speed.name),
+        what: 'the listen speed',
+      ),
+    );
   }
 
   /// Moves to [to], held between zero and the end of the audio. Playing goes

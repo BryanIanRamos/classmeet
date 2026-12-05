@@ -1,5 +1,6 @@
 import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
@@ -138,6 +139,33 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('device prefs default to a fresh in-memory store per container', () {
+    // `main` swaps in the shared_preferences store; tests start clean.
+    final a = ProviderContainer();
+    final b = ProviderContainer();
+    addTearDown(a.dispose);
+    addTearDown(b.dispose);
+    expect(a.read(devicePrefsProvider), isA<MemoryDevicePrefs>());
+    expect(a.read(devicePrefsProvider), same(a.read(devicePrefsProvider)));
+    expect(
+      b.read(devicePrefsProvider),
+      isNot(same(a.read(devicePrefsProvider))),
+    );
+  });
+
+  test('download settings live in the device prefs', () async {
+    final prefs = MemoryDevicePrefs({PrefKeys.downloadsWifiOnly: false});
+    final container = ProviderContainer(
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        devicePrefsProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+    final downloads = container.read(downloadRepositoryProvider);
+    expect((await downloads.fetchSettings()).wifiOnly, isFalse);
   });
 
   test('the empty and error scenarios reach the fakes', () async {

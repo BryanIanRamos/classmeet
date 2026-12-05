@@ -1,3 +1,4 @@
+import '../local/device_prefs.dart';
 import '../models/offline_pack.dart';
 import '../repositories/download_repository.dart';
 import '../repositories/repository_exception.dart';
@@ -5,14 +6,21 @@ import 'fake_config.dart';
 import 'samples/download_samples.dart';
 
 /// In-memory [DownloadRepository]; removing a pack lowers the storage used.
+///
+/// The two download settings belong to this device, not to sample data:
+/// they are kept in [DevicePrefs] (D-22), so they survive a restart, and
+/// start from [sampleDownloadSettings]. A remote repository keeps them on
+/// the device the same way. Saving still answers through [FakeConfig] first,
+/// so the error scenario fails before anything is stored.
 final class FakeDownloadRepository implements DownloadRepository {
-  FakeDownloadRepository(this._config);
+  FakeDownloadRepository(this._config, {DevicePrefs? prefs})
+    : _prefs = prefs ?? MemoryDevicePrefs();
 
   final FakeConfig _config;
+  final DevicePrefs _prefs;
 
   final List<OfflinePack> _packs = [...sampleOfflinePacks];
   StorageUsage _usage = sampleStorageUsage;
-  DownloadSettings _settings = sampleDownloadSettings;
 
   @override
   Future<List<OfflinePack>> fetchPacks() =>
@@ -26,12 +34,24 @@ final class FakeDownloadRepository implements DownloadRepository {
   );
 
   @override
-  Future<DownloadSettings> fetchSettings() =>
-      _config.answer('fetchSettings', () => _settings);
+  Future<DownloadSettings> fetchSettings() => _config.answer(
+    'fetchSettings',
+    () => DownloadSettings(
+      wifiOnly:
+          _prefs.getBool(PrefKeys.downloadsWifiOnly) ??
+          sampleDownloadSettings.wifiOnly,
+      autoDownload:
+          _prefs.getBool(PrefKeys.downloadsAutoDownload) ??
+          sampleDownloadSettings.autoDownload,
+    ),
+  );
 
   @override
-  Future<void> saveSettings(DownloadSettings settings) =>
-      _config.answer<void>('saveSettings', () => _settings = settings);
+  Future<void> saveSettings(DownloadSettings settings) async {
+    await _config.answer<void>('saveSettings', () {});
+    await _prefs.setBool(PrefKeys.downloadsWifiOnly, settings.wifiOnly);
+    await _prefs.setBool(PrefKeys.downloadsAutoDownload, settings.autoDownload);
+  }
 
   @override
   Future<void> removePack(String packId) =>

@@ -22,6 +22,7 @@ import 'fakes/fake_reader_repository.dart';
 import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_study_plan_repository.dart';
 import 'fakes/fake_wallet_repository.dart';
+import 'local/device_prefs.dart';
 import 'repositories/ai_repository.dart';
 import 'repositories/attempt_repository.dart';
 import 'repositories/auth_repository.dart';
@@ -51,6 +52,11 @@ import 'repositories/wallet_repository.dart';
 /// are. Tests override [fakeConfigProvider] (e.g. `FakeConfig.instant`, or
 /// the empty and error scenarios) or a single repository provider.
 final fakeConfigProvider = Provider<FakeConfig>((ref) => FakeConfig.fromEnv());
+
+/// Settings and flags kept on this device (D-22). `main` overrides it with
+/// the shared_preferences store; the default keeps them in memory, so tests
+/// and renders start clean (override it with a seeded [MemoryDevicePrefs]).
+final devicePrefsProvider = Provider<DevicePrefs>((ref) => MemoryDevicePrefs());
 
 // Home, profile and onboarding.
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -95,7 +101,10 @@ final aiRepositoryProvider = Provider<AiRepository>(
   ),
 );
 final downloadRepositoryProvider = Provider<DownloadRepository>(
-  (ref) => FakeDownloadRepository(_fakeConfig(ref)),
+  (ref) => FakeDownloadRepository(
+    _fakeConfig(ref),
+    prefs: ref.watch(devicePrefsProvider),
+  ),
 );
 
 // Play and create. Attempts and quiz generation write into the shared quiz
