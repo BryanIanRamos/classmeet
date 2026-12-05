@@ -16,10 +16,10 @@ import 'quiz_mode_row.dart' show gameModeIcon;
 /// 193×101 on the 428 frame, radius 16, Sage-300 border. The content block
 /// sits 17 from every side (16 plus the border the card draws over its
 /// padding): the icon, 8, the 16 tall name, 5, the 14 tall caption, which makes
-/// the 67 of the design. The right half is room for the card art (the books,
-/// the flame, the notes and the controller, `play_mode_*`): it arrives with
-/// the manual exports (1.8); pass it as [art], until then the card is plain
-/// Grey-50. The text may run over the art, as it does in the design.
+/// the 67 of the design. The right half holds the card art (the books, the
+/// flame, the notes and the controller, [PlayHubModeGrid.designArt]) given as
+/// [art]; without it the card is plain Grey-50. The text may run over the
+/// art, as it does in the design.
 ///
 /// The whole card is the tap target; a null [onTap] makes it static. The name
 /// and the caption wrap at large text sizes and the card grows.
@@ -34,7 +34,7 @@ class PlayHubModeCard extends StatelessWidget {
   final GameMode mode;
   final VoidCallback? onTap;
 
-  /// Text-free card art (manual export 1.8); null shows the plain fill.
+  /// Text-free card art; null shows the plain fill.
   final AppImage? art;
 
   /// Card height in the design: 1 + 16 + 67 + 16 + 1.

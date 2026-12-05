@@ -198,15 +198,24 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('shows plain fill without art and the art when given', (
+    testWidgets('shows the tone\'s art, or the art it is given', (
       tester,
     ) async {
-      await pumpHubWidget(
-        tester,
-        const PlayHubStatCard(tone: PlayHubStatTone.points, value: 300),
-        width: _slot,
-      );
-      expect(find.byType(AppIllustration), findsNothing);
+      AppImage artOf(WidgetTester tester) =>
+          tester.widget<IllustratedCard>(find.byType(IllustratedCard)).art!;
+
+      for (final (tone, art) in [
+        (PlayHubStatTone.points, AppImages.playCardPoints),
+        (PlayHubStatTone.talons, AppImages.playCardTalons),
+      ]) {
+        await pumpHubWidget(
+          tester,
+          PlayHubStatCard(tone: tone, value: 300),
+          width: _slot,
+        );
+        expect(artOf(tester), art, reason: tone.name);
+        expect(find.byType(AppIllustration), findsOneWidget);
+      }
 
       await pumpHubWidget(
         tester,
@@ -217,8 +226,7 @@ void main() {
         ),
         width: _slot,
       );
-      expect(find.byType(AppIllustration), findsOneWidget);
-      expect(find.byType(IllustratedCard), findsOneWidget);
+      expect(artOf(tester), AppImages.playResultsOwl);
     });
   });
 }

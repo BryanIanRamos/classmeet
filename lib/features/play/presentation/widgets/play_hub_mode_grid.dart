@@ -15,14 +15,22 @@ import 'play_hub_mode_card.dart';
 /// neighbour short.
 ///
 /// [onSelect] gets the tapped mode; null makes every card static (the page
-/// does not know yet which quiz to play). [art] holds the card art by mode as
-/// the manual exports (1.8) arrive.
+/// does not know yet which quiz to play). [art] holds the card art by mode,
+/// the design's ([designArt]) by default.
 class PlayHubModeGrid extends StatelessWidget {
   const PlayHubModeGrid({
     super.key,
     required this.onSelect,
-    this.art = const {},
+    this.art = designArt,
   });
+
+  /// The card art of each mode in frame 122 (1.8).
+  static const designArt = {
+    GameMode.standard: AppImages.playModeStandard,
+    GameMode.streakRun: AppImages.playModeStreakRun,
+    GameMode.reviewerQuest: AppImages.playModeReviewerQuest,
+    GameMode.quizBattle: AppImages.playModeQuizBattle,
+  };
 
   final ValueChanged<GameMode>? onSelect;
 

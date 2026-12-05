@@ -12,7 +12,13 @@ import '../../../../core/widgets/display/illustrated_card.dart';
 /// copy.
 enum PlayHubStatTone {
   /// "Study points": Sky-300 fill and border, the trophy.
-  points(AppColors.sky300, AppIcons.trophy, 'Study points', 'Keep practicing!'),
+  points(
+    AppColors.sky300,
+    AppIcons.trophy,
+    'Study points',
+    'Keep practicing!',
+    AppImages.playCardPoints,
+  ),
 
   /// "Talon credits": Talon-300 fill and border, the coins.
   talons(
@@ -20,12 +26,22 @@ enum PlayHubStatTone {
     AppIcons.coins,
     'Talon credits',
     'Earn more by studying',
+    AppImages.playCardTalons,
   );
 
-  const PlayHubStatTone(this.fill, this.icon, this.label, this.caption);
+  const PlayHubStatTone(
+    this.fill,
+    this.icon,
+    this.label,
+    this.caption,
+    this.art,
+  );
 
   final Color fill;
   final IconData icon;
+
+  /// Text-free card art (1.8): the trophy or the coins on their clouds.
+  final AppImage art;
 
   /// The name next to the icon.
   final String label;
@@ -42,9 +58,7 @@ enum PlayHubStatTone {
 /// (the card's 106 less the block, halved): the icon row is 16 tall, the
 /// number 48 and the caption 14, nothing between them. The icon is Talon-500
 /// on both cards and the text Grey-900. The art (the trophy and the coins on
-/// their clouds, `play_card_points` and `play_card_talons`) arrives with the
-/// manual exports (1.8): pass it as [art]; until then the card is its plain
-/// tone colour.
+/// their clouds) comes with the tone; [art] replaces it.
 ///
 /// The card is static (the design has no link on it). A long number shrinks
 /// to fit the width instead of wrapping; the name and the caption wrap to a
@@ -62,7 +76,7 @@ class PlayHubStatCard extends StatelessWidget {
   /// The balance shown in H2.
   final int value;
 
-  /// Text-free card art (manual export 1.8); null shows the plain fill.
+  /// Text-free card art in place of the tone's own.
   final AppImage? art;
 
   /// Card height in the design.
@@ -86,7 +100,7 @@ class PlayHubStatCard extends StatelessWidget {
     final ink = colors.textPrimary;
     return MergeSemantics(
       child: IllustratedCard(
-        art: art,
+        art: art ?? tone.art,
         color: tone.fill,
         minHeight: height,
         padding: const EdgeInsets.symmetric(

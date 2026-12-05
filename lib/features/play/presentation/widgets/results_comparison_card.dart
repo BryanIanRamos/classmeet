@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/app_images.dart';
 import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -15,8 +16,9 @@ import '../../../../data/models/attempt.dart';
 /// at the end, the bar, and "+20 percentage points since last time" under it.
 ///
 /// A Sprout-300 outline (1) around a card that fades from Sprout-50 to
-/// Sprout-100 (the design lays soft clouds over it, which wait for the card
-/// art), radius 16 and 21 of padding all round, the parts 8 apart. The
+/// Sprout-100 under soft clouds ([AppImages.playAttemptCard], covering the
+/// card; the gradient shows until it loads), radius 16 and 21 of padding all
+/// round, the parts 8 apart. The
 /// previous attempt is Grey-500 C3; this attempt is Sprout-900 C3 Medium.
 ///
 /// The bar shows the true share of this attempt (80 %) as a square-ended
@@ -98,6 +100,12 @@ class ResultsComparisonCard extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [AppColors.sprout50, AppColors.sprout100],
           stops: [0, gradientEnd],
+        ),
+        // The art file is about as wide in pixels as the card on a 3x
+        // phone, so it is decoded as it is.
+        image: DecorationImage(
+          image: AssetImage(AppImages.playAttemptCard.path),
+          fit: BoxFit.cover,
         ),
         border: Border.all(color: AppColors.sprout300),
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),

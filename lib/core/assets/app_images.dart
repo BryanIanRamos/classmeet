@@ -215,6 +215,57 @@ abstract final class AppImages {
     height: 1207 / 3,
   );
 
+  // play card art (1.8): text-free, Flutter draws the copy on top
+  /// "Study points" card: the trophy in clouds (Figma 5453:13942, frame 122).
+  static const playCardPoints = AppImage(
+    'assets/images/play/play_card_points.png',
+    width: 193,
+    height: 106,
+  );
+
+  /// "Talon credits" card: the coins in clouds (Figma 5453:14870, frame 122).
+  static const playCardTalons = AppImage(
+    'assets/images/play/play_card_talons.png',
+    width: 193,
+    height: 106,
+  );
+
+  /// Standard mode card: the books (Figma 5453:15875, frame 122).
+  static const playModeStandard = AppImage(
+    'assets/images/play/play_mode_standard.png',
+    width: 193,
+    height: 101,
+  );
+
+  /// Streak Run mode card: the flame (Figma 5453:15958, frame 122).
+  static const playModeStreakRun = AppImage(
+    'assets/images/play/play_mode_streak_run.png',
+    width: 193,
+    height: 101,
+  );
+
+  /// Reviewer Quest mode card: the notes (Figma 5453:16010, frame 122).
+  static const playModeReviewerQuest = AppImage(
+    'assets/images/play/play_mode_reviewer_quest.png',
+    width: 193,
+    height: 101,
+  );
+
+  /// Quiz Battle mode card: the controller (Figma 5453:16074, frame 122).
+  static const playModeQuizBattle = AppImage(
+    'assets/images/play/play_mode_quiz_battle.png',
+    width: 193,
+    height: 101,
+  );
+
+  /// Attempt comparison card: Sprout fade with clouds (Figma 5453:17555,
+  /// frames 132, 133).
+  static const playAttemptCard = AppImage(
+    'assets/images/play/play_attempt_card.png',
+    width: 394,
+    height: 118,
+  );
+
   /// cheering Ollie, 197×149 (Figma 5453:17502, frames 132, 133).
   static const playResultsOwl = AppImage(
     'assets/images/play/play_results_owl.png',
@@ -248,6 +299,13 @@ abstract final class AppImages {
     createCelebrateCloudRight,
     createGenerating,
     createReadyOwl,
+    playCardPoints,
+    playCardTalons,
+    playModeStandard,
+    playModeStreakRun,
+    playModeReviewerQuest,
+    playModeQuizBattle,
+    playAttemptCard,
     playConfetti,
     playResultsOwl,
   ];

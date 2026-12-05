@@ -1,4 +1,5 @@
 import 'package:classmeet/core/assets/app_icons.dart';
+import 'package:classmeet/core/assets/app_images.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_radii.dart';
 import 'package:classmeet/core/theme/app_typography.dart';
@@ -115,6 +116,15 @@ void main() {
       expect(gradient.begin, Alignment.topCenter);
       expect(gradient.end, Alignment.bottomCenter);
       expect(gradient.colors, [AppColors.sprout50, AppColors.sprout100]);
+    });
+
+    testWidgets('the cloud art covers the fade', (tester) async {
+      await _pump(tester);
+      final art = _decoration(tester).image!;
+      expect(
+        ((art.image as AssetImage).assetName, art.fit),
+        (AppImages.playAttemptCard.path, BoxFit.cover),
+      );
     });
   });
 
