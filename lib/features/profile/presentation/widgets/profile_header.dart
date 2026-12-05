@@ -15,7 +15,7 @@ import '../../application/profile_providers.dart';
 
 /// The greeting bar on top of the tab roots (Home 8, Study 92 and 93, and
 /// under the Create sheet 119/120, "Navbar Top"): avatar, "Good evening,
-/// Bryan!" over "BSIT 2A · CSU", and the bell.
+/// Bryan!" over "BSIT 2A · CSU", then search and the bell.
 ///
 /// White under the status bar, 48 + 4 tall with a Grey-100 bottom line
 /// (spec 8: 52 with 4 bottom padding). The greeting follows the clock
@@ -23,7 +23,10 @@ import '../../application/profile_providers.dart';
 /// it fails) the greeting has no name, there is no subtitle and the avatar is
 /// a neutral person icon. A profile without a picture shows its initial, as
 /// people do on Search (12); the sample student has the owl picture of
-/// frame 8. The avatar opens Profile, the bell Notifications.
+/// frame 8. The avatar opens Profile, the search icon Search (12) and the
+/// bell Notifications. The designs give Search no entry point; the search
+/// icon before the bell is the user's choice (GAP-28), so Home and Study
+/// both reach it.
 class ProfileHeader extends ConsumerWidget {
   const ProfileHeader({super.key});
 
@@ -71,6 +74,11 @@ class ProfileHeader extends ConsumerWidget {
                 ? null
                 : '${user.programLabel} · ${user.schoolShort}',
             trailing: [
+              AppNavbarItem.icon(
+                icon: AppIcons.search,
+                semanticLabel: 'Search',
+                onTap: () => context.push(Routes.search),
+              ),
               AppNavbarItem.icon(
                 icon: AppIcons.bell,
                 semanticLabel: 'Notifications',

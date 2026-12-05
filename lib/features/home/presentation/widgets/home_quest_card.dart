@@ -18,11 +18,19 @@ import 'home_meta_line.dart';
 /// the title and meta line on it, 48 tall, with the chevron at the top; the
 /// list row has a 40 slot and a padded subtitle. Home uses short names; the
 /// quest titles are the longer frame-14 ones.
+///
+/// Frame 8 only shows unclaimed quests. A claimed one shows [claimedLabel]
+/// in Sprout instead of "+5 talons" (GAP-27, the user's choice; the copy is
+/// 14's button, the colour is provisional), still with when it resets, and
+/// still opens its quiz or survey.
 class HomeQuestCard extends StatelessWidget {
   const HomeQuestCard({super.key, required this.quest, required this.onTap});
 
   final Quest quest;
   final VoidCallback onTap;
+
+  /// Shown instead of the reward once it is claimed (GAP-27).
+  static const claimedLabel = 'Reward claimed';
 
   /// Icon slot and row height ("Navbar Top (Left Item)" 48×48).
   static const iconSlot = 48.0;
@@ -89,12 +97,20 @@ class HomeQuestCard extends StatelessWidget {
                   HomeMetaLine(
                     gap: HomeMetaLine.wideGap,
                     parts: [
-                      TextSpan(
-                        text: '+${quest.rewardTalons} talons',
-                        style: AppTypography.c1Bold.copyWith(
-                          color: colors.textWarning,
+                      if (quest.status == QuestStatus.claimed)
+                        TextSpan(
+                          text: claimedLabel,
+                          style: AppTypography.c1Bold.copyWith(
+                            color: colors.textSuccess,
+                          ),
+                        )
+                      else
+                        TextSpan(
+                          text: '+${quest.rewardTalons} talons',
+                          style: AppTypography.c1Bold.copyWith(
+                            color: colors.textWarning,
+                          ),
                         ),
-                      ),
                       if (note != null) TextSpan(text: note),
                     ],
                   ),

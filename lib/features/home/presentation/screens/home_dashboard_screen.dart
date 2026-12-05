@@ -30,7 +30,9 @@ import '../widgets/home_stat_card.dart';
 /// Then three sections, each from its own provider and hidden while it
 /// loads, fails or is empty: "Coming up next" (the next deadline), "Pick up
 /// where you left off" (the first in-progress material) and "Earn more talon
-/// credits" (the daily quiz and the weekly survey). Pull down to refresh.
+/// credits" (the daily quiz and the weekly survey; a claimed one says so,
+/// and the section hides once both are claimed, GAP-27). Pull down to
+/// refresh.
 ///
 /// Navigation: avatar → profile (placeholder, GAP-07), bell →
 /// notifications (11), "Continue studying" and the material card → the
@@ -94,6 +96,9 @@ class HomeDashboardScreen extends ConsumerWidget {
     final quests = [
       for (final kind in _questKinds) ...allQuests.where((q) => q.kind == kind),
     ];
+    // Claimed cards stay, marked as claimed, until every quest is claimed;
+    // then the section has nothing left to earn and hides (GAP-27).
+    final showQuests = quests.any((q) => q.status != QuestStatus.claimed);
 
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
@@ -155,7 +160,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                               context.push(Routes.reader(materials.first.id)),
                         ),
                       ],
-                      if (quests.isNotEmpty) ...[
+                      if (showQuests) ...[
                         const SizedBox(height: _sectionGap),
                         _inset(
                           const SectionHeader(title: 'Earn more talon credits'),

@@ -1,10 +1,15 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/data/models/quest.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/home/application/home_providers.dart';
 import 'package:classmeet/features/home/presentation/home_format.dart';
 import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/notifications_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/search_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/talon_credits_screen.dart';
+import 'package:classmeet/features/home/presentation/widgets/home_quest_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/home_stat_card.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +56,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NotificationsScreen), findsOneWidget);
     expect(location(tester), Routes.notifications);
+  });
+
+  testWidgets('search icon opens Search (GAP-28)', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchScreen), findsOneWidget);
+    expect(location(tester), Routes.search);
   });
 
   testWidgets('avatar opens the profile', (tester) async {
@@ -126,9 +139,62 @@ void main() {
     expect(find.text('Earn more talon credits'), findsOneWidget);
     expect(find.text('General Knowledge Quiz'), findsOneWidget);
     expect(find.text('Weekly Survey'), findsOneWidget);
-    expect(richLine('+5 talons · Resets at midnight'), findsOneWidget);
+    // The sample quiz reward is already claimed (frame 14's data, GAP-27).
+    expect(richLine('Reward claimed · Resets at midnight'), findsOneWidget);
     // The survey closes at the end of Sunday 2026-11-29.
     expect(richLine('+5 talons · Available until Sunday'), findsOneWidget);
+  });
+
+  group('quests after a claim (GAP-27)', () {
+    Future<void> pumpWith(
+      WidgetTester tester,
+      List<QuestStatus> statuses,
+    ) => pumpHome(
+      tester,
+      size: const Size(428, 2000),
+      overrides: [
+        questsProvider.overrideWith((ref) async {
+          final quests = await ref.watch(questRepositoryProvider).fetchQuests();
+          final home = [
+            for (final q in quests)
+              if (q.kind != QuestKind.milestone) q,
+          ];
+          expect(home.map((q) => q.kind), [QuestKind.daily, QuestKind.survey]);
+          return [
+            for (final (i, q) in home.indexed) q.copyWith(status: statuses[i]),
+          ];
+        }),
+      ],
+    );
+
+    testWidgets('unclaimed quests show their reward', (tester) async {
+      await pumpWith(tester, [QuestStatus.available, QuestStatus.completed]);
+      expect(find.text('Earn more talon credits'), findsOneWidget);
+      expect(richLine('+5 talons · Resets at midnight'), findsOneWidget);
+      expect(richLine('+5 talons · Available until Sunday'), findsOneWidget);
+      expect(find.textContaining(HomeQuestCard.claimedLabel), findsNothing);
+    });
+
+    testWidgets('a claimed quest says so and still opens', (tester) async {
+      await pumpWith(tester, [QuestStatus.available, QuestStatus.claimed]);
+      expect(richLine('+5 talons · Resets at midnight'), findsOneWidget);
+      expect(
+        richLine('Reward claimed · Available until Sunday'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Weekly Survey'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.weeklySurvey);
+    });
+
+    testWidgets('the section hides once every quest is claimed', (
+      tester,
+    ) async {
+      await pumpWith(tester, [QuestStatus.claimed, QuestStatus.claimed]);
+      expect(find.text('Pick up where you left off'), findsOneWidget);
+      expect(find.text('Earn more talon credits'), findsNothing);
+      expect(find.byType(HomeQuestCard), findsNothing);
+    });
   });
 
   for (final (label, finder, expected) in <(String, Finder, String)>[

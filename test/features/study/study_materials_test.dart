@@ -140,6 +140,13 @@ void main() {
       expect(find.byType(MyClassesTab), findsNothing);
     });
 
+    testWidgets('the header search icon opens Search (GAP-28)', (tester) async {
+      await pumpStudy(tester);
+      await tester.tap(find.bySemanticsLabel('Search'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.search);
+    });
+
     testWidgets('a tab tap moves the URL and swaps the body', (tester) async {
       await pumpStudy(tester);
       expect(location(tester), Routes.study);
