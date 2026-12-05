@@ -21,7 +21,26 @@ const sampleIntroComputingQuiz = Quiz(
   bestPercent: 85,
 );
 
-const List<Quiz> sampleQuizzes = [sampleIntroComputingQuiz];
+/// Id of the AI-generated "Week 2: Number Systems Quiz" (CS5, QS1, GQ).
+const numberSystemsQuizId = 'number-systems';
+
+/// CS5 "Week 2: Number Systems Quiz" (ITE13 · AI-generated · 10 questions):
+/// played as a generated quiz (QS1, GQ1–GQ28).
+const sampleNumberSystemsQuiz = Quiz(
+  id: numberSystemsQuizId,
+  title: 'Week 2: Number Systems Quiz',
+  classCode: 'ITE13',
+  questionCount: 10,
+  difficulty: Difficulty.mixed,
+  types: {QuestionType.multipleChoice},
+  isAiGenerated: true,
+);
+
+/// "My quizzes" in CS5's order.
+const List<Quiz> sampleQuizzes = [
+  sampleIntroComputingQuiz,
+  sampleNumberSystemsQuiz,
+];
 
 const _tf = ['True', 'False'];
 
@@ -223,3 +242,116 @@ final List<Question> sampleIntroComputingQuestions = [
     'Clock speed is measured in hertz, commonly gigahertz (GHz).',
   ),
 ];
+
+/// Where the Number Systems questions come from, and their topic ("WEEK 2 ·
+/// NUMBER SYSTEMS" above each question, QS1, GQ).
+const sampleNumberSystemsSource = 'Week 2 · Number Systems';
+
+Question _ns(
+  int n,
+  String prompt,
+  List<String> options,
+  int correct,
+  String explanation,
+) => Question(
+  id: '$numberSystemsQuizId-q$n',
+  prompt: prompt,
+  category: sampleNumberSystemsSource,
+  options: options,
+  correctIndex: correct,
+  explanation: explanation,
+  sourceLabel: sampleNumberSystemsSource,
+);
+
+/// The 10 questions of [sampleNumberSystemsQuiz], as in QS1 and GQ1–GQ27.
+/// The explanations are the design's, after its "Correct answer: …", which
+/// the feedback card adds.
+final List<Question> sampleNumberSystemsQuestions = [
+  _ns(
+    1,
+    'What is the decimal value of the binary number 1010?',
+    ['8', '10', '12', '16'],
+    1,
+    'From left to right, the digits in 1010 have place values of 8, 4, 2, '
+        'and 1. The 1s are in the 8 and 2 places, so 8 + 2 = 10.',
+  ),
+  _ns(
+    2,
+    'What is the binary form of decimal 6?',
+    ['100', '101', '110', '111'],
+    2,
+    'In binary, 110 represents 4 + 2 + 0, which equals 6.',
+  ),
+  _ns(
+    3,
+    'What is the base of the decimal number system?',
+    ['2', '8', '10', '16'],
+    2,
+    'Decimal uses ten digits, 0 through 9, so its base is 10.',
+  ),
+  _ns(
+    4,
+    'Which of these digits can appear in a binary number?',
+    ['2', '1', '3', '9'],
+    1,
+    'Binary uses only two digits: 0 and 1.',
+  ),
+  _ns(
+    5,
+    'What is binary 1000 in decimal?',
+    ['4', '6', '8', '10'],
+    2,
+    'The leftmost 1 in 1000 occupies the eights place. The remaining places '
+        'are all zero.',
+  ),
+  _ns(
+    6,
+    'How many distinct digits does hexadecimal use?',
+    ['8', '10', '12', '16'],
+    3,
+    'Hexadecimal uses 0–9 and A–F, for sixteen distinct digits.',
+  ),
+  _ns(
+    7,
+    'What is hexadecimal A in decimal?',
+    ['9', '10', '11', '16'],
+    1,
+    'After 9, hexadecimal uses A to represent decimal 10.',
+  ),
+  _ns(
+    8,
+    'What is the binary form of decimal 3?',
+    ['01', '10', '11', '100'],
+    2,
+    'Binary 11 adds the twos place and the ones place, giving 3.',
+  ),
+  _ns(
+    9,
+    'Which number system uses digits 0 through 7?',
+    ['Binary', 'Decimal', 'Hexadecimal', 'Octal'],
+    3,
+    'Octal is base 8, so its digits run from 0 through 7.',
+  ),
+  _ns(
+    10,
+    'What is binary 1111 in decimal?',
+    ['12', '14', '15', '16'],
+    2,
+    'Add the four place values: 8 + 4 + 2 + 1 = 15.',
+  ),
+];
+
+/// RQ5's fill-in-the-blank question: typed, its one option is the answer.
+/// The design has no explanation for it; this one is written for the fake.
+/// Not in [sampleNumberSystemsQuiz] (10 multiple choice); a quiz generated
+/// from Week 2 with more than 10 questions reaches it.
+const sampleNumberSystemsBlank = Question(
+  id: '$numberSystemsQuizId-blank-1',
+  prompt: 'Binary uses the digits 0 and ____.',
+  category: sampleNumberSystemsSource,
+  type: QuestionType.fillInTheBlanks,
+  options: ['1'],
+  correctIndex: 0,
+  explanation: 'Binary is base 2, so its only digits are 0 and 1.',
+  sourceLabel: sampleNumberSystemsSource,
+);

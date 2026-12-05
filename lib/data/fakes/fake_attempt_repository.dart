@@ -125,22 +125,24 @@ class FakeAttemptRepository implements AttemptRepository {
     });
   }
 
-  /// Awards by score: study points = percent / 10 (rounded down) and XP =
-  /// percent / 2, so 16/20 (80%) earns +8 study points and +40 XP (132) and
-  /// a perfect run +10 and +50. Finishing twice books the points once.
+  /// Awards a game by score: study points = percent / 10 (rounded down) and
+  /// XP = percent / 2, so 16/20 (80%) earns +8 study points and +40 XP (132)
+  /// and a perfect run +10 and +50. Practice runs (a generated quiz, mistake
+  /// practice: [AttemptKind.awardsPoints] is false) are counted but earn
+  /// nothing. Finishing twice books the points once.
   @override
   Future<Attempt> finishAttempt(String attemptId) async {
     var award = false;
     final finished = await _config.answer('finishAttempt', () {
       final current = _find(attemptId);
       if (current.finishedAt != null) return current;
-      award = true;
+      award = current.kind.awardsPoints;
       final correct = current.answers.where((a) => a.isCorrect).length;
       final scored = current.copyWith(correctCount: correct);
       return _attempts[attemptId] = scored.copyWith(
         finishedAt: _clock(),
-        studyPointsEarned: scored.percent ~/ 10,
-        xpEarned: scored.percent ~/ 2,
+        studyPointsEarned: award ? scored.percent ~/ 10 : 0,
+        xpEarned: award ? scored.percent ~/ 2 : 0,
       );
     });
     if (award) {

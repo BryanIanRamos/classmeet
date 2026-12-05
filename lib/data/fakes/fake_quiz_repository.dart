@@ -13,6 +13,7 @@ class FakeQuizRepository implements QuizRepository {
   final List<Quiz> _quizzes = [...sampleQuizzes];
   final Map<String, List<Question>> _questions = {
     sampleQuizId: sampleIntroComputingQuestions,
+    numberSystemsQuizId: sampleNumberSystemsQuestions,
   };
 
   /// Adds a new quiz at the top of "My quizzes". Fake-only.

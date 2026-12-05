@@ -236,6 +236,34 @@ void main() {
     expect((done.studyPointsEarned, done.xpEarned), (10, 50));
   });
 
+  test('a practice run is scored but earns nothing', () async {
+    for (final kind in [AttemptKind.generated, AttemptKind.mistakePractice]) {
+      final a = await repo.startAttempt(
+        quizId: 'number-systems',
+        mode: GameMode.standard,
+        settings: const GameSettings(),
+        kind: kind,
+      );
+      expect(a.total, 10);
+      for (final q in await quizzes.fetchQuestions('number-systems')) {
+        await repo.recordAnswer(
+          a.id,
+          AnswerRecord(
+            questionId: q.id,
+            chosenIndex: q.correctIndex,
+            isCorrect: true,
+          ),
+        );
+      }
+      final done = await repo.finishAttempt(a.id);
+      expect(done.finishedAt, _now, reason: kind.name);
+      expect(done.correctCount, 10, reason: kind.name);
+      expect((done.studyPointsEarned, done.xpEarned), (0, 0));
+    }
+    expect(wallet.earnCalls, 0);
+    expect(AttemptKind.game.awardsPoints, isTrue);
+  });
+
   test('unknown ids throw', () async {
     await expectLater(
       repo.fetchAttempt('nope'),

@@ -8,7 +8,8 @@ import 'fake_quiz_repository.dart';
 import 'samples/create_samples.dart';
 
 /// [CreateRepository] with a staged fake generation. The new quiz joins the
-/// [FakeQuizRepository] and draws its questions from the Week 1 pool.
+/// [FakeQuizRepository] and draws its questions from its source's pool
+/// ([questionPoolFor]: Week 2 has its own, the rest use Week 1's).
 class FakeCreateRepository implements CreateRepository {
   FakeCreateRepository(
     this._config, {
@@ -72,7 +73,7 @@ class FakeCreateRepository implements CreateRepository {
     await _pause();
 
     final quizId = 'generated-${_nextQuiz++}';
-    final pool = weekOneQuestionPool;
+    final pool = questionPoolFor(setup.sourceMaterialId);
     final questions = [
       for (var i = 0; i < setup.questionCount; i++)
         pool[i % pool.length].copyWith(id: '$quizId-q${i + 1}'),

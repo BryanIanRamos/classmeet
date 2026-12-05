@@ -47,6 +47,10 @@ enum AttemptKind {
 
   /// Wrong answers cost a heart, and the run ends with the last one.
   bool get hasHearts => this == game;
+
+  /// Finishing books study points and XP (132). Generated quizzes and
+  /// mistake practice are practice: their ends show no score (GQ28, CP12).
+  bool get awardsPoints => this == game;
 }
 
 /// One play-through of a quiz (124, 125, 126, 129, 132).

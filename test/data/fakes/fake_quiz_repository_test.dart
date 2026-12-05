@@ -14,8 +14,8 @@ void main() {
 
   test('sample quiz matches 122 and 123', () async {
     final quizzes = await repo.fetchQuizzes();
-    expect(quizzes, hasLength(1));
-    final q = quizzes.single;
+    expect(quizzes.map((q) => q.id), ['intro-computing', 'number-systems']);
+    final q = quizzes.first;
     expect(q.id, 'intro-computing');
     expect(q.title, 'Intro to Computing Quiz');
     expect(q.classCode, 'ITE13');
@@ -60,6 +60,51 @@ void main() {
       }
     },
   );
+
+  test('the Number Systems quiz matches CS5', () async {
+    final q = await repo.fetchQuiz('number-systems');
+    expect(q.title, 'Week 2: Number Systems Quiz');
+    expect(q.classCode, 'ITE13');
+    expect(q.questionCount, 10);
+    expect(q.isAiGenerated, isTrue);
+    expect(q.bestPercent, isNull);
+  });
+
+  test('the 10 Number Systems questions are QS1 and GQ1–GQ27', () async {
+    final qs = await repo.fetchQuestions('number-systems');
+    expect(qs, hasLength(10));
+    expect(qs.map((q) => q.id).toSet(), hasLength(10));
+    String answer(Question q) => q.options[q.correctIndex];
+    expect(
+      qs.first.prompt,
+      'What is the decimal value of the binary number 1010?',
+    );
+    expect(qs.first.options, ['8', '10', '12', '16']);
+    expect(qs.map(answer), [
+      '10',
+      '110',
+      '10',
+      '1',
+      '8',
+      '16',
+      '10',
+      '11',
+      'Octal',
+      '15',
+    ]);
+    expect(
+      qs.first.explanation,
+      'From left to right, the digits in 1010 have place values of 8, 4, 2, '
+      'and 1. The 1s are in the 8 and 2 places, so 8 + 2 = 10.',
+    );
+    for (final q in qs) {
+      expect(q.type, QuestionType.multipleChoice);
+      expect(q.options, hasLength(4));
+      expect(q.category, 'Week 2 · Number Systems');
+      expect(q.sourceLabel, 'Week 2 · Number Systems');
+      expect(q.explanation, isNot(startsWith('Correct answer')));
+    }
+  });
 
   test('addQuiz puts the quiz first and serves its questions', () async {
     const quiz = Quiz(

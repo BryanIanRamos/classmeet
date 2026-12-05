@@ -1,6 +1,7 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_create_repository.dart';
 import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/streak.dart';
 import 'package:classmeet/data/models/wallet.dart';
@@ -102,6 +103,27 @@ void main() {
     expect((await quizzes.fetchQuiz(id)).title, 'Week 1: Computer Basics Quiz');
   });
 
+  test('a Week 2 source draws the Number Systems pool', () async {
+    final jobs = await repo
+        .generateQuiz(
+          const QuizSetup(sourceMaterialId: 'week-2', questionCount: 11),
+        )
+        .toList();
+    final qs = await quizzes.fetchQuestions(jobs.last.quizId!);
+    expect(qs, hasLength(11));
+    expect(qs.map((q) => q.id).toSet(), hasLength(11));
+    expect(
+      qs.first.prompt,
+      'What is the decimal value of the binary number 1010?',
+    );
+    expect(qs.every((q) => q.sourceLabel == 'Week 2 · Number Systems'), isTrue);
+    // RQ5's fill in the blank comes after the 10 multiple-choice questions.
+    final blank = qs.last;
+    expect(blank.type, QuestionType.fillInTheBlanks);
+    expect(blank.prompt, 'Binary uses the digits 0 and ____.');
+    expect(blank.options, ['1']);
+  });
+
   test('two generations get different quiz ids', () async {
     final a = (await repo.generateQuiz(const QuizSetup()).toList()).last;
     final b = (await repo.generateQuiz(const QuizSetup()).toList()).last;
@@ -119,7 +141,7 @@ void main() {
       failing.generateQuiz(const QuizSetup()),
       emitsInOrder([emitsError(isA<RepositoryException>()), emitsDone]),
     );
-    expect(await quizzes.fetchQuizzes(), hasLength(1));
+    expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
   });
 
   test('respects the latency between stages', () async {
@@ -151,6 +173,6 @@ void main() {
       emitsInOrder([emitsError(isA<RepositoryException>()), emitsDone]),
     );
     expect(wallet.spent, isEmpty);
-    expect(await quizzes.fetchQuizzes(), hasLength(1));
+    expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
   });
 }
