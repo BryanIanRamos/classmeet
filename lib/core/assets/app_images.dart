@@ -117,6 +117,21 @@ abstract final class AppImages {
     height: 162,
   );
 
+  /// Flame of the Study Streak hero (SS1, Figma "Flame artwork" 5583:7277).
+  static const homeStreakFlame = AppImage(
+    'assets/images/home/home_streak_flame.png',
+    width: 122,
+    height: 138,
+  );
+
+  /// Ollie with a magnifier on the join-class preview (CF1 "LF/Image"
+  /// 5567:6529): the image fill's original, fitted to the card's 80 height.
+  static const homeJoinPreviewOwl = AppImage(
+    'assets/images/home/home_join_preview_owl.png',
+    width: 74,
+    height: 80,
+  );
+
   // study card art (1.8): text-free, Flutter draws the copy on top
   /// "Create something new" card: Ollie with a cap and a pointer
   /// (Figma 5442:14604, frames 92, 119, 120).
@@ -287,6 +302,8 @@ abstract final class AppImages {
     homeQuestCardGk,
     homeQuestCardStreak,
     homeQuestCardSurvey,
+    homeStreakFlame,
+    homeJoinPreviewOwl,
     studyCreateSomethingNew,
     studyListenCard,
     splashBoard,
