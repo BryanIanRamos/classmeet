@@ -90,6 +90,7 @@ final allPaths = [
   Routes.readerQuizMe('week-1'),
   Routes.readerNotes('week-1'),
   Routes.studyTool('flashcards'),
+  Routes.studyQuizzes,
   Routes.create,
   Routes.quizSource,
   Routes.quizCustomize,

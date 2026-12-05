@@ -19,6 +19,7 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/profile/presentation/widgets/profile_header.dart';
 import 'package:classmeet/features/study/application/study_materials_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/study_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/materials_format.dart';
 import 'package:classmeet/features/study/presentation/widgets/materials_hero_card.dart';
 import 'package:classmeet/features/study/presentation/widgets/materials_in_progress_card.dart';
@@ -526,7 +527,15 @@ void main() {
         await tester.tap(tile(kind));
         await tester.pumpAndSettle();
         expect(location(tester), Routes.studyTool(kind.name));
-        expect(find.byType(ComingSoonScreen), findsOneWidget);
+        // Quizzes is CS5; the other tools are not built yet (GAP-12).
+        expect(
+          find.byType(YourQuizzesScreen),
+          kind == MaterialKind.quiz ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byType(ComingSoonScreen),
+          kind == MaterialKind.quiz ? findsNothing : findsOneWidget,
+        );
       });
     }
 
@@ -564,7 +573,8 @@ void main() {
     });
 
     // Reviewers and mind maps open the reader (a mind map on its Visual tab);
-    // quizzes and flashcards have no screen yet (GAP-12).
+    // quizzes open "Your quizzes" (CS5); flashcards have no screen yet
+    // (GAP-12).
     for (final (kind, id, expected) in <(MaterialKind, String, String)>[
       (MaterialKind.reviewer, 'week-1', Routes.reader('week-1')),
       (

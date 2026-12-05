@@ -51,6 +51,9 @@ abstract final class Routes {
       '/study/reader/$materialId${tab == null ? '' : '?tab=$tab'}';
   static String studyTool(String tool) => '/study/tool/$tool';
 
+  /// "Your quizzes" (CS5): the Quizzes tool, where a generated quiz exits to.
+  static const studyQuizzes = '/study/tool/quiz';
+
   /// "Quiz me" on a sentence in the reader (GAP-29, ComingSoon).
   static String readerQuizMe(String materialId) =>
       '/study/reader/$materialId/quiz-me';
