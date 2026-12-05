@@ -27,8 +27,9 @@ import 'listen_transcript.dart';
 /// A card ([ListenCard]) holds the title ("Week 1 · Computer Basics"), the
 /// transcript, the scrubber and the buttons; "Playback speed" and its chips
 /// ([ListenSpeedChips]) sit right under it (its own 12 of padding are the
-/// space). The sound is faked for now: a timer
-/// moves the position ([ListenController]; text to speech comes in 10.5).
+/// space). On the phone the transcript is read aloud by its text to speech,
+/// sentence by sentence; elsewhere a timer plays it silently
+/// ([ListenController]).
 ///
 /// Loading shows a loader; a failed load an [ErrorState] that loads the
 /// transcript again; a transcript with no sentences an [EmptyState]

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
 import '../core/env.dart';
+import 'device/speech_engine.dart';
 import 'fakes/fake_ai_repository.dart';
 import 'fakes/fake_attempt_repository.dart';
 import 'fakes/fake_auth_repository.dart';
@@ -57,6 +58,13 @@ final fakeConfigProvider = Provider<FakeConfig>((ref) => FakeConfig.fromEnv());
 /// the shared_preferences store; the default keeps them in memory, so tests
 /// and renders start clean (override it with a seeded [MemoryDevicePrefs]).
 final devicePrefsProvider = Provider<DevicePrefs>((ref) => MemoryDevicePrefs());
+
+/// Reads Listen's transcripts aloud (10.5). `main` overrides it with the
+/// phone's text to speech on Android and iOS; the default is silent, so
+/// tests, renders and desktop builds play the transcript's own timing.
+final speechEngineProvider = Provider<SpeechEngine>(
+  (ref) => const SilentSpeechEngine(),
+);
 
 // Home, profile and onboarding.
 final authRepositoryProvider = Provider<AuthRepository>(

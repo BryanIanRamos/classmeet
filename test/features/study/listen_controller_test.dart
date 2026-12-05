@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:classmeet/data/device/speech_engine.dart';
 import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
@@ -50,10 +51,12 @@ Duration _s(num seconds) => Duration(milliseconds: (seconds * 1000).round());
 ProviderContainer _container({
   Future<Transcript> Function(String id)? onTranscript,
   DevicePrefs? prefs,
+  SpeechEngine? voice,
 }) {
   final container = ProviderContainer(
     overrides: [
       if (prefs != null) devicePrefsProvider.overrideWithValue(prefs),
+      if (voice != null) speechEngineProvider.overrideWithValue(voice),
       readerRepositoryProvider.overrideWithValue(
         TestReaderRepository(
           onTranscript: (id, _) =>
@@ -73,7 +76,8 @@ class _Rig {
   _Rig({
     Future<Transcript> Function(String id)? onTranscript,
     DevicePrefs? prefs,
-  }) : c = _container(onTranscript: onTranscript, prefs: prefs) {
+    SpeechEngine? voice,
+  }) : c = _container(onTranscript: onTranscript, prefs: prefs, voice: voice) {
     sub = c.listen(_listen, (_, _) => changes++);
   }
 
@@ -101,14 +105,207 @@ class _Rig {
 }
 
 /// A rig whose transcript has arrived.
-Future<_Rig> _loaded(WidgetTester tester) async {
-  final rig = _Rig();
+Future<_Rig> _loaded(WidgetTester tester, {SpeechEngine? voice}) async {
+  final rig = _Rig(voice: voice);
   await tester.pump();
   return rig;
 }
 
+/// A voice that says each sentence until the test calls [finish].
+class _Voice implements SpeechEngine {
+  /// Every sentence asked for, with its rate.
+  final said = <(String, double)>[];
+  final _pending = <Completer<void>>[];
+  int stops = 0;
+
+  /// When set, every [speak] fails with it.
+  Object? failWith;
+
+  @override
+  bool get speaks => true;
+
+  @override
+  Future<void> speak(String text, {required double rate}) {
+    said.add((text, rate));
+    if (failWith case final error?) return Future.error(error);
+    final done = Completer<void>();
+    _pending.add(done);
+    return done.future;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+
+  /// The voice finishes the [index]th sentence it was asked for (the latest
+  /// by default).
+  Future<void> finish(WidgetTester tester, [int? index]) async {
+    _pending[index ?? _pending.length - 1].complete();
+    await tester.pump();
+  }
+}
+
 void main() {
   group('ListenController', () {
+    group('with a voice (10.5)', () {
+      testWidgets('says the sentence under the position at the speed', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller
+          ..setSpeed(PlaybackSpeed.x15)
+          ..play();
+        expect(voice.said, [('One.', 1.5)]);
+        rig.controller.pause();
+      });
+
+      testWidgets('waits before the next sentence until the voice is done', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller.play();
+        await tester.pump(const Duration(seconds: 12));
+        expect(rig.state.position, _s(10) - const Duration(milliseconds: 1));
+        expect(rig.state.currentIndex, 0, reason: 'still on the first');
+        expect(rig.state.playing, isTrue);
+
+        await voice.finish(tester);
+        expect(rig.state.position, _s(10));
+        expect(voice.said.map((s) => s.$1), ['One.', 'Two.']);
+        await tester.pump(const Duration(seconds: 1));
+        expect(rig.state.position, _s(11));
+        expect(rig.state.currentIndex, 1);
+        rig.controller.pause();
+      });
+
+      testWidgets('jumps to the next sentence when the voice is quicker', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller.play();
+        await tester.pump(const Duration(seconds: 3));
+        await voice.finish(tester);
+        expect(rig.state.position, _s(10));
+        expect(voice.said.last.$1, 'Two.');
+        rig.controller.pause();
+      });
+
+      testWidgets('the last sentence ends the playback when it is said', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller
+          ..seek(_s(35))
+          ..play();
+        expect(voice.said.single.$1, 'Four.');
+        await tester.pump(const Duration(seconds: 10));
+        expect(rig.state.position, _s(40) - const Duration(milliseconds: 1));
+        expect(rig.state.playing, isTrue);
+
+        await voice.finish(tester);
+        expect(rig.state.position, _s(40));
+        expect(rig.state.playing, isFalse);
+        await rig.expectQuiet(tester);
+      });
+
+      testWidgets('pause cuts the voice short; play says the sentence again', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller.play();
+        await tester.pump(const Duration(seconds: 2));
+        rig.controller.pause();
+        expect(voice.stops, 1);
+
+        // The cut sentence ending late changes nothing.
+        await voice.finish(tester);
+        expect(rig.state.position, _s(2));
+        expect(voice.said, hasLength(1));
+        await rig.expectQuiet(tester);
+
+        rig.controller.play();
+        expect(voice.said.map((s) => s.$1), ['One.', 'One.']);
+        rig.controller.pause();
+      });
+
+      testWidgets('a seek while playing says the sentence it lands in', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller
+          ..play()
+          ..seek(_s(25));
+        expect(voice.stops, 1);
+        expect(voice.said.map((s) => s.$1), ['One.', 'Three.']);
+
+        // The first sentence ending after the seek is ignored.
+        await voice.finish(tester, 0);
+        expect(rig.state.position, _s(25));
+        expect(voice.said, hasLength(2));
+        rig.controller.pause();
+      });
+
+      testWidgets('a seek while paused says nothing', (tester) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller.seek(_s(25));
+        expect(voice.said, isEmpty);
+        expect(voice.stops, 0);
+      });
+
+      testWidgets('a new speed is heard from the next sentence', (
+        tester,
+      ) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller
+          ..play()
+          ..setSpeed(PlaybackSpeed.x075);
+        expect(voice.said, [('One.', 1.0)]);
+        await voice.finish(tester);
+        expect(voice.said.last, ('Two.', 0.75));
+        rig.controller.pause();
+      });
+
+      testWidgets('a failing voice is reported and the timer plays on', (
+        tester,
+      ) async {
+        final voice = _Voice()..failWith = StateError('no voice');
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller.play();
+        await tester.pump();
+        expect(tester.takeException(), isA<StateError>());
+
+        await tester.pump(const Duration(seconds: 15));
+        expect(rig.state.position, _s(15), reason: 'not held');
+        expect(rig.state.currentIndex, 1);
+        expect(voice.said, hasLength(1), reason: 'not asked again');
+        rig.controller.pause();
+      });
+
+      testWidgets('leaving stops the voice', (tester) async {
+        final voice = _Voice();
+        final rig = await _loaded(tester, voice: voice);
+        rig.controller.play();
+        await rig.leave(tester);
+        expect(voice.stops, 1);
+        await rig.expectQuiet(tester);
+      });
+
+      testWidgets('a silent engine leaves the timer alone', (tester) async {
+        final rig = await _loaded(tester, voice: const SilentSpeechEngine());
+        rig.controller.play();
+        await tester.pump(const Duration(seconds: 15));
+        expect(rig.state.position, _s(15));
+        rig.controller.pause();
+      });
+    });
+
     group('the remembered speed (D-22)', () {
       test('starts at 1x, and at the speed picked last time', () {
         expect(_Rig().state.speed, PlaybackSpeed.x1);
