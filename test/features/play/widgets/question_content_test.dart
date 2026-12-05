@@ -1,7 +1,7 @@
 import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/widgets/feedback/app_feedback_card.dart';
-import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
+import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/create.dart';
@@ -135,7 +135,7 @@ void main() {
       await tester.tap(find.text('Hard drive'));
       expect(calls, ['select 2']);
       final typed = await _pump(tester, runOf(questions: [identification(1)]));
-      await tester.enterText(find.byType(AppTextField), 'RAM');
+      await tester.enterText(find.byType(AppAnswerField), 'RAM');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       expect(typed, ['typed RAM', 'submit']);
     });

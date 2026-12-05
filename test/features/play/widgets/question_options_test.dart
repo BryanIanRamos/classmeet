@@ -1,5 +1,5 @@
 import 'package:classmeet/core/theme/app_colors.dart';
-import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
+import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
 import 'package:classmeet/features/play/application/quiz_run_controller.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_options.dart';
@@ -239,14 +239,14 @@ void main() {
         await pumpOptions(tester, runOf(questions: _typed));
         expect(find.byType(AppAnswerOption), findsNothing);
         expect(find.byType(QuestionTypedAnswer), findsOneWidget);
-        expect(find.byType(AppTextField), findsOneWidget);
-        expect(find.text('Type your answer'), findsOneWidget);
+        expect(find.byType(AppAnswerField), findsOneWidget);
+        expect(find.text('Type your answer…'), findsOneWidget);
       });
 
       testWidgets('reports the typing and the Done key', (tester) async {
         final typed = <String>[];
         await pumpOptions(tester, runOf(questions: _typed), typed: typed);
-        await tester.enterText(find.byType(AppTextField), 'RAM');
+        await tester.enterText(find.byType(AppAnswerField), 'RAM');
         await tester.testTextInput.receiveAction(TextInputAction.done);
         expect(typed, ['RAM', '<done>']);
       });
@@ -262,7 +262,7 @@ void main() {
       testWidgets('waits while an answer is saved', (tester) async {
         await pumpOptions(tester, runOf(questions: _typed, saving: true));
         expect(
-          tester.widget<AppTextField>(find.byType(AppTextField)).enabled,
+          tester.widget<AppAnswerField>(find.byType(AppAnswerField)).enabled,
           isFalse,
         );
       });
@@ -286,7 +286,7 @@ void main() {
             .text;
 
         await pumpRun(runOf(questions: _typed));
-        await tester.enterText(find.byType(AppTextField), 'RAM');
+        await tester.enterText(find.byType(AppAnswerField), 'RAM');
         expect(text(), 'RAM');
         // The same question and try: the box keeps its text.
         await pumpRun(runOf(questions: _typed, typed: 'RAM'));
@@ -294,7 +294,7 @@ void main() {
         // Another try.
         await pumpRun(runOf(questions: _typed, tries: 1));
         expect(text(), isEmpty);
-        await tester.enterText(find.byType(AppTextField), 'ROM');
+        await tester.enterText(find.byType(AppAnswerField), 'ROM');
         // Another question.
         await pumpRun(
           runOf(questions: [identification(1), identification(2)], index: 1),
@@ -309,7 +309,7 @@ void main() {
           tester,
           runOf(questions: _typed, phase: QuizRunPhase.wrong, typed: 'RAM'),
         );
-        expect(find.byType(AppTextField), findsNothing);
+        expect(find.byType(AppAnswerField), findsNothing);
         expect(find.text('RAM'), findsOneWidget);
         expect(
           tester.widget<AppAnswerOption>(find.byType(AppAnswerOption)).state,

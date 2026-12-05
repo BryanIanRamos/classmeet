@@ -9,7 +9,7 @@ import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
-import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
+import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/comment.dart';
@@ -537,7 +537,7 @@ void main() {
   group('an identification question (GAP-16)', () {
     final typed = [identification(1)];
 
-    Finder field() => find.byType(AppTextField);
+    Finder field() => find.byType(AppAnswerField);
 
     /// Types [text], and lets the screen see it.
     Future<void> type(WidgetTester tester, String text) async {
@@ -1274,14 +1274,14 @@ void main() {
           await tapAndSettle(tester, button('Next question'));
 
           noOverflow('typed question');
-          await tester.enterText(find.byType(AppTextField), longText);
+          await tester.enterText(find.byType(AppAnswerField), longText);
           await tester.pump();
-          await tester.enterText(find.byType(AppTextField), 'RAM');
+          await tester.enterText(find.byType(AppAnswerField), 'RAM');
           await tester.pump();
           await tapAndSettle(tester, button('Check answer'));
           noOverflow('typed wrong answer sheet');
           await tapAndSettle(tester, button('Try again'));
-          await tester.enterText(find.byType(AppTextField), longText);
+          await tester.enterText(find.byType(AppAnswerField), longText);
           await tester.pump();
           await tapAndSettle(tester, button('Check answer'));
           noOverflow('typed correct');

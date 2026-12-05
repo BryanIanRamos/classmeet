@@ -96,12 +96,13 @@ final class QuizRun {
   /// answers still wait for "Check answer".
   bool get checksOnTap => kind == AttemptKind.generated && !isTyped;
 
-  /// The question is answered in words, not picked (GAP-16): an
-  /// identification question whose only option is the answer.
+  /// The question is answered in words, not picked: an identification or
+  /// fill-in-the-blank question whose only option is the answer (RQ5, RQ6).
   bool get isTyped => hasQuestions && isTypedQuestion(question);
 
   static bool isTypedQuestion(Question question) =>
-      question.type == QuestionType.identification &&
+      (question.type == QuestionType.identification ||
+          question.type == QuestionType.fillInTheBlanks) &&
       question.options.length == 1;
 
   bool get hasAnswer => isTyped ? typed.trim().isNotEmpty : selected != null;
