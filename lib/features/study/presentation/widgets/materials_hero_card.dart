@@ -18,8 +18,9 @@ import '../../../../core/widgets/display/illustrated_card.dart';
 /// is not laid out, and [IllustratedCard] draws its border over the padding the
 /// same way) and is 208 wide, so it stops short of Ollie, who stands on the
 /// right. The card art is Ollie with a graduation cap
-/// ([AppImages.studyCreateSomethingNew]) over the Plume-300 fill. The button
-/// is a Plume button (INC-12).
+/// ([AppImages.studyCreateSomethingNew]) over the Plume-300 fill: as wide as
+/// the card at 428, cropped on both sides on a narrower card (centred, D-24)
+/// so Ollie stays off the copy. The button is a Plume button (INC-12).
 class MaterialsHeroCard extends StatelessWidget {
   const MaterialsHeroCard({super.key, required this.onCreate});
 
@@ -32,6 +33,10 @@ class MaterialsHeroCard extends StatelessWidget {
   /// Width of the title block (spec 92, "Frame 1134").
   static const textWidth = 208.0;
 
+  /// Where a narrower card crops the art: a fifth of the cut on the left, the
+  /// rest on the right (D-24).
+  static const _artAlignment = Alignment(-0.6, 0);
+
   /// Gap between the title block and the button (spec 92, "Frame 1149").
   static const _rowGap = 10.0;
 
@@ -40,6 +45,7 @@ class MaterialsHeroCard extends StatelessWidget {
     final ink = context.colors.textPrimary;
     return IllustratedCard(
       art: AppImages.studyCreateSomethingNew,
+      artAlignment: _artAlignment,
       color: AppColors.plume300,
       minHeight: height,
       child: Column(

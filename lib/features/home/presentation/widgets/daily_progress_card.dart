@@ -16,7 +16,9 @@ import '../../../../data/models/study_plan.dart';
 /// 394×189 on the 428 frame, Sage-300 fill and border, radius 16. The copy
 /// block starts 16 from the left and 20 from the top, with 10 between its
 /// rows. The card art is Ollie on books ([AppImages.homeHeroProgress]), over
-/// the Sage-300 fill.
+/// the Sage-300 fill. It is as wide as the card at 428; a narrower card
+/// crops it on both sides (centred, D-24), so the sparkle by the copy stays
+/// clear of "remaining" and Ollie loses a little on the right instead.
 ///
 /// When nothing is left today the line reads "All done for today"
 /// (provisional: the design shows only the remaining count).
@@ -32,6 +34,10 @@ class DailyProgressCard extends StatelessWidget {
 
   /// Card height in the design.
   static const height = 189.0;
+
+  /// Where a narrower card crops the art: a quarter of the cut on the left,
+  /// the rest on the right (D-24).
+  static const _artAlignment = Alignment(-0.5, 0);
 
   /// Gap between the rows of the copy block (spec 8, "Frame 1149").
   static const _rowGap = 10.0;
@@ -49,6 +55,7 @@ class DailyProgressCard extends StatelessWidget {
     final remaining = progress.remaining;
     return IllustratedCard(
       art: AppImages.homeHeroProgress,
+      artAlignment: _artAlignment,
       minHeight: height,
       padding: _padding,
       child: Column(
