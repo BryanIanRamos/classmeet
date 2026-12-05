@@ -28,6 +28,9 @@ const _tf = ['True', 'False'];
 /// Where the questions come from, under the feedback card (v2 QF3/QF4).
 const sampleIntroComputingSource = 'Week 1 · Computer Basics';
 
+/// The topic above each question ("INTRO TO COMPUTING", QS2, QS3).
+const sampleIntroComputingTopic = 'Intro to Computing';
+
 Question _mc(
   int n,
   String prompt,
@@ -37,6 +40,7 @@ Question _mc(
 ) => Question(
   id: '$sampleQuizId-q$n',
   prompt: prompt,
+  category: sampleIntroComputingTopic,
   options: options,
   correctIndex: correct,
   explanation: explanation,
@@ -47,6 +51,7 @@ Question _tfq(int n, String prompt, bool answer, String explanation) =>
     Question(
       id: '$sampleQuizId-q$n',
       prompt: prompt,
+      category: sampleIntroComputingTopic,
       type: QuestionType.trueOrFalse,
       options: _tf,
       correctIndex: answer ? 0 : 1,
@@ -63,6 +68,7 @@ final List<Question> sampleIntroComputingQuestions = [
     id: sampleQuestionId,
     prompt:
         'Which part of the computer carries out instructions from programs?',
+    category: sampleIntroComputingTopic,
     options: ['Monitor', 'Central Processing Unit', 'Hard drive', 'Keyboard'],
     correctIndex: 1,
     explanation:

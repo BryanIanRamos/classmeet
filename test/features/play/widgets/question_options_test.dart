@@ -11,7 +11,7 @@ import '../../../helpers/app_fonts.dart';
 import '../question_test_helpers.dart';
 
 const _idle = AppAnswerOptionState.idle;
-const _picked = AppAnswerOptionState.selected;
+const _picked = AppAnswerOptionState.picked;
 const _right = AppAnswerOptionState.correct;
 const _wrong = AppAnswerOptionState.wrong;
 const _missed = AppAnswerOptionState.revealed;

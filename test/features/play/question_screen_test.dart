@@ -32,7 +32,7 @@ import '../../helpers/app_fonts.dart';
 import 'question_test_helpers.dart';
 
 const _idle = AppAnswerOptionState.idle;
-const _picked = AppAnswerOptionState.selected;
+const _picked = AppAnswerOptionState.picked;
 const _right = AppAnswerOptionState.correct;
 const _wrong = AppAnswerOptionState.wrong;
 
@@ -61,8 +61,8 @@ void main() {
       expect(find.text('Question 1 of 20'), findsOneWidget);
       expect(find.text('Reviewer Quest'), findsOneWidget);
       expect(find.text('Multiple choice'), findsOneWidget);
-      // The sample question has no topic of its own, so its quiz stands in.
-      expect(find.text('INTRO TO COMPUTING QUIZ'), findsOneWidget);
+      // The sample question's topic, in capitals (QS2).
+      expect(find.text('INTRO TO COMPUTING'), findsOneWidget);
       expect(
         find.text(
           'Which part of the computer carries out instructions from programs?',

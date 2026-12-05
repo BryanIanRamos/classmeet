@@ -23,7 +23,8 @@ final class QuestionOptionRow {
 
 /// The rows of the answer list in the state [run] is in.
 ///
-/// - Answering (124): every option, the picked one filled.
+/// - Answering (124, QS3): every option, the picked one in the v2 picked
+///   look (Sage-100, a Plume-500 dot).
 /// - Wrong (129): every option, the picked one Talon with a cross; the right
 ///   one stays hidden among the others.
 /// - Correct (125, QF3): every option, the right one Sprout with a check.
@@ -63,7 +64,7 @@ List<QuestionOptionRow> questionOptionRows(QuizRun run) {
       for (var i = 0; i < options.length; i++)
         QuestionOptionRow(
           label: options[i],
-          state: i == picked ? AppAnswerOptionState.selected : idle,
+          state: i == picked ? AppAnswerOptionState.picked : idle,
           index: i,
         ),
     ],
