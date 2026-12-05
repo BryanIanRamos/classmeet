@@ -66,6 +66,57 @@ abstract final class AppImages {
     provisional: true,
   );
 
+  // home card art (1.8): text-free, Flutter draws the copy on top
+  /// hero card: Ollie on books in clouds (Figma 5438:7300, frame 8).
+  static const homeHeroProgress = AppImage(
+    'assets/images/home/home_hero_progress.png',
+    width: 394,
+    height: 189,
+  );
+
+  /// streak card: flame in clouds (Figma 5438:7415, frame 8).
+  static const homeCardStreak = AppImage(
+    'assets/images/home/home_card_streak.png',
+    width: 193,
+    height: 106,
+  );
+
+  /// talon card: coins in clouds (Figma 5438:8341, frame 8).
+  static const homeCardTalons = AppImage(
+    'assets/images/home/home_card_talons.png',
+    width: 193,
+    height: 106,
+  );
+
+  /// "Learn together" banner: Ollie with a magnifier, paper plane
+  /// (Figma 5438:9793, frame 13.1).
+  static const homeJoinLearnTogether = AppImage(
+    'assets/images/home/home_join_learn_together.png',
+    width: 426,
+    height: 154,
+  );
+
+  /// daily quiz quest card: Sage wave (Figma 5438:10124, frame 14).
+  static const homeQuestCardGk = AppImage(
+    'assets/images/home/home_quest_card_gk.png',
+    width: 394,
+    height: 198,
+  );
+
+  /// streak milestone quest card: Plume wave (Figma 5438:10147, frame 14).
+  static const homeQuestCardStreak = AppImage(
+    'assets/images/home/home_quest_card_streak.png',
+    width: 394,
+    height: 198,
+  );
+
+  /// survey quest card: Sky wave (Figma 5438:10166, frame 14).
+  static const homeQuestCardSurvey = AppImage(
+    'assets/images/home/home_quest_card_survey.png',
+    width: 394,
+    height: 162,
+  );
+
   // onboarding
   /// chalkboard layer of the splash scene (Figma 5444:10022, frames 94).
   static const splashBoard = AppImage(
@@ -153,6 +204,13 @@ abstract final class AppImages {
     coin,
     owl,
     owlBooks,
+    homeHeroProgress,
+    homeCardStreak,
+    homeCardTalons,
+    homeJoinLearnTogether,
+    homeQuestCardGk,
+    homeQuestCardStreak,
+    homeQuestCardSurvey,
     splashBoard,
     splashOwlTeacher,
     splashClassroom,

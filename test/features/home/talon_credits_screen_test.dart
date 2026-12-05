@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 
 import 'package:classmeet/core/assets/app_icons.dart';
+import 'package:classmeet/core/assets/app_images.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_semantic_colors.dart';
@@ -297,14 +298,15 @@ void main() {
       final check = tester.widget<Icon>(find.byIcon(AppIcons.circleCheck));
       expect((check.color, check.size), (AppColors.sage500, 16));
 
-      // Each quest card: its own fill, border and icon, with title and icon in
-      // the card's ink.
-      for (final (id, title, fill, border, icon, ink) in [
+      // Each quest card: its own fill, border, wave art and icon, with title
+      // and icon in the card's ink.
+      for (final (id, title, fill, border, art, icon, ink) in [
         (
           dailyQuizQuestId,
           'Daily General Knowledge Quiz',
           AppColors.sage50,
           AppColors.sage300,
+          AppImages.homeQuestCardGk,
           AppIcons.brain,
           AppColors.sage700,
         ),
@@ -313,6 +315,7 @@ void main() {
           'Study Streak Milestone I',
           AppColors.sage50,
           AppColors.plume300,
+          AppImages.homeQuestCardStreak,
           AppIcons.flame,
           AppColors.plume500,
         ),
@@ -321,13 +324,14 @@ void main() {
           'Weekly Survey',
           AppColors.sky50,
           AppColors.sky300,
+          AppImages.homeQuestCardSurvey,
           AppIcons.filePen, // spec 14 is li:file-pen (Home 8: file-pen-line)
           AppColors.sky900,
         ),
       ]) {
         final shell = shellOf(tester, card(id));
         expect((shell.color, shell.borderColor), (fill, border), reason: id);
-        expect((shell.radius, shell.art), (16, null), reason: id);
+        expect((shell.radius, shell.art), (16, art), reason: id);
         final glyph = tester.widget<Icon>(inCard(id, find.byIcon(icon)));
         expect((glyph.color, glyph.size), (ink, 24), reason: id);
         expect(styleOf(tester, title).color, ink, reason: id);

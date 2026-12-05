@@ -23,6 +23,7 @@ enum QuestCardLook {
   /// each side than the other two cards' (spec 14, "Frame 1300": 13 from the
   /// card's edge, not 17).
   daily(
+    art: AppImages.homeQuestCardGk,
     icon: AppIcons.brain,
     fill: AppColors.sage50,
     border: AppColors.sage300,
@@ -36,6 +37,7 @@ enum QuestCardLook {
   /// "Study Streak Milestone I": Sage-50 fill, Plume-300 border, Plume-500
   /// title, icon, bar and note.
   milestone(
+    art: AppImages.homeQuestCardStreak,
     icon: AppIcons.flame,
     fill: AppColors.sage50,
     border: AppColors.plume300,
@@ -51,6 +53,7 @@ enum QuestCardLook {
   /// Sky-700 note. No progress bar. The design repeats the milestone's
   /// sentence here, a copy-paste slip (INC); this note is provisional.
   survey(
+    art: AppImages.homeQuestCardSurvey,
     icon: AppIcons.filePen,
     fill: AppColors.sky50,
     border: AppColors.sky300,
@@ -62,6 +65,7 @@ enum QuestCardLook {
   );
 
   const QuestCardLook({
+    required this.art,
     required this.icon,
     required this.fill,
     required this.border,
@@ -79,6 +83,9 @@ enum QuestCardLook {
     QuestKind.milestone => milestone,
     QuestKind.survey => survey,
   };
+
+  /// The wave over the fill (text-free card art, 1.8).
+  final AppImage art;
 
   final IconData icon;
   final Color fill;
@@ -128,8 +135,7 @@ enum QuestCardLook {
 /// * available: "Answer survey" for the survey and "Take today's quiz"
 ///   (provisional) for a daily quiz, which run [onOpen].
 ///
-/// The card art (a wave over the fill, manual export 1.8) arrives as [art].
-/// Until then the card is its plain fill.
+/// The card art is the look's wave ([QuestCardLook.art]); [art] replaces it.
 class QuestCard extends StatelessWidget {
   const QuestCard({
     super.key,
@@ -151,7 +157,7 @@ class QuestCard extends StatelessWidget {
   /// The claim is running: the button stays "Claim reward" but ignores taps.
   final bool claiming;
 
-  /// Text-free card art (manual export 1.8); null shows the plain fill.
+  /// Text-free card art in place of the look's own wave.
   final AppImage? art;
 
   /// Icon slot and minimum height of the header ("Navbar Top (Left Item)"
@@ -212,7 +218,7 @@ class QuestCard extends StatelessWidget {
     ];
 
     return IllustratedCard(
-      art: art,
+      art: art ?? look.art,
       color: look.fill,
       borderColor: look.border,
       padding: EdgeInsets.symmetric(

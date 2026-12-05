@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/assets/app_images.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -12,8 +13,8 @@ import '../../../../core/widgets/display/illustrated_card.dart';
 ///
 /// Full width and 154 high, flush with the bar: no radius, no outline. The
 /// card art (a Talon gradient with Ollie, clouds and the paper plane:
-/// `home_join_learn_together`) arrives with the manual exports (1.8); until
-/// then the card is plain Talon-100, which is close to the average of the art.
+/// [AppImages.homeJoinLearnTogether]) lies over plain Talon-100, which is
+/// close to the average of the art and shows until it loads.
 ///
 /// The copy block ("Frame 4", 199 wide, padding 12, gap 4) is centred
 /// vertically. The spec gives sizes only, so its left edge (194) is measured
@@ -38,6 +39,7 @@ class JoinBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IllustratedCard(
+      art: AppImages.homeJoinLearnTogether,
       color: AppColors.talon100,
       radius: AppRadii.none,
       minHeight: height,

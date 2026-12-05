@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/assets/app_images.dart';
 import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -14,8 +15,8 @@ import '../../../../data/models/study_plan.dart';
 ///
 /// 394×189 on the 428 frame, Sage-300 fill and border, radius 16. The copy
 /// block starts 16 from the left and 20 from the top, with 10 between its
-/// rows. The card art (Ollie on books, `home_hero_progress`) arrives with the
-/// manual exports (1.8); until then the card is plain Sage-300.
+/// rows. The card art is Ollie on books ([AppImages.homeHeroProgress]), over
+/// the Sage-300 fill.
 ///
 /// When nothing is left today the line reads "All done for today"
 /// (provisional: the design shows only the remaining count).
@@ -47,6 +48,7 @@ class DailyProgressCard extends StatelessWidget {
     final accent = context.colors.textSecondaryAccent;
     final remaining = progress.remaining;
     return IllustratedCard(
+      art: AppImages.homeHeroProgress,
       minHeight: height,
       padding: _padding,
       child: Column(

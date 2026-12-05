@@ -1,24 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/app_images.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/illustrated_card.dart';
 
-/// Colours of the two Home stat cards (frame 8).
+/// Colours and art of the two Home stat cards (frame 8).
 enum HomeStatTone {
-  /// "Study streak": Ember-500 fill, Ember-700 border.
-  streak(AppColors.ember500, AppColors.ember700),
+  /// "Study streak": Ember-500 fill, Ember-700 border, flame art.
+  streak(AppColors.ember500, AppColors.ember700, AppImages.homeCardStreak),
 
-  /// "Talon credits": Talon-500 fill, Talon-700 border.
-  talons(AppColors.talon500, AppColors.talon700);
+  /// "Talon credits": Talon-500 fill, Talon-700 border, coin art.
+  talons(AppColors.talon500, AppColors.talon700, AppImages.homeCardTalons);
 
-  const HomeStatTone(this.fill, this.border);
+  const HomeStatTone(this.fill, this.border, this.art);
 
   final Color fill;
   final Color border;
+
+  /// Text-free card art (1.8); [fill] shows until it loads.
+  final AppImage art;
 }
 
 /// A Home stat card (frame 8, "Frame 1181" and "Frame 1182"): a big number
@@ -28,9 +32,8 @@ enum HomeStatTone {
 /// 193×106 on the 428 frame, radius 16. The number column sits 18 from the
 /// left and 15 from the top; the labels start 8 after it, 24 from the top.
 /// H1 number with the unit pulled up 5 (Figma gap -5); the title is 12/16
-/// Bold (C2 with Figma's Bold override). The flame and coin art
-/// arrives with the manual exports (1.8); until then the card is its plain
-/// tone colour.
+/// Bold (C2 with Figma's Bold override). The flame and coin art comes with
+/// the tone.
 ///
 /// When the content is wider than the card (a two-digit number on a 360 dp
 /// screen, where the card is 160 wide) it scales down as a whole instead of
@@ -88,6 +91,7 @@ class HomeStatCard extends StatelessWidget {
       label: '$title: $value $unit. $caption. $linkLabel',
       excludeSemantics: true,
       child: IllustratedCard(
+        art: tone.art,
         color: tone.fill,
         borderColor: tone.border,
         minHeight: height,
