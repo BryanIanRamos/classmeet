@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../assets/app_icons.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/buttons/app_button.dart';
+import '../../widgets/display/app_info_row.dart';
+import '../../widgets/display/app_status_card.dart';
 import '../../widgets/layout/app_sheet.dart';
 import '../../widgets/layout/screen_background.dart';
+import '../../widgets/layout/status_scaffold.dart';
 import '../../widgets/layout/step_scaffold.dart';
 
 Widget _title(String text) => Padding(
@@ -224,6 +228,44 @@ class StepScaffoldMatrix extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// [StatusScaffold] with AH1's content ("School sign-in · Continue with
+/// Carsu"), in a 428 × [height] frame.
+class StatusScaffoldExample extends StatelessWidget {
+  const StatusScaffoldExample({super.key, this.height = 865});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 428,
+      height: height,
+      child: StatusScaffold(
+        title: 'School sign-in',
+        onBack: () {},
+        card: const AppStatusCard(
+          eyebrow: 'CARAGA STATE UNIVERSITY',
+          title: 'Continue with Carsu',
+          body:
+              'You’ll sign in on your school’s site, then return to '
+              'ClassMeet.',
+          icon: AppIcons.circleUser,
+        ),
+        primaryLabel: 'Continue to Carsu',
+        onPrimary: () {},
+        secondaryLabel: 'Use email instead',
+        onSecondary: () {},
+        children: const [
+          AppInfoRow(
+            title: 'School account',
+            caption: 'Use the email and password provided by CSU.',
+          ),
+        ],
+      ),
     );
   }
 }

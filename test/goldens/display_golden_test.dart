@@ -59,4 +59,20 @@ void main() {
       'display_chip.png',
     );
   });
+
+  testWidgets('AppStatusCard and AppInfoRow (v2 status pages)', (tester) async {
+    await golden(
+      tester,
+      const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppStatusCardMatrix(),
+          SizedBox(height: 24),
+          AppInfoRowMatrix(),
+        ],
+      ),
+      const Size(420, 820),
+      'display_status_card.png',
+    );
+  });
 }

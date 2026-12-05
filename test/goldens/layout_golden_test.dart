@@ -69,4 +69,15 @@ void main() {
       scroll: false,
     );
   });
+
+  testWidgets('StatusScaffold (frame AH1)', (tester) async {
+    await golden(
+      tester,
+      const StatusScaffoldExample(),
+      const Size(428, 865),
+      'layout_status_scaffold.png',
+      padding: const EdgeInsets.only(top: 62, bottom: 34),
+      scroll: false,
+    );
+  });
 }

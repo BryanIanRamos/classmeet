@@ -14,7 +14,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 ///
 /// A few extra glyphs are used inside widgets only (arrows, eye, minus, smile,
 /// user). DS kit sheets use Iconoir names; their Lucide equivalents:
-/// nav-arrow-* → chevron-*, cancel → x, emoji → smile.
+/// nav-arrow-* → chevron-*, cancel → x, emoji → smile; the v2 "Section
+/// glyph" icons: profile-circle → circle-user, check-circle → circle-check,
+/// warning-triangle → triangle-alert, open-book → book-open, edit →
+/// square-pen, magic-wand → wand-sparkles (trophy, scan-qr-code and
+/// graduation-cap keep their names).
 abstract final class AppIcons {
   static const alignLeft = LucideIcons.alignLeft;
   static const arrowLeft = LucideIcons.arrowLeft;
@@ -33,6 +37,7 @@ abstract final class AppIcons {
   static const chevronRight = LucideIcons.chevronRight;
   static const chevronsUpDown = LucideIcons.chevronsUpDown;
   static const circleCheck = LucideIcons.circleCheck;
+  static const circleUser = LucideIcons.circleUser;
   static const circleX = LucideIcons.circleX;
   static const clipboardCheck = LucideIcons.clipboardCheck;
   static const clipboardPaste = LucideIcons.clipboardPaste;
@@ -47,6 +52,7 @@ abstract final class AppIcons {
   static const flame = LucideIcons.flame;
   static const gamepad2 = LucideIcons.gamepad2;
   static const gift = LucideIcons.gift;
+  static const graduationCap = LucideIcons.graduationCap;
   static const heart = LucideIcons.heart;
   static const house = LucideIcons.house;
   static const info = LucideIcons.info;
@@ -60,6 +66,7 @@ abstract final class AppIcons {
   static const plus = LucideIcons.plus;
   static const reply = LucideIcons.reply;
   static const scanLine = LucideIcons.scanLine;
+  static const scanQrCode = LucideIcons.scanQrCode;
   static const search = LucideIcons.search;
   static const sendHorizontal = LucideIcons.sendHorizontal;
   static const shieldCheck = LucideIcons.shieldCheck;
@@ -72,11 +79,13 @@ abstract final class AppIcons {
   static const swords = LucideIcons.swords;
   static const trash2 = LucideIcons.trash2;
   static const trendingUp = LucideIcons.trendingUp;
+  static const triangleAlert = LucideIcons.triangleAlert;
   static const trophy = LucideIcons.trophy;
   static const upload = LucideIcons.upload;
   static const user = LucideIcons.user;
   static const users = LucideIcons.users;
   static const venetianMask = LucideIcons.venetianMask;
+  static const wandSparkles = LucideIcons.wandSparkles;
   static const wifiOff = LucideIcons.wifiOff;
   static const x = LucideIcons.x;
   static const zap = LucideIcons.zap;
@@ -99,6 +108,7 @@ abstract final class AppIcons {
     'chevron-right': chevronRight,
     'chevrons-up-down': chevronsUpDown,
     'circle-check': circleCheck,
+    'circle-user': circleUser,
     'circle-x': circleX,
     'clipboard-check': clipboardCheck,
     'clipboard-paste': clipboardPaste,
@@ -113,6 +123,7 @@ abstract final class AppIcons {
     'flame': flame,
     'gamepad-2': gamepad2,
     'gift': gift,
+    'graduation-cap': graduationCap,
     'heart': heart,
     'house': house,
     'info': info,
@@ -127,6 +138,7 @@ abstract final class AppIcons {
     'plus': plus,
     'reply': reply,
     'scan-line': scanLine,
+    'scan-qr-code': scanQrCode,
     'search': search,
     'send-horizontal': sendHorizontal,
     'shield-check': shieldCheck,
@@ -139,11 +151,13 @@ abstract final class AppIcons {
     'swords': swords,
     'trash-2': trash2,
     'trending-up': trendingUp,
+    'triangle-alert': triangleAlert,
     'trophy': trophy,
     'upload': upload,
     'user': user,
     'users': users,
     'venetian-mask': venetianMask,
+    'wand-sparkles': wandSparkles,
     'wifi-off': wifiOff,
     'x': x,
     'zap': zap,
