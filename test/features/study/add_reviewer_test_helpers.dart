@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
+import 'package:classmeet/data/device/note_picker.dart';
 import 'package:classmeet/data/fakes/fake_class_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
@@ -203,6 +204,35 @@ const errorConfig = FakeConfig(
   latency: Duration.zero,
 );
 
+/// A picker the test answers by hand: each open waits until [answer].
+class StubPicker implements NotePicker {
+  final opened = <String>[];
+  final _answers = <Completer<PickedNote?>>[];
+
+  /// When set, every open fails with it.
+  Object? failWith;
+
+  Future<PickedNote?> _open(String what) {
+    opened.add(what);
+    if (failWith case final error?) return Future.error(error);
+    final answer = Completer<PickedNote?>();
+    _answers.add(answer);
+    return answer.future;
+  }
+
+  @override
+  Future<PickedNote?> takePhoto() => _open('camera');
+
+  @override
+  Future<PickedNote?> chooseFile() => _open('files');
+
+  /// The latest open picker returns [note] (null: the student backed out).
+  Future<void> answer(PickedNote? note) async {
+    _answers.last.complete(note);
+    await pumpEventQueue();
+  }
+}
+
 /// A container with the controller listened to (it is auto-disposed), the
 /// way the screen holds it.
 class ControllerHarness {
@@ -212,12 +242,14 @@ class ControllerHarness {
   static Future<ControllerHarness> open({
     StubMaterials? materials,
     ClassRepository? classes,
+    NotePicker? picker,
     FakeConfig config = FakeConfig.instant,
     bool settle = true,
   }) async {
     final container = ProviderContainer(
       overrides: [
         fakeConfigProvider.overrideWithValue(config),
+        if (picker != null) notePickerProvider.overrideWithValue(picker),
         if (materials != null)
           materialRepositoryProvider.overrideWithValue(materials),
         if (classes != null) classRepositoryProvider.overrideWithValue(classes),

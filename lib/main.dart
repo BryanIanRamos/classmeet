@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/app_retry.dart';
+import 'data/device/device_note_picker.dart';
 import 'data/device/tts_speech_engine.dart';
 import 'data/local/shared_device_prefs.dart';
 import 'data/providers.dart';
@@ -13,9 +14,9 @@ Future<void> main() async {
   // Settings and flags load before the first frame, so the router knows
   // where the last session stopped (D-22).
   final prefs = await SharedDevicePrefs.loadOrMemory();
-  // Listen reads aloud with the phone's voice (10.5); desktop builds have
-  // no text-to-speech plugin and stay silent.
-  final hasVoice =
+  // The phone reads Listen aloud (10.5) and takes photos of notes (10.3);
+  // desktop builds have neither, so they stay silent and choose image files.
+  final isPhone =
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
@@ -23,7 +24,10 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         devicePrefsProvider.overrideWithValue(prefs),
-        if (hasVoice) speechEngineProvider.overrideWithValue(TtsSpeechEngine()),
+        if (isPhone) speechEngineProvider.overrideWithValue(TtsSpeechEngine()),
+        notePickerProvider.overrideWith(
+          (ref) => DeviceNotePicker(hasCamera: isPhone),
+        ),
       ],
       // A failed load shows its error state within a second (see appRetry).
       retry: appRetry,

@@ -1,0 +1,62 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'note_picker.dart';
+
+/// [NotePicker] on the device (task 10.3): image_picker opens the camera,
+/// file_picker the system file chooser.
+///
+/// Only `main` creates it. Where there is no camera to open (desktop
+/// builds, [hasCamera] false) "Take photo" chooses an image file instead.
+/// "Upload file" takes notes as documents, slides, text or images
+/// ([fileExtensions]; no design names the types, INC-41).
+final class DeviceNotePicker implements NotePicker {
+  DeviceNotePicker({required this.hasCamera, ImagePicker? camera})
+    : _camera = camera ?? ImagePicker();
+
+  /// The device can take a photo (Android and iOS).
+  final bool hasCamera;
+  final ImagePicker _camera;
+
+  /// What "Upload file" offers.
+  static const fileExtensions = [
+    'pdf',
+    'doc',
+    'docx',
+    'ppt',
+    'pptx',
+    'txt',
+    'jpg',
+    'jpeg',
+    'png',
+  ];
+
+  @override
+  Future<PickedNote?> takePhoto() async {
+    if (!hasCamera) return _pick(FileType.image);
+    final photo = await _camera.pickImage(source: ImageSource.camera);
+    if (photo == null) return null;
+    return PickedNote(
+      name: photo.name,
+      sizeBytes: await photo.length(),
+      path: photo.path,
+    );
+  }
+
+  @override
+  Future<PickedNote?> chooseFile() =>
+      _pick(FileType.custom, extensions: fileExtensions);
+
+  Future<PickedNote?> _pick(FileType type, {List<String>? extensions}) async {
+    final file = await FilePicker.pickFile(
+      type: type,
+      allowedExtensions: extensions,
+    );
+    if (file == null) return null;
+    return PickedNote(
+      name: file.name,
+      sizeBytes: file.lengthSync() ?? await file.length() ?? 0,
+      path: file.path,
+    );
+  }
+}

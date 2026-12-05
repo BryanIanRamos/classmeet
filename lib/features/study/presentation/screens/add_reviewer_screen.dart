@@ -21,9 +21,9 @@ import '../widgets/add_reviewer_uploads_section.dart';
 /// Add reviewer (frame 86, `/study/add`): bring notes in, choose the class to
 /// save them to and the recap options, then Continue.
 ///
-/// "Bring in your notes" has three source tiles. Take photo and Upload file
-/// each start an upload of a sample file until the device pickers arrive
-/// (task 10.3); Paste text opens a sheet for the text (provisional, GAP-13).
+/// "Bring in your notes" has three source tiles. Take photo opens the camera
+/// and Upload file the file chooser (task 10.3), and what is picked starts
+/// uploading; Paste text opens a sheet for the text (provisional, GAP-13).
 /// "More ways to import" opens a coming-soon page (GAP-13). Every file gets a row
 /// under "Uploads" with its progress, a ✕ to cancel it, and a trash once it is
 /// done; the tile used last shows selected.
@@ -58,9 +58,9 @@ class _AddReviewerScreenState extends ConsumerState<AddReviewerScreen> {
   void _selectSource(AddReviewerSource source) {
     switch (source) {
       case AddReviewerSource.takePhoto:
-        _controller.takePhoto();
+        unawaited(_controller.takePhoto());
       case AddReviewerSource.uploadFile:
-        _controller.chooseFile();
+        unawaited(_controller.chooseFile());
       case AddReviewerSource.pasteText:
         unawaited(_pasteText());
     }

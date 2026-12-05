@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert' show utf8;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/device/note_picker.dart';
 import '../../../data/models/material.dart';
 import '../../../data/models/study_class.dart';
 import '../../../data/providers.dart';
@@ -174,12 +176,14 @@ const fallbackReviewerTitle = 'New reviewer';
 /// remembers where to save the reviewer and the recap options, and creates the
 /// reviewer.
 ///
-/// **Sources.** There are no device pickers until task 10.3 (image_picker and
-/// file_picker): [takePhoto] and [chooseFile] each start an upload of a sample
-/// file (`IMG_2042.jpg`, 2 MB; `Lecture_notes.pdf`, 3 MB; the names count up)
-/// through the repository, so the progress is real. 10.3 replaces the two
-/// bodies and calls [startUpload] with what the picker returned. [addText]
-/// adds pasted text as a finished file at once (provisional, GAP-13).
+/// **Sources.** [takePhoto] and [chooseFile] open the device's camera and
+/// file chooser (`notePickerProvider`, task 10.3) and start an upload of
+/// what was picked through the repository, so the progress is real. Backing
+/// out adds nothing; one picker is open at a time; a picker that fails is
+/// reported and adds nothing. Tests and renders pick the design's samples
+/// (`IMG_2042.jpg`, 2 MB; `Lecture_notes.pdf`, 3 MB; the names count up).
+/// [addText] adds pasted text as a finished file at once (provisional,
+/// GAP-13).
 ///
 /// **Uploads.** Each [UploadEntry] listens to its own `upload` stream.
 /// [remove] cancels a file still going up or drops a finished or failed one;
@@ -201,20 +205,13 @@ const fallbackReviewerTitle = 'New reviewer';
 /// ([setRecapQuiz], [setTiming]) but not acted on until the AI phases (quiz
 /// generation, Phase 7/12). Nothing reads them yet.
 class AddReviewerController extends Notifier<AddReviewerState> {
-  /// Size of the sample photo ("2MB / 2MB" on frame 86).
-  static const samplePhotoBytes = 2 * 1024 * 1024;
-
-  /// Size of the sample file.
-  static const sampleFileBytes = 3 * 1024 * 1024;
-
-  /// The first sample photo is `IMG_2042.jpg` (frame 86).
-  static const firstPhotoNumber = 2042;
-
   final _subscriptions = <int, StreamSubscription<UploadItem>>{};
   int _nextId = 1;
-  int _photos = 0;
-  int _files = 0;
   int _pasted = 0;
+  late NotePicker _picker;
+
+  /// A picker is open: another tap waits for it.
+  bool _picking = false;
 
   /// Counts class loads; a load is current while its number is.
   int _classRun = 0;
@@ -222,9 +219,10 @@ class AddReviewerController extends Notifier<AddReviewerState> {
   @override
   AddReviewerState build() {
     _nextId = 1;
-    _photos = 0;
-    _files = 0;
     _pasted = 0;
+    _picking = false;
+    // Watched, so a fresh screen gets a fresh picker (the samples restart).
+    _picker = ref.watch(notePickerProvider);
     ref.onDispose(_cancelUploads);
     // After build has returned the initial state: the load sets the state.
     scheduleMicrotask(_loadClasses);
@@ -267,28 +265,43 @@ class AddReviewerController extends Notifier<AddReviewerState> {
     state = state.copyWith(selectedClassId: classId);
   }
 
-  /// "Take photo". Until 10.3 it uploads the next sample photo.
-  void takePhoto() {
-    final number = firstPhotoNumber + _photos++;
-    startUpload(
-      'IMG_$number.jpg',
-      samplePhotoBytes,
-      source: AddReviewerSource.takePhoto,
-    );
+  /// "Take photo": the camera (an image file on desktop builds), then the
+  /// photo's upload.
+  Future<void> takePhoto() =>
+      _pick(AddReviewerSource.takePhoto, (picker) => picker.takePhoto());
+
+  /// "Upload file": the file chooser, then the file's upload.
+  Future<void> chooseFile() =>
+      _pick(AddReviewerSource.uploadFile, (picker) => picker.chooseFile());
+
+  Future<void> _pick(
+    AddReviewerSource source,
+    Future<PickedNote?> Function(NotePicker picker) open,
+  ) async {
+    if (_picking) return;
+    _picking = true;
+    final PickedNote? note;
+    try {
+      note = await open(_picker);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'classmeet',
+          context: ErrorDescription('while picking notes to upload'),
+        ),
+      );
+      return;
+    } finally {
+      _picking = false;
+    }
+    if (note == null || !ref.mounted) return;
+    startUpload(note.name, note.sizeBytes, source: source);
   }
 
-  /// "Upload file". Until 10.3 it uploads the next sample file.
-  void chooseFile() {
-    final number = ++_files;
-    startUpload(
-      number == 1 ? 'Lecture_notes.pdf' : 'Lecture_notes_$number.pdf',
-      sampleFileBytes,
-      source: AddReviewerSource.uploadFile,
-    );
-  }
-
-  /// Adds a row for [fileName] and starts its upload. What the pickers of
-  /// 10.3 call; [source] is the tile to show as used.
+  /// Adds a row for [fileName] and starts its upload, with [source] as the
+  /// tile to show as used. What the pickers call.
   void startUpload(
     String fileName,
     int totalBytes, {

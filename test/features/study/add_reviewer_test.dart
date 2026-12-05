@@ -12,6 +12,7 @@ import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/core/widgets/inputs/app_dropdown.dart';
 import 'package:classmeet/core/widgets/selection/app_radio.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle.dart';
+import 'package:classmeet/data/device/note_picker.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/features/study/application/add_reviewer_controller.dart';
@@ -387,8 +388,8 @@ void main() {
     test('Take photo uploads the next sample photo', () async {
       final materials = StubMaterials(manualUploads: true);
       final h = await ControllerHarness.open(materials: materials);
-      h.controller.takePhoto();
-      h.controller.takePhoto();
+      await h.controller.takePhoto();
+      await h.controller.takePhoto();
       expect(materials.handles.map((u) => u.fileName), [
         'IMG_2042.jpg',
         'IMG_2043.jpg',
@@ -401,8 +402,8 @@ void main() {
     test('Upload file uploads the next sample file', () async {
       final materials = StubMaterials(manualUploads: true);
       final h = await ControllerHarness.open(materials: materials);
-      h.controller.chooseFile();
-      h.controller.chooseFile();
+      await h.controller.chooseFile();
+      await h.controller.chooseFile();
       expect(materials.handles.map((u) => u.fileName), [
         'Lecture_notes.pdf',
         'Lecture_notes_2.pdf',
@@ -411,12 +412,111 @@ void main() {
       expect(h.state.source, AddReviewerSource.uploadFile);
     });
 
+    group('the device pickers (10.3)', () {
+      test('what is picked uploads under its own name and size', () async {
+        final materials = StubMaterials(manualUploads: true);
+        final picker = StubPicker();
+        final h = await ControllerHarness.open(
+          materials: materials,
+          picker: picker,
+        );
+        final photo = h.controller.takePhoto();
+        expect(picker.opened, ['camera']);
+        expect(h.state.uploads, isEmpty, reason: 'nothing until picked');
+        await picker.answer(
+          const PickedNote(name: 'board.jpg', sizeBytes: 1234, path: '/x'),
+        );
+        await photo;
+        expect(materials.handles.single.fileName, 'board.jpg');
+        expect(materials.handles.single.totalBytes, 1234);
+        expect(h.state.source, AddReviewerSource.takePhoto);
+
+        final file = h.controller.chooseFile();
+        expect(picker.opened, ['camera', 'files']);
+        await picker.answer(
+          const PickedNote(name: 'notes.docx', sizeBytes: 99),
+        );
+        await file;
+        expect(materials.handles.last.fileName, 'notes.docx');
+        expect(h.state.source, AddReviewerSource.uploadFile);
+      });
+
+      test('backing out of a picker adds nothing', () async {
+        final materials = StubMaterials(manualUploads: true);
+        final picker = StubPicker();
+        final h = await ControllerHarness.open(
+          materials: materials,
+          picker: picker,
+        );
+        final file = h.controller.chooseFile();
+        await picker.answer(null);
+        await file;
+        expect(materials.handles, isEmpty);
+        expect(h.state.uploads, isEmpty);
+        expect(h.state.source, isNull);
+      });
+
+      test('one picker at a time: a second tap does nothing', () async {
+        final picker = StubPicker();
+        final h = await ControllerHarness.open(picker: picker);
+        final first = h.controller.chooseFile();
+        await h.controller.takePhoto();
+        await h.controller.chooseFile();
+        expect(picker.opened, ['files']);
+        await picker.answer(null);
+        await first;
+
+        // Closed again: the next tap opens a picker.
+        unawaited(h.controller.takePhoto());
+        expect(picker.opened, ['files', 'camera']);
+        await picker.answer(null);
+      });
+
+      test('a failing picker is reported and adds nothing', () async {
+        final reported = <FlutterErrorDetails>[];
+        final previous = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = previous);
+
+        final materials = StubMaterials(manualUploads: true);
+        final picker = StubPicker()..failWith = StateError('no camera');
+        final h = await ControllerHarness.open(
+          materials: materials,
+          picker: picker,
+        );
+        await h.controller.takePhoto();
+        expect(reported.single.exception, isA<StateError>());
+        expect(materials.handles, isEmpty);
+
+        // The picker is free again.
+        picker.failWith = null;
+        unawaited(h.controller.chooseFile());
+        expect(picker.opened, ['camera', 'files']);
+        await picker.answer(null);
+      });
+
+      test('an answer after the screen is left adds nothing', () async {
+        final materials = StubMaterials(manualUploads: true);
+        final picker = StubPicker();
+        final h = await ControllerHarness.open(
+          materials: materials,
+          picker: picker,
+        );
+        final file = h.controller.chooseFile();
+        h.subscription.close();
+        await pumpEventQueue();
+        await picker.answer(const PickedNote(name: 'late.pdf', sizeBytes: 1));
+        await file;
+        expect(materials.handles, isEmpty);
+      });
+    });
+
     test('the tile used last is the selected one', () async {
       final h = await ControllerHarness.open();
       expect(h.state.source, isNull);
-      h.controller.chooseFile();
+      await h.controller.chooseFile();
       expect(h.state.source, AddReviewerSource.uploadFile);
-      h.controller.takePhoto();
+      await h.controller.takePhoto();
       expect(h.state.source, AddReviewerSource.takePhoto);
       h.controller.addText('Some notes');
       expect(h.state.source, AddReviewerSource.pasteText);
@@ -1210,7 +1310,7 @@ void main() {
       expect(find.byKey(AppDropdownMenu.menuKey), findsNothing);
 
       // The page works meanwhile; Continue waits for a class.
-      h.controller.chooseFile();
+      await h.controller.chooseFile();
       await h.flush();
       expect(find.text('Lecture_notes.pdf'), findsOneWidget);
       expect(_continue(tester).onPressed, isNull);

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:classmeet/data/device/note_picker.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/models/material.dart';
@@ -86,10 +87,10 @@ AddReviewerController _controller(WidgetTester tester) =>
 /// "Upload file" the tile used last.
 Future<void> addDesignUploads(WidgetTester tester) async {
   _controller(tester)
-    ..startUpload('IMG_2042.jpg', AddReviewerController.samplePhotoBytes)
+    ..startUpload('IMG_2042.jpg', SampleNotePicker.photoBytes)
     ..startUpload(
       _FrozenUploads.stuckName,
-      AddReviewerController.samplePhotoBytes,
+      SampleNotePicker.photoBytes,
       source: AddReviewerSource.uploadFile,
     );
 }
@@ -156,7 +157,7 @@ void main() {
       ],
       fullPage: true,
       prepare: (tester) async {
-        _controller(tester).chooseFile();
+        await _controller(tester).chooseFile();
       },
     );
   });

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
 import '../core/env.dart';
+import 'device/note_picker.dart';
 import 'device/speech_engine.dart';
 import 'fakes/fake_ai_repository.dart';
 import 'fakes/fake_attempt_repository.dart';
@@ -64,6 +65,14 @@ final devicePrefsProvider = Provider<DevicePrefs>((ref) => MemoryDevicePrefs());
 /// tests, renders and desktop builds play the transcript's own timing.
 final speechEngineProvider = Provider<SpeechEngine>(
   (ref) => const SilentSpeechEngine(),
+);
+
+/// The camera and file chooser of Add reviewer (10.3). `main` overrides it
+/// with the device's pickers; the default hands out the design's sample
+/// files, so tests and renders open nothing. Auto-disposed with the screen
+/// that watches it, so the sample names restart on each visit.
+final notePickerProvider = Provider.autoDispose<NotePicker>(
+  (ref) => SampleNotePicker(),
 );
 
 // Home, profile and onboarding.
