@@ -160,6 +160,30 @@ final class ArtPlan {
   final List<String> problems;
 
   bool get composable => problems.isEmpty;
+
+  /// This plan without the layers in [ids]: art the app draws itself that is
+  /// not a component in Figma (a sentence highlight, a play button).
+  ArtPlan without(Set<String> ids) => ArtPlan(
+    box: box,
+    radius: radius,
+    fills: fills,
+    stroke: stroke,
+    strokeWeight: strokeWeight,
+    layers: [
+      for (final layer in layers)
+        if (!ids.contains(layer.id)) layer,
+    ],
+    problems: problems,
+  );
+}
+
+/// Whether [image] has no visible pixel: Figma renders some masked groups
+/// empty instead of failing.
+bool isBlank(img.Image image) {
+  for (final pixel in image) {
+    if (pixel.a > 0) return false;
+  }
+  return true;
 }
 
 bool _visible(Map<String, dynamic> n) =>

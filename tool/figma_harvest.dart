@@ -25,6 +25,8 @@
 //                            Cards it cannot reproduce stay on the manual
 //                            checklist. --plan: list the layers, offline.
 //                            --force: replace files already in the inbox.
+//                            --skip 1:2,3:4: leave out these layers (art the
+//                            app draws itself, such as a highlight).
 //
 // Options
 //   --dry-run   List requests without sending anything (no token needed).
@@ -84,7 +86,7 @@ const _usage = '''
 Usage: dart run tool/figma_harvest.dart <command> [options] [--dry-run]
   plan | nodes <sections|design-system|drafts|label --ids ..> | frames
   images <section|all|label --ids ..> [--scale 2] [--format png] | spec <id|all>
-  compose <asset|section|all> [--plan] [--force]''';
+  compose <asset|section|all> [--plan] [--force] [--skip id,id]''';
 
 // ---------------------------------------------------------------- requests
 
@@ -307,6 +309,10 @@ Future<void> _compose(FigmaClient client, String? target, _Args args) async {
   if (rows.isEmpty) throw FigmaError(64, 'no MANUAL rows for "$target"');
   final planOnly = args.flags.contains('plan');
   final force = args.flags.contains('force');
+  final skip = {
+    for (final id in (args.value('skip') ?? '').split(','))
+      if (id.trim().isNotEmpty) id.trim(),
+  };
 
   final plans = <ArtRow, ArtPlan>{};
   for (final row in rows) {
@@ -321,10 +327,13 @@ Future<void> _compose(FigmaClient client, String? target, _Args args) async {
       stderr.writeln('SKIP    ${row.asset}: ${row.node} is not in the cache');
       continue;
     }
-    final plan = planArt(card);
+    final full = planArt(card);
+    final plan = full.without(skip);
+    final skipped = full.layers.length - plan.layers.length;
     stdout.writeln(
       '${plan.composable ? 'plan   ' : 'MANUAL '} ${row.asset}: '
       '${plan.layers.length} layers'
+      '${skipped > 0 ? ' ($skipped skipped)' : ''}'
       '${plan.composable ? '' : ' (${plan.problems.join('; ')})'}',
     );
     if (planOnly) {
@@ -391,9 +400,20 @@ Future<void> _compose(FigmaClient client, String? target, _Args args) async {
       );
       continue;
     }
-    final art = composeArt(plan, {
+    final images = {
       for (final layer in plan.layers) layer.id: readPng(renders[layer.id]!),
-    });
+    };
+    final blank = [
+      for (final layer in plan.layers)
+        if (isBlank(images[layer.id]!)) layer.name,
+    ];
+    if (blank.isNotEmpty) {
+      stderr.writeln(
+        'MANUAL  ${row.asset}: Figma rendered ${blank.join(', ')} empty',
+      );
+      continue;
+    }
+    final art = composeArt(plan, images);
     writePng(art, row.inboxPath);
     stdout.writeln('art     ${row.inboxPath}  ${art.width}×${art.height}');
   }

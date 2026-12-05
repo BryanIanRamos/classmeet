@@ -138,6 +138,37 @@ void main() {
       ]);
       expect(plan.layers, isEmpty, reason: 'the mask stopped the walk');
     });
+
+    test('without drops the named layers and keeps the rest of the plan', () {
+      final card = _node(
+        'card',
+        'FRAME',
+        box: _box(0, 0, 40, 20),
+        extra: {
+          'fills': [_solid(1, 1, 1)],
+          'cornerRadius': 8,
+        },
+        children: [
+          _node('art', 'GROUP'),
+          _node('highlight', 'RECTANGLE'),
+          _node('play', 'FRAME'),
+        ],
+      );
+      final plan = planArt(card).without({'highlight', 'play', 'unknown'});
+      expect(plan.layers.map((l) => l.id), ['art']);
+      expect(plan.radius, 8);
+      expect(plan.fills, hasLength(1));
+      expect(plan.composable, isTrue);
+    });
+  });
+
+  group('isBlank', () {
+    test('is true only when no pixel is visible', () {
+      final image = img.Image(width: 3, height: 2, numChannels: 4);
+      expect(isBlank(image), isTrue);
+      image.setPixelRgba(2, 1, 0, 0, 0, 1);
+      expect(isBlank(image), isFalse);
+    });
   });
 
   group('composeArt', () {
