@@ -46,10 +46,11 @@ void main() {
       ]);
       expect(first.options[first.correctIndex], 'Central Processing Unit');
       expect(
-        first.sourceLabel,
-        'Based on your Week 1: Computer Basics Reviewer',
+        qs[1].prompt,
+        'Which device is used to enter text into a computer?',
       );
       for (final q in qs) {
+        expect(q.sourceLabel, 'Week 1 · Computer Basics');
         expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
         expect(q.explanation, isNotEmpty);
         expect(

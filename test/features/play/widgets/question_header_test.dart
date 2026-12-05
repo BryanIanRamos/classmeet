@@ -119,25 +119,35 @@ void main() {
       expect(find.text('Reviewer Quest'), findsNothing);
     });
 
-    testWidgets('the bar shows the question as a share of the quiz', (
+    testWidgets('the bar fills with the questions done before this one', (
       tester,
     ) async {
-      await pumpQuestionWidget(tester, _header(number: 5));
+      await pumpQuestionWidget(tester, _header(number: 2));
       final bar = tester.widget<AppProgressBar>(find.byType(AppProgressBar));
-      expect(bar.value, 0.25);
-      expect(bar.flatFill, isTrue, reason: 'the fill ends square, as drawn');
+      expect(bar.value, 0.05);
+      expect(bar.flatFill, isFalse, reason: 'v2: the fill ends round');
       expect(bar.semanticLabel, 'Quiz progress');
       expect(
         tester.getSize(find.byKey(const ValueKey('progress-fill'))).width,
-        closeTo(370 * 0.25, 1e-6),
+        closeTo(18.5, 1e-6),
+        reason: 'QS2 draws 19',
       );
     });
 
-    testWidgets('the last question fills the bar', (tester) async {
+    testWidgets('the first question has an empty bar', (tester) async {
+      await pumpQuestionWidget(tester, _header());
+      expect(
+        tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value,
+        0,
+      );
+    });
+
+    testWidgets('the last question leaves its own share open', (tester) async {
       await pumpQuestionWidget(tester, _header(number: 20));
       expect(
         tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value,
-        1,
+        0.95,
+        reason: 'QS3 draws 352 of 370',
       );
     });
 

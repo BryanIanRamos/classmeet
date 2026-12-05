@@ -14,6 +14,7 @@ const _idle = AppAnswerOptionState.idle;
 const _picked = AppAnswerOptionState.selected;
 const _right = AppAnswerOptionState.correct;
 const _wrong = AppAnswerOptionState.wrong;
+const _missed = AppAnswerOptionState.revealed;
 
 /// The rows of a run as plain records, for comparing.
 List<(String, AppAnswerOptionState, int?)> _rows(QuizRun run) => [
@@ -62,21 +63,27 @@ void main() {
       expect(rows.map((r) => r.$3), everyElement(isNull));
     });
 
-    test('a revealed answer lists only the pick and the right option', () {
+    test('a revealed answer lists every option: pick, right one, rest', () {
       expect(_rows(runOf(phase: QuizRunPhase.revealed, selected: 0)), [
         ('Monitor', _wrong, null),
-        (_cpu, _right, null),
+        (_cpu, _missed, null),
+        ('Hard drive', _idle, null),
+        ('Keyboard', _idle, null),
       ]);
-      // In the order of the question, wherever the pick is.
-      expect(_rows(runOf(phase: QuizRunPhase.revealed, selected: 3)), [
-        (_cpu, _right, null),
-        ('Keyboard', _wrong, null),
-      ]);
+      expect(
+        _rows(
+          runOf(phase: QuizRunPhase.revealed, selected: 3),
+        ).map((r) => r.$2),
+        [_idle, _missed, _idle, _wrong],
+      );
     });
 
-    test('a revealed answer nobody picked lists the right option', () {
-      expect(_rows(runOf(phase: QuizRunPhase.revealed)), [
-        (_cpu, _right, null),
+    test('a revealed answer nobody picked marks only the right option', () {
+      expect(_rows(runOf(phase: QuizRunPhase.revealed)).map((r) => r.$2), [
+        _idle,
+        _missed,
+        _idle,
+        _idle,
       ]);
     });
   });
@@ -106,9 +113,9 @@ void main() {
     test('a revealed answer adds the right one under what was typed', () {
       expect(_rows(typed(QuizRunPhase.revealed, 'RAM')), [
         ('RAM', _wrong, null),
-        (_cpu, _right, null),
+        (_cpu, _missed, null),
       ]);
-      expect(_rows(typed(QuizRunPhase.revealed, '')), [(_cpu, _right, null)]);
+      expect(_rows(typed(QuizRunPhase.revealed, '')), [(_cpu, _missed, null)]);
     });
   });
 
@@ -194,11 +201,11 @@ void main() {
         tester,
         runOf(phase: QuizRunPhase.revealed, selected: 0),
       );
-      expect(find.byType(AppAnswerOption), findsNWidgets(2));
+      expect(find.byType(AppAnswerOption), findsNWidgets(4));
       expect(
         tester.getSize(find.byType(QuestionOptions)),
-        const Size(370, 116),
-        reason: 'two rows of 50, 16 apart (frame 126)',
+        const Size(370, 248),
+        reason: 'four rows of 50, 16 apart (QF4)',
       );
       BoxDecoration decoration(int row) =>
           tester
@@ -214,6 +221,7 @@ void main() {
               as BoxDecoration;
       expect(decoration(0).color, AppColors.talon50);
       expect(decoration(1).color, AppColors.sprout50);
+      expect(decoration(2).color, AppColors.grey50);
     });
 
     testWidgets('a long option wraps instead of overflowing', (tester) async {

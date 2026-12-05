@@ -26,9 +26,10 @@ final class QuestionOptionRow {
 /// - Answering (124): every option, the picked one filled.
 /// - Wrong (129): every option, the picked one Talon with a cross; the right
 ///   one stays hidden among the others.
-/// - Correct (125): every option, the right one Sprout with a check.
-/// - Revealed (126): only the wrong pick and the right option, as the design
-///   leaves out the other two.
+/// - Correct (125, QF3): every option, the right one Sprout with a check.
+/// - Revealed (QF4; 126 listed only the two): every option, the wrong pick
+///   Talon with a cross and the right one Sprout with a check and an empty
+///   ring, since the student did not pick it.
 ///
 /// A typed question (GAP-16) has no options to list while it is answered; after
 /// that its rows are what was typed and, once revealed, the right answer.
@@ -36,6 +37,7 @@ List<QuestionOptionRow> questionOptionRows(QuizRun run) {
   const idle = AppAnswerOptionState.idle;
   const right = AppAnswerOptionState.correct;
   const wrong = AppAnswerOptionState.wrong;
+  const missed = AppAnswerOptionState.revealed;
   final question = run.question;
   final picked = run.selected;
   final correct = question.correctIndex;
@@ -50,7 +52,7 @@ List<QuestionOptionRow> questionOptionRows(QuizRun run) {
       QuizRunPhase.outOfHearts => [if (typed.isNotEmpty) said],
       QuizRunPhase.revealed => [
         if (typed.isNotEmpty && !run.isCorrect) said,
-        QuestionOptionRow(label: run.correctText, state: right),
+        QuestionOptionRow(label: run.correctText, state: missed),
       ],
     };
   }
@@ -78,11 +80,14 @@ List<QuestionOptionRow> questionOptionRows(QuizRun run) {
     ],
     QuizRunPhase.revealed => [
       for (var i = 0; i < options.length; i++)
-        if (i == correct || i == picked)
-          QuestionOptionRow(
-            label: options[i],
-            state: i == correct ? right : wrong,
-          ),
+        QuestionOptionRow(
+          label: options[i],
+          state: i == correct
+              ? missed
+              : i == picked
+              ? wrong
+              : idle,
+        ),
     ],
   };
 }

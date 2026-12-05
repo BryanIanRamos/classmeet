@@ -139,25 +139,25 @@ void main() {
     });
   });
 
-  group('a right answer (frame 125)', () {
+  group('a right answer (frame QF3)', () {
     final run = runOf(phase: QuizRunPhase.correct, selected: 1, tries: 1);
 
-    testWidgets('adds the feedback card 16 under the options: 496 block', (
+    testWidgets('adds the large card 16 under the options: 530 block', (
       tester,
     ) async {
       await _pump(tester, run);
       expect(
         tester.getSize(find.byType(QuestionContent)).height,
-        72 + 496,
-        reason: 'frame 125: 12 + 80 + 16 + 248 + 16 + 112 + 12',
+        72 + 530,
+        reason: 'QF3: 12 + 80 + 16 + 248 + 16 + 146 + 12',
       );
       final options = _rect(tester, find.byType(QuestionOptions));
       final card = _rect(tester, find.byType(AppFeedbackCard));
       expect(card.top - options.bottom, 16);
-      expect(card.size, const Size(370, 112));
+      expect(card.size, const Size(370, 146));
       expect(card.left, 12);
-      expect(find.text('Nice work!'), findsOneWidget);
-      expect(find.text('+10 points'), findsOneWidget);
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(find.textContaining('points'), findsNothing, reason: 'no chip');
       expect(find.byType(QuestionDiscussion), findsNothing);
       expect(_decoration(tester).border, isNull);
     });
@@ -171,19 +171,9 @@ void main() {
       expect(card.answer, 'Central Processing Unit');
       expect(card.explanation, designQuestion.explanation);
       expect(card.source, designQuestion.sourceLabel);
-      expect(card.points, 10);
-    });
-
-    testWidgets('a second try earns no points', (tester) async {
-      await _pump(
-        tester,
-        runOf(phase: QuizRunPhase.correct, selected: 1, tries: 2),
-      );
-      expect(
-        tester.widget<AppFeedbackCard>(find.byType(AppFeedbackCard)).points,
-        0,
-      );
-      expect(find.byKey(const ValueKey('feedback-points')), findsNothing);
+      expect(card.look, AppFeedbackLook.large);
+      expect(card.points, isNull);
+      expect(find.text('Week 1 · Computer Basics'), findsOneWidget);
     });
 
     testWidgets('the options are locked', (tester) async {
@@ -202,29 +192,30 @@ void main() {
     });
   });
 
-  group('a revealed answer (frame 126)', () {
+  group('a revealed answer (frame QF4, discussion as 126)', () {
     final run = runOf(phase: QuizRunPhase.revealed, selected: 0, tries: 1);
 
-    testWidgets('lists two options and a 110 card: a 367 block', (
+    testWidgets('lists every option and a 146 card: a 535 block', (
       tester,
     ) async {
       await _pump(tester, run);
-      expect(find.byType(AppAnswerOption), findsNWidgets(2));
+      expect(find.byType(AppAnswerOption), findsNWidgets(4));
       final options = _rect(tester, find.byType(QuestionOptions));
-      expect(options.size, const Size(370, 116));
+      expect(options.size, const Size(370, 248));
       final card = _rect(tester, find.byType(AppFeedbackCard));
       expect(card.top - options.bottom, 16);
-      expect(card.size, const Size(370, 110));
+      expect(card.size, const Size(370, 146));
+      expect(find.text('Not quite'), findsOneWidget);
       expect(
-        find.text('Correct answer: Central Processing Unit'),
+        find.textContaining('Correct answer: Central Processing Unit. '),
         findsOneWidget,
       );
       expect(find.textContaining('points'), findsNothing);
 
-      // 12 + 80 + 16 + 116 + 16 + 110 + 16, and the 1 line of the divider.
+      // 12 + 80 + 16 + 248 + 16 + 146 + 16, and the 1 line of the divider.
       final block = _rect(tester, _block.first);
       expect(block.top, 72);
-      expect(block.height, 367);
+      expect(block.height, 535);
     });
 
     testWidgets('a Grey-200 line closes the block, 16 under the card', (
@@ -271,7 +262,7 @@ void main() {
       expect(_decoration(tester).border, isNull);
       expect(
         tester.getSize(find.byType(QuestionContent)).height,
-        72 + 12 + 80 + 16 + 116 + 16 + 110 + 12,
+        72 + 12 + 80 + 16 + 248 + 16 + 146 + 12,
       );
     });
 
@@ -287,15 +278,16 @@ void main() {
       expect(calls, ['open', 'reply', 'report']);
     });
 
-    testWidgets('a revealed answer nobody picked names the right option', (
+    testWidgets('a revealed answer nobody picked marks the right option', (
       tester,
     ) async {
       await _pump(tester, runOf(phase: QuizRunPhase.revealed));
-      expect(find.byType(AppAnswerOption), findsOneWidget);
+      expect(find.byType(AppAnswerOption), findsNWidgets(4));
       expect(
-        tester.widget<AppAnswerOption>(find.byType(AppAnswerOption)).state,
-        AppAnswerOptionState.correct,
+        optionState(tester, 'Central Processing Unit'),
+        AppAnswerOptionState.revealed,
       );
+      expect(optionState(tester, 'Monitor'), AppAnswerOptionState.idle);
     });
   });
 

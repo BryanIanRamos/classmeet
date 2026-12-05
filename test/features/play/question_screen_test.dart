@@ -100,7 +100,7 @@ void main() {
   });
 
   group('a right answer (125)', () {
-    testWidgets('turns the option Sprout and says Nice work! with points', (
+    testWidgets('turns the option Sprout and says Correct! (QF3)', (
       tester,
     ) async {
       await openQuestion(tester);
@@ -108,20 +108,21 @@ void main() {
       expect(_states(tester), [_idle, _right, _idle, _idle]);
       final card = tester.widget<AppFeedbackCard>(find.byType(AppFeedbackCard));
       expect(card.correct, isTrue);
-      expect(card.points, 10);
-      expect(find.text('Nice work!'), findsOneWidget);
-      expect(find.text('+10 points'), findsOneWidget);
+      expect(card.look, AppFeedbackLook.large);
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(
+        find.textContaining('points'),
+        findsNothing,
+        reason: 'v2: no chip',
+      );
       expect(
         find.text(
-          'The CPU executes program instructions and performs calculations '
-          'and control operations.',
+          'Correct answer: Central Processing Unit. The CPU executes program '
+          'instructions and performs calculations and control operations.',
         ),
         findsOneWidget,
       );
-      expect(
-        find.text('Based on your Week 1: Computer Basics Reviewer'),
-        findsOneWidget,
-      );
+      expect(find.text('Week 1 · Computer Basics'), findsOneWidget);
       // 125 has no discussion; it belongs to the revealed answer.
       expect(find.text('Class discussion (13)'), findsNothing);
       expect(_fullHearts(tester), 5);
@@ -147,7 +148,7 @@ void main() {
       await answer(tester, wrongOption);
       await tapAndSettle(tester, button('Try again'));
       await answer(tester, rightOption);
-      expect(find.text('Nice work!'), findsOneWidget);
+      expect(find.text('Correct!'), findsOneWidget);
       expect(find.textContaining('points'), findsNothing);
     });
   });
@@ -212,15 +213,15 @@ void main() {
       await tapAndSettle(tester, button('Reveal answer & comments'));
       expect(_sheet(), findsNothing);
       expect(attempts.recorded.last.wasRevealed, isTrue);
-      // Only the pick and the right option are listed.
-      expect(find.byType(AppAnswerOption), findsNWidgets(2));
+      // Every option stays (QF4): the pick, and the right one unpicked.
+      expect(find.byType(AppAnswerOption), findsNWidgets(4));
       expect(optionState(tester, wrongOption), _wrong);
-      expect(optionState(tester, rightOption), _right);
+      expect(optionState(tester, rightOption), AppAnswerOptionState.revealed);
       final card = tester.widget<AppFeedbackCard>(find.byType(AppFeedbackCard));
       expect(card.correct, isFalse);
-      expect(card.points, 0);
+      expect(find.text('Not quite'), findsOneWidget);
       expect(
-        find.text('Correct answer: Central Processing Unit'),
+        find.textContaining('Correct answer: Central Processing Unit.'),
         findsOneWidget,
       );
       expect(find.textContaining('points'), findsNothing);
@@ -247,7 +248,7 @@ void main() {
       // The next wrong answer goes straight to the answer: no sheet.
       await answer(tester, 'Monitor');
       expect(_sheet(), findsNothing);
-      expect(find.text('Correct answer: Keyboard'), findsOneWidget);
+      expect(find.textContaining('Correct answer: Keyboard.'), findsOneWidget);
       expect(attempts.recorded.last.wasRevealed, isTrue);
       expect(_fullHearts(tester), 3);
     });
@@ -263,7 +264,7 @@ void main() {
       await answer(tester, otherOptions.first);
       expect(_sheet(), findsNothing);
       expect(
-        find.text('Correct answer: Central Processing Unit'),
+        find.textContaining('Correct answer: Central Processing Unit.'),
         findsOneWidget,
       );
     });
@@ -303,12 +304,15 @@ void main() {
       await openQuestion(tester);
       double bar() =>
           tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value;
-      expect(bar(), closeTo(1 / 20, 1e-9));
+      expect(bar(), 0, reason: 'no question done yet (QS1)');
       await answer(tester, rightOption);
       await tapAndSettle(tester, button('Next question'));
       expect(find.text('Question 2 of 20'), findsOneWidget);
-      expect(find.text('Which of these is an input device?'), findsOneWidget);
-      expect(bar(), closeTo(2 / 20, 1e-9));
+      expect(
+        find.text('Which device is used to enter text into a computer?'),
+        findsOneWidget,
+      );
+      expect(bar(), closeTo(1 / 20, 1e-9), reason: 'QS2');
       expect(find.byType(AppFeedbackCard), findsNothing);
       expect(isEnabled(tester, 'Check answer'), isFalse);
       expect(
@@ -553,13 +557,13 @@ void main() {
       expect(isEnabled(tester, 'Check answer'), isTrue);
     });
 
-    testWidgets('a right answer, whatever its case, is Nice work!', (
+    testWidgets('a right answer, whatever its case, is Correct!', (
       tester,
     ) async {
       final attempts = await openQuestion(tester, questions: typed);
       await type(tester, 'central processing  UNIT');
       await tapAndSettle(tester, button('Check answer'));
-      expect(find.text('Nice work!'), findsOneWidget);
+      expect(find.text('Correct!'), findsOneWidget);
       expect(field(), findsNothing);
       // What was typed shows as the right option.
       expect(
@@ -576,7 +580,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(attempts.recorded, hasLength(1));
-      expect(find.text('Nice work!'), findsOneWidget);
+      expect(find.text('Correct!'), findsOneWidget);
     });
 
     testWidgets('a wrong answer asks, and Try again empties the box', (
@@ -608,9 +612,12 @@ void main() {
       await tapAndSettle(tester, button('Check answer'));
       await tapAndSettle(tester, button('Reveal answer & comments'));
       expect(optionState(tester, 'RAM'), _wrong);
-      expect(optionState(tester, 'Central Processing Unit'), _right);
       expect(
-        find.text('Correct answer: Central Processing Unit'),
+        optionState(tester, 'Central Processing Unit'),
+        AppAnswerOptionState.revealed,
+      );
+      expect(
+        find.textContaining('Correct answer: Central Processing Unit.'),
         findsOneWidget,
       );
     });
@@ -686,7 +693,7 @@ void main() {
       await tapAndSettle(tester, button('Check answer'));
       expect(find.text(QuestionScreen.checkFailure), findsNothing);
       expect(find.byType(AppAlert), findsNothing);
-      expect(find.text('Nice work!'), findsOneWidget);
+      expect(find.text('Correct!'), findsOneWidget);
       expect(attempts.recorded, hasLength(1));
     });
 
@@ -704,7 +711,10 @@ void main() {
       attempts.fail = false;
       await tapAndSettle(tester, button('Reveal answer & comments'));
       expect(_sheet(), findsNothing);
-      expect(find.text('Correct answer: Central Processing Unit'), findsOne);
+      expect(
+        find.textContaining('Correct answer: Central Processing Unit.'),
+        findsOne,
+      );
       expect(find.text('Class discussion (13)'), findsOneWidget);
     });
 
@@ -1260,7 +1270,7 @@ void main() {
 
           await answer(tester, 'The second answer, $longText');
           noOverflow('correct');
-          expect(find.text('Nice work!'), findsOneWidget);
+          expect(find.text('Correct!'), findsOneWidget);
           await tapAndSettle(tester, button('Next question'));
 
           noOverflow('typed question');
@@ -1315,7 +1325,7 @@ void main() {
             .getSemantics(find.byType(AppProgressBar))
             .getSemanticsData()
             .value,
-        '5%',
+        '0%',
       );
       expect(
         tester

@@ -25,6 +25,9 @@ const List<Quiz> sampleQuizzes = [sampleIntroComputingQuiz];
 
 const _tf = ['True', 'False'];
 
+/// Where the questions come from, under the feedback card (v2 QF3/QF4).
+const sampleIntroComputingSource = 'Week 1 · Computer Basics';
+
 Question _mc(
   int n,
   String prompt,
@@ -37,6 +40,7 @@ Question _mc(
   options: options,
   correctIndex: correct,
   explanation: explanation,
+  sourceLabel: sampleIntroComputingSource,
 );
 
 Question _tfq(int n, String prompt, bool answer, String explanation) =>
@@ -47,10 +51,11 @@ Question _tfq(int n, String prompt, bool answer, String explanation) =>
       options: _tf,
       correctIndex: answer ? 0 : 1,
       explanation: explanation,
+      sourceLabel: sampleIntroComputingSource,
     );
 
 /// The 20 questions of [sampleIntroComputingQuiz]. Question 1 is the design's
-/// (124-126); the other 19 are written for the fake and are plain
+/// (124-126) and question 2 v2's (QS2, QF3, QF4); the other 18 are written for the fake and are plain
 /// introduction-to-computing facts. Questions 1 to 12 double as the "Week 1:
 /// Computer Basics" pool for generated quizzes.
 final List<Question> sampleIntroComputingQuestions = [
@@ -63,14 +68,15 @@ final List<Question> sampleIntroComputingQuestions = [
     explanation:
         'The CPU executes program instructions and performs calculations and '
         'control operations.',
-    sourceLabel: 'Based on your Week 1: Computer Basics Reviewer',
+    sourceLabel: sampleIntroComputingSource,
   ),
   _mc(
     2,
-    'Which of these is an input device?',
+    'Which device is used to enter text into a computer?',
     ['Monitor', 'Printer', 'Keyboard', 'Speaker'],
     2,
-    'A keyboard sends data into the computer; the others send information out.',
+    'A keyboard is an input device used to enter letters, numbers, and '
+        'symbols. A monitor displays information instead.',
   ),
   _mc(
     3,

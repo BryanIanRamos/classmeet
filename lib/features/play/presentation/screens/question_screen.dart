@@ -18,24 +18,27 @@ import '../widgets/question_content.dart';
 import '../widgets/question_footer.dart';
 import '../widgets/question_sheets.dart';
 
-/// Question (frames 124, 125, 126 and the wrong-answer sheet, 129): one
-/// question of a run at a time, from `/play/run/:attemptId`.
+/// Question (v2 QS1–QS3 and feedback QF3/QF4, restyling 124–126; the
+/// wrong-answer sheet, 129): one question of a run at a time, from
+/// `/play/run/:attemptId`.
 ///
-/// A back bar titled "Question 1 of 20", then, scrolling, the progress, the
-/// game mode, the question type and the hearts, the question and its answers,
-/// over a pinned button. Pick an option (or type the answer of an
-/// identification question, GAP-16) and "Check answer" (waiting until there
-/// is an answer) records it:
-/// - right (125): the option turns Sprout, a card says "Nice work!" with the
-///   10 points of a first try, and the button reads "Next question" (INC-4),
-///   or "Finish quiz" after the last one;
+/// A back bar titled "Question 1 of 20", then, scrolling, the progress (the
+/// questions done), the game mode, the question type and the hearts, the
+/// question and its answers, over a pinned button. Pick an option (or type
+/// the answer of an identification question, GAP-16) and "Check answer"
+/// (waiting until there is an answer) records it:
+/// - right (QF3): the option turns Sprout, a large card says "Correct!" with
+///   the answer, the explanation and the source (the 10 points of a first try
+///   still count, without 125's chip), and the button reads "Next question"
+///   (INC-4), or "Finish quiz" after the last one (QS3);
 /// - wrong: a heart goes, and the wrong-answer sheet (129) asks for "Try
 ///   again" or "Reveal answer & comments", or, once the student ticked
 ///   "Don't ask again" (or the game settings say not to ask), the answer
 ///   shows at once;
-/// - revealed (126): the pick turns Talon and the right option Sprout, the
-///   card names the answer, and the class discussion shows under it (when the
-///   game settings show comments). "View all" and "Add a comment" open the
+/// - revealed (QF4): the pick turns Talon and the right option Sprout with an
+///   empty ring, the card says "Not quite" and names the answer, and, as in
+///   126 (INC-43), the class discussion shows under it (when the game
+///   settings show comments). "View all" and "Add a comment" open the
 ///   discussion sheet (128), Reply opens it with the composer focused, Helpful
 ///   marks the comment on the spot, and Report opens its coming-soon page
 ///   (GAP-19).

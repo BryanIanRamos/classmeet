@@ -406,7 +406,7 @@ const designQuestion = Question(
   explanation:
       'The CPU executes program instructions and performs calculations and '
       'control operations.',
-  sourceLabel: 'Based on your Week 1: Computer Basics Reviewer',
+  sourceLabel: 'Week 1 · Computer Basics',
 );
 
 /// A run of [questions] (the design's question by default) in the state the

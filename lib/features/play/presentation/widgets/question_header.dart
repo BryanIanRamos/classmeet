@@ -9,13 +9,17 @@ import 'question_hearts.dart';
 import 'quiz_mode_row.dart';
 import 'quiz_pill.dart';
 
-/// The top of a question (frames 124-126, 129, "Frame 12"): the progress bar,
-/// and under it the game mode, the question type and the hearts.
+/// The top of a question (frames 124-126, 129; v2 QS/QF "Progress and quiz
+/// mode"): the progress bar, and under it the game mode, the question type and
+/// the hearts.
 ///
 /// 12 around, the bar 4 above and below its 8, 8 between the bar and the row.
-/// The bar shows the true share of the quiz, [number] of [total] (the design
-/// draws a fixed 40 % under "Question 1 of 20": a placeholder, as INC-9), with
-/// the fill squared off at its end. The row is 24 tall: the game mode (grey,
+/// The bar fills with the questions already done, `number - 1` of [total], as
+/// v2's "Completed questions" bar: empty on question 1, 19 of 370 on "Question
+/// 2 of 20", 352 on "Question 20 of 20"; a Sage-500 fill with a round end on
+/// the Grey-200 track (v2 also leaves Plume-50 under the first 37 % of the
+/// track, a leftover of the recoloured instance: not drawn, INC-60). The row
+/// is 24 tall: the game mode (grey,
 /// with its icon) and the type (Sage) side by side, and the hearts at the end.
 /// The pills wrap onto a second line on a narrow screen or with large text.
 class QuestionHeader extends StatelessWidget {
@@ -40,6 +44,9 @@ class QuestionHeader extends StatelessWidget {
   final int heartsLeft;
   final int maxHearts;
 
+  /// Questions finished before this one: what the bar fills with.
+  int get done => number <= 0 ? 0 : number - 1;
+
   /// Padding around the block (spec 124: 12).
   static const padding = AppSpacing.sm;
 
@@ -63,8 +70,7 @@ class QuestionHeader extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: barPadding),
             child: AppProgressBar(
-              value: number / total,
-              flatFill: true,
+              value: done / total,
               semanticLabel: 'Quiz progress',
             ),
           ),

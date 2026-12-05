@@ -16,12 +16,12 @@ import 'question_prompt.dart';
 /// discussion.
 ///
 /// What shows follows [run]:
-/// - answering (124) and wrong (129): the question and its answers;
-/// - correct (125): the answers and the feedback card, "Nice work!" with the
-///   points of a right first try;
-/// - revealed (126): the wrong pick and the right option, the card naming the
-///   right answer, a divider, and the discussion when the game settings say
-///   to show comments ("Student comments", 123).
+/// - answering (124, QS) and wrong (129): the question and its answers;
+/// - correct (QF3): the answers and the large feedback card, "Correct!" (v2
+///   drops 125's "+10 points" chip; the points still count);
+/// - revealed (QF4): the answers, the card saying "Not quite", then, as 126
+///   (INC-43), a divider and the discussion when the game settings say to
+///   show comments ("Student comments", 123).
 ///
 /// [feedbackKey] marks the feedback card, so the screen can scroll it into
 /// view. The discussion's links call [onOpenDiscussion] (View all, Add a
@@ -119,7 +119,7 @@ class QuestionContent extends StatelessWidget {
                   answer: run.correctText,
                   explanation: question.explanation,
                   source: question.sourceLabel,
-                  points: run.pointsEarned,
+                  look: AppFeedbackLook.large,
                 ),
               ],
             ],
