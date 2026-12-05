@@ -14,11 +14,14 @@ import 'quiz_pill.dart';
 /// the hearts.
 ///
 /// 12 around, the bar 4 above and below its 8, 8 between the bar and the row.
-/// The bar fills with the questions already done, `number - 1` of [total], as
-/// v2's "Completed questions" bar: empty on question 1, 19 of 370 on "Question
-/// 2 of 20", 352 on "Question 20 of 20"; a Sage-500 fill with a round end on
-/// the Grey-200 track (v2 also leaves Plume-50 under the first 37 % of the
-/// track, a leftover of the recoloured instance: not drawn, INC-60). The row
+/// The bar fills with the questions done, as v2's "Completed questions" bar:
+/// the ones before this, `number - 1` of [total], and this one too once it is
+/// [answered] (GQ: 37 of 370 on "Question 2 of 10", 74 once it is answered,
+/// full after the last answer, INC-66); empty on question 1, 19 of 370 on
+/// "Question 2 of 20", 352 on "Question 20 of 20". A Sage-500 fill with a
+/// round end on the Grey-200 track (v2 also leaves Plume-50 under the first
+/// 37 % of the track, a leftover of the recoloured instance: not drawn,
+/// INC-60). The row
 /// is 24 tall: the game mode (grey,
 /// with its icon) and the type (Sage) side by side, and the hearts at the end.
 /// The pills wrap onto a second line on a narrow screen or with large text.
@@ -38,6 +41,7 @@ class QuestionHeader extends StatelessWidget {
     required this.heartsLeft,
     this.kind = AttemptKind.game,
     this.maxHearts = Attempt.maxHearts,
+    this.answered = false,
   }) : assert(total > 0),
        assert(number >= 0 && number <= total);
 
@@ -56,8 +60,13 @@ class QuestionHeader extends StatelessWidget {
   final int heartsLeft;
   final int maxHearts;
 
-  /// Questions finished before this one: what the bar fills with.
-  int get done => number <= 0 ? 0 : number - 1;
+  /// This question is over (its answer shows): it counts as done.
+  final bool answered;
+
+  /// Questions done, this one included once [answered]: what the bar fills
+  /// with.
+  int get done =>
+      ((number <= 0 ? 0 : number - 1) + (answered ? 1 : 0)).clamp(0, total);
 
   /// Padding around the block (spec 124: 12).
   static const padding = AppSpacing.sm;

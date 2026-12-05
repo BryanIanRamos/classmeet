@@ -306,6 +306,7 @@ void main() {
           tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value;
       expect(bar(), 0, reason: 'no question done yet (QS1)');
       await answer(tester, rightOption);
+      expect(bar(), closeTo(1 / 20, 1e-9), reason: 'answered: done (INC-66)');
       await tapAndSettle(tester, button('Next question'));
       expect(find.text('Question 2 of 20'), findsOneWidget);
       expect(
@@ -1435,7 +1436,8 @@ void main() {
             .getSemantics(find.byType(AppProgressBar))
             .getSemanticsData()
             .value,
-        '0%',
+        '5%',
+        reason: 'the revealed question counts as done (INC-66)',
       );
       expect(
         tester

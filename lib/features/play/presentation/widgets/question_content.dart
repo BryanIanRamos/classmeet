@@ -85,6 +85,7 @@ class QuestionContent extends StatelessWidget {
           kind: run.kind,
           typeLabel: question.type.label,
           heartsLeft: run.heartsLeft,
+          answered: showsFeedback,
         ),
         // A Container, not a DecoratedBox: its border adds to the padding, as
         // Figma's in-layout stroke does (367 tall in 126: 16 below the card,

@@ -22,6 +22,7 @@ QuestionHeader _header({
   String typeLabel = 'Multiple choice',
   int hearts = 5,
   int maxHearts = Attempt.maxHearts,
+  bool answered = false,
 }) => QuestionHeader(
   number: number,
   total: total,
@@ -30,6 +31,7 @@ QuestionHeader _header({
   typeLabel: typeLabel,
   heartsLeft: hearts,
   maxHearts: maxHearts,
+  answered: answered,
 );
 
 Rect _pill(WidgetTester tester, int index) =>
@@ -133,6 +135,29 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('progress-fill'))).width,
         closeTo(18.5, 1e-6),
         reason: 'QS2 draws 19',
+      );
+    });
+
+    testWidgets('an answered question counts as done (GQ, INC-66)', (
+      tester,
+    ) async {
+      await pumpQuestionWidget(
+        tester,
+        _header(number: 2, total: 10, answered: true),
+      );
+      expect(
+        tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value,
+        0.2,
+        reason: 'GQ2 draws 74 of 370',
+      );
+      await pumpQuestionWidget(
+        tester,
+        _header(number: 10, total: 10, answered: true),
+      );
+      expect(
+        tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value,
+        1,
+        reason: 'GQ26 and GQ27 draw the bar full',
       );
     });
 
