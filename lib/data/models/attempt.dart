@@ -31,11 +31,30 @@ final class AnswerRecord {
   );
 }
 
+/// What kind of run an attempt is (v2 quiz player, QS1–QS4).
+enum AttemptKind {
+  /// A game from the quiz setup (123): its [GameMode], hearts, the
+  /// wrong-answer sheet (129) and the results (132). QS2, QS3, QF3, QF4.
+  game,
+
+  /// A quiz the AI made from a reviewer (QS1, QF1, QF2, GQ): no hearts, a tap
+  /// on an option checks it at once, and a wrong pick shows the answer.
+  generated,
+
+  /// Practice on the Mistake Bank's questions (QS4, QF5, QF6): no hearts,
+  /// "Check answer", and a wrong pick shows the answer.
+  mistakePractice;
+
+  /// Wrong answers cost a heart, and the run ends with the last one.
+  bool get hasHearts => this == game;
+}
+
 /// One play-through of a quiz (124, 125, 126, 129, 132).
 final class Attempt {
   const Attempt({
     required this.id,
     required this.quizId,
+    this.kind = AttemptKind.game,
     this.mode = GameMode.standard,
     this.settings = const GameSettings(),
     this.answers = const [],
@@ -53,6 +72,9 @@ final class Attempt {
 
   final String id;
   final String quizId;
+  final AttemptKind kind;
+
+  /// The game mode of an [AttemptKind.game] run.
   final GameMode mode;
 
   /// The game settings the run was started with (123).
@@ -73,6 +95,7 @@ final class Attempt {
   Attempt copyWith({
     String? id,
     String? quizId,
+    AttemptKind? kind,
     GameMode? mode,
     GameSettings? settings,
     List<AnswerRecord>? answers,
@@ -86,6 +109,7 @@ final class Attempt {
   }) => Attempt(
     id: id ?? this.id,
     quizId: quizId ?? this.quizId,
+    kind: kind ?? this.kind,
     mode: mode ?? this.mode,
     settings: settings ?? this.settings,
     answers: answers ?? this.answers,

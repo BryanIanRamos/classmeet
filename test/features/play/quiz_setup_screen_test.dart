@@ -33,6 +33,7 @@ class _Attempts implements AttemptRepository {
     required String quizId,
     required GameMode mode,
     required GameSettings settings,
+    AttemptKind kind = AttemptKind.game,
   }) async {
     starts.add((quizId: quizId, mode: mode, settings: settings));
     await gate?.future;

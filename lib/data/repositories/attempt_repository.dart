@@ -3,10 +3,13 @@ import '../models/quiz.dart';
 
 /// Playing a quiz: start, answer, finish (124–126, 129, 132).
 abstract interface class AttemptRepository {
+  /// Starts a run of [quizId]; [kind] says whether it is a game (with
+  /// [mode] and hearts), a generated quiz or mistake practice.
   Future<Attempt> startAttempt({
     required String quizId,
     required GameMode mode,
     required GameSettings settings,
+    AttemptKind kind = AttemptKind.game,
   });
 
   Future<Attempt> fetchAttempt(String attemptId);

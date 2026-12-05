@@ -58,12 +58,14 @@ class FakeAttemptRepository implements AttemptRepository {
     required String quizId,
     required GameMode mode,
     required GameSettings settings,
+    AttemptKind kind = AttemptKind.game,
   }) async {
     final quiz = await _quizzes.fetchQuiz(quizId);
     return _config.answer('startAttempt', () {
       final attempt = Attempt(
         id: 'attempt-${_nextId++}',
         quizId: quizId,
+        kind: kind,
         mode: mode,
         settings: settings,
         startedAt: _clock(),
@@ -77,8 +79,8 @@ class FakeAttemptRepository implements AttemptRepository {
   Future<Attempt> fetchAttempt(String attemptId) =>
       _config.answer('fetchAttempt', () => _find(attemptId));
 
-  /// A wrong answer costs a heart; a reveal after a wrong answer does not
-  /// cost another. A wrong or revealed answer is recorded as a miss once
+  /// A wrong answer costs a heart in a game ([AttemptKind.hasHearts]); a
+  /// reveal after a wrong answer does not cost another. A wrong or revealed answer is recorded as a miss once
   /// per question and attempt.
   @override
   Future<Attempt> recordAnswer(String attemptId, AnswerRecord answer) async {
@@ -112,7 +114,8 @@ class FakeAttemptRepository implements AttemptRepository {
       } else {
         answers[i] = answer;
       }
-      final costsHeart = !answer.isCorrect && !answer.wasRevealed;
+      final costsHeart =
+          current.kind.hasHearts && !answer.isCorrect && !answer.wasRevealed;
       return _attempts[attemptId] = current.copyWith(
         answers: answers,
         heartsLeft: costsHeart

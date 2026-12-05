@@ -37,11 +37,16 @@ void main() {
     );
     expect(Attempt.maxHearts, 5);
     expect(Attempt(id: 'a', quizId: 'q', startedAt: started).heartsLeft, 5);
+    expect(
+      Attempt(id: 'a', quizId: 'q', startedAt: started).kind,
+      AttemptKind.game,
+    );
     final c = a.copyWith();
     expect(
-      [c.id, c.quizId, c.mode, c.heartsLeft],
-      ['a', 'q', GameMode.reviewerQuest, 3],
+      [c.id, c.quizId, c.kind, c.mode, c.heartsLeft],
+      ['a', 'q', AttemptKind.game, GameMode.reviewerQuest, 3],
     );
+    expect(a.copyWith(kind: AttemptKind.generated).kind, AttemptKind.generated);
     expect(c.answers, hasLength(1));
     expect(c.startedAt, started);
     expect(c.finishedAt, DateTime(2026, 1, 2));
@@ -62,5 +67,11 @@ void main() {
     expect(of(16, 20).percent, 80);
     expect(of(1, 3).percent, 33);
     expect(of(25, 20).percent, 100);
+  });
+
+  test('AttemptKind: only a game has hearts', () {
+    expect(AttemptKind.game.hasHearts, isTrue);
+    expect(AttemptKind.generated.hasHearts, isFalse);
+    expect(AttemptKind.mistakePractice.hasHearts, isFalse);
   });
 }

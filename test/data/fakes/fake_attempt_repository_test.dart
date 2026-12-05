@@ -185,6 +185,26 @@ void main() {
     );
   });
 
+  test('a run without hearts keeps them on a wrong answer', () async {
+    for (final kind in [AttemptKind.generated, AttemptKind.mistakePractice]) {
+      final a = await repo.startAttempt(
+        quizId: _quizId,
+        mode: GameMode.standard,
+        settings: const GameSettings(),
+        kind: kind,
+      );
+      expect(a.kind, kind);
+      expect((await repo.fetchAttempt(a.id)).kind, kind);
+      final q = (await quizzes.fetchQuestions(_quizId)).first;
+      final r = await repo.recordAnswer(
+        a.id,
+        AnswerRecord(questionId: q.id, chosenIndex: 0, isCorrect: false),
+      );
+      expect(r.heartsLeft, 5, reason: kind.name);
+    }
+    expect((await start()).kind, AttemptKind.game);
+  });
+
   test('a correct answer costs nothing and records no miss', () async {
     final a = await start();
     final q = (await quizzes.fetchQuestions(_quizId)).first;
