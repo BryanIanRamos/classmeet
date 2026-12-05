@@ -1,0 +1,116 @@
+/// Shared by the router tests: open the whole app, go to a path, read where
+/// it is, and every path the app has.
+library;
+
+import 'package:classmeet/app.dart';
+import 'package:classmeet/core/router/app_router.dart';
+import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+/// Pumps the app with the session starting at [status], on the fake data of
+/// [config] (the app's default when null). Returns the container, so tests
+/// can read the router and the session.
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester, {
+  SessionStatus status = SessionStatus.ready,
+  FakeConfig? config,
+}) async {
+  final container = ProviderContainer(
+    overrides: [
+      initialSessionStatusProvider.overrideWithValue(status),
+      if (config != null) fakeConfigProvider.overrideWithValue(config),
+    ],
+    // A failed load stays failed: no retry timers outlive a test.
+    retry: (_, _) => null,
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const ClassMeetApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+GoRouter routerOf(ProviderContainer container) =>
+    container.read(routerProvider);
+
+String currentLocation(ProviderContainer container) =>
+    routerOf(container).routerDelegate.currentConfiguration.uri.toString();
+
+Future<void> goTo(
+  WidgetTester tester,
+  ProviderContainer container,
+  String location,
+) async {
+  routerOf(container).go(location);
+  await tester.pumpAndSettle();
+}
+
+/// Every path the app links to, with sample parameters.
+final allPaths = [
+  Routes.splash,
+  Routes.welcome,
+  Routes.signUp,
+  Routes.login,
+  Routes.forgotPassword,
+  Routes.carsuSignIn,
+  Routes.terms,
+  Routes.privacy,
+  Routes.onboardingAcademic,
+  Routes.onboardingSubjects,
+  Routes.onboardingPreferences,
+  Routes.onboardingRoutine,
+  Routes.home,
+  Routes.notifications,
+  Routes.search,
+  Routes.joinClass,
+  Routes.joinClassScan,
+  Routes.talonCredits,
+  Routes.rewardsHistory,
+  Routes.dailyQuiz,
+  Routes.weeklySurvey,
+  Routes.streak,
+  Routes.studyPlan,
+  Routes.study,
+  Routes.studyClasses,
+  Routes.addReviewer,
+  Routes.addReviewerMore,
+  Routes.downloads,
+  Routes.course('ite13'),
+  Routes.reader('week-1'),
+  Routes.reader('week-1', tab: 'listen'),
+  Routes.readerQuizMe('week-1'),
+  Routes.readerNotes('week-1'),
+  Routes.studyTool('flashcards'),
+  Routes.create,
+  Routes.quizSource,
+  Routes.quizCustomize,
+  Routes.quizPreview,
+  Routes.quizReady('intro-computing'),
+  Routes.createTool('flashcards'),
+  Routes.play,
+  Routes.mistakeBank,
+  Routes.mistakePractice,
+  Routes.mistakeQuestion('sample'),
+  Routes.quizBattle,
+  Routes.leaderboard,
+  Routes.myQuizzes,
+  Routes.quizSetup('intro-computing'),
+  // The seeded runs are finished, and the question route of a finished run
+  // replaces itself with the results; a run the fakes do not know stays on
+  // its route (the question screen's error state).
+  Routes.question('attempt-unknown'),
+  Routes.quizResults('attempt-1'),
+  Routes.reportComment('comment-1'),
+  Routes.friends,
+  Routes.profile,
+  Routes.settings,
+];
