@@ -121,6 +121,24 @@ void main() {
     expect((await repo.fetchContinueQuiz())?.id, 'intro-computing');
   });
 
+  test('a practice set is served but not listed', () async {
+    const set = Quiz(
+      id: 'practice-1',
+      title: 'Mistake practice',
+      classCode: 'ITE13',
+      questionCount: 1,
+      difficulty: Difficulty.mixed,
+    );
+    const question = Question(id: 'p-q1', prompt: 'P', correctIndex: 0);
+    repo.addPracticeSet(set, const [question]);
+    expect((await repo.fetchQuiz('practice-1')).title, 'Mistake practice');
+    expect((await repo.fetchQuestions('practice-1')).single.id, 'p-q1');
+    expect(
+      (await repo.fetchQuizzes()).map((q) => q.id),
+      isNot(contains('practice-1')),
+    );
+  });
+
   test('unknown quiz id throws', () async {
     await expectLater(
       repo.fetchQuiz('nope'),

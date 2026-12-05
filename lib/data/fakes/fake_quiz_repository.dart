@@ -16,16 +16,29 @@ class FakeQuizRepository implements QuizRepository {
     numberSystemsQuizId: sampleNumberSystemsQuestions,
   };
 
+  /// Practice sets (mistake practice): served by id, never listed.
+  final Map<String, Quiz> _practiceSets = {};
+
   /// Adds a new quiz at the top of "My quizzes". Fake-only.
   void addQuiz(Quiz quiz, List<Question> questions) {
     _quizzes.insert(0, quiz);
     _questions[quiz.id] = List.of(questions);
   }
 
-  Quiz _find(String quizId) => _quizzes.firstWhere(
-    (q) => q.id == quizId,
-    orElse: () => throw RepositoryException('Quiz "$quizId" not found'),
-  );
+  /// Adds a practice set: [fetchQuiz] and [fetchQuestions] serve it, but
+  /// [fetchQuizzes] does not list it. Fake-only (the attempt fake's mistake
+  /// practice).
+  void addPracticeSet(Quiz quiz, List<Question> questions) {
+    _practiceSets[quiz.id] = quiz;
+    _questions[quiz.id] = List.of(questions);
+  }
+
+  Quiz _find(String quizId) =>
+      _practiceSets[quizId] ??
+      _quizzes.firstWhere(
+        (q) => q.id == quizId,
+        orElse: () => throw RepositoryException('Quiz "$quizId" not found'),
+      );
 
   @override
   Future<List<Quiz>> fetchQuizzes() =>

@@ -3,6 +3,7 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_mistake_repository.dart';
 import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
 import 'package:classmeet/data/models/attempt.dart';
+import 'package:classmeet/data/models/mistake.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/models/streak.dart';
 import 'package:classmeet/data/models/wallet.dart';
@@ -262,6 +263,120 @@ void main() {
     }
     expect(wallet.earnCalls, 0);
     expect(AttemptKind.game.awardsPoints, isTrue);
+  });
+
+  group('mistake practice (QS4)', () {
+    const ram = '$_quizId-q3';
+
+    MistakeEntry entry(List<MistakeEntry> all, String id) =>
+        all.firstWhere((e) => e.questionId == id);
+
+    test('practises the due questions that have answers: QS4 RAM', () async {
+      final a = await repo.startMistakePractice();
+      expect(a, isNotNull);
+      expect(a!.kind, AttemptKind.mistakePractice);
+      expect(a.total, 1, reason: 'only the RAM sample has answers');
+      expect((await repo.fetchAttempt(a.id)).quizId, a.quizId);
+
+      final quiz = await quizzes.fetchQuiz(a.quizId);
+      expect(
+        (quiz.title, quiz.classCode, quiz.questionCount),
+        ('Mistake practice', 'ITE13', 1),
+      );
+      final q = (await quizzes.fetchQuestions(a.quizId)).single;
+      expect(q.id, ram);
+      expect(q.prompt, 'What does RAM stand for?');
+      expect(q.options, [
+        'Read Access Memory',
+        'Rapid Application Module',
+        'Random Access Memory',
+        'Read-Only Application Memory',
+      ]);
+      expect(q.options[q.correctIndex], 'Random Access Memory');
+      expect(q.category, 'ITE13 · Missed 3 times');
+      expect(q.sourceLabel, 'ITE13 · Computer Basics');
+      expect(q.explanation, startsWith('RAM holds the data'));
+      // The practice set is not one of the user's quizzes.
+      expect(
+        (await quizzes.fetchQuizzes()).map((q) => q.id),
+        isNot(contains(a.quizId)),
+      );
+    });
+
+    test('follows the class, and is null with nothing to practise', () async {
+      expect(await repo.startMistakePractice(classCode: 'ITE13'), isNotNull);
+      expect(await repo.startMistakePractice(classCode: 'CSC126'), isNull);
+      expect(await repo.startMistakePractice(classCode: 'IS109'), isNull);
+    });
+
+    test('a right answer counts towards mastery, once per question', () async {
+      final a = (await repo.startMistakePractice())!;
+      final q = (await quizzes.fetchQuestions(a.quizId)).single;
+      final right = AnswerRecord(
+        questionId: q.id,
+        chosenIndex: q.correctIndex,
+        isCorrect: true,
+      );
+      final after = await repo.recordAnswer(a.id, right);
+      expect(after.heartsLeft, Attempt.maxHearts);
+      var ramEntry = entry(await mistakes.fetchMistakes(), ram);
+      expect((ramEntry.missCount, ramEntry.correctStreak), (3, 1));
+      // The same question recorded again changes nothing.
+      await repo.recordAnswer(a.id, right);
+      ramEntry = entry(await mistakes.fetchMistakes(), ram);
+      expect(ramEntry.correctStreak, 1);
+
+      final done = await repo.finishAttempt(a.id);
+      expect(done.correctCount, 1);
+      expect((done.studyPointsEarned, done.xpEarned), (0, 0));
+      expect(wallet.earnCalls, 0);
+
+      // A second right practice masters it: nothing is left to practise.
+      final b = (await repo.startMistakePractice())!;
+      expect(b.quizId, isNot(a.quizId));
+      await repo.recordAnswer(b.id, right);
+      expect(entry(await mistakes.fetchMistakes(), ram).isMastered, isTrue);
+      expect(await repo.startMistakePractice(), isNull);
+    });
+
+    test('a wrong answer is another miss and restarts the streak', () async {
+      final a = (await repo.startMistakePractice())!;
+      final q = (await quizzes.fetchQuestions(a.quizId)).single;
+      await repo.recordAnswer(
+        a.id,
+        AnswerRecord(questionId: q.id, chosenIndex: 0, isCorrect: false),
+      );
+      final ramEntry = entry(await mistakes.fetchMistakes(), ram);
+      expect((ramEntry.missCount, ramEntry.correctStreak), (4, 0));
+      final total = (await mistakes.fetchSummary()).total;
+      expect(total, 38, reason: 'no new entry');
+    });
+
+    test('a question missed in a game can be practised next', () async {
+      final game = await start();
+      final q1 = (await quizzes.fetchQuestions(_quizId)).first;
+      await repo.recordAnswer(
+        game.id,
+        AnswerRecord(questionId: q1.id, chosenIndex: 0, isCorrect: false),
+      );
+      final a = (await repo.startMistakePractice())!;
+      final qs = await quizzes.fetchQuestions(a.quizId);
+      expect(qs.map((q) => q.id), [ram, q1.id]);
+      expect(qs.last.options, q1.options);
+      expect(qs.last.category, 'ITE13 · Missed 1 time');
+      expect(qs.last.sourceLabel, q1.sourceLabel);
+    });
+
+    test('the empty scenario has nothing to practise', () async {
+      expect(await build(_empty).startMistakePractice(), isNull);
+    });
+
+    test('the error scenario throws', () async {
+      await expectLater(
+        build(_error).startMistakePractice(),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
   });
 
   test('unknown ids throw', () async {

@@ -1,4 +1,5 @@
 import '../../models/mistake.dart';
+import '../../models/quiz.dart';
 import 'quiz_samples.dart';
 
 MistakeEntry _entry(
@@ -111,3 +112,27 @@ final List<MistakeEntry> sampleMistakes = () {
     ...extra,
   ];
 }();
+
+/// The questions mistake practice asks, by mistake id: only these sample
+/// entries can be practised (the others are prompts without answers). The
+/// RAM question is QS4's, with its options, its explanation (QF5, after the
+/// "Correct answer: …" the feedback card adds) and its source line; the
+/// practice set adds the "ITE13 · Missed 3 times" category.
+final Map<String, Question> sampleMistakeQuestions = {
+  '$sampleQuizId-q3': const Question(
+    id: '$sampleQuizId-q3',
+    prompt: 'What does RAM stand for?',
+    options: [
+      'Read Access Memory',
+      'Rapid Application Module',
+      'Random Access Memory',
+      'Read-Only Application Memory',
+    ],
+    correctIndex: 2,
+    explanation:
+        'RAM holds the data and instructions the computer is using right '
+        'now. It is temporary storage, so its contents are lost when the '
+        'power is off.',
+    sourceLabel: 'ITE13 · Computer Basics',
+  ),
+};

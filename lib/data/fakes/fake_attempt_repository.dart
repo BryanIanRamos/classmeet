@@ -1,15 +1,19 @@
 import '../models/attempt.dart';
+import '../models/create.dart';
+import '../models/mistake.dart';
 import '../models/quiz.dart';
 import '../repositories/attempt_repository.dart';
-import '../repositories/quiz_repository.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/wallet_repository.dart';
 import 'fake_config.dart';
 import 'fake_mistake_repository.dart';
+import 'fake_quiz_repository.dart';
 import 'samples/quiz_samples.dart';
 
 /// In-memory [AttemptRepository]. Wrong and revealed answers go to the
-/// [FakeMistakeRepository]; finishing books points and XP in the wallet.
+/// [FakeMistakeRepository], practice answers to its streaks; finishing books
+/// points and XP in the wallet. Mistake practice runs on a practice set the
+/// fake adds to the [FakeQuizRepository].
 ///
 /// Seeds `attempt-0` (12/20, 60%) and `attempt-1` (16/20, 80%, +8 study
 /// points, +40 XP) on the sample quiz, as in 132.
@@ -23,7 +27,7 @@ class FakeAttemptRepository implements AttemptRepository {
   }) : _clock = clock ?? DateTime.now;
 
   final FakeConfig _config;
-  final QuizRepository _quizzes;
+  final FakeQuizRepository _quizzes;
   final FakeMistakeRepository _mistakes;
   final WalletRepository _wallet;
   final DateTime Function() _clock;
@@ -49,6 +53,7 @@ class FakeAttemptRepository implements AttemptRepository {
     ),
   };
   var _nextId = 2;
+  var _nextPractice = 1;
 
   Attempt _find(String id) =>
       _attempts[id] ?? (throw RepositoryException('Attempt "$id" not found'));
@@ -75,13 +80,53 @@ class FakeAttemptRepository implements AttemptRepository {
     });
   }
 
+  /// The practice set is a snapshot of the due questions that can be
+  /// practised ([FakeMistakeRepository.practiceSet]), each under the
+  /// category "ITE13 · Missed 3 times", as a quiz "Mistake practice" of
+  /// [classCode] (or of the first question's class).
+  @override
+  Future<Attempt?> startMistakePractice({String? classCode}) =>
+      _config.answer<Attempt?>('startMistakePractice', () {
+        final set = _mistakes.practiceSet(classCode: classCode);
+        if (set.isEmpty) return null;
+        final quiz = Quiz(
+          id: 'practice-${_nextPractice++}',
+          title: 'Mistake practice',
+          classCode: classCode ?? set.first.$1.classCode,
+          questionCount: set.length,
+          difficulty: Difficulty.mixed,
+        );
+        _quizzes.addPracticeSet(quiz, [
+          for (final (entry, question) in set)
+            question.copyWith(category: missedLabel(entry)),
+        ]);
+        final attempt = Attempt(
+          id: 'attempt-${_nextId++}',
+          quizId: quiz.id,
+          kind: AttemptKind.mistakePractice,
+          startedAt: _clock(),
+          total: quiz.questionCount,
+        );
+        return _attempts[attempt.id] = attempt;
+      }, empty: () => null);
+
+  /// "ITE13 · Missed 3 times" (QS4's line above the question, in capitals
+  /// there), or "… · Missed 1 time", as the Mistake Bank's rows say it.
+  static String missedLabel(MistakeEntry entry) {
+    final n = entry.missCount;
+    return '${entry.classCode} · Missed $n ${n == 1 ? 'time' : 'times'}';
+  }
+
   @override
   Future<Attempt> fetchAttempt(String attemptId) =>
       _config.answer('fetchAttempt', () => _find(attemptId));
 
   /// A wrong answer costs a heart in a game ([AttemptKind.hasHearts]); a
-  /// reveal after a wrong answer does not cost another. A wrong or revealed answer is recorded as a miss once
-  /// per question and attempt.
+  /// reveal after a wrong answer does not cost another. A wrong or revealed
+  /// answer is recorded as a miss once per question and attempt. In mistake
+  /// practice the first answer to a question goes to its streak instead
+  /// (right: one more in a row; wrong or revealed: another miss); a question
+  /// the bank does not hold is left alone.
   @override
   Future<Attempt> recordAnswer(String attemptId, AnswerRecord answer) async {
     final attempt = _find(attemptId);
@@ -99,14 +144,21 @@ class FakeAttemptRepository implements AttemptRepository {
       );
       final before = i < 0 ? null : current.answers[i];
       final missed = !answer.isCorrect || answer.wasRevealed;
-      final alreadyMissed =
-          before != null && (!before.isCorrect || before.wasRevealed);
-      if (missed && !alreadyMissed) {
-        _mistakes.recordMiss(
-          questionId: question.id,
-          prompt: question.prompt,
-          classCode: quiz.classCode,
-        );
+      if (current.kind == AttemptKind.mistakePractice) {
+        if (before == null) {
+          _mistakes.notePractice(question.id, correct: !missed);
+        }
+      } else {
+        final alreadyMissed =
+            before != null && (!before.isCorrect || before.wasRevealed);
+        if (missed && !alreadyMissed) {
+          _mistakes.recordMiss(
+            questionId: question.id,
+            prompt: question.prompt,
+            classCode: quiz.classCode,
+            question: question,
+          );
+        }
       }
       final answers = [...current.answers];
       if (i < 0) {

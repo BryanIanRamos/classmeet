@@ -55,6 +55,10 @@ class _FlakyAttempts implements AttemptRepository {
   }
 
   @override
+  Future<Attempt?> startMistakePractice({String? classCode}) =>
+      _inner.startMistakePractice(classCode: classCode);
+
+  @override
   Future<Attempt> fetchAttempt(String attemptId) =>
       _inner.fetchAttempt(attemptId);
 

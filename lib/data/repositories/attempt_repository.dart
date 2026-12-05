@@ -12,9 +12,20 @@ abstract interface class AttemptRepository {
     AttemptKind kind = AttemptKind.game,
   });
 
+  /// Starts mistake practice (QS4): an [AttemptKind.mistakePractice] run on
+  /// a snapshot of the Mistake Bank's questions still to master, of
+  /// [classCode] (null: every class). Its quiz is the practice set, served
+  /// like any quiz but not listed among the user's quizzes; each question's
+  /// category says how often it was missed ("ITE13 · Missed 3 times"). Null
+  /// when no due question can be practised.
+  Future<Attempt?> startMistakePractice({String? classCode});
+
   Future<Attempt> fetchAttempt(String attemptId);
 
   /// Records an answer (also a retry or a reveal) and returns the attempt.
+  /// In a game or a generated quiz a wrong or revealed answer files a miss in
+  /// the Mistake Bank; in mistake practice the first answer to a question
+  /// counts towards mastering it (right: one more in a row; wrong: a miss).
   Future<Attempt> recordAnswer(String attemptId, AnswerRecord answer);
 
   /// Ends the attempt, scores it and books its points and XP.
