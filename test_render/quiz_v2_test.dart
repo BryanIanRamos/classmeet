@@ -6,6 +6,8 @@ import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,18 +16,26 @@ import 'render_harness.dart';
 /// The design's Tuesday evening, as in the 124 renders.
 final _now = DateTime(2026, 11, 24, 19, 30);
 
-/// A run on the sample quiz of [kind], with [done] questions already answered
-/// right, that records answers like the fake (a wrong one costs a heart in a
-/// game only).
+/// A generated run plays the Week 2 Number Systems quiz (QS1, QF1, QF2,
+/// GQ); the others the sample quiz.
+List<Question> _questionsOf(AttemptKind kind) => kind == AttemptKind.generated
+    ? sampleNumberSystemsQuestions
+    : sampleIntroComputingQuestions;
+
+/// A run of [kind] (on its quiz, [_questionsOf]), with [done] questions
+/// already answered right, that records answers like the fake (a wrong one
+/// costs a heart in a game only).
 class _Attempts implements AttemptRepository {
   _Attempts(AttemptKind kind, {int done = 0})
     : attempt = Attempt(
         id: 'run',
-        quizId: sampleQuizId,
+        quizId: kind == AttemptKind.generated
+            ? numberSystemsQuizId
+            : sampleQuizId,
         kind: kind,
         mode: GameMode.reviewerQuest,
         answers: [
-          for (final q in sampleIntroComputingQuestions.take(done))
+          for (final q in _questionsOf(kind).take(done))
             AnswerRecord(
               questionId: q.id,
               chosenIndex: q.correctIndex,
@@ -33,7 +43,7 @@ class _Attempts implements AttemptRepository {
             ),
         ],
         startedAt: DateTime(2026),
-        total: 20,
+        total: _questionsOf(kind).length,
       );
 
   Attempt attempt;
@@ -55,6 +65,29 @@ class _Attempts implements AttemptRepository {
           : attempt.heartsLeft,
     );
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A finished generated run on the Number Systems quiz, for its results
+/// (GQ28).
+class _FinishedGenerated implements AttemptRepository {
+  final attempt = Attempt(
+    id: 'run',
+    quizId: numberSystemsQuizId,
+    kind: AttemptKind.generated,
+    startedAt: DateTime(2026, 11, 24, 19),
+    finishedAt: DateTime(2026, 11, 24, 19, 12),
+    correctCount: 8,
+    total: 10,
+  );
+
+  @override
+  Future<Attempt> fetchAttempt(String attemptId) async => attempt;
+
+  @override
+  Future<Attempt?> fetchPreviousAttempt(String attemptId) async => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -89,9 +122,14 @@ const _practice = AttemptKind.mistakePractice;
 const _keyboard = 'Keyboard';
 const _monitor = 'Monitor';
 
-/// Question 1 of the sample quiz (the generated and practice frames show
-/// other questions: their data comes in 15.4 and 15.5).
+/// Question 1 of the sample quiz (the practice frames show another
+/// question: its data comes in 15.5).
 const _cpu = 'Central Processing Unit';
+
+/// Question 1 of the Number Systems quiz (QS1): "What is the decimal value of
+/// the binary number 1010?", right and wrong.
+const _ten = '10';
+const _eight = '8';
 
 void main() {
   testWidgets('QS1 generated quiz first question', (tester) async {
@@ -142,7 +180,7 @@ void main() {
       'quiz-feedback/QF1_generated_quiz_correct_answer',
       _screen,
       overrides: _overrides(_generated),
-      prepare: (tester) => _tap(tester, _cpu),
+      prepare: (tester) => _tap(tester, _ten),
     );
   });
 
@@ -152,7 +190,49 @@ void main() {
       'quiz-feedback/QF2_generated_quiz_incorrect_answer',
       _screen,
       overrides: _overrides(_generated),
-      prepare: (tester) => _tap(tester, _monitor),
+      // The frame marks the right answer only (any wrong tap leads to it);
+      // the app also marks the pick (INC-61).
+      prepare: (tester) => _tap(tester, _eight),
+    );
+  });
+
+  testWidgets('GQ25 generated quiz 10 of 10 question', (tester) async {
+    await renderScreen(
+      tester,
+      'quiz-continuation/GQ25_generated_quiz_10_of_10_question',
+      _screen,
+      overrides: _overrides(_generated, done: 9),
+    );
+  });
+
+  testWidgets('GQ27 generated quiz 10 of 10 incorrect', (tester) async {
+    await renderScreen(
+      tester,
+      'quiz-continuation/GQ27_generated_quiz_10_of_10_incorrect',
+      _screen,
+      overrides: _overrides(_generated, done: 9),
+      prepare: (tester) => _tap(tester, '12'),
+    );
+  });
+
+  testWidgets('GQ28 generated quiz results', (tester) async {
+    await renderScreen(
+      tester,
+      'quiz-continuation/GQ28_generated_quiz_results',
+      const QuizResultsScreen(attemptId: 'run'),
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        attemptRepositoryProvider.overrideWith((ref) => _FinishedGenerated()),
+      ],
+    );
+  });
+
+  testWidgets('CS5 quizzes your quizzes', (tester) async {
+    await renderScreen(
+      tester,
+      'classes-study/CS5_quizzes_your_quizzes',
+      const YourQuizzesScreen(),
+      overrides: [fakeConfigProvider.overrideWithValue(FakeConfig.instant)],
     );
   });
 

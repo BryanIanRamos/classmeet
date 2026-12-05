@@ -34,8 +34,15 @@ final quizProvider = FutureProvider.autoDispose.family<Quiz, String>(
   (ref, quizId) => ref.watch(quizRepositoryProvider).fetchQuiz(quizId),
 );
 
-/// A finished attempt and the one before it on the same quiz (132).
-typedef AttemptReport = ({Attempt attempt, Attempt? previous, Quiz quiz});
+/// A finished attempt, the one before it on the same quiz (132), and where
+/// the quiz's questions come from ("Week 2 · Number Systems", GQ28; null when
+/// none says).
+typedef AttemptReport = ({
+  Attempt attempt,
+  Attempt? previous,
+  Quiz quiz,
+  String? source,
+});
 
 final attemptReportProvider = FutureProvider.autoDispose
     .family<AttemptReport, String>((ref, attemptId) async {
@@ -45,6 +52,15 @@ final attemptReportProvider = FutureProvider.autoDispose
         attempts.fetchAttempt(attemptId),
         attempts.fetchPreviousAttempt(attemptId),
       ).wait;
-      final quiz = await quizzes.fetchQuiz(attempt.quizId);
-      return (attempt: attempt, previous: previous, quiz: quiz);
+      final (quiz, questions) = await (
+        quizzes.fetchQuiz(attempt.quizId),
+        quizzes.fetchQuestions(attempt.quizId),
+      ).wait;
+      final source = questions
+          .map((q) => q.sourceLabel)
+          .firstWhere(
+            (s) => s != null && s.trim().isNotEmpty,
+            orElse: () => null,
+          );
+      return (attempt: attempt, previous: previous, quiz: quiz, source: source);
     });
