@@ -11,9 +11,11 @@ import 'app_illustration.dart';
 ///
 /// The card fills the available width (360–428 dp screens). The art covers
 /// the card, anchored to [artAlignment] (right by default, where Ollie and
-/// the props sit), so narrower screens crop the plain left side. Until the
-/// art exists ([art] null, or a missing file) the card's own [color] is the
-/// placeholder.
+/// the props sit), so narrower screens crop the plain left side. A card whose
+/// art ends in its own fill can scale the art with its width instead
+/// ([artFit] `BoxFit.fitWidth`), so a taller card never zooms the art. Until
+/// the art exists ([art] null, or a missing file) the card's own [color] is
+/// the placeholder.
 ///
 /// Home examples: the hero card (Sage-300 fill and border), the streak card
 /// (Ember-500 with an Ember-700 border) and the talon card (Talon-500 with a
@@ -29,6 +31,7 @@ class IllustratedCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.md),
     this.radius = AppRadii.md,
     this.artAlignment = Alignment.centerRight,
+    this.artFit = BoxFit.cover,
     this.onTap,
   });
 
@@ -50,6 +53,10 @@ class IllustratedCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double radius;
   final Alignment artAlignment;
+
+  /// How the art fills the card: cover by default.
+  final BoxFit artFit;
+
   final VoidCallback? onTap;
 
   static const borderWidth = 1.0;
@@ -76,7 +83,7 @@ class IllustratedCard extends StatelessWidget {
                       image,
                       width: box.maxWidth,
                       height: box.maxHeight,
-                      fit: BoxFit.cover,
+                      fit: artFit,
                       alignment: artAlignment,
                       placeholderColor: color,
                     ),

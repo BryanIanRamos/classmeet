@@ -139,6 +139,20 @@ void main() {
       expect(tester.getSize(find.byType(AppIllustration)).height, 120);
     });
 
+    testWidgets('artFit and artAlignment reach the art', (tester) async {
+      await pump(
+        tester,
+        const IllustratedCard(
+          art: owl,
+          artFit: BoxFit.fitWidth,
+          artAlignment: Alignment.topCenter,
+          child: Text('Hi'),
+        ),
+      );
+      final art = tester.widget<AppIllustration>(find.byType(AppIllustration));
+      expect((art.fit, art.alignment), (BoxFit.fitWidth, Alignment.topCenter));
+    });
+
     testWidgets('taps fire onTap; long copy does not overflow at 360', (
       tester,
     ) async {
