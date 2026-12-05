@@ -113,6 +113,14 @@ List<({String id, String name, double width, double height})> sectionFrames(
   ];
 }
 
+/// The screen number of a frame the inventory doesn't name: v1 frames are
+/// named by their number (`94`, `3.1`); v2 sections number theirs
+/// `<code><n>` from [sectionCodes], 1-based in canvas order.
+String frameNumber(String section, int index, String name) {
+  final code = sectionCodes[section];
+  return code == null ? name.trim() : '$code${index + 1}';
+}
+
 double _box(Map<String, dynamic> node, String key) =>
     ((node['absoluteBoundingBox'] as Map<String, dynamic>?)?[key] as num?)
         ?.toDouble() ??
@@ -134,13 +142,13 @@ List<Frame> loadFrames() {
       continue;
     }
     final json = jsonDecode(cache.readAsStringSync()) as Map<String, dynamic>;
-    for (final f in sectionFrames(json, sectionId)) {
+    for (final (i, f) in sectionFrames(json, sectionId).indexed) {
       final known = inventory[f.id];
       result.add(
         Frame(
           id: f.id,
           section: label,
-          no: known?.no ?? f.name.trim(),
+          no: known?.no ?? frameNumber(label, i, f.name),
           slug: known?.slug ?? slugify(f.name),
           route: known?.route ?? '',
           width: f.width,

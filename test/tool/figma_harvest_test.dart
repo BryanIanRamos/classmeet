@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/figma/client.dart';
+import '../../tool/figma/config.dart';
 import '../../tool/figma/frames.dart';
 import '../../tool/figma/spec.dart';
 
@@ -62,6 +63,21 @@ void main() {
     expect(frames.map((f) => (f.id, f.width, f.height)), [
       ('1:2', 428.0, 926.0),
     ]);
+  });
+
+  test('frameNumber keeps v1 names and numbers v2 frames by code', () {
+    expect(frameNumber('onboarding', 0, ' 94 '), '94');
+    expect(frameNumber('quiz-states', 0, 'Generated Quiz · First'), 'QS1');
+    expect(
+      frameNumber('quiz-continuation', 27, 'Generated Quiz · Results'),
+      'GQ28',
+    );
+  });
+
+  test('every v2 section has a code and the codes are unique', () {
+    final v2 = sections.keys.skip(5);
+    expect(v2.every(sectionCodes.containsKey), isTrue);
+    expect(sectionCodes.values.toSet(), hasLength(sectionCodes.length));
   });
 
   group('spec condenser', () {
