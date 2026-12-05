@@ -71,9 +71,12 @@ class HomeQuestCard extends StatelessWidget {
           ),
           const SizedBox(width: AppListRow.leadingGap),
           Expanded(
-            child: SizedBox(
-              height: iconSlot,
+            // At least the icon slot tall, the two lines centred on it; large
+            // text makes it taller.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: iconSlot),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
