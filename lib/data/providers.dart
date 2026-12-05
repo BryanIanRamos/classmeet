@@ -4,6 +4,7 @@ import '../core/clock.dart';
 import '../core/env.dart';
 import 'device/note_picker.dart';
 import 'device/speech_engine.dart';
+import 'device/study_reminders.dart';
 import 'fakes/fake_ai_repository.dart';
 import 'fakes/fake_attempt_repository.dart';
 import 'fakes/fake_auth_repository.dart';
@@ -73,6 +74,14 @@ final speechEngineProvider = Provider<SpeechEngine>(
 /// that watches it, so the sample names restart on each visit.
 final notePickerProvider = Provider.autoDispose<NotePicker>(
   (ref) => SampleNotePicker(),
+);
+
+/// The weekly study reminders of the routine (99, task 10.6). `main`
+/// overrides it with local notifications on Android and iOS; the default
+/// schedules nothing (tests, renders, desktop builds, where the plugin cannot
+/// schedule), fresh per container.
+final studyRemindersProvider = Provider<StudyReminders>(
+  (ref) => SilentStudyReminders(),
 );
 
 // Home, profile and onboarding.

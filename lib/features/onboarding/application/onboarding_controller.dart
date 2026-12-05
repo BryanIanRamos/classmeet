@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/device/study_reminders.dart';
 import '../../../data/models/catalog.dart';
 import '../../../data/models/onboarding_prefs.dart';
 import '../../../data/providers.dart';
@@ -84,13 +86,39 @@ class OnboardingController extends AsyncNotifier<OnboardingPrefs> {
   void selectLanguage(LearningLanguage language) =>
       _edit((p) => p.copyWith(language: language));
 
-  /// Saves the answers and marks the session onboarded (step 99). The caller
-  /// navigates to Home afterwards.
+  /// Saves the answers, sets up the study reminders and marks the session
+  /// onboarded (step 99). The caller navigates to Home afterwards.
+  ///
+  /// The reminders ask to notify first (the system prompt, GAP-05) and are
+  /// scheduled only when allowed. They never hold the user back: a reminder
+  /// that fails is reported and onboarding finishes all the same.
   Future<void> finish() async {
     final prefs = state.value;
     if (prefs == null) return;
     await ref.read(profileRepositoryProvider).saveOnboardingPrefs(prefs);
+    if ((prefs.frequency, prefs.reminderTime) case (
+      final frequency?,
+      final time?,
+    )) {
+      await _remind(ReminderPlan.of(frequency, time));
+    }
     ref.read(sessionProvider.notifier).finishOnboarding();
+  }
+
+  Future<void> _remind(ReminderPlan plan) async {
+    final reminders = ref.read(studyRemindersProvider);
+    try {
+      if (await reminders.requestPermission()) await reminders.schedule(plan);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'classmeet',
+          context: ErrorDescription('while scheduling the study reminders'),
+        ),
+      );
+    }
   }
 
   void _edit(OnboardingPrefs Function(OnboardingPrefs prefs) change) {

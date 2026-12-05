@@ -1,18 +1,23 @@
+import 'package:classmeet/data/device/study_reminders.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/onboarding/application/onboarding_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<ProviderContainer> loaded({
   FakeConfig config = FakeConfig.instant,
+  StudyReminders? reminders,
 }) async {
   final container = ProviderContainer(
     overrides: [
       fakeConfigProvider.overrideWithValue(config),
       initialSessionStatusProvider.overrideWithValue(SessionStatus.onboarding),
+      if (reminders != null)
+        studyRemindersProvider.overrideWithValue(reminders),
     ],
   );
   addTearDown(container.dispose);
@@ -101,6 +106,65 @@ void main() {
     expect(saved.language, LearningLanguage.taglish);
   });
 
+  group('finish and the study reminders (10.6)', () {
+    test('schedules the routine once notifications are allowed', () async {
+      final reminders = SilentStudyReminders();
+      final c = await loaded(reminders: reminders);
+      controllerOf(c)
+        ..selectFrequency(StudyFrequency.fewDaysAWeek)
+        ..selectReminderTime(ReminderTime.evening);
+      await controllerOf(c).finish();
+
+      final plan = reminders.scheduled!;
+      expect((plan.hour, plan.minute), (19, 0));
+      expect(plan.weekdays, {
+        DateTime.monday,
+        DateTime.wednesday,
+        DateTime.friday,
+      });
+      expect(c.read(sessionProvider), SessionStatus.ready);
+    });
+
+    test('refused notifications schedule nothing', () async {
+      final reminders = SilentStudyReminders(allowed: false);
+      final c = await loaded(reminders: reminders);
+      controllerOf(c)
+        ..selectFrequency(StudyFrequency.everyDay)
+        ..selectReminderTime(ReminderTime.morning);
+      await controllerOf(c).finish();
+
+      expect(reminders.scheduled, isNull);
+      expect(c.read(sessionProvider), SessionStatus.ready);
+    });
+
+    test('without a routine there is nothing to schedule', () async {
+      final reminders = SilentStudyReminders();
+      final c = await loaded(reminders: reminders);
+      expect(prefsOf(c).frequency, isNull);
+      await controllerOf(c).finish();
+
+      expect(reminders.scheduled, isNull);
+      expect(c.read(sessionProvider), SessionStatus.ready);
+    });
+
+    test('a failing reminder is reported and onboarding finishes', () async {
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = previous);
+
+      final c = await loaded(reminders: _BrokenReminders());
+      controllerOf(c)
+        ..selectFrequency(StudyFrequency.weekdays)
+        ..selectReminderTime(ReminderTime.afternoon);
+      await controllerOf(c).finish();
+
+      expect(reported, hasLength(1));
+      expect(reported.single.exception, isA<StateError>());
+      expect(c.read(sessionProvider), SessionStatus.ready);
+    });
+  });
+
   test('a failed load ignores edits and reports the error', () async {
     final c = ProviderContainer(
       overrides: [
@@ -121,4 +185,17 @@ void main() {
     controllerOf(c).selectYearLevel(YearLevel.first);
     expect(c.read(onboardingControllerProvider).hasError, isTrue);
   });
+}
+
+/// Allows notifications, then fails to schedule them.
+final class _BrokenReminders implements StudyReminders {
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<void> schedule(ReminderPlan plan) =>
+      Future.error(StateError('no notification channel'));
+
+  @override
+  Future<void> cancel() async {}
 }
