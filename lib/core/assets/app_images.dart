@@ -117,6 +117,23 @@ abstract final class AppImages {
     height: 162,
   );
 
+  // study card art (1.8): text-free, Flutter draws the copy on top
+  /// "Create something new" card: Ollie with a cap and a pointer
+  /// (Figma 5442:14604, frames 92, 119, 120).
+  static const studyCreateSomethingNew = AppImage(
+    'assets/images/study/study_create_something_new.png',
+    width: 402,
+    height: 130,
+  );
+
+  /// Listen card: Ollie with headphones on books in clouds; the scrubber,
+  /// buttons and sentence highlight are left out (Figma 5443:15360, frame 89).
+  static const studyListenCard = AppImage(
+    'assets/images/study/study_listen_card.png',
+    width: 396,
+    height: 394,
+  );
+
   // onboarding
   /// chalkboard layer of the splash scene (Figma 5444:10022, frames 94).
   static const splashBoard = AppImage(
@@ -211,6 +228,8 @@ abstract final class AppImages {
     homeQuestCardGk,
     homeQuestCardStreak,
     homeQuestCardSurvey,
+    studyCreateSomethingNew,
+    studyListenCard,
     splashBoard,
     splashOwlTeacher,
     splashClassroom,

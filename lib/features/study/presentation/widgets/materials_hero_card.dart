@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/app_images.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -16,9 +17,9 @@ import '../../../../core/widgets/display/illustrated_card.dart';
 /// block sits 16 from the card's outer edge (the card's padding: Figma's stroke
 /// is not laid out, and [IllustratedCard] draws its border over the padding the
 /// same way) and is 208 wide, so it stops short of Ollie, who stands on the
-/// right. The card art (Ollie with a graduation cap,
-/// `study_create_something_new`) arrives with the manual exports (1.8); until
-/// then the card is plain Plume-300. The button is a Plume button (INC-12).
+/// right. The card art is Ollie with a graduation cap
+/// ([AppImages.studyCreateSomethingNew]) over the Plume-300 fill. The button
+/// is a Plume button (INC-12).
 class MaterialsHeroCard extends StatelessWidget {
   const MaterialsHeroCard({super.key, required this.onCreate});
 
@@ -38,6 +39,7 @@ class MaterialsHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = context.colors.textPrimary;
     return IllustratedCard(
+      art: AppImages.studyCreateSomethingNew,
       color: AppColors.plume300,
       minHeight: height,
       child: Column(

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/assets/app_images.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -176,10 +177,11 @@ class _ListenBody extends ConsumerWidget {
 /// Bold, the transcript, then the scrubber and the buttons, 16 apart.
 ///
 /// 396 × 394 on the 428 frame, radius 16, the content 16 from the sides.
-/// The card's art (Ollie reading among clouds, `study_listen_card`) arrives
-/// with the manual exports (1.8); until then the card is plain Sage-50 and
-/// the [artHeight] above the title is the room the art takes. Like the other
-/// card art it goes in as [IllustratedCard.art].
+/// The card's art (Ollie listening among clouds,
+/// [AppImages.studyListenCard]) takes the [artHeight] above the title. It
+/// scales with the card's width from the top: a card taller than the
+/// design's (narrow screens, large text) never zooms it, so the clouds stay
+/// above the title, and the art's own Sage-50 runs into the card's fill.
 ///
 /// The card grows when the text or the transcript area is taller than the
 /// design's.
@@ -245,6 +247,9 @@ class ListenCard extends StatelessWidget {
     const gapBelow = rowGap - ListenParagraph.bandOutsetBottom;
     final line = title;
     return IllustratedCard(
+      art: AppImages.studyListenCard,
+      artAlignment: Alignment.topCenter,
+      artFit: BoxFit.fitWidth,
       color: AppColors.sage50,
       padding: const EdgeInsets.only(top: artHeight, bottom: bottomPadding),
       child: Column(

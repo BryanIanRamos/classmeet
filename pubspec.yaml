@@ -74,6 +74,7 @@ flutter:
     - assets/images/common/
     - assets/images/home/
     - assets/images/onboarding/
+    - assets/images/study/
     - assets/images/create/
     - assets/images/play/
     - assets/icons/
