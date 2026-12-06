@@ -28,21 +28,33 @@ final _practiceQuestions = [
   ),
 ];
 
+/// The reader quiz on week 1 (RQ1–RQ3): its keyboard question, under its
+/// source as the attempt fake serves it.
+const _readerQuizId = 'quick-1';
+final _readerQuestions = [
+  sampleReaderQuizQuestions['week-1']!.copyWith(
+    category: sampleIntroComputingSource,
+  ),
+];
+
 /// A generated run plays the Week 2 Number Systems quiz (QS1, QF1, QF2,
-/// GQ), mistake practice its set, and a game the sample quiz.
+/// GQ), mistake practice its set, a reader quiz its one question, and a game
+/// the sample quiz.
 List<Question> _questionsOf(AttemptKind kind) => switch (kind) {
   AttemptKind.generated => sampleNumberSystemsQuestions,
   AttemptKind.mistakePractice => _practiceQuestions,
+  AttemptKind.readerQuiz => _readerQuestions,
   AttemptKind.game => sampleIntroComputingQuestions,
 };
 
 String _quizIdOf(AttemptKind kind) => switch (kind) {
   AttemptKind.generated => numberSystemsQuizId,
   AttemptKind.mistakePractice => _practiceQuizId,
+  AttemptKind.readerQuiz => _readerQuizId,
   AttemptKind.game => sampleQuizId,
 };
 
-/// The quiz fake, also serving the practice set.
+/// The quiz fake, also serving the practice set and the reader quiz.
 Override _quizzes() => quizRepositoryProvider.overrideWith(
   (ref) => FakeQuizRepository(FakeConfig.instant)
     ..addPracticeSet(
@@ -54,6 +66,16 @@ Override _quizzes() => quizRepositoryProvider.overrideWith(
         difficulty: Difficulty.mixed,
       ),
       _practiceQuestions,
+    )
+    ..addPracticeSet(
+      Quiz(
+        id: _readerQuizId,
+        title: 'Quick practice',
+        classCode: 'ITE13',
+        questionCount: _readerQuestions.length,
+        difficulty: Difficulty.mixed,
+      ),
+      _readerQuestions,
     ),
 );
 
@@ -181,6 +203,7 @@ Future<void> _answer(WidgetTester tester, String option) async {
 const _game = AttemptKind.game;
 const _generated = AttemptKind.generated;
 const _practice = AttemptKind.mistakePractice;
+const _reader = AttemptKind.readerQuiz;
 
 /// Question 2 (v2's "Which device is used to enter text…"): the right
 /// option and a wrong one.
@@ -343,6 +366,37 @@ void main() {
       _screen,
       overrides: _overrides(_practice),
       prepare: (tester) => _answer(tester, _readAccess),
+    );
+  });
+
+  testWidgets('RQ1 reader quiz question', (tester) async {
+    await renderScreen(
+      tester,
+      'reader-quiz-formats/RQ1_reader_quiz_question',
+      _screen,
+      overrides: _overrides(_reader),
+    );
+  });
+
+  testWidgets('RQ2 reader quiz correct', (tester) async {
+    await renderScreen(
+      tester,
+      'reader-quiz-formats/RQ2_reader_quiz_correct',
+      _screen,
+      overrides: _overrides(_reader),
+      prepare: (tester) => _tap(tester, _keyboard),
+    );
+  });
+
+  testWidgets('RQ3 reader quiz incorrect', (tester) async {
+    await renderScreen(
+      tester,
+      'reader-quiz-formats/RQ3_reader_quiz_incorrect',
+      _screen,
+      overrides: _overrides(_reader),
+      // The frame marks the right answer only (any wrong tap leads to it);
+      // the app also marks the pick (INC-61).
+      prepare: (tester) => _tap(tester, _monitor),
     );
   });
 

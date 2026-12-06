@@ -48,7 +48,8 @@ import '../widgets/results_leaderboard.dart';
 /// next?" and "Open Mistake Bank"), mistake practice on [PracticeResults]
 /// (CP12: the questions reviewed, the mastery rule and "Back to Mistake
 /// Bank", which returns to the bank the run was started from, reloaded, or
-/// opens it after a deep link).
+/// opens it after a deep link). A reader quiz has no results page of its own
+/// (it ends in the reader): a link to its results shows [GeneratedResults].
 class QuizResultsScreen extends ConsumerStatefulWidget {
   const QuizResultsScreen({super.key, required this.attemptId});
 
@@ -136,7 +137,9 @@ class _QuizResultsScreenState extends ConsumerState<QuizResultsScreen> {
 
   Widget _page(BuildContext context, AttemptReport report) {
     switch (report.attempt.kind) {
-      case AttemptKind.generated:
+      // A reader quiz ends back in the reader; its results only open from a
+      // link, as a generated quiz's.
+      case AttemptKind.generated || AttemptKind.readerQuiz:
         return GeneratedResults(
           quizTitle: report.quiz.title,
           classCode: report.quiz.classCode,

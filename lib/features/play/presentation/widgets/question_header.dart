@@ -30,7 +30,8 @@ import 'quiz_pill.dart';
 /// (QS2), a generated quiz says "AI-generated" (QS1) and mistake practice
 /// "Mistake practice" (QS4), both without an icon. Only a game shows hearts;
 /// without them the row is the pills' 22, so the block is 70 tall (QS1, QS4)
-/// instead of 72.
+/// instead of 72. A reader quiz has no row at all (RQ1: the block is the
+/// bar's 16 in its 12 around, 40 tall).
 class QuestionHeader extends StatelessWidget {
   const QuestionHeader({
     super.key,
@@ -68,6 +69,9 @@ class QuestionHeader extends StatelessWidget {
   int get done =>
       ((number <= 0 ? 0 : number - 1) + (answered ? 1 : 0)).clamp(0, total);
 
+  /// The pills (and hearts) under the bar: every run but a reader quiz.
+  bool get hasRow => kind != AttemptKind.readerQuiz;
+
   /// Padding around the block (spec 124: 12).
   static const padding = AppSpacing.sm;
 
@@ -95,37 +99,40 @@ class QuestionHeader extends StatelessWidget {
               semanticLabel: 'Quiz progress',
             ),
           ),
-          const SizedBox(height: rowGap),
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: pillGap,
-                  runSpacing: pillRunGap,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    QuizPill(
-                      label: switch (kind) {
-                        AttemptKind.game => mode.label,
-                        AttemptKind.generated => generatedLabel,
-                        AttemptKind.mistakePractice => practiceLabel,
-                      },
-                      icon: kind == AttemptKind.game
-                          ? gameModeIcon(mode)
-                          : null,
-                      color: AppColors.grey100,
-                      textColor: AppColors.grey500,
-                    ),
-                    QuizPill(label: typeLabel),
-                  ],
+          if (hasRow) ...[
+            const SizedBox(height: rowGap),
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: pillGap,
+                    runSpacing: pillRunGap,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      QuizPill(
+                        label: switch (kind) {
+                          AttemptKind.game => mode.label,
+                          AttemptKind.generated ||
+                          AttemptKind.readerQuiz => generatedLabel,
+                          AttemptKind.mistakePractice => practiceLabel,
+                        },
+                        icon: kind == AttemptKind.game
+                            ? gameModeIcon(mode)
+                            : null,
+                        color: AppColors.grey100,
+                        textColor: AppColors.grey500,
+                      ),
+                      QuizPill(label: typeLabel),
+                    ],
+                  ),
                 ),
-              ),
-              if (kind.hasHearts) ...[
-                const SizedBox(width: heartsGap),
-                QuestionHearts(left: heartsLeft, max: maxHearts),
+                if (kind.hasHearts) ...[
+                  const SizedBox(width: heartsGap),
+                  QuestionHearts(left: heartsLeft, max: maxHearts),
+                ],
               ],
-            ],
-          ),
+            ),
+          ],
         ],
       ),
     );

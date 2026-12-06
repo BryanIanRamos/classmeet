@@ -90,12 +90,12 @@ final class QuizRun {
   int get heartsLeft => attempt.heartsLeft;
   GameMode get mode => attempt.mode;
 
-  /// A game, a generated quiz or mistake practice.
+  /// A game, a generated quiz, mistake practice or a reader quiz.
   AttemptKind get kind => attempt.kind;
 
-  /// A tap on an option checks it at once (a generated quiz, QS1); typed
-  /// answers still wait for "Check answer".
-  bool get checksOnTap => kind == AttemptKind.generated && !isTyped;
+  /// A tap on an option checks it at once (a generated quiz, QS1, and a
+  /// reader quiz, RQ1); typed answers still wait for "Check answer".
+  bool get checksOnTap => kind.checksOnTap && !isTyped;
 
   /// The question is answered in words, not picked: an identification or
   /// fill-in-the-blank question whose only option is the answer (RQ5, RQ6).
@@ -205,9 +205,10 @@ final class QuizRun {
 /// takes a heart for a wrong one in a game and files it in the mistake bank.
 /// In a game a wrong answer asks what to do ([QuizRunPhase.wrong]) or, when
 /// the student does not want to be asked, shows the answer at once; a run
-/// without hearts (generated, mistake practice) always shows it at once. In a
-/// generated quiz [select] checks the pick straight away. With no hearts left the run is
-/// over ([QuizRunPhase.outOfHearts]). After the last question (or out of
+/// without hearts (generated, mistake practice, reader quiz) always shows it
+/// at once. In a generated quiz and a reader quiz [select] checks the pick
+/// straight away. With no hearts left the run is over
+/// ([QuizRunPhase.outOfHearts]). After the last question (or out of
 /// hearts) [finish] scores the attempt and refreshes the wallet.
 ///
 /// One save runs at a time, so a double tap counts once, and a failed one sets
@@ -263,7 +264,8 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
 
   void _set(QuizRun run) => state = AsyncData(run);
 
-  /// Picks the option [index]; in a generated quiz this checks it too.
+  /// Picks the option [index]; when the run [QuizRun.checksOnTap], this
+  /// checks it too.
   void select(int index) {
     final run = _run;
     if (run == null || !run.canAnswer) return;

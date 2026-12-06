@@ -1421,6 +1421,76 @@ void main() {
     });
   });
 
+  group('a reader quiz (RQ1, RQ2, RQ3)', () {
+    Future<QuestionAttempts> openReaderQuiz(
+      WidgetTester tester, {
+      bool deepLink = false,
+    }) => openQuestion(
+      tester,
+      attempts: QuestionAttempts(
+        newAttempt(kind: AttemptKind.readerQuiz, total: 1),
+      ),
+      questions: [designQuestion],
+      deepLink: deepLink,
+    );
+
+    testWidgets('is "Quick practice": the bar alone, waiting for a tap', (
+      tester,
+    ) async {
+      await openReaderQuiz(tester);
+      expect(find.text('Quick practice'), findsOneWidget);
+      expect(find.text('Question 1 of 1'), findsNothing);
+      expect(find.text('AI-generated'), findsNothing, reason: 'no pills');
+      expect(find.text('Multiple choice'), findsNothing);
+      expect(find.byType(QuestionHearts), findsNothing);
+      expect(find.byType(AppProgressBar), findsOneWidget);
+      expect(isEnabled(tester, 'Tap an answer above'), isFalse);
+    });
+
+    testWidgets('a tap checks it; Back to reader returns under it', (
+      tester,
+    ) async {
+      final attempts = await openReaderQuiz(tester);
+      await tapAndSettle(tester, option(rightOption));
+      expect(attempts.recorded.single.isCorrect, isTrue);
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(
+        tester.widget<AppProgressBar>(find.byType(AppProgressBar)).value,
+        1,
+        reason: 'the one question is done (INC-66)',
+      );
+      await tapAndSettle(tester, button('Back to reader'));
+      expect(attempts.finishes, 1);
+      expect(find.byType(QuestionScreen), findsNothing);
+      expect(find.byType(QuizResultsScreen), findsNothing);
+      expect(location(tester), Routes.home, reason: 'the page under the run');
+    });
+
+    testWidgets('a wrong tap shows the answer at once, no sheet', (
+      tester,
+    ) async {
+      final attempts = await openReaderQuiz(tester);
+      await tapAndSettle(tester, option(wrongOption));
+      expect(_sheet(), findsNothing);
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(optionState(tester, wrongOption), _wrong);
+      expect(optionState(tester, rightOption), AppAnswerOptionState.revealed);
+      expect(attempts.recorded.last.wasRevealed, isTrue);
+      expect(find.text('Class discussion (13)'), findsNothing);
+      expect(button('Back to reader'), findsOneWidget);
+    });
+
+    testWidgets('after a deep link, the end pops to Play, with no results', (
+      tester,
+    ) async {
+      await openReaderQuiz(tester, deepLink: true);
+      await tapAndSettle(tester, option(rightOption));
+      await tapAndSettle(tester, button('Back to reader'));
+      expect(location(tester), Routes.play);
+      expect(find.byType(QuizResultsScreen), findsNothing);
+    });
+  });
+
   group('semantics', () {
     testWidgets('the title, the progress and the hearts are read once', (
       tester,

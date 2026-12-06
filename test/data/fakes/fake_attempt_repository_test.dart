@@ -379,6 +379,84 @@ void main() {
     });
   });
 
+  group('reader quiz (RQ1)', () {
+    const sentence = 'For example, typing on a keyboard provides input.';
+
+    Future<Attempt?> quizMe(String materialId, {FakeAttemptRepository? on}) =>
+        (on ?? repo).startReaderQuiz(materialId: materialId, text: sentence);
+
+    test('asks week 1 the keyboard question, as quick practice', () async {
+      final a = await quizMe('week-1');
+      expect(a, isNotNull);
+      expect(a!.kind, AttemptKind.readerQuiz);
+      expect((a.total, a.heartsLeft), (1, Attempt.maxHearts));
+
+      final quiz = await quizzes.fetchQuiz(a.quizId);
+      expect(
+        (quiz.title, quiz.classCode, quiz.questionCount),
+        ('Quick practice', 'ITE13', 1),
+      );
+      final q = (await quizzes.fetchQuestions(a.quizId)).single;
+      expect(q.prompt, 'Which device is used to enter text into a computer?');
+      expect(q.options, ['Monitor', 'Printer', 'Keyboard', 'Speaker']);
+      expect(q.options[q.correctIndex], 'Keyboard');
+      expect(q.category, 'Week 1 · Computer Basics');
+      expect(q.sourceLabel, 'Week 1 · Computer Basics');
+      expect(
+        (await quizzes.fetchQuizzes()).map((q) => q.id),
+        isNot(contains(a.quizId)),
+        reason: "not one of the user's quizzes",
+      );
+      // Each start is a quiz of its own.
+      expect((await quizMe('week-1'))!.quizId, isNot(a.quizId));
+    });
+
+    test('asks week 2 a Number Systems question', () async {
+      final a = (await quizMe('week-2'))!;
+      final q = (await quizzes.fetchQuestions(a.quizId)).single;
+      expect(q.category, 'Week 2 · Number Systems');
+    });
+
+    test('is null for a reviewer with no question yet', () async {
+      expect(await quizMe('week-3'), isNull);
+      expect(await quizMe('data-structures-reviewer'), isNull);
+    });
+
+    test('a wrong answer files a miss; finishing earns nothing', () async {
+      final a = (await quizMe('week-1'))!;
+      final q = (await quizzes.fetchQuestions(a.quizId)).single;
+      final before = (await mistakes.fetchSummary()).total;
+      final after = await repo.recordAnswer(
+        a.id,
+        AnswerRecord(
+          questionId: q.id,
+          chosenIndex: 0,
+          isCorrect: false,
+          wasRevealed: true,
+        ),
+      );
+      expect(after.heartsLeft, Attempt.maxHearts, reason: 'no hearts');
+      expect((await mistakes.fetchSummary()).total, before + 1);
+
+      final done = await repo.finishAttempt(a.id);
+      expect(done.finishedAt, isNotNull);
+      expect((done.studyPointsEarned, done.xpEarned), (0, 0));
+      expect(wallet.earnCalls, 0);
+    });
+
+    test('an unknown material throws', () async {
+      await expectLater(quizMe('nope'), throwsA(isA<RepositoryException>()));
+    });
+
+    test('the empty scenario has no question; the error one throws', () async {
+      expect(await quizMe('week-1', on: build(_empty)), isNull);
+      await expectLater(
+        quizMe('week-1', on: build(_error)),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+  });
+
   test('unknown ids throw', () async {
     await expectLater(
       repo.fetchAttempt('nope'),

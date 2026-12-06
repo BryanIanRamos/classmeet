@@ -20,11 +20,21 @@ abstract interface class AttemptRepository {
   /// when no due question can be practised.
   Future<Attempt?> startMistakePractice({String? classCode});
 
+  /// Starts "Quiz me" on [text], a sentence of the reviewer [materialId]
+  /// (RQ1): an [AttemptKind.readerQuiz] run on one question about it, whose
+  /// category is the reviewer's week ("Week 1 · Computer Basics"). Its quiz,
+  /// "Quick practice", is served like any quiz but not listed among the
+  /// user's quizzes. Null when there is no question to ask on it yet.
+  Future<Attempt?> startReaderQuiz({
+    required String materialId,
+    required String text,
+  });
+
   Future<Attempt> fetchAttempt(String attemptId);
 
   /// Records an answer (also a retry or a reveal) and returns the attempt.
-  /// In a game or a generated quiz a wrong or revealed answer files a miss in
-  /// the Mistake Bank; in mistake practice the first answer to a question
+  /// In a game, a generated quiz or a reader quiz a wrong or revealed answer
+  /// files a miss in the Mistake Bank; in mistake practice the first answer to a question
   /// counts towards mastering it (right: one more in a row; wrong: a miss).
   Future<Attempt> recordAnswer(String attemptId, AnswerRecord answer);
 

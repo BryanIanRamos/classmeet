@@ -118,6 +118,27 @@ void main() {
       expect(find.textContaining('%'), findsNothing);
     });
 
+    testWidgets("a link to a reader quiz's results shows this page", (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      final attempts = container(tester).read(attemptRepositoryProvider);
+      late String id;
+      await tester.runAsync(() async {
+        final attempt = (await attempts.startReaderQuiz(
+          materialId: 'week-1',
+          text: 'Typing on a keyboard provides input.',
+        ))!;
+        await attempts.finishAttempt(attempt.id);
+        id = attempt.id;
+      });
+      router(tester).go(Routes.quizResults(id));
+      await tester.pumpAndSettle();
+      expect(find.byType(GeneratedResults), findsOneWidget);
+      expect(find.text('1 question reviewed'), findsOneWidget);
+      expect(find.byType(ResultsHero), findsNothing);
+    });
+
     testWidgets('Open Mistake Bank opens 127, and Back returns', (
       tester,
     ) async {

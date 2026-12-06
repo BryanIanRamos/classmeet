@@ -43,14 +43,23 @@ enum AttemptKind {
 
   /// Practice on the Mistake Bank's questions (QS4, QF5, QF6): no hearts,
   /// "Check answer", and a wrong pick shows the answer.
-  mistakePractice;
+  mistakePractice,
+
+  /// "Quiz me" on a sentence of the reader (RQ1–RQ3): one quick question,
+  /// played as a generated quiz (a tap checks, a wrong pick shows the
+  /// answer), that ends back in the reader instead of on a results page.
+  readerQuiz;
 
   /// Wrong answers cost a heart, and the run ends with the last one.
   bool get hasHearts => this == game;
 
-  /// Finishing books study points and XP (132). Generated quizzes and
-  /// mistake practice are practice: their ends show no score (GQ28, CP12).
+  /// Finishing books study points and XP (132). The other runs are practice:
+  /// their ends show no score (GQ28, CP12) or none at all (RQ2, RQ3).
   bool get awardsPoints => this == game;
+
+  /// A tap on an option checks it at once, under a waiting "Tap an answer
+  /// above" (QS1, RQ1).
+  bool get checksOnTap => this == generated || this == readerQuiz;
 }
 
 /// One play-through of a quiz (124, 125, 126, 129, 132).

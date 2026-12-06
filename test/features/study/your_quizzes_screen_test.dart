@@ -59,6 +59,12 @@ class _FlakyAttempts implements AttemptRepository {
       _inner.startMistakePractice(classCode: classCode);
 
   @override
+  Future<Attempt?> startReaderQuiz({
+    required String materialId,
+    required String text,
+  }) => _inner.startReaderQuiz(materialId: materialId, text: text);
+
+  @override
   Future<Attempt> fetchAttempt(String attemptId) =>
       _inner.fetchAttempt(attemptId);
 

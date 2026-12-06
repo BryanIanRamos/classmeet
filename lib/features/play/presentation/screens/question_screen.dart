@@ -49,7 +49,11 @@ import '../widgets/question_sheets.dart';
 /// at once under a waiting "Tap an answer above", and ends with "See
 /// results"; mistake practice (QS4, QF5, QF6) is titled "Practice question
 /// 1", says "Mistake practice" and goes on with "Continue practice". Both
-/// show a wrong answer at once (no sheet, no heart, no discussion).
+/// show a wrong answer at once (no sheet, no heart, no discussion). A reader
+/// quiz ("Quiz me" in the reader, RQ1–RQ3) plays as a generated quiz under
+/// "Quick practice", without the pills, and its one question ends with "Back
+/// to reader": that finishes the run and pops back to the reader (to Play,
+/// under the run's path, after a deep link), with no results page.
 ///
 /// The last heart ends the run (GAP-18): a provisional sheet says so and
 /// leads to the results. After the last question "Finish quiz" scores the run
@@ -78,17 +82,26 @@ class QuestionScreen extends ConsumerStatefulWidget {
   /// Mistake practice, after every answer (QF5, QF6).
   static const continuePracticeLabel = 'Continue practice';
 
-  /// The bar's title: "Question 2 of 20", or "Practice question 1" in
-  /// mistake practice (QS4).
-  static String titleOf(QuizRun run) => run.kind == AttemptKind.mistakePractice
-      ? 'Practice question ${run.number}'
-      : 'Question ${run.number} of ${run.total}';
+  /// A reader quiz: the bar's title (RQ1) and the button after the answer
+  /// (RQ2, RQ3).
+  static const readerQuizTitle = 'Quick practice';
+  static const backToReaderLabel = 'Back to reader';
+
+  /// The bar's title: "Question 2 of 20", "Practice question 1" in mistake
+  /// practice (QS4), or "Quick practice" in a reader quiz (RQ1).
+  static String titleOf(QuizRun run) => switch (run.kind) {
+    AttemptKind.game ||
+    AttemptKind.generated => 'Question ${run.number} of ${run.total}',
+    AttemptKind.mistakePractice => 'Practice question ${run.number}',
+    AttemptKind.readerQuiz => readerQuizTitle,
+  };
 
   /// The button once the question is over, by the kind of run.
   static String continueLabelOf(QuizRun run) => switch (run.kind) {
     AttemptKind.game => run.isLast ? finishLabel : nextLabel,
     AttemptKind.generated => run.isLast ? seeResultsLabel : nextLabel,
     AttemptKind.mistakePractice => continuePracticeLabel,
+    AttemptKind.readerQuiz => backToReaderLabel,
   };
 
   /// Titles of the notice over the button after a failed save.
@@ -145,7 +158,11 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final run = ref.read(quizRunControllerProvider(widget.attemptId)).value;
     if (run == null) return;
     if (run.finished != null) {
-      _openResults();
+      if (run.kind == AttemptKind.readerQuiz) {
+        _backToReader();
+      } else {
+        _openResults();
+      }
     } else if (run.phase == QuizRunPhase.wrong) {
       _showSheet(
         showWrongAnswerSheet(
@@ -174,6 +191,12 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   void _openResults() {
     _left = true;
     context.pushReplacement(Routes.quizResults(widget.attemptId));
+  }
+
+  /// A finished reader quiz goes back to the reader under it (RQ2, RQ3).
+  void _backToReader() {
+    _left = true;
+    _back();
   }
 
   void _back() {

@@ -9,6 +9,7 @@ import 'fake_config.dart';
 import 'fake_mistake_repository.dart';
 import 'fake_quiz_repository.dart';
 import 'samples/quiz_samples.dart';
+import 'samples/reader_samples.dart';
 
 /// In-memory [AttemptRepository]. Wrong and revealed answers go to the
 /// [FakeMistakeRepository], practice answers to its streaks; finishing books
@@ -54,6 +55,7 @@ class FakeAttemptRepository implements AttemptRepository {
   };
   var _nextId = 2;
   var _nextPractice = 1;
+  var _nextQuick = 1;
 
   Attempt _find(String id) =>
       _attempts[id] ?? (throw RepositoryException('Attempt "$id" not found'));
@@ -109,6 +111,44 @@ class FakeAttemptRepository implements AttemptRepository {
         );
         return _attempts[attempt.id] = attempt;
       }, empty: () => null);
+
+  /// The reader quiz is the material's question of
+  /// [sampleReaderQuizQuestions] (the same whatever the sentence: the fake
+  /// writes no question), under its source as the category ("Week 1 ·
+  /// Computer Basics", RQ1), as a quiz "Quick practice". An unknown material
+  /// is an error.
+  @override
+  Future<Attempt?> startReaderQuiz({
+    required String materialId,
+    required String text,
+  }) => _config.answer<Attempt?>('startReaderQuiz', () {
+    if (!sampleMaterialLabels.containsKey(materialId)) {
+      throw RepositoryException('Unknown material "$materialId"');
+    }
+    final question = sampleReaderQuizQuestions[materialId];
+    if (question == null) return null;
+    final quiz = Quiz(
+      id: 'quick-${_nextQuick++}',
+      title: readerQuizTitle,
+      classCode: sampleIntroComputingQuiz.classCode,
+      questionCount: 1,
+      difficulty: Difficulty.mixed,
+    );
+    _quizzes.addPracticeSet(quiz, [
+      question.copyWith(category: question.sourceLabel ?? question.category),
+    ]);
+    final attempt = Attempt(
+      id: 'attempt-${_nextId++}',
+      quizId: quiz.id,
+      kind: AttemptKind.readerQuiz,
+      startedAt: _clock(),
+      total: quiz.questionCount,
+    );
+    return _attempts[attempt.id] = attempt;
+  }, empty: () => null);
+
+  /// The title of a reader quiz's quiz (RQ1's bar says the same).
+  static const readerQuizTitle = 'Quick practice';
 
   /// "ITE13 · Missed 3 times" (QS4's line above the question, in capitals
   /// there), or "… · Missed 1 time", as the Mistake Bank's rows say it.

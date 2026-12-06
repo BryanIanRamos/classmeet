@@ -355,3 +355,12 @@ const sampleNumberSystemsBlank = Question(
   explanation: 'Binary is base 2, so its only digits are 0 and 1.',
   sourceLabel: sampleNumberSystemsSource,
 );
+
+/// The question "Quiz me" asks on a sentence of a reviewer (RQ1), by
+/// material id: week 1 asks the design's ("Which device is used to enter
+/// text into a computer?", question 2 of the sample quiz), week 2 the first
+/// Number Systems question. The other reviewers have none yet.
+final Map<String, Question> sampleReaderQuizQuestions = {
+  'week-1': sampleIntroComputingQuestions[1],
+  'week-2': sampleNumberSystemsQuestions.first,
+};
