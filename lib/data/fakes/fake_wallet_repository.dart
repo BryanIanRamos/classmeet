@@ -32,7 +32,7 @@ class FakeWalletRepository implements WalletRepository {
 
   @override
   Future<Streak> fetchStreak() =>
-      _config.answer('fetchStreak', () => sampleStreak);
+      _config.answer('fetchStreak', () => sampleStreakAt(_clock()));
 
   @override
   Future<Wallet> spendTalons(int amount, {required String reason}) =>

@@ -38,3 +38,15 @@ List<TalonEntry> sampleTalonHistory(DateTime now) {
 
 /// Frame 8: 6 days, 1 streak freeze left.
 const sampleStreak = Streak(days: 6, freezesLeft: 1);
+
+/// [sampleStreak] with its study days: the 6 days up to [now], today
+/// included (SS1 draws Monday to Saturday studied, today Saturday). // sample
+Streak sampleStreakAt(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  return sampleStreak.copyWith(
+    studiedDays: [
+      for (var i = sampleStreak.days - 1; i >= 0; i--)
+        DateTime(today.year, today.month, today.day - i),
+    ],
+  );
+}

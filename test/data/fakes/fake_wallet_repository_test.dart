@@ -49,6 +49,18 @@ void main() {
     expect(repo.earn(talons: -1), throwsA(isA<RepositoryException>()));
   });
 
+  test('the sample streak studied the 6 days up to today (SS1)', () async {
+    final repo = FakeWalletRepository(
+      FakeConfig.instant,
+      clock: () => DateTime(2026, 11, 28, 9), // a Saturday
+    );
+    final s = await repo.fetchStreak();
+    expect(s.studiedDays, [
+      for (var d = 23; d <= 28; d++) DateTime(2026, 11, d),
+    ]);
+    expect(s.studiedOn(DateTime(2026, 11, 22)), isFalse);
+  });
+
   group('talon history (AH4)', () {
     final now = DateTime(2026, 12, 6, 15, 30);
     late FakeWalletRepository dated;
