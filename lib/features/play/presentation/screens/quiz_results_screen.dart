@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/page_stack.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -13,6 +14,7 @@ import '../../../../data/models/attempt.dart';
 import '../../application/play_providers.dart';
 import '../../application/results_controller.dart';
 import '../widgets/generated_results.dart';
+import '../widgets/practice_results.dart';
 import '../widgets/ranking_privacy_sheet.dart';
 import '../widgets/results_actions.dart';
 import '../widgets/results_comparison_card.dart';
@@ -28,11 +30,11 @@ import '../widgets/results_leaderboard.dart';
 ///
 /// The page waits for the attempt (a loader under a back bar) and shows an
 /// [ErrorState] with a retry if it, the previous attempt, the quiz or its
-/// questions (for their source line) fail to load. The leaderboard loads on its own ([ResultsLeaderboardController]), so
-/// it never holds the scores back: while it loads, fails or is empty, its
-/// section says so and the rest stays. With no previous attempt the card shows
-/// this attempt alone. The one message under the art is the design's whatever
-/// the score (GAP-38).
+/// questions fail to load. The leaderboard loads on its own
+/// ([ResultsLeaderboardController]), so it never holds the scores back: while
+/// it loads, fails or is empty, its section says so and the rest stays. With
+/// no previous attempt the card shows this attempt alone. The one message
+/// under the art is the design's whatever the score (GAP-38).
 ///
 /// Navigation: "Review missed" → the Mistake Bank (127); "View all" → the full
 /// leaderboard (coming soon, GAP-19); "Done" → the Play tab, which reloads
@@ -41,9 +43,12 @@ import '../widgets/results_leaderboard.dart';
 /// what opens it, so the row is the button (GAP-37). While a page or the sheet
 /// opened from here is up, further taps are ignored, so a double tap opens one.
 ///
-/// A generated quiz is practice, so it ends on its own score-free page
-/// instead ([GeneratedResults], GQ28: the questions reviewed, "What next?"
-/// and "Open Mistake Bank"), with the same Back.
+/// Practice runs end on score-free pages instead, with the same Back: a
+/// generated quiz on [GeneratedResults] (GQ28: the questions reviewed, "What
+/// next?" and "Open Mistake Bank"), mistake practice on [PracticeResults]
+/// (CP12: the questions reviewed, the mastery rule and "Back to Mistake
+/// Bank", which returns to the bank the run was started from, reloaded, or
+/// opens it after a deep link).
 class QuizResultsScreen extends ConsumerStatefulWidget {
   const QuizResultsScreen({super.key, required this.attemptId});
 
@@ -117,17 +122,42 @@ class _QuizResultsScreenState extends ConsumerState<QuizResultsScreen> {
     );
   }
 
+  /// "Back to Mistake Bank": pops to the bank the run was started from, so it
+  /// keeps its place and chip, or opens it when it is not under the page (a
+  /// deep link).
+  void _backToMistakeBank() {
+    final router = GoRouter.of(context);
+    if (pageUnderIs(router, Routes.mistakeBank)) {
+      router.pop();
+    } else {
+      router.go(Routes.mistakeBank);
+    }
+  }
+
   Widget _page(BuildContext context, AttemptReport report) {
-    if (report.attempt.kind == AttemptKind.generated) {
-      return GeneratedResults(
-        quizTitle: report.quiz.title,
-        classCode: report.quiz.classCode,
-        questionCount: report.attempt.total,
-        source: report.source,
-        onBack: _back,
-        onOpenMistakeBank: () =>
-            _open(() => context.push<Object?>(Routes.mistakeBank)),
-      );
+    switch (report.attempt.kind) {
+      case AttemptKind.generated:
+        return GeneratedResults(
+          quizTitle: report.quiz.title,
+          classCode: report.quiz.classCode,
+          questionCount: report.attempt.total,
+          source: report.source,
+          onBack: _back,
+          onOpenMistakeBank: () =>
+              _open(() => context.push<Object?>(Routes.mistakeBank)),
+        );
+      case AttemptKind.mistakePractice:
+        final answered = {for (final a in report.attempt.answers) a.questionId};
+        return PracticeResults(
+          questions: [
+            for (final q in report.questions)
+              if (answered.contains(q.id)) q,
+          ],
+          onBack: _back,
+          onBackToMistakeBank: _backToMistakeBank,
+        );
+      case AttemptKind.game:
+        break;
     }
     const pagePadding = QuizResultsScreen.pagePadding;
     const gap = QuizResultsScreen.gap;

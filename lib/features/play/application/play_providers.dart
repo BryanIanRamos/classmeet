@@ -34,13 +34,14 @@ final quizProvider = FutureProvider.autoDispose.family<Quiz, String>(
   (ref, quizId) => ref.watch(quizRepositoryProvider).fetchQuiz(quizId),
 );
 
-/// A finished attempt, the one before it on the same quiz (132), and where
-/// the quiz's questions come from ("Week 2 · Number Systems", GQ28; null when
-/// none says).
+/// A finished attempt, the one before it on the same quiz (132), the quiz's
+/// questions (the ones reviewed in mistake practice, CP12) and where they
+/// come from ("Week 2 · Number Systems", GQ28; null when none says).
 typedef AttemptReport = ({
   Attempt attempt,
   Attempt? previous,
   Quiz quiz,
+  List<Question> questions,
   String? source,
 });
 
@@ -62,5 +63,11 @@ final attemptReportProvider = FutureProvider.autoDispose
             (s) => s != null && s.trim().isNotEmpty,
             orElse: () => null,
           );
-      return (attempt: attempt, previous: previous, quiz: quiz, source: source);
+      return (
+        attempt: attempt,
+        previous: previous,
+        quiz: quiz,
+        questions: questions,
+        source: source,
+      );
     });

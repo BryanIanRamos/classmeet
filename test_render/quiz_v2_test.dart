@@ -1,7 +1,10 @@
 import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
+import 'package:classmeet/data/fakes/samples/mistake_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
+import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
@@ -16,11 +19,43 @@ import 'render_harness.dart';
 /// The design's Tuesday evening, as in the 124 renders.
 final _now = DateTime(2026, 11, 24, 19, 30);
 
+/// The practice set of the sample bank (QS4, QF5, QF6, CP12): its RAM
+/// question, under the line the attempt fake gives it.
+const _practiceQuizId = 'practice-1';
+final _practiceQuestions = [
+  sampleMistakeQuestions.values.single.copyWith(
+    category: 'ITE13 · Missed 3 times',
+  ),
+];
+
 /// A generated run plays the Week 2 Number Systems quiz (QS1, QF1, QF2,
-/// GQ); the others the sample quiz.
-List<Question> _questionsOf(AttemptKind kind) => kind == AttemptKind.generated
-    ? sampleNumberSystemsQuestions
-    : sampleIntroComputingQuestions;
+/// GQ), mistake practice its set, and a game the sample quiz.
+List<Question> _questionsOf(AttemptKind kind) => switch (kind) {
+  AttemptKind.generated => sampleNumberSystemsQuestions,
+  AttemptKind.mistakePractice => _practiceQuestions,
+  AttemptKind.game => sampleIntroComputingQuestions,
+};
+
+String _quizIdOf(AttemptKind kind) => switch (kind) {
+  AttemptKind.generated => numberSystemsQuizId,
+  AttemptKind.mistakePractice => _practiceQuizId,
+  AttemptKind.game => sampleQuizId,
+};
+
+/// The quiz fake, also serving the practice set.
+Override _quizzes() => quizRepositoryProvider.overrideWith(
+  (ref) => FakeQuizRepository(FakeConfig.instant)
+    ..addPracticeSet(
+      Quiz(
+        id: _practiceQuizId,
+        title: 'Mistake practice',
+        classCode: 'ITE13',
+        questionCount: _practiceQuestions.length,
+        difficulty: Difficulty.mixed,
+      ),
+      _practiceQuestions,
+    ),
+);
 
 /// A run of [kind] (on its quiz, [_questionsOf]), with [done] questions
 /// already answered right, that records answers like the fake (a wrong one
@@ -29,9 +64,7 @@ class _Attempts implements AttemptRepository {
   _Attempts(AttemptKind kind, {int done = 0})
     : attempt = Attempt(
         id: 'run',
-        quizId: kind == AttemptKind.generated
-            ? numberSystemsQuizId
-            : sampleQuizId,
+        quizId: _quizIdOf(kind),
         kind: kind,
         mode: GameMode.reviewerQuest,
         answers: [
@@ -93,9 +126,41 @@ class _FinishedGenerated implements AttemptRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A finished practice run on the sample bank's set, its RAM question
+/// answered right, for its results (CP12).
+class _FinishedPractice implements AttemptRepository {
+  final attempt = Attempt(
+    id: 'run',
+    quizId: _practiceQuizId,
+    kind: AttemptKind.mistakePractice,
+    answers: [
+      for (final q in _practiceQuestions)
+        AnswerRecord(
+          questionId: q.id,
+          chosenIndex: q.correctIndex,
+          isCorrect: true,
+        ),
+    ],
+    startedAt: DateTime(2026, 11, 24, 19),
+    finishedAt: DateTime(2026, 11, 24, 19, 2),
+    correctCount: 1,
+    total: 1,
+  );
+
+  @override
+  Future<Attempt> fetchAttempt(String attemptId) async => attempt;
+
+  @override
+  Future<Attempt?> fetchPreviousAttempt(String attemptId) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 List<Override> _overrides(AttemptKind kind, {int done = 0}) => [
   fakeConfigProvider.overrideWithValue(FakeConfig.instant),
   clockProvider.overrideWithValue(() => _now),
+  _quizzes(),
   // A new run for each size and each render.
   attemptRepositoryProvider.overrideWith((ref) => _Attempts(kind, done: done)),
 ];
@@ -122,9 +187,10 @@ const _practice = AttemptKind.mistakePractice;
 const _keyboard = 'Keyboard';
 const _monitor = 'Monitor';
 
-/// Question 1 of the sample quiz (the practice frames show another
-/// question: its data comes in 15.5).
-const _cpu = 'Central Processing Unit';
+/// The practice set's RAM question (QF5, QF6): the right option and the
+/// wrong one QF6 picks.
+const _ram = 'Random Access Memory';
+const _readAccess = 'Read Access Memory';
 
 /// Question 1 of the Number Systems quiz (QS1): "What is the decimal value of
 /// the binary number 1010?", right and wrong.
@@ -266,7 +332,7 @@ void main() {
       'quiz-feedback/QF5_mistake_practice_correct_answer',
       _screen,
       overrides: _overrides(_practice),
-      prepare: (tester) => _answer(tester, _cpu),
+      prepare: (tester) => _answer(tester, _ram),
     );
   });
 
@@ -276,7 +342,20 @@ void main() {
       'quiz-feedback/QF6_mistake_practice_incorrect_answer',
       _screen,
       overrides: _overrides(_practice),
-      prepare: (tester) => _answer(tester, _monitor),
+      prepare: (tester) => _answer(tester, _readAccess),
+    );
+  });
+
+  testWidgets('CP12 mistake practice complete', (tester) async {
+    await renderScreen(
+      tester,
+      'creation-practice/CP12_mistake_practice_complete_good_practice_today',
+      const QuizResultsScreen(attemptId: 'run'),
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        _quizzes(),
+        attemptRepositoryProvider.overrideWith((ref) => _FinishedPractice()),
+      ],
     );
   });
 }
