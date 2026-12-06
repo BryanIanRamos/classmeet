@@ -27,8 +27,12 @@ class _WalletDouble implements WalletRepository {
   }
 
   @override
-  Future<Wallet> earn({int talons = 0, int studyPoints = 0, int xp = 0}) =>
-      throw UnimplementedError();
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) => throw UnimplementedError();
 
   @override
   Future<Wallet> fetchWallet() => throw UnimplementedError();
@@ -38,6 +42,9 @@ class _WalletDouble implements WalletRepository {
 
   @override
   Future<Streak> fetchStreak() => throw UnimplementedError();
+
+  @override
+  Future<List<TalonEntry>> fetchTalonHistory() => throw UnimplementedError();
 }
 
 void main() {

@@ -142,8 +142,12 @@ class _FailingEarn extends FakeWalletRepository {
   _FailingEarn(super.config);
 
   @override
-  Future<Wallet> earn({int talons = 0, int studyPoints = 0, int xp = 0}) =>
-      Future.error(const RepositoryException('earn failed'));
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) => Future.error(const RepositoryException('earn failed'));
 }
 
 /// The screen alone in a [MaterialApp] (no router), for the states and the
@@ -979,6 +983,10 @@ void main() {
 
         await controller().claim(completed(milestone));
         expect(await talons(), 34);
+        final paid =
+            (await container.read(walletRepositoryProvider).fetchTalonHistory())
+                .first;
+        expect((paid.amount, paid.source), (10, 'Study Streak Milestone I'));
         final quests = await container.read(questsProvider.future);
         expect(quests.first.status, QuestStatus.claimed);
         expect((await container.read(walletProvider.future)).talons, 34);

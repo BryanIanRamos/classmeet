@@ -108,9 +108,19 @@ class _FlakyWallet extends FakeWalletRepository {
   int earnCalls = 0;
 
   @override
-  Future<Wallet> earn({int talons = 0, int studyPoints = 0, int xp = 0}) async {
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) async {
     if (++earnCalls == 1) throw const RepositoryException('wallet offline');
-    return super.earn(talons: talons, studyPoints: studyPoints, xp: xp);
+    return super.earn(
+      talons: talons,
+      studyPoints: studyPoints,
+      xp: xp,
+      reason: reason,
+    );
   }
 }
 
@@ -929,6 +939,9 @@ void main() {
         final result = (await controller.finish())!;
         expect(result.talonsEarned, 5);
         expect((await wallet.fetchWallet()).talons, 29);
+        // The retried payment still names the quest in the talon history.
+        final paid = (await wallet.fetchTalonHistory()).first;
+        expect((paid.amount, paid.source), (5, 'Daily General Knowledge Quiz'));
         expect(
           (quests.finishCalls, quests.claimCalls, wallet.earnCalls),
           (2, 1, 2),

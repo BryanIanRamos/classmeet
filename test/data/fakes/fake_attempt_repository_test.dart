@@ -22,7 +22,12 @@ class _WalletDouble implements WalletRepository {
   int earnCalls = 0;
 
   @override
-  Future<Wallet> earn({int talons = 0, int studyPoints = 0, int xp = 0}) async {
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) async {
     earnCalls++;
     return wallet = wallet.copyWith(
       talons: wallet.talons + talons,
@@ -43,6 +48,9 @@ class _WalletDouble implements WalletRepository {
   @override
   Future<Wallet> spendTalons(int amount, {required String reason}) =>
       throw UnimplementedError();
+
+  @override
+  Future<List<TalonEntry>> fetchTalonHistory() => throw UnimplementedError();
 }
 
 void main() {

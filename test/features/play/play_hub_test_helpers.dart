@@ -235,8 +235,20 @@ class StubWallet implements WalletRepository {
       _fake.spendTalons(amount, reason: reason);
 
   @override
-  Future<Wallet> earn({int talons = 0, int studyPoints = 0, int xp = 0}) =>
-      _fake.earn(talons: talons, studyPoints: studyPoints, xp: xp);
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) => _fake.earn(
+    talons: talons,
+    studyPoints: studyPoints,
+    xp: xp,
+    reason: reason,
+  );
+
+  @override
+  Future<List<TalonEntry>> fetchTalonHistory() => _fake.fetchTalonHistory();
 }
 
 /// The login-reward week (the design's day 3 of 7 unless given), whose calls

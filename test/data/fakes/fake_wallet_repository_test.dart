@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_wallet_repository.dart';
+import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,9 +49,59 @@ void main() {
     expect(repo.earn(talons: -1), throwsA(isA<RepositoryException>()));
   });
 
+  group('talon history (AH4)', () {
+    final now = DateTime(2026, 12, 6, 15, 30);
+    late FakeWalletRepository dated;
+    setUp(
+      () => dated = FakeWalletRepository(FakeConfig.instant, clock: () => now),
+    );
+
+    (int, String, DateTime) row(TalonEntry e) => (e.amount, e.source, e.at);
+
+    test('the sample entries, newest first, dated from today', () async {
+      final today = DateTime(2026, 12, 6);
+      expect((await dated.fetchTalonHistory()).map(row), [
+        (5, 'Daily General Knowledge Quiz', today),
+        (-2, 'AI quiz · Week 2: Number Systems', today),
+        (5, 'Study streak reward', DateTime(2026, 12, 5, 12)),
+        (2, 'Weekly survey', DateTime(2026, 12, 3)),
+      ]);
+    });
+
+    test('earning and spending talons are recorded on top', () async {
+      await dated.earn(talons: 3, reason: 'Weekly Survey');
+      await dated.earn(studyPoints: 10, xp: 2);
+      await dated.earn(talons: 1);
+      await dated.spendTalons(2, reason: 'Generate quiz');
+      final history = await dated.fetchTalonHistory();
+      expect(history.length, 7);
+      expect(history.take(3).map(row), [
+        (-2, 'Generate quiz', now),
+        (1, FakeWalletRepository.earnedReason, now),
+        (3, 'Weekly Survey', now),
+      ]);
+      expect(history.first.earned, isFalse);
+      expect(history[1].earned, isTrue);
+    });
+
+    test('a failed spend records nothing', () async {
+      await expectLater(
+        dated.spendTalons(99, reason: 'x'),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect((await dated.fetchTalonHistory()).length, 4);
+    });
+
+    test('the history is a snapshot', () async {
+      final history = await dated.fetchTalonHistory();
+      expect(() => history.add(history.first), throwsUnsupportedError);
+    });
+  });
+
   test('empty scenario still serves the wallet', () async {
     final r = FakeWalletRepository(_empty);
     expect((await r.fetchWallet()).talons, 24);
+    expect(await r.fetchTalonHistory(), isEmpty);
   });
 
   test('error scenario throws', () {
@@ -60,5 +111,6 @@ void main() {
     expect(r.fetchStreak(), throwsA(isA<RepositoryException>()));
     expect(r.spendTalons(1, reason: 'x'), throwsA(isA<RepositoryException>()));
     expect(r.earn(talons: 1), throwsA(isA<RepositoryException>()));
+    expect(r.fetchTalonHistory(), throwsA(isA<RepositoryException>()));
   });
 }

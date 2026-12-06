@@ -145,9 +145,19 @@ class _FlakyWallet extends FakeWalletRepository {
   int earnCalls = 0;
 
   @override
-  Future<Wallet> earn({int talons = 0, int studyPoints = 0, int xp = 0}) async {
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) async {
     if (++earnCalls == 1) throw const RepositoryException('wallet offline');
-    return super.earn(talons: talons, studyPoints: studyPoints, xp: xp);
+    return super.earn(
+      talons: talons,
+      studyPoints: studyPoints,
+      xp: xp,
+      reason: reason,
+    );
   }
 }
 
@@ -675,6 +685,8 @@ void main() {
       final result = (await controller.submit())!;
       expect(result.talonsEarned, 5);
       expect((await wallet.fetchWallet()).talons, 29);
+      final paid = (await wallet.fetchTalonHistory()).first;
+      expect((paid.amount, paid.source), (5, 'Weekly Survey'));
       expect(
         (quests.submits.length, quests.claimCalls, wallet.earnCalls),
         (1, 1, 2),

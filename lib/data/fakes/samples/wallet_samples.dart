@@ -12,5 +12,29 @@ const sampleRewardProgress = RewardProgress(
   total: 300,
 );
 
+/// AH4's talon history, dated from [now]: two entries today, one yesterday,
+/// one three days ago. // sample
+List<TalonEntry> sampleTalonHistory(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  return [
+    TalonEntry(amount: 5, source: 'Daily General Knowledge Quiz', at: today),
+    TalonEntry(
+      amount: -2,
+      source: 'AI quiz · Week 2: Number Systems',
+      at: today,
+    ),
+    TalonEntry(
+      amount: 5,
+      source: 'Study streak reward',
+      at: today.subtract(const Duration(hours: 12)),
+    ),
+    TalonEntry(
+      amount: 2,
+      source: 'Weekly survey',
+      at: today.subtract(const Duration(days: 3)),
+    ),
+  ];
+}
+
 /// Frame 8: 6 days, 1 streak freeze left.
 const sampleStreak = Streak(days: 6, freezesLeft: 1);

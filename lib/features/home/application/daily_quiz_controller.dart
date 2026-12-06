@@ -125,12 +125,13 @@ final class DailyQuizState {
 /// the talons.
 class DailyQuizController extends AsyncNotifier<DailyQuizState> {
   /// Talons of a quest that was claimed but not yet added to the wallet,
-  /// because adding them failed. The next [finish] pays them instead of
+  /// because adding them failed, with the quest's title for the talon
+  /// history (AH4). The next [finish] pays them instead of
   /// asking the repository again, where the quest now reads as claimed and
   /// would pay nothing. It lives as long as the provider, so a student who
   /// leaves after the failure is not paid; the fakes cannot fail this way
   /// and a backend would pay on claim.
-  int? _unpaid;
+  ({int talons, String reason})? _unpaid;
 
   @override
   Future<DailyQuizState> build() async {
@@ -187,17 +188,17 @@ class DailyQuizController extends AsyncNotifier<DailyQuizState> {
         if (quest.status == QuestStatus.completed) {
           await quests.claimQuest(quest.id);
           if (!ref.mounted) return null;
-          _unpaid = quest.rewardTalons;
+          _unpaid = (talons: quest.rewardTalons, reason: quest.title);
         }
       }
 
       var earned = 0;
       final unpaid = _unpaid;
       if (unpaid != null) {
-        await wallet.earn(talons: unpaid);
+        await wallet.earn(talons: unpaid.talons, reason: unpaid.reason);
         if (!ref.mounted) return null;
         _unpaid = null;
-        earned = unpaid;
+        earned = unpaid.talons;
         ref
           ..invalidate(questsProvider)
           ..invalidate(walletProvider);

@@ -63,7 +63,7 @@ class TalonCreditsController extends Notifier<TalonClaimState> {
         await quests.claimQuest(quest.id);
         if (!ref.mounted) return;
         _claimed.add(quest.id);
-        await wallet.earn(talons: quest.rewardTalons);
+        await wallet.earn(talons: quest.rewardTalons, reason: quest.title);
       } on Object {
         failed = true;
       }
