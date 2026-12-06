@@ -14,6 +14,7 @@ import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/attempt.dart';
 import '../../../../data/models/comment.dart';
 import '../../application/quiz_run_controller.dart';
+import '../widgets/assigned_review.dart';
 import '../widgets/discussion_sheet.dart';
 import '../widgets/question_content.dart';
 import '../widgets/question_footer.dart';
@@ -55,6 +56,16 @@ import '../widgets/question_sheets.dart';
 /// to reader": that finishes the run and pops back to the reader (to Play,
 /// under the run's path, after a deep link), with no results page.
 ///
+/// An assigned quiz (AQ1–AQ4) is titled "Sample question 1 of 2", says
+/// "Assigned quiz" (with the swords glyph) and shows no feedback: a tap
+/// records the pick and the next question follows, under a waiting "Tap one
+/// answer to continue". Back steps to the question before. After the last
+/// answer the page turns into the review ([AssignedReview], AQ3, at the same
+/// path): "Submit sample attempt" ends the run and replaces it with the
+/// submission page (AQ4, on the results path), "Review from question 1"
+/// goes over the answers again (each shows its pick), and Back returns to
+/// the last question. The copy is the demo's (INC-69).
+///
 /// The last heart ends the run (GAP-18): a provisional sheet says so and
 /// leads to the results. After the last question "Finish quiz" scores the run
 /// and replaces this screen with the results (132), so Back does not return
@@ -82,6 +93,11 @@ class QuestionScreen extends ConsumerStatefulWidget {
   /// Mistake practice, after every answer (QF5, QF6).
   static const continuePracticeLabel = 'Continue practice';
 
+  /// An assigned quiz: the waiting button (AQ1) and the notice after a
+  /// failed save.
+  static const assignedTapLabel = 'Tap one answer to continue';
+  static const saveFailure = "Couldn't save your answer";
+
   /// A reader quiz: the bar's title (RQ1) and the button after the answer
   /// (RQ2, RQ3).
   static const readerQuizTitle = 'Quick practice';
@@ -94,6 +110,7 @@ class QuestionScreen extends ConsumerStatefulWidget {
     AttemptKind.generated => 'Question ${run.number} of ${run.total}',
     AttemptKind.mistakePractice => 'Practice question ${run.number}',
     AttemptKind.readerQuiz => readerQuizTitle,
+    AttemptKind.assigned => 'Sample question ${run.number} of ${run.total}',
   };
 
   /// The button once the question is over, by the kind of run.
@@ -102,6 +119,8 @@ class QuestionScreen extends ConsumerStatefulWidget {
     AttemptKind.generated => run.isLast ? seeResultsLabel : nextLabel,
     AttemptKind.mistakePractice => continuePracticeLabel,
     AttemptKind.readerQuiz => backToReaderLabel,
+    // Never over with feedback: a pick goes straight on (AQ1).
+    AttemptKind.assigned => nextLabel,
   };
 
   /// Titles of the notice over the button after a failed save.
@@ -199,6 +218,13 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     _back();
   }
 
+  /// The bar's Back: in an assigned quiz, the question before (or, from the
+  /// review, the last); otherwise, and on question 1, the page is left.
+  void _onBack() {
+    if (_controller.previous()) return;
+    _back();
+  }
+
   void _back() {
     if (context.canPop()) {
       context.pop();
@@ -256,6 +282,19 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     _queueSync();
 
     final data = run.value;
+    if (data != null && data.phase == QuizRunPhase.review) {
+      return AssignedReview(
+        quizTitle: data.quiz.title,
+        classCode: data.quiz.classCode,
+        answered: data.answeredCount,
+        total: data.total,
+        onBack: _onBack,
+        onSubmit: () => unawaited(_controller.submit()),
+        onReviewFromStart: _controller.reviewFromStart,
+        submitting: data.saving || data.finished != null,
+        submitFailed: data.saveFailed,
+      );
+    }
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       body: SafeArea(
@@ -266,7 +305,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
               title: data != null && data.hasQuestions
                   ? QuestionScreen.titleOf(data)
                   : null,
-              onBack: _back,
+              onBack: _onBack,
             ),
             Expanded(child: _body(run)),
           ],
@@ -348,18 +387,26 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   Widget _footer(QuizRun run) {
     switch (run.phase) {
       case QuizRunPhase.answering when run.checksOnTap && !run.saveFailed:
-        return const QuestionFooter(
-          label: QuestionScreen.tapLabel,
+        return QuestionFooter(
+          label: run.kind.revealsAnswers
+              ? QuestionScreen.tapLabel
+              : QuestionScreen.assignedTapLabel,
           onPressed: null,
         );
       case QuizRunPhase.answering:
         return QuestionFooter(
           label: QuestionScreen.checkLabel,
           onPressed: run.canCheck ? () => unawaited(_controller.check()) : null,
-          failure: run.saveFailed ? QuestionScreen.checkFailure : null,
+          failure: !run.saveFailed
+              ? null
+              : run.kind.revealsAnswers
+              ? QuestionScreen.checkFailure
+              : QuestionScreen.saveFailure,
         );
       case QuizRunPhase.wrong:
       case QuizRunPhase.outOfHearts:
+      // The review is a page of its own (build).
+      case QuizRunPhase.review:
         return const QuestionFooter(
           label: QuestionScreen.checkLabel,
           onPressed: null,

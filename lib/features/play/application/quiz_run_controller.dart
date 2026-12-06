@@ -25,6 +25,10 @@ enum QuizRunPhase {
 
   /// The last heart is gone: the run is over (GAP-18).
   outOfHearts,
+
+  /// Every question of an assigned quiz is answered: review the attempt and
+  /// submit it, or go over the answers again (AQ3).
+  review,
 }
 
 /// A play-through of a quiz as the question screen shows it (124-126, 129).
@@ -90,8 +94,24 @@ final class QuizRun {
   int get heartsLeft => attempt.heartsLeft;
   GameMode get mode => attempt.mode;
 
-  /// A game, a generated quiz, mistake practice or a reader quiz.
+  /// A game, a generated quiz, mistake practice, a reader quiz or an
+  /// assigned quiz.
   AttemptKind get kind => attempt.kind;
+
+  /// The option recorded for [questionId], or null.
+  int? pickOf(String questionId) {
+    final pick = attempt.answers
+        .where((a) => a.questionId == questionId)
+        .firstOrNull
+        ?.chosenIndex;
+    return pick == null || pick < 0 ? null : pick;
+  }
+
+  /// Questions with an answer recorded (AQ3: "You answered 2 of 2").
+  int get answeredCount {
+    final ids = {for (final a in attempt.answers) a.questionId};
+    return questions.where((q) => ids.contains(q.id)).length;
+  }
 
   /// A tap on an option checks it at once (a generated quiz, QS1, and a
   /// reader quiz, RQ1); typed answers still wait for "Check answer".
@@ -196,6 +216,17 @@ final class QuizRun {
     index: index + 1,
     askBeforeReveal: askBeforeReveal,
   );
+
+  /// Question [index] of an assigned quiz, showing the option recorded for
+  /// it, if any (going over the answers again, AQ3).
+  QuizRun goTo(int index) => QuizRun(
+    attempt: attempt,
+    quiz: quiz,
+    questions: questions,
+    index: index,
+    selected: pickOf(questions[index].id),
+    askBeforeReveal: askBeforeReveal,
+  );
 }
 
 /// Drives a quiz run (124-126, 129): pick, check, try again or reveal, next,
@@ -210,6 +241,13 @@ final class QuizRun {
 /// straight away. With no hearts left the run is over
 /// ([QuizRunPhase.outOfHearts]). After the last question (or out of
 /// hearts) [finish] scores the attempt and refreshes the wallet.
+///
+/// An assigned quiz (AQ1–AQ4) shows no feedback: a tap records the pick and
+/// goes on to the next question; after the last one the run is in
+/// [QuizRunPhase.review] (AQ3), where [submit] ends it and
+/// [reviewFromStart] goes over the answers again from question 1, each
+/// showing its recorded pick (a new pick replaces it). [previous] steps
+/// back a question (Back, as the prototype links AQ2 to AQ1 and AQ3 to AQ2).
 ///
 /// One save runs at a time, so a double tap counts once, and a failed one sets
 /// [QuizRun.saveFailed] and changes nothing else: the same button tries again.
@@ -231,9 +269,11 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
       quizzes.fetchQuiz(attempt.quizId),
       quizzes.fetchQuestions(attempt.quizId),
     ).wait;
+    // An assigned quiz shows no answers: any answer settles its question.
     final settled = {
       for (final a in attempt.answers)
-        if (a.isCorrect || a.wasRevealed) a.questionId,
+        if (a.isCorrect || a.wasRevealed || !attempt.kind.revealsAnswers)
+          a.questionId,
     };
     final open = questions.indexWhere((q) => !settled.contains(q.id));
     final over = attempt.finishedAt != null;
@@ -247,7 +287,9 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
       phase: !over && attempt.heartsLeft <= 0
           ? QuizRunPhase.outOfHearts
           : !over && open < 0 && questions.isNotEmpty
-          ? QuizRunPhase.revealed
+          ? (attempt.kind.revealsAnswers
+                ? QuizRunPhase.revealed
+                : QuizRunPhase.review)
           : QuizRunPhase.answering,
       tries: open < 0 || questions.isEmpty
           ? 0
@@ -300,10 +342,11 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
     }
   }
 
-  /// "Check answer" (124).
+  /// "Check answer" (124); in an assigned quiz, records the pick and goes on.
   Future<void> check() async {
     final run = _run;
     if (run == null || !run.canCheck) return;
+    if (!run.kind.revealsAnswers) return _record(run);
     final correct = run.isCorrect;
     final tries = run.tries + 1;
     // Straight to the answer, in one save, when the student is not asked
@@ -340,6 +383,68 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
             : QuizRunPhase.wrong,
       ),
     );
+  }
+
+  /// An assigned quiz's answer: saved without feedback, then the next
+  /// question (with its earlier pick, after [reviewFromStart]) or the review
+  /// after the last (AQ1 → AQ2 → AQ3).
+  Future<void> _record(QuizRun run) => _save(
+    run,
+    () => ref
+        .read(attemptRepositoryProvider)
+        .recordAnswer(
+          attemptId,
+          AnswerRecord(
+            questionId: run.question.id,
+            chosenIndex: run.selected ?? -1,
+            isCorrect: run.isCorrect,
+          ),
+        ),
+    (run, attempt) {
+      final saved = run.copyWith(attempt: attempt);
+      return run.isLast
+          ? saved.copyWith(phase: QuizRunPhase.review)
+          : saved.goTo(run.index + 1);
+    },
+  );
+
+  /// "Review from question 1" (AQ3): the answers again from the first.
+  void reviewFromStart() {
+    final run = _run;
+    if (run == null || run.phase != QuizRunPhase.review || run.saving) return;
+    _set(run.goTo(0));
+  }
+
+  /// Back in an assigned quiz: from the review to the last question, or to
+  /// the question before. False when there is nowhere to step back to (the
+  /// first question, or another kind of run): the page is left.
+  bool previous() {
+    final run = _run;
+    if (run == null ||
+        run.kind.revealsAnswers ||
+        run.saving ||
+        run.finished != null) {
+      return false;
+    }
+    if (run.phase == QuizRunPhase.review) {
+      _set(run.goTo(run.questions.length - 1));
+      return true;
+    }
+    if (run.index <= 0) return false;
+    _set(run.goTo(run.index - 1));
+    return true;
+  }
+
+  /// "Submit sample attempt" (AQ3): ends the assigned quiz (AQ4).
+  Future<void> submit() async {
+    final run = _run;
+    if (run == null ||
+        run.phase != QuizRunPhase.review ||
+        run.saving ||
+        run.finished != null) {
+      return;
+    }
+    await _finish(run);
   }
 
   /// "Try again" (129): the same question, nothing picked.

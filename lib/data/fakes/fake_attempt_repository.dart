@@ -166,7 +166,8 @@ class FakeAttemptRepository implements AttemptRepository {
   /// answer is recorded as a miss once per question and attempt. In mistake
   /// practice the first answer to a question goes to its streak instead
   /// (right: one more in a row; wrong or revealed: another miss); a question
-  /// the bank does not hold is left alone.
+  /// the bank does not hold is left alone. An assigned quiz files nothing:
+  /// its answers stay hidden ([AttemptKind.revealsAnswers]).
   @override
   Future<Attempt> recordAnswer(String attemptId, AnswerRecord answer) async {
     final attempt = _find(attemptId);
@@ -188,7 +189,7 @@ class FakeAttemptRepository implements AttemptRepository {
         if (before == null) {
           _mistakes.notePractice(question.id, correct: !missed);
         }
-      } else {
+      } else if (current.kind.revealsAnswers) {
         final alreadyMissed =
             before != null && (!before.isCorrect || before.wasRevealed);
         if (missed && !alreadyMissed) {

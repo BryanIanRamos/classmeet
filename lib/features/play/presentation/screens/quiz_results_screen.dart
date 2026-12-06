@@ -13,6 +13,7 @@ import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/attempt.dart';
 import '../../application/play_providers.dart';
 import '../../application/results_controller.dart';
+import '../widgets/assigned_results.dart';
 import '../widgets/generated_results.dart';
 import '../widgets/practice_results.dart';
 import '../widgets/ranking_privacy_sheet.dart';
@@ -50,6 +51,8 @@ import '../widgets/results_leaderboard.dart';
 /// Bank", which returns to the bank the run was started from, reloaded, or
 /// opens it after a deep link). A reader quiz has no results page of its own
 /// (it ends in the reader): a link to its results shows [GeneratedResults].
+/// An assigned quiz ends on [AssignedResults] (AQ4, "Submission": no grade,
+/// no answers; "Back to Class Quizzes" goes back until CF4 is built).
 class QuizResultsScreen extends ConsumerStatefulWidget {
   const QuizResultsScreen({super.key, required this.attemptId});
 
@@ -158,6 +161,13 @@ class _QuizResultsScreenState extends ConsumerState<QuizResultsScreen> {
           ],
           onBack: _back,
           onBackToMistakeBank: _backToMistakeBank,
+        );
+      case AttemptKind.assigned:
+        return AssignedResults(
+          quizTitle: report.quiz.title,
+          answerCount: report.attempt.answers.length,
+          onBack: _back,
+          onBackToClassQuizzes: _back,
         );
       case AttemptKind.game:
         break;

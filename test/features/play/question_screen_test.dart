@@ -11,12 +11,14 @@ import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/comment.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/assigned_review.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_composer.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_comment_tile.dart';
@@ -1488,6 +1490,177 @@ void main() {
       await tapAndSettle(tester, button('Back to reader'));
       expect(location(tester), Routes.play);
       expect(find.byType(QuizResultsScreen), findsNothing);
+    });
+  });
+
+  group('an assigned quiz (AQ1-AQ4)', () {
+    const q1Pick = 'Reduce repeated data';
+    const q2Pick = 'Use a list of values in each cell';
+    const q2Right = 'Store one value in each cell';
+
+    Future<QuestionAttempts> openAssigned(
+      WidgetTester tester, {
+      List<AnswerRecord> answers = const [],
+    }) => openQuestion(
+      tester,
+      attempts: QuestionAttempts(
+        newAttempt(
+          kind: AttemptKind.assigned,
+          quizId: normalizationQuizId,
+          total: 2,
+          answers: answers,
+        ),
+      ),
+      questions: sampleNormalizationQuestions,
+      quizTitle: 'Quiz 4: Normalization',
+    );
+
+    /// Both sample questions answered: [q1Pick] right, [q2Pick] wrong.
+    final answeredBoth = [
+      AnswerRecord(
+        questionId: sampleNormalizationQuestions[0].id,
+        chosenIndex: 0,
+        isCorrect: true,
+      ),
+      AnswerRecord(
+        questionId: sampleNormalizationQuestions[1].id,
+        chosenIndex: 0,
+        isCorrect: false,
+      ),
+    ];
+
+    testWidgets('is "Sample question 1 of 2", waiting for a tap', (
+      tester,
+    ) async {
+      await openAssigned(tester);
+      expect(find.text('Sample question 1 of 2'), findsOneWidget);
+      expect(find.text('Assigned quiz'), findsOneWidget);
+      expect(find.byIcon(AppIcons.swords), findsOneWidget);
+      expect(find.text('ITE13 · NORMALIZATION · DEMO ONLY'), findsOneWidget);
+      expect(find.byType(QuestionHearts), findsNothing);
+      expect(isEnabled(tester, 'Tap one answer to continue'), isFalse);
+    });
+
+    testWidgets('a tap records the pick and goes on, with no feedback', (
+      tester,
+    ) async {
+      final attempts = await openAssigned(tester);
+      await tapAndSettle(tester, option(q1Pick));
+      expect(attempts.recorded.single.chosenIndex, 0);
+      expect(find.text('Sample question 2 of 2'), findsOneWidget);
+      expect(find.text('Correct!'), findsNothing);
+      expect(find.byType(AppFeedbackCard), findsNothing);
+      expect(optionState(tester, q2Pick), _idle);
+
+      // A wrong pick shows nothing either; the last one opens the review.
+      await tapAndSettle(tester, option(q2Pick));
+      expect(attempts.recorded.last.isCorrect, isFalse);
+      expect(find.text('Not quite'), findsNothing);
+      expect(find.byType(AssignedReview), findsOneWidget);
+      expect(find.text('Review attempt'), findsOneWidget);
+      expect(
+        find.text(
+          'You answered 2 of 2 sample questions. '
+          'Submit to see the confirmation.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('ITE13 · 2 sample questions'), findsOneWidget);
+      expect(attempts.finishes, 0, reason: 'not submitted yet');
+    });
+
+    testWidgets('Back steps to the question before, showing its pick', (
+      tester,
+    ) async {
+      await openAssigned(tester, answers: answeredBoth);
+      expect(find.byType(AssignedReview), findsOneWidget);
+
+      await tapAndSettle(tester, find.bySemanticsLabel('Back'));
+      expect(find.text('Sample question 2 of 2'), findsOneWidget);
+      expect(optionState(tester, q2Pick), _picked);
+
+      await tapAndSettle(tester, find.bySemanticsLabel('Back'));
+      expect(find.text('Sample question 1 of 2'), findsOneWidget);
+      expect(optionState(tester, q1Pick), _picked);
+
+      // From question 1, Back leaves the run.
+      await tapAndSettle(tester, find.bySemanticsLabel('Back'));
+      expect(find.byType(QuestionScreen), findsNothing);
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('Review from question 1 goes over the answers again', (
+      tester,
+    ) async {
+      final attempts = await openAssigned(tester, answers: answeredBoth);
+      await tapAndSettle(tester, button(AssignedReview.reviewLabel));
+      expect(find.text('Sample question 1 of 2'), findsOneWidget);
+      expect(optionState(tester, q1Pick), _picked);
+
+      await tapAndSettle(tester, option(q1Pick));
+      expect(optionState(tester, q2Pick), _picked);
+      // A new pick replaces the old one.
+      await tapAndSettle(tester, option(q2Right));
+      expect(attempts.recorded.last.chosenIndex, 1);
+      expect(attempts.recorded.last.isCorrect, isTrue);
+      expect(find.byType(AssignedReview), findsOneWidget);
+    });
+
+    testWidgets('Submit ends the run on the submission page (AQ4)', (
+      tester,
+    ) async {
+      final attempts = await openAssigned(tester, answers: answeredBoth);
+      await tapAndSettle(tester, button(AssignedReview.submitLabel));
+      expect(attempts.finishes, 1);
+      // The results replace the run (their page: assigned_quiz_test).
+      expect(find.byType(QuestionScreen), findsNothing);
+      expect(find.byType(QuizResultsScreen), findsOneWidget);
+      expect(location(tester), Routes.quizResults(runId));
+    });
+
+    testWidgets('a failed submit says so and tries again', (tester) async {
+      final attempts = await openAssigned(tester, answers: answeredBoth);
+      attempts.fail = true;
+      await tapAndSettle(tester, button(AssignedReview.submitLabel));
+      expect(find.text(AssignedReview.failureTitle), findsOneWidget);
+      expect(find.byType(AssignedReview), findsOneWidget);
+
+      attempts.fail = false;
+      await tapAndSettle(tester, button(AssignedReview.submitLabel));
+      expect(find.byType(QuizResultsScreen), findsOneWidget);
+    });
+
+    testWidgets('a failed save keeps the question, then Check retries', (
+      tester,
+    ) async {
+      final attempts = await openAssigned(tester);
+      attempts.fail = true;
+      await tapAndSettle(tester, option(q1Pick));
+      expect(find.text(QuestionScreen.saveFailure), findsOneWidget);
+      expect(find.text('Sample question 1 of 2'), findsOneWidget);
+      attempts.fail = false;
+      await tapAndSettle(tester, button('Check answer'));
+      expect(find.text('Sample question 2 of 2'), findsOneWidget);
+    });
+
+    testWidgets('the review fits 360 wide with large text', (tester) async {
+      await openQuestion(
+        tester,
+        attempts: QuestionAttempts(
+          newAttempt(
+            kind: AttemptKind.assigned,
+            quizId: normalizationQuizId,
+            total: 2,
+            answers: answeredBoth,
+          ),
+        ),
+        questions: sampleNormalizationQuestions,
+        quizTitle: 'Quiz 4: Normalization',
+        size: const Size(360, 640),
+        textScale: questionLargeText,
+      );
+      expect(find.byType(AssignedReview), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -457,6 +457,50 @@ void main() {
     });
   });
 
+  group('assigned quiz (AQ1)', () {
+    const quizId = 'ite13-quiz-4';
+
+    test("serves Quiz 4: Normalization, not listed as the user's", () async {
+      final quiz = await quizzes.fetchQuiz(quizId);
+      expect(
+        (quiz.title, quiz.classCode, quiz.questionCount),
+        ('Quiz 4: Normalization', 'ITE13', 2),
+      );
+      final qs = await quizzes.fetchQuestions(quizId);
+      expect(qs.map((q) => q.prompt), [
+        'What is the main purpose of database normalization?',
+        'Which change helps a table meet first normal form (1NF)?',
+      ]);
+      expect(qs.first.category, 'ITE13 · Normalization · Demo only');
+      expect(
+        (await quizzes.fetchQuizzes()).map((q) => q.id),
+        isNot(contains(quizId)),
+      );
+    });
+
+    test('a wrong answer files nothing; submitting earns nothing', () async {
+      final a = await repo.startAttempt(
+        quizId: quizId,
+        mode: GameMode.standard,
+        settings: const GameSettings(),
+        kind: AttemptKind.assigned,
+      );
+      final q = (await quizzes.fetchQuestions(quizId)).first;
+      final before = (await mistakes.fetchSummary()).total;
+      final after = await repo.recordAnswer(
+        a.id,
+        AnswerRecord(questionId: q.id, chosenIndex: 3, isCorrect: false),
+      );
+      expect(after.heartsLeft, Attempt.maxHearts);
+      expect((await mistakes.fetchSummary()).total, before);
+
+      final done = await repo.finishAttempt(a.id);
+      expect(done.finishedAt, isNotNull);
+      expect((done.studyPointsEarned, done.xpEarned), (0, 0));
+      expect(wallet.earnCalls, 0);
+    });
+  });
+
   test('unknown ids throw', () async {
     await expectLater(
       repo.fetchAttempt('nope'),

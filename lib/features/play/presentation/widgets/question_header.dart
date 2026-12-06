@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/feedback/app_progress_bar.dart';
@@ -28,7 +29,8 @@ import 'quiz_pill.dart';
 ///
 /// The first pill follows [kind]: a game names its mode with the mode's icon
 /// (QS2), a generated quiz says "AI-generated" (QS1) and mistake practice
-/// "Mistake practice" (QS4), both without an icon. Only a game shows hearts;
+/// "Mistake practice" (QS4), both without an icon, and an assigned quiz
+/// "Assigned quiz" with the swords glyph (AQ1). Only a game shows hearts;
 /// without them the row is the pills' 22, so the block is 70 tall (QS1, QS4)
 /// instead of 72. A reader quiz has no row at all (RQ1: the block is the
 /// bar's 16 in its 12 around, 40 tall).
@@ -46,9 +48,11 @@ class QuestionHeader extends StatelessWidget {
   }) : assert(total > 0),
        assert(number >= 0 && number <= total);
 
-  /// The first pill of a generated quiz and of mistake practice.
+  /// The first pill of a generated quiz, of mistake practice and of an
+  /// assigned quiz.
   static const generatedLabel = 'AI-generated';
   static const practiceLabel = 'Mistake practice';
+  static const assignedLabel = 'Assigned quiz';
 
   /// The question being answered, from 1, of [total].
   final int number;
@@ -115,10 +119,13 @@ class QuestionHeader extends StatelessWidget {
                           AttemptKind.generated ||
                           AttemptKind.readerQuiz => generatedLabel,
                           AttemptKind.mistakePractice => practiceLabel,
+                          AttemptKind.assigned => assignedLabel,
                         },
-                        icon: kind == AttemptKind.game
-                            ? gameModeIcon(mode)
-                            : null,
+                        icon: switch (kind) {
+                          AttemptKind.game => gameModeIcon(mode),
+                          AttemptKind.assigned => AppIcons.swords,
+                          _ => null,
+                        },
                         color: AppColors.grey100,
                         textColor: AppColors.grey500,
                       ),

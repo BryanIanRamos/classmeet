@@ -4,7 +4,7 @@ import '../models/quiz.dart';
 /// Playing a quiz: start, answer, finish (124–126, 129, 132).
 abstract interface class AttemptRepository {
   /// Starts a run of [quizId]; [kind] says whether it is a game (with
-  /// [mode] and hearts), a generated quiz or mistake practice.
+  /// [mode] and hearts), a generated quiz or an assigned quiz.
   Future<Attempt> startAttempt({
     required String quizId,
     required GameMode mode,
@@ -34,7 +34,8 @@ abstract interface class AttemptRepository {
 
   /// Records an answer (also a retry or a reveal) and returns the attempt.
   /// In a game, a generated quiz or a reader quiz a wrong or revealed answer
-  /// files a miss in the Mistake Bank; in mistake practice the first answer to a question
+  /// files a miss in the Mistake Bank (an assigned quiz files none: its
+  /// answers stay hidden); in mistake practice the first answer to a question
   /// counts towards mastering it (right: one more in a row; wrong: a miss).
   Future<Attempt> recordAnswer(String attemptId, AnswerRecord answer);
 

@@ -48,7 +48,12 @@ enum AttemptKind {
   /// "Quiz me" on a sentence of the reader (RQ1–RQ3): one quick question,
   /// played as a generated quiz (a tap checks, a wrong pick shows the
   /// answer), that ends back in the reader instead of on a results page.
-  readerQuiz;
+  readerQuiz,
+
+  /// A quiz the class's instructor assigned (AQ1–AQ4): a tap records the
+  /// answer and goes on, with no feedback (answers stay hidden until the due
+  /// date), then a review before the attempt is submitted.
+  assigned;
 
   /// Wrong answers cost a heart, and the run ends with the last one.
   bool get hasHearts => this == game;
@@ -58,8 +63,14 @@ enum AttemptKind {
   bool get awardsPoints => this == game;
 
   /// A tap on an option checks it at once, under a waiting "Tap an answer
-  /// above" (QS1, RQ1).
-  bool get checksOnTap => this == generated || this == readerQuiz;
+  /// above" (QS1, RQ1), or records it and goes on (AQ1).
+  bool get checksOnTap =>
+      this == generated || this == readerQuiz || this == assigned;
+
+  /// Each answer is shown right or wrong as it is given: in every run but an
+  /// assigned quiz, whose answers wait for the due date. Only then is a
+  /// wrong one filed in the Mistake Bank.
+  bool get revealsAnswers => this != assigned;
 }
 
 /// One play-through of a quiz (124, 125, 126, 129, 132).

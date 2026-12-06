@@ -47,7 +47,8 @@ List<QuestionOptionRow> questionOptionRows(QuizRun run) {
     final typed = run.answerText;
     final said = QuestionOptionRow(label: typed, state: wrong);
     return switch (run.phase) {
-      QuizRunPhase.answering => const [],
+      // The review (AQ3) shows no question: as answering.
+      QuizRunPhase.answering || QuizRunPhase.review => const [],
       QuizRunPhase.correct => [QuestionOptionRow(label: typed, state: right)],
       QuizRunPhase.wrong ||
       QuizRunPhase.outOfHearts => [if (typed.isNotEmpty) said],
@@ -60,7 +61,7 @@ List<QuestionOptionRow> questionOptionRows(QuizRun run) {
 
   final options = question.options;
   return switch (run.phase) {
-    QuizRunPhase.answering => [
+    QuizRunPhase.answering || QuizRunPhase.review => [
       for (var i = 0; i < options.length; i++)
         QuestionOptionRow(
           label: options[i],

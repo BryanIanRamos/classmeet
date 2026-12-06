@@ -364,3 +364,58 @@ final Map<String, Question> sampleReaderQuizQuestions = {
   'week-1': sampleIntroComputingQuestions[1],
   'week-2': sampleNumberSystemsQuestions.first,
 };
+
+const normalizationQuizId = 'ite13-quiz-4';
+
+/// The class quiz of the assigned quiz demo (AQ1–AQ4, CF5): "Quiz 4:
+/// Normalization", assigned to ITE13. It is a class's quiz, not one of the
+/// user's, so it is served by id but never listed.
+const sampleNormalizationQuiz = Quiz(
+  id: normalizationQuizId,
+  title: 'Quiz 4: Normalization',
+  classCode: 'ITE13',
+  questionCount: 2,
+  difficulty: Difficulty.mixed,
+);
+
+/// The line above each of its questions ("ITE13 · NORMALIZATION · DEMO ONLY"
+/// in capitals, AQ1).
+const sampleNormalizationTopic = 'ITE13 · Normalization · Demo only';
+
+/// The two sample questions of [sampleNormalizationQuiz] (AQ1, AQ2). The
+/// design shows no answers (an assigned quiz hides them until the due date);
+/// the right options and explanations are written for the fake.
+const List<Question> sampleNormalizationQuestions = [
+  Question(
+    id: '$normalizationQuizId-q1',
+    prompt: 'What is the main purpose of database normalization?',
+    category: sampleNormalizationTopic,
+    options: [
+      'Reduce repeated data',
+      'Increase the number of rows',
+      'Store all data in one field',
+      'Remove all primary keys',
+    ],
+    correctIndex: 0,
+    explanation:
+        'Normalization organizes tables so each fact is stored once, which '
+        'cuts repeated data and update mistakes.',
+    sourceLabel: 'ITE13 · Normalization',
+  ),
+  Question(
+    id: '$normalizationQuizId-q2',
+    prompt: 'Which change helps a table meet first normal form (1NF)?',
+    category: sampleNormalizationTopic,
+    options: [
+      'Use a list of values in each cell',
+      'Store one value in each cell',
+      'Remove the column headings',
+      'Repeat groups of columns',
+    ],
+    correctIndex: 1,
+    explanation:
+        'First normal form needs atomic values: one value in each cell and '
+        'no repeating groups.',
+    sourceLabel: 'ITE13 · Normalization',
+  ),
+];

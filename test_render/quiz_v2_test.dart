@@ -44,6 +44,7 @@ List<Question> _questionsOf(AttemptKind kind) => switch (kind) {
   AttemptKind.generated => sampleNumberSystemsQuestions,
   AttemptKind.mistakePractice => _practiceQuestions,
   AttemptKind.readerQuiz => _readerQuestions,
+  AttemptKind.assigned => sampleNormalizationQuestions,
   AttemptKind.game => sampleIntroComputingQuestions,
 };
 
@@ -51,6 +52,7 @@ String _quizIdOf(AttemptKind kind) => switch (kind) {
   AttemptKind.generated => numberSystemsQuizId,
   AttemptKind.mistakePractice => _practiceQuizId,
   AttemptKind.readerQuiz => _readerQuizId,
+  AttemptKind.assigned => normalizationQuizId,
   AttemptKind.game => sampleQuizId,
 };
 
@@ -179,6 +181,37 @@ class _FinishedPractice implements AttemptRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A submitted assigned quiz, both sample questions answered, for its
+/// submission page (AQ4).
+class _SubmittedAssigned implements AttemptRepository {
+  final attempt = Attempt(
+    id: 'run',
+    quizId: normalizationQuizId,
+    kind: AttemptKind.assigned,
+    answers: [
+      for (final q in sampleNormalizationQuestions)
+        AnswerRecord(
+          questionId: q.id,
+          chosenIndex: q.correctIndex,
+          isCorrect: true,
+        ),
+    ],
+    startedAt: DateTime(2026, 11, 24, 19),
+    finishedAt: DateTime(2026, 11, 24, 19, 4),
+    correctCount: 2,
+    total: 2,
+  );
+
+  @override
+  Future<Attempt> fetchAttempt(String attemptId) async => attempt;
+
+  @override
+  Future<Attempt?> fetchPreviousAttempt(String attemptId) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 List<Override> _overrides(AttemptKind kind, {int done = 0}) => [
   fakeConfigProvider.overrideWithValue(FakeConfig.instant),
   clockProvider.overrideWithValue(() => _now),
@@ -204,6 +237,7 @@ const _game = AttemptKind.game;
 const _generated = AttemptKind.generated;
 const _practice = AttemptKind.mistakePractice;
 const _reader = AttemptKind.readerQuiz;
+const _assigned = AttemptKind.assigned;
 
 /// Question 2 (v2's "Which device is used to enter text…"): the right
 /// option and a wrong one.
@@ -397,6 +431,46 @@ void main() {
       // The frame marks the right answer only (any wrong tap leads to it);
       // the app also marks the pick (INC-61).
       prepare: (tester) => _tap(tester, _monitor),
+    );
+  });
+
+  testWidgets('AQ1 assigned quiz demo question 1', (tester) async {
+    await renderScreen(
+      tester,
+      'assigned-quiz/AQ1_assigned_quiz_demo_question_1',
+      _screen,
+      overrides: _overrides(_assigned),
+    );
+  });
+
+  testWidgets('AQ2 assigned quiz demo question 2', (tester) async {
+    await renderScreen(
+      tester,
+      'assigned-quiz/AQ2_assigned_quiz_demo_question_2',
+      _screen,
+      overrides: _overrides(_assigned, done: 1),
+    );
+  });
+
+  testWidgets('AQ3 assigned quiz demo review', (tester) async {
+    await renderScreen(
+      tester,
+      'assigned-quiz/AQ3_assigned_quiz_demo_review',
+      _screen,
+      overrides: _overrides(_assigned, done: 2),
+    );
+  });
+
+  testWidgets('AQ4 assigned quiz demo submitted', (tester) async {
+    await renderScreen(
+      tester,
+      'assigned-quiz/AQ4_assigned_quiz_demo_submitted',
+      const QuizResultsScreen(attemptId: 'run'),
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        _quizzes(),
+        attemptRepositoryProvider.overrideWith((ref) => _SubmittedAssigned()),
+      ],
     );
   });
 

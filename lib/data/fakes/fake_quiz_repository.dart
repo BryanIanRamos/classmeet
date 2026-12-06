@@ -14,10 +14,14 @@ class FakeQuizRepository implements QuizRepository {
   final Map<String, List<Question>> _questions = {
     sampleQuizId: sampleIntroComputingQuestions,
     numberSystemsQuizId: sampleNumberSystemsQuestions,
+    normalizationQuizId: sampleNormalizationQuestions,
   };
 
-  /// Practice sets (mistake practice): served by id, never listed.
-  final Map<String, Quiz> _practiceSets = {};
+  /// Quizzes served by id but never listed: practice sets (mistake practice,
+  /// reader quizzes) and class quizzes (the assigned quiz demo).
+  final Map<String, Quiz> _practiceSets = {
+    normalizationQuizId: sampleNormalizationQuiz,
+  };
 
   /// Adds a new quiz at the top of "My quizzes". Fake-only.
   void addQuiz(Quiz quiz, List<Question> questions) {
