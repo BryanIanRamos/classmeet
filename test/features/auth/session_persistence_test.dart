@@ -63,6 +63,32 @@ void main() {
     expect(containerWith(prefs).read(sessionProvider), SessionStatus.signedOut);
   });
 
+  test('a log in without remember me is not kept (AP1)', () {
+    final prefs = MemoryDevicePrefs({PrefKeys.sessionStatus: 'signedOut'});
+    final session = containerWith(prefs).read(sessionProvider.notifier);
+    session.signedIn(remember: false);
+    expect(prefs.getString(PrefKeys.sessionStatus), 'signedOut');
+    expect(containerWith(prefs).read(sessionProvider), SessionStatus.signedOut);
+
+    // Signing out and in again with remember me keeps it.
+    session
+      ..signOut()
+      ..signedIn();
+    expect(prefs.getString(PrefKeys.sessionStatus), 'ready');
+    expect(containerWith(prefs).read(sessionProvider), SessionStatus.ready);
+  });
+
+  test('a new sign up is kept again after an unkept log in', () {
+    final prefs = MemoryDevicePrefs();
+    final session = containerWith(prefs).read(sessionProvider.notifier);
+    session.signedIn(remember: false);
+    expect(prefs.getString(PrefKeys.sessionStatus), 'signedOut');
+    session
+      ..signOut()
+      ..signedUp();
+    expect(prefs.getString(PrefKeys.sessionStatus), 'onboarding');
+  });
+
   group('the app opens where the last session stopped', () {
     Future<void> launch(WidgetTester tester, String? saved) async {
       final container = containerWith(

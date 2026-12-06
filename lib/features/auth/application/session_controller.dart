@@ -43,10 +43,15 @@ final sessionProvider = NotifierProvider<SessionController, SessionStatus>(
 );
 
 class SessionController extends Notifier<SessionStatus> {
+  /// Whether this session is kept on the device: false after a log in
+  /// without "Remember me" (AP1), so the next launch opens signed out.
+  bool _kept = true;
+
   @override
   SessionStatus build() {
     listenSelf((previous, next) {
-      if (previous != null && previous != next) unawaited(_save(next));
+      if (previous == null || previous == next) return;
+      unawaited(_save(_kept ? next : SessionStatus.signedOut));
     });
     return ref.watch(initialSessionStatusProvider);
   }
@@ -60,13 +65,24 @@ class SessionController extends Notifier<SessionStatus> {
   }
 
   /// Sign up finished (3.1): the onboarding steps come next.
-  void signedUp() => state = SessionStatus.onboarding;
+  void signedUp() {
+    _kept = true;
+    state = SessionStatus.onboarding;
+  }
 
-  /// Log in with an onboarded account.
-  void signedIn() => state = SessionStatus.ready;
+  /// Log in with an onboarded account. Without [remember] ("Remember me",
+  /// AP1) the session lasts until the app closes: the device keeps it signed
+  /// out.
+  void signedIn({bool remember = true}) {
+    _kept = remember;
+    state = SessionStatus.ready;
+  }
 
   /// The last onboarding step (99) finished.
   void finishOnboarding() => state = SessionStatus.ready;
 
-  void signOut() => state = SessionStatus.signedOut;
+  void signOut() {
+    _kept = true;
+    state = SessionStatus.signedOut;
+  }
 }

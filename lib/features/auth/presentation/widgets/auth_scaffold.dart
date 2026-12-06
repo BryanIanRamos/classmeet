@@ -17,10 +17,12 @@ import '../../../../core/widgets/navigation/app_navbar_top.dart';
 /// From the back: the doodle backdrop, a soft `sage300` glow (Figma
 /// "Ellipse 5"), the `sage50` panel with 32 top corners, the top bar with
 /// [title] (under the owl in 3.1, as in the design) and Ollie peeking over
-/// the panel. The panel scrolls: [caption], the [fields], an optional
-/// [alert], the primary button, and, when [showCarsu] is set, the "Or"
-/// divider, the school-account note and "Continue with Carsu". A [footer]
-/// sits at the bottom.
+/// the panel. The panel scrolls: an optional [heading] (AP1's "Welcome
+/// Back", which the owl would hide in the bar), [caption], the [fields], an
+/// optional [alert], the primary button, an optional [belowPrimary] line
+/// (AP1's "Sign up"), and, when [showCarsu] is set, the "Or" divider, the
+/// school-account note and "Continue with Carsu". A [footer] sits at the
+/// bottom.
 ///
 /// Frame 3.2 is the focused state of 3.1 (its first field focused), so one
 /// layout serves both; 3.1's sage backdrop is used.
@@ -32,7 +34,9 @@ class AuthScaffold extends StatelessWidget {
     required this.fields,
     required this.primaryLabel,
     required this.onPrimary,
+    this.heading,
     this.alert,
+    this.belowPrimary,
     this.showCarsu = true,
     this.onCarsu,
     this.footer,
@@ -76,8 +80,15 @@ class AuthScaffold extends StatelessWidget {
   /// Null disables the primary button.
   final VoidCallback? onPrimary;
 
+  /// A heading over [caption], in the panel (the bar's [title] sits under
+  /// the owl).
+  final String? heading;
+
   /// Shown between the fields and the primary button.
   final Widget? alert;
+
+  /// Shown right under the primary button.
+  final Widget? belowPrimary;
   final bool showCarsu;
   final VoidCallback? onCarsu;
   final Widget? footer;
@@ -166,6 +177,17 @@ class AuthScaffold extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (heading case final heading?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Text(
+                      heading,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.h5.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: Text(
@@ -190,6 +212,10 @@ class AuthScaffold extends StatelessWidget {
                   expand: true,
                   onPressed: onPrimary,
                 ),
+                if (belowPrimary case final below?) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  below,
+                ],
                 if (showCarsu) ...[
                   const SizedBox(height: actionGap),
                   const AuthOrDivider(),

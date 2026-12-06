@@ -18,7 +18,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// glyph" icons: profile-circle → circle-user, check-circle → circle-check,
 /// warning-triangle → triangle-alert, open-book → book-open, edit →
 /// square-pen, magic-wand → wand-sparkles (trophy, scan-qr-code and
-/// graduation-cap keep their names).
+/// graduation-cap keep their names). AP1's Solar field icons: Letter → mail,
+/// Lock Keyhole → lock-keyhole.
 abstract final class AppIcons {
   static const alignLeft = LucideIcons.alignLeft;
   static const arrowLeft = LucideIcons.arrowLeft;
@@ -60,6 +61,8 @@ abstract final class AppIcons {
   static const libraryBig = LucideIcons.libraryBig;
   static const lightbulb = LucideIcons.lightbulb;
   static const listFilter = LucideIcons.listFilter;
+  static const lockKeyhole = LucideIcons.lockKeyhole;
+  static const mail = LucideIcons.mail;
   static const minus = LucideIcons.minus;
   static const network = LucideIcons.network;
   static const notebookPen = LucideIcons.notebookPen;

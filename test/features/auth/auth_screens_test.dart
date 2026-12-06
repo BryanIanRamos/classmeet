@@ -7,7 +7,9 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
+import 'package:classmeet/core/widgets/selection/app_checkbox.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/forgot_password_screen.dart';
@@ -211,24 +213,71 @@ void main() {
     });
   });
 
-  group('log in', () {
-    testWidgets('success goes Home with the session ready', (tester) async {
+  group('log in (AP1)', () {
+    testWidgets('shows AP1: titles, fields, remember me, no Carsu', (
+      tester,
+    ) async {
+      await pumpAuth(tester, Routes.login);
+      expect(find.text(LoginScreen.title), findsOneWidget);
+      expect(find.text(LoginScreen.caption), findsOneWidget);
+      for (final (placeholder, icon) in [
+        ('Email', AppIcons.mail),
+        ('Password', AppIcons.lockKeyhole),
+      ]) {
+        final field = tester.widget<AppTextField>(
+          find.byWidgetPredicate(
+            (w) => w is AppTextField && w.placeholder == placeholder,
+          ),
+        );
+        expect(field.prefixIcon, icon, reason: placeholder);
+      }
+      final remember = tester.widget<AppCheckbox>(find.byType(AppCheckbox));
+      expect(remember.label, LoginScreen.rememberLabel);
+      expect(remember.value, isFalse);
+      expect(find.text('Continue with Carsu'), findsNothing);
+      expect(
+        find.textContaining(LoginScreen.noAccountText, findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('success goes Home, not kept without remember me', (
+      tester,
+    ) async {
       final container = await pumpAuth(tester, Routes.login);
-      expect(find.text('Log in'), findsWidgets);
-      expect(button(tester, 'Log in').onPressed, isNull);
+      expect(button(tester, LoginScreen.loginLabel).onPressed, isNull);
       await type(tester, 'Email', 'ollie@example.com');
       await type(tester, 'Password', 'secret123');
-      await tester.tap(find.widgetWithText(AppButton, 'Log in'));
+      await tester.tap(find.widgetWithText(AppButton, LoginScreen.loginLabel));
       await tester.pumpAndSettle();
       expect(container.read(sessionProvider), SessionStatus.ready);
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
+      expect(
+        container.read(devicePrefsProvider).getString(PrefKeys.sessionStatus),
+        'signedOut',
+      );
+    });
+
+    testWidgets('with remember me the session is kept', (tester) async {
+      final container = await pumpAuth(tester, Routes.login);
+      await tester.tap(find.text(LoginScreen.rememberLabel));
+      await tester.pump();
+      expect(tester.widget<AppCheckbox>(find.byType(AppCheckbox)).value, true);
+      await type(tester, 'Email', 'ollie@example.com');
+      await type(tester, 'Password', 'secret123');
+      await tester.tap(find.widgetWithText(AppButton, LoginScreen.loginLabel));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(devicePrefsProvider).getString(PrefKeys.sessionStatus),
+        'ready',
+      );
     });
 
     testWidgets('an invalid email shows an error', (tester) async {
       await pumpAuth(tester, Routes.login);
       await type(tester, 'Email', 'nope');
       await type(tester, 'Password', 'secret123');
-      await tester.tap(find.widgetWithText(AppButton, 'Log in'));
+      await tester.tap(find.widgetWithText(AppButton, LoginScreen.loginLabel));
       await tester.pumpAndSettle();
       expect(find.text('Enter a valid email address'), findsOneWidget);
       expect(find.byType(LoginScreen), findsOneWidget);
@@ -242,7 +291,7 @@ void main() {
       );
       await type(tester, 'Email', 'ollie@example.com');
       await type(tester, 'Password', 'secret123');
-      await tester.tap(find.widgetWithText(AppButton, 'Log in'));
+      await tester.tap(find.widgetWithText(AppButton, LoginScreen.loginLabel));
       await tester.pumpAndSettle();
       expect(find.text('Could not log you in'), findsOneWidget);
       expect(container.read(sessionProvider), SessionStatus.signedOut);
@@ -250,9 +299,29 @@ void main() {
 
     testWidgets('the forgot link opens Forgot password', (tester) async {
       final container = await pumpAuth(tester, Routes.login);
-      await tapSpan(tester, 'Forgot password?');
+      await tapSpan(tester, LoginScreen.forgotLabel);
       expect(location(container), Routes.forgotPassword);
       expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+    });
+
+    testWidgets('Sign up opens Create account, and Back returns', (
+      tester,
+    ) async {
+      final container = await pumpAuth(tester, Routes.login);
+      await tapSpan(tester, LoginScreen.signUpLabel);
+      expect(location(container), Routes.signUp);
+      expect(find.byType(SignUpScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('fits 360 wide with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpAuth(tester, Routes.login, size: const Size(360, 800));
+      expect(find.text(LoginScreen.forgotLabel), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -19,10 +19,10 @@ void main() {
     );
   });
 
-  testWidgets('GAP-01 log in', (tester) async {
+  testWidgets('AP1 log in', (tester) async {
     await renderScreen(
       tester,
-      'onboarding/GAP-01_login',
+      'bf-account-planning/AP1_log_in',
       const LoginScreen(),
       overrides: overrides,
     );

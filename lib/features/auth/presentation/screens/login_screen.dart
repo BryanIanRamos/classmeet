@@ -6,20 +6,39 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
+import '../../../../core/widgets/selection/app_checkbox.dart';
 import '../../../../data/providers.dart';
 import '../../application/auth_validators.dart';
 import '../../application/session_controller.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// Log in (GAP-01, provisional): the look of Create account (3.1) with an
-/// Email and a Password field, a "Forgot password?" link, "Log in" and
-/// "Continue with Carsu". Success signs in and goes Home; a failure shows an
-/// error alert and keeps the form.
+/// Log in (AP1, replaces the provisional GAP-01 page), in the look of Create
+/// account (3.1, INC-44): "Welcome Back" / "Login with your account", an
+/// Email and a Password field with their icons, "Remember me" beside
+/// "Forgot password?" (→ AP2), "Login", and "Don't have account yet? Sign
+/// up" (→ 3.1) under the button. "Welcome Back" heads the panel, since the
+/// owl covers the bar's title. No Carsu button: AP1 has none (95 and 3.1
+/// keep theirs).
+///
+/// Success signs in and goes Home; the session is kept on the device only
+/// with "Remember me" ticked (off, as in AP1: the next launch opens signed
+/// out; INC-70). A failure shows an error alert and keeps the form.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
+
+  /// The bar's title, under the owl as in 3.1 (read by screen readers).
+  static const barTitle = 'Log in';
+  static const title = 'Welcome Back';
+  static const caption = 'Login with your account';
+  static const rememberLabel = 'Remember me';
+  static const forgotLabel = 'Forgot password?';
+  static const loginLabel = 'Login';
+  static const noAccountText = 'Don’t have account yet? ';
+  static const signUpLabel = 'Sign up';
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -30,6 +49,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   late final TapGestureRecognizer _forgot = TapGestureRecognizer()
     ..onTap = () => context.push(Routes.forgotPassword);
+  late final TapGestureRecognizer _signUp = TapGestureRecognizer()
+    ..onTap = () => context.push(Routes.signUp);
+  bool _remember = false;
   bool _attempted = false;
   bool _busy = false;
   bool _failed = false;
@@ -39,6 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _email.dispose();
     _password.dispose();
     _forgot.dispose();
+    _signUp.dispose();
     super.dispose();
   }
 
@@ -65,16 +88,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
     if (!mounted) return;
-    ref.read(sessionProvider.notifier).signedIn();
+    ref.read(sessionProvider.notifier).signedIn(remember: _remember);
     context.go(Routes.home);
   }
 
   @override
   Widget build(BuildContext context) {
-    final link = AppTypography.c1.copyWith(color: context.colors.textLinks);
+    final colors = context.colors;
     return AuthScaffold(
-      title: 'Log in',
-      caption: 'Welcome back! Log in to continue your study session.',
+      title: LoginScreen.barTitle,
+      heading: LoginScreen.title,
+      caption: LoginScreen.caption,
       onBack: Navigator.canPop(context)
           ? () => Navigator.maybePop(context)
           : null,
@@ -82,6 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         AppTextField(
           controller: _email,
           placeholder: 'Email',
+          prefixIcon: AppIcons.mail,
           accentColor: AuthScaffold.fieldAccent,
           errorText: _attempted ? AuthValidators.email(_email.text) : null,
           textInputAction: TextInputAction.next,
@@ -91,20 +116,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         AppTextField.password(
           controller: _password,
           placeholder: 'Password',
+          prefixIcon: AppIcons.lockKeyhole,
           accentColor: AuthScaffold.fieldAccent,
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _filled && !_busy ? _submit() : null,
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text.rich(
-            TextSpan(
-              text: 'Forgot password?',
-              recognizer: _forgot,
-              style: link,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
+          children: [
+            AppCheckbox(
+              value: _remember,
+              label: LoginScreen.rememberLabel,
+              onChanged: (value) => setState(() => _remember = value),
             ),
-          ),
+            Text.rich(
+              TextSpan(
+                text: LoginScreen.forgotLabel,
+                recognizer: _forgot,
+                style: AppTypography.b3Bold.copyWith(color: colors.textLinks),
+              ),
+            ),
+          ],
         ),
       ],
       alert: _failed
@@ -115,9 +151,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               icon: AppIcons.circleX,
             )
           : null,
-      primaryLabel: 'Log in',
+      primaryLabel: LoginScreen.loginLabel,
       onPrimary: _filled && !_busy ? _submit : null,
-      onCarsu: () => context.push(Routes.carsuSignIn),
+      showCarsu: false,
+      belowPrimary: Text.rich(
+        TextSpan(
+          text: LoginScreen.noAccountText,
+          style: AppTypography.b4.copyWith(color: colors.textPrimary),
+          children: [
+            TextSpan(
+              text: LoginScreen.signUpLabel,
+              recognizer: _signUp,
+              style: AppTypography.b4.copyWith(color: colors.textLinks),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }
