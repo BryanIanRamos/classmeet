@@ -93,6 +93,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       kind: MaterialKind.mindMap,
       source: MaterialSource.text,
       createdAt: ago(1),
+      summary: 'Networking · 7 layers', // CS8
     ),
     // 92 "Downloaded for offline": PDF 12 MB and 24 cards 16 MB.
     StudyMaterial(

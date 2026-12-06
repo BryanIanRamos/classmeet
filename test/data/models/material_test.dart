@@ -19,6 +19,7 @@ void main() {
     createdAt: created,
     sizeBytes: 100,
     isDownloaded: true,
+    summary: 'Networking · 7 layers',
   );
 
   test('const construction', () {
@@ -43,6 +44,8 @@ void main() {
     expect(c.createdAt, m.createdAt);
     expect(c.sizeBytes, m.sizeBytes);
     expect(c.isDownloaded, m.isDownloaded);
+    expect(c.summary, m.summary);
+    expect(m.copyWith(summary: 'ITE13').summary, 'ITE13');
   });
 
   test('copyWith changes one field', () {

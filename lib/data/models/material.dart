@@ -39,6 +39,7 @@ final class StudyMaterial {
     required this.createdAt,
     this.sizeBytes,
     this.isDownloaded = false,
+    this.summary,
   });
 
   final String id;
@@ -50,6 +51,10 @@ final class StudyMaterial {
 
   /// e.g. "Merged from 2 files".
   final String? sourceNote;
+
+  /// A short line about what it covers, e.g. "Networking · 7 layers" under a
+  /// mind map (CS8).
+  final String? summary;
   final int? pagesOrSlides;
   final int modulesLeft;
   final int readDone;
@@ -75,6 +80,7 @@ final class StudyMaterial {
     MaterialKind? kind,
     MaterialSource? source,
     String? sourceNote,
+    String? summary,
     int? pagesOrSlides,
     int? modulesLeft,
     int? readDone,
@@ -91,6 +97,7 @@ final class StudyMaterial {
     kind: kind ?? this.kind,
     source: source ?? this.source,
     sourceNote: sourceNote ?? this.sourceNote,
+    summary: summary ?? this.summary,
     pagesOrSlides: pagesOrSlides ?? this.pagesOrSlides,
     modulesLeft: modulesLeft ?? this.modulesLeft,
     readDone: readDone ?? this.readDone,
