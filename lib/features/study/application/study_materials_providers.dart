@@ -12,6 +12,14 @@ final studyLibraryProvider = FutureProvider<List<StudyMaterial>>(
   (ref) => ref.watch(materialRepositoryProvider).fetchMaterials(),
 );
 
+/// One kind of the library, for its tool page: Your reviewers (CS4), Your
+/// mind maps (CS8). Read again each time the page opens.
+final studyToolMaterialsProvider = FutureProvider.autoDispose
+    .family<List<StudyMaterial>, MaterialKind>(
+      (ref, kind) =>
+          ref.watch(materialRepositoryProvider).fetchMaterials(kind: kind),
+    );
+
 /// "In Progress" (92): started and unfinished materials.
 final studyInProgressProvider = FutureProvider<List<StudyMaterial>>(
   (ref) => ref.watch(materialRepositoryProvider).fetchInProgress(),

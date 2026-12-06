@@ -26,6 +26,8 @@ class DevCatalog extends StatelessWidget {
     ('AQ1', 'Assigned quiz demo', Routes.assignedQuiz('ite13-quiz-4')),
     ('AH4', 'Talon history', Routes.rewardsHistory),
     ('SS1', 'Study Streak', Routes.streak),
+    ('CS4', 'Your reviewers', Routes.studyTool('reviewer')),
+    ('CS8', 'Your mind maps', Routes.studyTool('mindMap')),
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.

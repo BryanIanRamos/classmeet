@@ -2,12 +2,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
+import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/study_screen.dart';
+import 'presentation/screens/your_materials_screen.dart';
 import 'presentation/screens/your_quizzes_screen.dart';
 
 /// The Study tab: My Materials and My Classes (92/93, `?tab=classes`).
@@ -66,18 +68,27 @@ final studyBranch = StatefulShellBranch(
             ),
           ],
         ),
-        // CS5 "Your quizzes" (the Quizzes tool); the other tools follow
-        // in 18.1. Listed before `tool/:tool`, which would match it too.
+        // CS5 "Your quizzes" (the Quizzes tool). Listed before `tool/:tool`,
+        // which would match it too.
         GoRoute(
           path: 'tool/quiz',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const YourQuizzesScreen(),
         ),
-        comingSoonRoute(
-          'tool/:tool',
-          title: 'Study tools',
-          gapId: 'GAP-12',
+        // CS4 "Your reviewers" (`tool/reviewer`) and CS8 "Your mind maps"
+        // (`tool/mindMap`). Flashcards (18.2) and "View all" (`tool/all`)
+        // have no page yet (GAP-12).
+        GoRoute(
+          path: 'tool/:tool',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) {
+            final page = MaterialToolPage.ofTool(
+              state.pathParameters['tool'] ?? '',
+            );
+            return page == null
+                ? const ComingSoonScreen(title: 'Study tools', gapId: 'GAP-12')
+                : YourMaterialsScreen(page: page);
+          },
         ),
       ],
     ),

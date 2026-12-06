@@ -19,6 +19,7 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/profile/presentation/widgets/profile_header.dart';
 import 'package:classmeet/features/study/application/study_materials_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/study_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/your_materials_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/materials_format.dart';
 import 'package:classmeet/features/study/presentation/widgets/materials_hero_card.dart';
@@ -527,14 +528,22 @@ void main() {
         await tester.tap(tile(kind));
         await tester.pumpAndSettle();
         expect(location(tester), Routes.studyTool(kind.name));
-        // Quizzes is CS5; the other tools are not built yet (GAP-12).
+        // Quizzes is CS5, reviewers CS4 and mind maps CS8; flashcards are
+        // not built yet (GAP-12).
         expect(
           find.byType(YourQuizzesScreen),
           kind == MaterialKind.quiz ? findsOneWidget : findsNothing,
         );
+        final page = MaterialToolPage.ofTool(kind.name);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is YourMaterialsScreen && w.page == page,
+          ),
+          page == null ? findsNothing : findsOneWidget,
+        );
         expect(
           find.byType(ComingSoonScreen),
-          kind == MaterialKind.quiz ? findsNothing : findsOneWidget,
+          kind == MaterialKind.flashcards ? findsOneWidget : findsNothing,
         );
       });
     }

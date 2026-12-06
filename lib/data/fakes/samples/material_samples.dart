@@ -172,6 +172,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       kind: MaterialKind.mindMap,
       source: MaterialSource.text,
       createdAt: ago(15),
+      summary: 'ITE13 · Input → Process → Output', // CS8
     ),
     StudyMaterial(
       id: 'sorting-mind-map',
