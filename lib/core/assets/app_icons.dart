@@ -77,6 +77,7 @@ abstract final class AppIcons {
   static const skipForward = LucideIcons.skipForward;
   static const smile = LucideIcons.smile;
   static const sparkles = LucideIcons.sparkles;
+  static const snowflake = LucideIcons.snowflake;
   static const squarePen = LucideIcons.squarePen;
   static const star = LucideIcons.star;
   static const swords = LucideIcons.swords;
@@ -149,6 +150,7 @@ abstract final class AppIcons {
     'skip-forward': skipForward,
     'smile': smile,
     'sparkles': sparkles,
+    'snow-flake': snowflake,
     'square-pen': squarePen,
     'star': star,
     'swords': swords,

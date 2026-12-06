@@ -1,5 +1,4 @@
 import 'package:classmeet/core/router/routes.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/models/quest.dart';
 import 'package:classmeet/data/providers.dart';
@@ -8,6 +7,7 @@ import 'package:classmeet/features/home/presentation/home_format.dart';
 import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/notifications_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/search_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/study_streak_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/talon_credits_screen.dart';
 import 'package:classmeet/features/home/presentation/widgets/home_quest_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/home_stat_card.dart';
@@ -82,14 +82,14 @@ void main() {
     expect(location(tester), Routes.reader('data-structure-reviewer'));
   });
 
-  testWidgets('streak card opens the streak gap, talon card the credits', (
+  testWidgets('streak card opens Study Streak (SS1), talon card the credits', (
     tester,
   ) async {
     await pumpHome(tester);
     await tester.tap(statCard('Study streak'));
     await tester.pumpAndSettle();
     expect(location(tester), Routes.streak);
-    expect(find.byType(ComingSoonScreen), findsOneWidget);
+    expect(find.byType(StudyStreakScreen), findsOneWidget);
 
     router(tester).go(Routes.home);
     await tester.pumpAndSettle();

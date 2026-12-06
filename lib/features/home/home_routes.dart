@@ -7,6 +7,7 @@ import 'presentation/screens/home_dashboard_screen.dart';
 import 'presentation/screens/join_class_screen.dart';
 import 'presentation/screens/notifications_screen.dart';
 import 'presentation/screens/search_screen.dart';
+import 'presentation/screens/study_streak_screen.dart';
 import 'presentation/screens/talon_credits_screen.dart';
 import 'presentation/screens/talon_history_screen.dart';
 import 'presentation/screens/weekly_survey_screen.dart';
@@ -68,11 +69,10 @@ final homeBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const WeeklySurveyScreen(),
         ),
-        comingSoonRoute(
-          'streak',
-          title: 'Study streak',
-          gapId: 'GAP-08',
+        GoRoute(
+          path: 'streak',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, _) => const StudyStreakScreen(),
         ),
         comingSoonRoute(
           'study-plan',
