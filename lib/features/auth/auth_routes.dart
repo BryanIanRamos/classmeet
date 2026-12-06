@@ -6,10 +6,11 @@ import 'presentation/screens/forgot_password_screen.dart';
 import 'presentation/screens/login_screen.dart';
 import 'presentation/screens/new_password_screen.dart';
 import 'presentation/screens/reset_code_screen.dart';
+import 'presentation/screens/school_sign_in_screen.dart';
 import 'presentation/screens/sign_up_screen.dart';
 
 /// Sign up (3.1/3.2), Log in (AP1), password recovery (the email step, AP2,
-/// AP3), and the not-yet-designed Carsu sign-in and legal pages.
+/// AP3), school sign-in (AH1–AH3), and the not-yet-designed legal pages.
 final authRoutes = <RouteBase>[
   GoRoute(path: Routes.signUp, builder: (_, _) => const SignUpScreen()),
   GoRoute(
@@ -36,10 +37,9 @@ final authRoutes = <RouteBase>[
       ),
     ],
   ),
-  comingSoonRoute(
-    Routes.carsuSignIn,
-    title: 'Continue with Carsu',
-    gapId: 'GAP-03',
+  GoRoute(
+    path: Routes.carsuSignIn,
+    builder: (_, _) => const SchoolSignInScreen(),
   ),
   comingSoonRoute(Routes.terms, title: 'Terms', gapId: 'GAP-04'),
   comingSoonRoute(Routes.privacy, title: 'Privacy Policy', gapId: 'GAP-04'),

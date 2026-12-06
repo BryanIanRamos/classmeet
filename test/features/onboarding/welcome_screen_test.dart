@@ -1,7 +1,7 @@
 import 'package:classmeet/app.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/login_screen.dart';
+import 'package:classmeet/features/auth/presentation/screens/school_sign_in_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/welcome_screen.dart';
 import 'package:flutter/material.dart';
@@ -46,14 +46,12 @@ void main() {
     expect(find.byType(SignUpScreen), findsOneWidget);
   });
 
-  testWidgets('Continue with Carsu opens the coming-soon screen', (
-    tester,
-  ) async {
+  testWidgets('Continue with Carsu opens school sign-in (AH1)', (tester) async {
     await pumpWelcome(tester, const Size(428, 870));
     await tester.ensureVisible(find.text('Continue with Carsu'));
     await tester.tap(find.text('Continue with Carsu'));
     await tester.pumpAndSettle();
-    expect(find.byType(ComingSoonScreen), findsOneWidget);
+    expect(find.byType(SchoolSignInScreen), findsOneWidget);
   });
 
   testWidgets('Log In opens the login screen', (tester) async {

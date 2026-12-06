@@ -20,6 +20,7 @@ class DevCatalog extends StatelessWidget {
   /// (number, title, location). The other v2 frames are states of a run,
   /// reached by playing from these or from the frames above.
   static final v2Frames = <(String, String, String)>[
+    ('AH1', 'School sign-in', Routes.carsuSignIn),
     ('CS5', 'Your quizzes (an AI quiz starts QS1)', Routes.studyQuizzes),
     ('RQ1', 'Reader quiz', Routes.readerQuizMe('week-1')),
     ('AQ1', 'Assigned quiz demo', Routes.assignedQuiz('ite13-quiz-4')),
@@ -27,7 +28,6 @@ class DevCatalog extends StatelessWidget {
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
   static final gapPaths = <String>[
-    Routes.carsuSignIn,
     Routes.terms,
     Routes.privacy,
     Routes.joinClassScan,

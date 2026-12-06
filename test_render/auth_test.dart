@@ -4,6 +4,7 @@ import 'package:classmeet/features/auth/presentation/screens/forgot_password_scr
 import 'package:classmeet/features/auth/presentation/screens/login_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/new_password_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/reset_code_screen.dart';
+import 'package:classmeet/features/auth/presentation/screens/school_sign_in_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,4 +57,22 @@ void main() {
       overrides: overrides,
     );
   });
+
+  for (final (name, phase) in [
+    ('AH1_school_sign_in_continue_with_carsu', SchoolSignInPhase.intro),
+    ('AH2_school_sign_in_welcome_back', SchoolSignInPhase.connected),
+    (
+      'AH3_school_sign_in_connection_interrupted',
+      SchoolSignInPhase.interrupted,
+    ),
+  ]) {
+    testWidgets(name, (tester) async {
+      await renderScreen(
+        tester,
+        'account-home/$name',
+        SchoolSignInScreen(initialPhase: phase),
+        overrides: overrides,
+      );
+    });
+  }
 }

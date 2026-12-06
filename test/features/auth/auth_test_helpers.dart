@@ -19,8 +19,8 @@ const authErrorConfig = FakeConfig(
   latency: Duration.zero,
 );
 
-/// Opens the app signed out, then goes to [route] (pushed on top of the
-/// welcome screen, so Back works).
+/// Opens the app signed out (on the splash), then pushes [route] over it
+/// (so Back works).
 Future<ProviderContainer> pumpAuth(
   WidgetTester tester,
   String route, {
