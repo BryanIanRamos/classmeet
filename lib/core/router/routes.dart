@@ -90,6 +90,10 @@ abstract final class Routes {
       '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';
   static String question(String attemptId) => '/play/run/$attemptId';
 
+  /// Starts an assigned quiz (AQ1) and hands over to its first question:
+  /// what "Start" on the quiz's details (CF5) opens.
+  static String assignedQuiz(String quizId) => '/play/assigned/$quizId';
+
   /// Report on a comment of a class discussion (126, 128): the flow is not
   /// designed yet (GAP-19, ComingSoon).
   static String reportComment(String commentId) => '/play/report/$commentId';

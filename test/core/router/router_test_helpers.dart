@@ -55,8 +55,12 @@ Future<void> goTo(
 }
 
 /// Paths whose page hands over to another at once, so the router ends
-/// elsewhere: "Quiz me" starts the reader quiz and its question replaces it.
-final handOverPaths = {Routes.readerQuizMe('week-1')};
+/// elsewhere: "Quiz me" starts the reader quiz, and an assigned quiz's start
+/// its run, and the question replaces the page.
+final handOverPaths = {
+  Routes.readerQuizMe('week-1'),
+  Routes.assignedQuiz('ite13-quiz-4'),
+};
 
 /// Every path the app links to, with sample parameters.
 final allPaths = [
@@ -112,6 +116,7 @@ final allPaths = [
   // replaces itself with the results; a run the fakes do not know stays on
   // its route (the question screen's error state).
   Routes.question('attempt-unknown'),
+  Routes.assignedQuiz('ite13-quiz-4'),
   Routes.quizResults('attempt-1'),
   Routes.reportComment('comment-1'),
   Routes.friends,

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
+import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
@@ -35,6 +36,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               QuestionScreen(attemptId: state.pathParameters['attemptId']!),
+        ),
+        GoRoute(
+          path: 'assigned/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              AssignedQuizStartScreen(quizId: state.pathParameters['quizId']!),
         ),
         GoRoute(
           path: 'results/:attemptId',
