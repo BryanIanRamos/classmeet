@@ -74,7 +74,8 @@ enum ReminderTime {
   final String label;
 }
 
-/// Choices collected across the onboarding steps (96-99).
+/// Choices collected across the onboarding steps (96-99), and the privacy
+/// consent that ends them (AP4).
 final class OnboardingPrefs {
   const OnboardingPrefs({
     this.schoolId,
@@ -87,6 +88,8 @@ final class OnboardingPrefs {
     this.frequency,
     this.reminderTime,
     this.language,
+    this.consentedAt,
+    this.studyReminders = false,
   });
 
   /// Study methods can be picked up to this many (98 "2 of 3 selected").
@@ -103,6 +106,14 @@ final class OnboardingPrefs {
   final ReminderTime? reminderTime;
   final LearningLanguage? language;
 
+  /// When the Terms of Use and the processing of study data (RA 10173) were
+  /// agreed to (AP4); null before.
+  final DateTime? consentedAt;
+
+  /// "Send me study reminders" (AP4): whether the routine's reminders are
+  /// set up.
+  final bool studyReminders;
+
   /// True while another study method may still be picked.
   bool get canAddStudyMethod => studyMethods.length < maxStudyMethods;
 
@@ -117,6 +128,8 @@ final class OnboardingPrefs {
     StudyFrequency? frequency,
     ReminderTime? reminderTime,
     LearningLanguage? language,
+    DateTime? consentedAt,
+    bool? studyReminders,
   }) {
     return OnboardingPrefs(
       schoolId: schoolId ?? this.schoolId,
@@ -129,6 +142,8 @@ final class OnboardingPrefs {
       frequency: frequency ?? this.frequency,
       reminderTime: reminderTime ?? this.reminderTime,
       language: language ?? this.language,
+      consentedAt: consentedAt ?? this.consentedAt,
+      studyReminders: studyReminders ?? this.studyReminders,
     );
   }
 }

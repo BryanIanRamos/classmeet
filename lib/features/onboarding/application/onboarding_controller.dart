@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
 import '../../../data/device/study_reminders.dart';
 import '../../../data/models/catalog.dart';
 import '../../../data/models/onboarding_prefs.dart';
@@ -86,17 +87,25 @@ class OnboardingController extends AsyncNotifier<OnboardingPrefs> {
   void selectLanguage(LearningLanguage language) =>
       _edit((p) => p.copyWith(language: language));
 
-  /// Saves the answers, sets up the study reminders and marks the session
-  /// onboarded (step 99). The caller navigates to Home afterwards.
+  /// Records the privacy consent (AP4, now) with the [studyReminders]
+  /// choice, saves the answers, sets up the study reminders and marks the
+  /// session onboarded. The caller navigates to Home afterwards.
   ///
-  /// The reminders ask to notify first (the system prompt, GAP-05) and are
-  /// scheduled only when allowed. They never hold the user back: a reminder
-  /// that fails is reported and onboarding finishes all the same.
-  Future<void> finish() async {
-    final prefs = state.value;
-    if (prefs == null) return;
+  /// Only with [studyReminders] (INC-45) do the reminders ask to notify (the
+  /// system prompt, GAP-05), and they are scheduled only when allowed. They
+  /// never hold the user back: a reminder that fails is reported and
+  /// onboarding finishes all the same.
+  Future<void> finish({required bool studyReminders}) async {
+    final answers = state.value;
+    if (answers == null) return;
+    final prefs = answers.copyWith(
+      consentedAt: ref.read(clockProvider)(),
+      studyReminders: studyReminders,
+    );
+    state = AsyncData(prefs);
     await ref.read(profileRepositoryProvider).saveOnboardingPrefs(prefs);
-    if ((prefs.frequency, prefs.reminderTime) case (
+    if ((prefs.studyReminders, prefs.frequency, prefs.reminderTime) case (
+      true,
       final frequency?,
       final time?,
     )) {

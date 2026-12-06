@@ -80,6 +80,7 @@ final allPaths = [
   Routes.onboardingSubjects,
   Routes.onboardingPreferences,
   Routes.onboardingRoutine,
+  Routes.onboardingConsent,
   Routes.home,
   Routes.notifications,
   Routes.search,

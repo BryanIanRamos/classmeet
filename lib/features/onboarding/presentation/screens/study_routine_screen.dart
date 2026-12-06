@@ -19,10 +19,9 @@ import '../../application/onboarding_controller.dart';
 ///
 /// A 2x2 grid of radio [SelectableCard]s for the daily goal, then three rows
 /// of neutral choice chips (frequency, reminder time, learning language, which
-/// moved here from step 96, INC-3). Continue needs all four answers; it saves
-/// through the controller, marks the session ready and goes to Home with `go`,
-/// so back cannot return to onboarding. Reminders need notification
-/// permission later (GAP-05, task 10.6).
+/// moved here from step 96, INC-3). Continue needs all four answers; it opens
+/// the privacy consent (AP4), which saves the answers, sets up the reminders
+/// if wanted (GAP-05, 10.6, INC-45) and goes Home.
 ///
 /// There is no empty state: every option is a fixed enum.
 class StudyRoutineScreen extends ConsumerStatefulWidget {
@@ -33,18 +32,6 @@ class StudyRoutineScreen extends ConsumerStatefulWidget {
 }
 
 class _StudyRoutineScreenState extends ConsumerState<StudyRoutineScreen> {
-  bool _saving = false;
-
-  Future<void> _finish() async {
-    setState(() => _saving = true);
-    try {
-      await ref.read(onboardingControllerProvider.notifier).finish();
-      if (mounted) context.go(Routes.home);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(onboardingControllerProvider);
@@ -59,7 +46,7 @@ class _StudyRoutineScreenState extends ConsumerState<StudyRoutineScreen> {
           'You can always change them later.',
       primaryLabel: 'Continue',
       ctaLayout: StepCtaLayout.inline,
-      onPrimary: complete && !_saving ? _finish : null,
+      onPrimary: complete ? () => context.push(Routes.onboardingConsent) : null,
       onBack: Navigator.canPop(context)
           ? () => Navigator.maybePop(context)
           : null,

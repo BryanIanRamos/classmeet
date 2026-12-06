@@ -1,3 +1,4 @@
+import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/data/device/study_reminders.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
@@ -8,6 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+final _now = DateTime(2026, 12, 6, 9, 30);
+
 Future<ProviderContainer> loaded({
   FakeConfig config = FakeConfig.instant,
   StudyReminders? reminders,
@@ -15,6 +18,7 @@ Future<ProviderContainer> loaded({
   final container = ProviderContainer(
     overrides: [
       fakeConfigProvider.overrideWithValue(config),
+      clockProvider.overrideWithValue(() => _now),
       initialSessionStatusProvider.overrideWithValue(SessionStatus.onboarding),
       if (reminders != null)
         studyRemindersProvider.overrideWithValue(reminders),
@@ -91,12 +95,14 @@ void main() {
     expect(prefsOf(c).studyMethods, hasLength(2));
   });
 
-  test('finish saves the answers and marks the session ready', () async {
+  test('finish saves the answers and the consent, then marks the session '
+      'ready', () async {
     final c = await loaded();
+    expect(prefsOf(c).consentedAt, isNull);
     controllerOf(c)
       ..selectCollege('csu-ccis')
       ..selectLanguage(LearningLanguage.taglish);
-    await controllerOf(c).finish();
+    await controllerOf(c).finish(studyReminders: true);
 
     expect(c.read(sessionProvider), SessionStatus.ready);
     final saved = await c
@@ -104,6 +110,9 @@ void main() {
         .fetchOnboardingPrefs();
     expect(saved.collegeId, 'csu-ccis');
     expect(saved.language, LearningLanguage.taglish);
+    expect(saved.consentedAt, _now);
+    expect(saved.studyReminders, isTrue);
+    expect(prefsOf(c).consentedAt, _now);
   });
 
   group('finish and the study reminders (10.6)', () {
@@ -113,7 +122,7 @@ void main() {
       controllerOf(c)
         ..selectFrequency(StudyFrequency.fewDaysAWeek)
         ..selectReminderTime(ReminderTime.evening);
-      await controllerOf(c).finish();
+      await controllerOf(c).finish(studyReminders: true);
 
       final plan = reminders.scheduled!;
       expect((plan.hour, plan.minute), (19, 0));
@@ -125,13 +134,30 @@ void main() {
       expect(c.read(sessionProvider), SessionStatus.ready);
     });
 
+    test(
+      'without study reminders nothing is asked or scheduled (INC-45)',
+      () async {
+        final reminders = _CountingReminders();
+        final c = await loaded(reminders: reminders);
+        controllerOf(c)
+          ..selectFrequency(StudyFrequency.everyDay)
+          ..selectReminderTime(ReminderTime.morning);
+        await controllerOf(c).finish(studyReminders: false);
+
+        expect(reminders.asked, 0);
+        expect(reminders.scheduled, isNull);
+        expect(prefsOf(c).studyReminders, isFalse);
+        expect(c.read(sessionProvider), SessionStatus.ready);
+      },
+    );
+
     test('refused notifications schedule nothing', () async {
       final reminders = SilentStudyReminders(allowed: false);
       final c = await loaded(reminders: reminders);
       controllerOf(c)
         ..selectFrequency(StudyFrequency.everyDay)
         ..selectReminderTime(ReminderTime.morning);
-      await controllerOf(c).finish();
+      await controllerOf(c).finish(studyReminders: true);
 
       expect(reminders.scheduled, isNull);
       expect(c.read(sessionProvider), SessionStatus.ready);
@@ -141,7 +167,7 @@ void main() {
       final reminders = SilentStudyReminders();
       final c = await loaded(reminders: reminders);
       expect(prefsOf(c).frequency, isNull);
-      await controllerOf(c).finish();
+      await controllerOf(c).finish(studyReminders: true);
 
       expect(reminders.scheduled, isNull);
       expect(c.read(sessionProvider), SessionStatus.ready);
@@ -157,7 +183,7 @@ void main() {
       controllerOf(c)
         ..selectFrequency(StudyFrequency.weekdays)
         ..selectReminderTime(ReminderTime.afternoon);
-      await controllerOf(c).finish();
+      await controllerOf(c).finish(studyReminders: true);
 
       expect(reported, hasLength(1));
       expect(reported.single.exception, isA<StateError>());
@@ -198,4 +224,22 @@ final class _BrokenReminders implements StudyReminders {
 
   @override
   Future<void> cancel() async {}
+}
+
+/// Counts the permission requests.
+final class _CountingReminders implements StudyReminders {
+  int asked = 0;
+  ReminderPlan? scheduled;
+
+  @override
+  Future<bool> requestPermission() async {
+    asked++;
+    return true;
+  }
+
+  @override
+  Future<void> schedule(ReminderPlan plan) async => scheduled = plan;
+
+  @override
+  Future<void> cancel() async => scheduled = null;
 }

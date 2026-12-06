@@ -47,6 +47,9 @@ abstract final class Routes {
   static const onboardingPreferences = '/onboarding/preferences';
   static const onboardingRoutine = '/onboarding/routine';
 
+  /// Privacy consent (AP4), the step after the study routine (99).
+  static const onboardingConsent = '/onboarding/consent';
+
   // Home tab.
   static const home = '/home';
   static const notifications = '/home/notifications';

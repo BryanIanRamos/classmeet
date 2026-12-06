@@ -7,7 +7,7 @@ import 'package:classmeet/core/widgets/selection/selectable_card.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
-import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
+import 'package:classmeet/features/onboarding/presentation/screens/privacy_consent_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/study_routine_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,7 +123,7 @@ void main() {
     expect(continueButton(tester).onPressed, isNotNull);
   });
 
-  testWidgets('Continue saves, readies the session and lands on Home', (
+  testWidgets('Continue opens the privacy consent (AP4), Back returns', (
     tester,
   ) async {
     final container = await pumpStep(tester);
@@ -134,13 +134,12 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Continue'));
     await tester.pumpAndSettle();
 
-    expect(container.read(sessionProvider), SessionStatus.ready);
-    expect(find.byType(HomeDashboardScreen), findsOneWidget);
-    expect(find.byType(StudyRoutineScreen), findsNothing);
-    final navigator = tester.state<NavigatorState>(
-      find.byType(Navigator).first,
-    );
-    expect(navigator.canPop(), isFalse, reason: 'cannot go back to onboarding');
+    expect(find.byType(PrivacyConsentScreen), findsOneWidget);
+    // Nothing is saved yet: the consent ends onboarding.
+    expect(container.read(sessionProvider), SessionStatus.onboarding);
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(StudyRoutineScreen), findsOneWidget);
   });
 
   testWidgets('error: shows ErrorState with a retry', (tester) async {

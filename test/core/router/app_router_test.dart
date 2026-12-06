@@ -8,6 +8,7 @@ import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/academic_profile_screen.dart';
+import 'package:classmeet/features/onboarding/presentation/screens/privacy_consent_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/study_routine_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/welcome_screen.dart';
@@ -168,6 +169,17 @@ void main() {
       }
       await tester.ensureVisible(find.widgetWithText(AppButton, 'Continue'));
       await tapLink('Continue');
+      // The privacy consent (AP4) ends onboarding.
+      expect(find.byType(PrivacyConsentScreen), findsOneWidget);
+      expect(container.read(sessionProvider), SessionStatus.onboarding);
+      for (final label in [
+        PrivacyConsentScreen.termsLabel,
+        PrivacyConsentScreen.dataLabel,
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+      }
+      await tapLink(PrivacyConsentScreen.agreeLabel);
       expect(container.read(sessionProvider), SessionStatus.ready);
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
     });
