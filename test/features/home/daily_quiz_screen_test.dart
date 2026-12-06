@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
-import 'package:classmeet/core/widgets/feedback/app_feedback_card.dart';
+import 'package:classmeet/core/widgets/display/app_info_row.dart';
+import 'package:classmeet/core/widgets/display/app_status_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
@@ -23,11 +25,11 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/home/application/daily_quiz_controller.dart';
 import 'package:classmeet/features/home/application/home_providers.dart';
 import 'package:classmeet/features/home/presentation/screens/daily_quiz_screen.dart';
+import 'package:classmeet/features/home/presentation/widgets/daily_quiz_answer_page.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_counter.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_footer.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_info_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_question_view.dart';
-import 'package:classmeet/features/home/presentation/widgets/daily_quiz_result_sheet.dart';
 import 'package:classmeet/features/home/presentation/widgets/daily_quiz_reward_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,8 +151,6 @@ final _longQuiz = [
 
 const _idle = AppAnswerOptionState.idle;
 const _picked = AppAnswerOptionState.selected;
-const _correct = AppAnswerOptionState.correct;
-const _wrong = AppAnswerOptionState.wrong;
 
 /// The sample quiz's right options, question by question: A, A, A, C, D.
 List<int> get _right => [for (final q in dailyQuizQuestions) q.correctIndex];
@@ -194,6 +194,18 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Future<void> _press(WidgetTester tester, String button) =>
     _tap(tester, _button(button));
 
+/// The answer page's rows, as (title, caption).
+List<(String, String?)> _rows(WidgetTester tester) => tester
+    .widgetList<AppInfoRow>(find.byType(AppInfoRow))
+    .map((r) => (r.title, r.caption))
+    .toList();
+
+/// The answer page's card, as (eyebrow, title, body).
+(String?, String, String?) _card(WidgetTester tester) {
+  final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
+  return (card.eyebrow, card.title, card.body);
+}
+
 /// Picks [option] of the [question]-th question and checks it.
 Future<void> _answer(
   WidgetTester tester,
@@ -205,13 +217,24 @@ Future<void> _answer(
   await _press(tester, 'Check answer');
 }
 
-/// Plays the sample quiz with one pick per question and stops after the last
-/// check, where the button reads "Finish quiz".
-Future<void> _playToTheEnd(WidgetTester tester, List<int> picks) async {
+/// Answers the first questions with [picks], moving on after each one, so
+/// the next question shows.
+Future<void> _playThrough(
+  WidgetTester tester,
+  List<int> picks, {
+  List<Question>? quiz,
+}) async {
   for (var i = 0; i < picks.length; i++) {
-    await _answer(tester, i, picks[i]);
-    if (i < picks.length - 1) await _press(tester, 'Next question');
+    await _answer(tester, i, picks[i], quiz: quiz);
+    await _press(tester, DailyQuizAnswerPage.continueLabelOf(i + 2));
   }
+}
+
+/// Plays the whole sample quiz with one pick per question; the last check
+/// records it and opens the last answer page.
+Future<void> _playToTheEnd(WidgetTester tester, List<int> picks) async {
+  await _playThrough(tester, picks.sublist(0, picks.length - 1));
+  await _answer(tester, picks.length - 1, picks.last);
 }
 
 /// The quiz opened over Home, as the app does.
@@ -284,7 +307,7 @@ void main() {
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(find.byType(AppFeedbackCard), findsNothing);
+      expect(find.byType(DailyQuizAnswerPage), findsNothing);
       expect(_states(tester, 0), everyElement(_idle));
       expect(_enabled(tester, 'Check answer'), isFalse);
 
@@ -310,53 +333,91 @@ void main() {
     });
   });
 
-  group('checking an answer', () {
-    testWidgets('a right answer turns Sprout and says Nice work!', (
+  group('the answer page (AH5)', () {
+    testWidgets('a right answer opens it: the topic, why, the answer', (
       tester,
     ) async {
       await _openQuiz(tester);
       await _answer(tester, 0, 0);
 
-      expect(_states(tester, 0), [_correct, _idle, _idle, _idle]);
-      final card = find.byType(AppFeedbackCard);
-      expect(tester.widget<AppFeedbackCard>(card).correct, isTrue);
-      expect(find.text('Nice work!'), findsOneWidget);
-      expect(find.text(dailyQuizQuestions[0].explanation!), findsOneWidget);
-      // The feedback takes the info card's place; the question stays.
-      expect(find.text("About today's quiz"), findsNothing);
-      expect(find.text('Question 1 of 5'), findsOneWidget);
-      expect(find.text('Check answer'), findsNothing);
-      expect(find.text('Next question'), findsOneWidget);
-      // Locked: the options take no more taps.
-      for (var i = 0; i < 4; i++) {
-        final option = tester.widget<AppAnswerOption>(_option(_label(0, i)));
-        expect(option.onTap, isNull);
-      }
+      expect(location(tester), Routes.dailyQuiz);
+      expect(find.byType(DailyQuizAnswerPage), findsOneWidget);
+      expect(find.text(DailyQuizAnswerPage.title), findsOneWidget);
+      // The question makes way: no options, strip or footer.
+      expect(find.byType(DailyQuizQuestionView), findsNothing);
+      expect(find.byType(DailyQuizRewardRow), findsNothing);
+      expect(find.byType(DailyQuizFooter), findsNothing);
+      final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
+      expect((card.icon, card.tone), (AppIcons.trophy, AppStatusTone.talon));
+      expect(_card(tester), (
+        'QUESTION 1 OF 5',
+        'Philippine Independence Day',
+        dailyQuizQuestions[0].explanation,
+      ));
+      expect(_rows(tester), [('Correct answer', 'A. June 12')]);
+      expect(_enabled(tester, 'Continue to Question 2'), isTrue);
     });
 
-    testWidgets('a wrong pick turns Talon; the card names the right one', (
-      tester,
-    ) async {
+    testWidgets('questions 2 and 3 read as AH5 and AH7', (tester) async {
+      await _openQuiz(tester);
+      await _playThrough(tester, [0]);
+      await _answer(tester, 1, 0);
+      expect(_card(tester), (
+        'QUESTION 2 OF 5',
+        'Data Privacy Act of 2012',
+        'RA 10173 protects personal information and sets rules for how '
+            'organizations handle it.',
+      ));
+      expect(_rows(tester), [
+        ('Correct answer', 'A. RA 10173 · Data Privacy Act of 2012'),
+      ]);
+
+      await _press(tester, 'Continue to Question 3');
+      expect(find.text('Stay safe online'), findsOneWidget); // its category
+      await _answer(tester, 2, 0);
+      expect(_card(tester), (
+        'QUESTION 3 OF 5',
+        'Use two-factor authentication',
+        'A second verification step can block someone who only knows your '
+            'password.',
+      ));
+      expect(_rows(tester), [
+        ('Correct answer', 'A. Turn on two-factor authentication'),
+      ]);
+      expect(find.text('Continue to Question 4'), findsOneWidget);
+    });
+
+    testWidgets('a wrong pick adds the answer given', (tester) async {
       await _openQuiz(tester);
       await _answer(tester, 0, 1);
-
-      expect(_states(tester, 0), [_correct, _wrong, _idle, _idle]);
-      final card = find.byType(AppFeedbackCard);
-      expect(tester.widget<AppFeedbackCard>(card).correct, isFalse);
-      expect(
-        find.text('Correct answer: ${dailyQuizQuestions[0].options[0]}'),
-        findsOneWidget,
-      );
-      expect(find.text('Nice work!'), findsNothing);
-      expect(find.text(dailyQuizQuestions[0].explanation!), findsOneWidget);
-
-      await tester.tap(_option(_label(0, 2)));
-      await tester.pumpAndSettle();
-      expect(_stateOf(tester, _label(0, 2)), _idle);
-      expect(_stateOf(tester, _label(0, 1)), _wrong);
+      expect(_rows(tester), [
+        ('Correct answer', 'A. June 12'),
+        ('Your answer', 'B. July 4'),
+      ]);
     });
 
-    testWidgets('Next question moves on; the bar fills a pill a question', (
+    testWidgets('no topic: the category heads it, then a fallback', (
+      tester,
+    ) async {
+      const quiz = [
+        Question(
+          id: 'a',
+          prompt: 'First?',
+          category: 'Geography',
+          options: ['Yes', 'No'],
+          correctIndex: 0,
+        ),
+        Question(id: 'b', prompt: 'Second?', options: ['Yes'], correctIndex: 0),
+      ];
+      await _openQuiz(tester, quests: _Quests(quiz: quiz));
+      await _answer(tester, 0, 0, quiz: quiz);
+      expect(_card(tester), ('QUESTION 1 OF 2', 'Geography', null));
+      await _press(tester, 'Continue to Question 2');
+      await _answer(tester, 1, 0, quiz: quiz);
+      expect(_card(tester).$2, DailyQuizAnswerPage.fallbackHeading);
+    });
+
+    testWidgets('Continue moves on; the bar fills a pill a question', (
       tester,
     ) async {
       await _openQuiz(tester);
@@ -380,28 +441,36 @@ void main() {
         }
 
         await _answer(tester, i, _right[i]);
-        if (i < 4) await _press(tester, 'Next question');
+        expect(_card(tester).$1, 'QUESTION ${i + 1} OF 5');
+        if (i < 4) await _press(tester, 'Continue to Question ${i + 2}');
       }
-      // The last question finishes the quiz instead of moving on.
-      expect(find.text('Finish quiz'), findsOneWidget);
-      expect(find.text('Next question'), findsNothing);
+      // The last page goes back to the quests instead of moving on.
+      expect(find.text(DailyQuizAnswerPage.doneLabel), findsOneWidget);
+      expect(find.textContaining('Continue to'), findsNothing);
+    });
+
+    testWidgets('back on an answer page leaves the quiz', (tester) async {
+      await _openQuiz(tester);
+      await _answer(tester, 0, 0);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+      expect(find.byType(DailyQuizScreen), findsNothing);
     });
   });
 
-  group('finishing', () {
-    testWidgets('already rewarded today: the sheet says so, nothing is paid', (
-      tester,
-    ) async {
+  group('finishing (AH7)', () {
+    testWidgets('already rewarded today: the last page says so, nothing is '
+        'paid', (tester) async {
       await _openQuiz(tester);
       expect(await _talons(tester), 24);
 
       await _playToTheEnd(tester, [0, 1, 0, 2, 0]); // 3 of 5 right
-      await _press(tester, 'Finish quiz');
-
-      expect(find.text('Quiz complete!'), findsOneWidget);
-      expect(find.text('You got 3 of 5 right.'), findsOneWidget);
-      expect(find.text(DailyQuizResultSheet.alreadyEarned), findsOneWidget);
-      expect(find.textContaining('talons earned'), findsNothing);
+      expect(_rows(tester), [
+        ('Correct answer', 'D. Filipino'),
+        ('Your answer', 'A. Cebuano'),
+        ('Quiz complete · 3 of 5 right', DailyQuizAnswerPage.alreadyEarned),
+      ]);
       expect(await _talons(tester), 24);
       final quests = await container(tester).read(questsProvider.future);
       expect(
@@ -409,7 +478,7 @@ void main() {
         (QuestStatus.claimed, 6),
       );
 
-      await _press(tester, 'Done');
+      await _press(tester, DailyQuizAnswerPage.doneLabel);
       expect(location(tester), Routes.home);
       expect(find.text('24'), findsOneWidget);
     });
@@ -424,18 +493,17 @@ void main() {
       expect(find.text('Resets at midnight'), findsNothing);
 
       await _playToTheEnd(tester, [1, 1, 1, 0, 0]); // every pick wrong
-      await _press(tester, 'Finish quiz');
-
-      expect(find.text('You got 0 of 5 right.'), findsOneWidget);
-      expect(find.text('+5 talons earned'), findsOneWidget);
-      expect(find.text(DailyQuizResultSheet.alreadyEarned), findsNothing);
+      expect(_rows(tester).last, (
+        'Quiz complete · 0 of 5 right',
+        '+5 Talons added to your rewards',
+      ));
       expect(await _talons(tester), 29);
       final quest = (await container(
         tester,
       ).read(questsProvider.future)).single;
       expect((quest.status, quest.done), (QuestStatus.claimed, 6));
 
-      await _press(tester, 'Done');
+      await _press(tester, DailyQuizAnswerPage.doneLabel);
       expect(location(tester), Routes.home);
       expect(find.text('29'), findsOneWidget); // Home shows the new balance
 
@@ -443,62 +511,45 @@ void main() {
       unawaited(router(tester).push(Routes.dailyQuiz));
       await tester.pumpAndSettle();
       await _playToTheEnd(tester, _right);
-      await _press(tester, 'Finish quiz');
-      expect(find.text(DailyQuizResultSheet.alreadyEarned), findsOneWidget);
+      expect(_rows(tester).last.$2, DailyQuizAnswerPage.alreadyEarned);
       expect(await _talons(tester), 29);
       expect((quests.finishCalls, quests.claimCalls), (2, 1));
     });
 
-    testWidgets('the sheet ends with Done or the back key only', (
-      tester,
-    ) async {
-      await _openQuiz(tester);
-      await _playToTheEnd(tester, _right);
-      await _press(tester, 'Finish quiz');
-
-      await tester.tapAt(const Offset(20, 20)); // the scrim does nothing
-      await tester.pumpAndSettle();
-      expect(find.text('Quiz complete!'), findsOneWidget);
-      expect(location(tester), Routes.dailyQuiz);
-
-      await tester.binding.handlePopRoute(); // the back key leaves the quiz
-      await tester.pumpAndSettle();
-      expect(find.text('Quiz complete!'), findsNothing);
-      expect(location(tester), Routes.home);
-    });
-
-    testWidgets('a failed save shows a notice and can be tried again', (
-      tester,
-    ) async {
+    testWidgets('Back to quests waits for the save; a failed save shows a '
+        'notice and Try again', (tester) async {
       final quests = _Quests(
         quests: [_openQuest],
         failFinishes: 1,
         finishDelay: const Duration(seconds: 1),
       );
       await _openQuiz(tester, quests: quests);
-      await _playToTheEnd(tester, _right);
+      await _playThrough(tester, _right.sublist(0, 4));
+      await _tap(tester, _option(_label(4, _right[4])));
+      await tester.tap(_button('Check answer'));
+      await tester.pump();
 
-      /// Taps Finish quiz and lets the 1 s save answer.
-      Future<void> finish() async {
-        await tester.tap(_button('Finish quiz'));
-        await tester.pump();
-        if (quests.finishCalls == 1) {
-          expect(_enabled(tester, 'Finish quiz'), isFalse); // saving
-        }
-        await tester.pump(const Duration(seconds: 2));
-        await tester.pumpAndSettle();
-      }
+      // Saving: the last page, without a result yet.
+      expect(find.byType(DailyQuizAnswerPage), findsOneWidget);
+      expect(_enabled(tester, DailyQuizAnswerPage.doneLabel), isFalse);
+      expect(_rows(tester), hasLength(1));
 
-      await finish(); // fails
-      expect(find.text('Could not finish the quiz'), findsOneWidget);
-      expect(find.text('Quiz complete!'), findsNothing);
-      expect(_enabled(tester, 'Finish quiz'), isTrue);
+      await tester.pump(const Duration(seconds: 2)); // fails
+      await tester.pumpAndSettle();
+      expect(find.text(DailyQuizAnswerPage.failureTitle), findsOneWidget);
+      expect(find.text(DailyQuizAnswerPage.doneLabel), findsNothing);
+      expect(_rows(tester), hasLength(1));
       expect(await _talons(tester), 24);
 
-      await finish();
-      expect(find.text('Could not finish the quiz'), findsNothing);
-      expect(find.text('+5 talons earned'), findsOneWidget);
+      await tester.tap(_button(DailyQuizAnswerPage.retryLabel));
+      await tester.pump();
+      expect(find.text(DailyQuizAnswerPage.failureTitle), findsNothing);
+      expect(_enabled(tester, DailyQuizAnswerPage.doneLabel), isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(_rows(tester).last.$2, '+5 Talons added to your rewards');
       expect((quests.finishCalls, await _talons(tester)), (2, 29));
+      expect(_enabled(tester, DailyQuizAnswerPage.doneLabel), isTrue);
     });
 
     testWidgets('leaving while the quiz is saved does not throw, and the '
@@ -512,9 +563,10 @@ void main() {
         questRepositoryProvider.overrideWithValue(quests),
       ]);
       await tester.pumpAndSettle();
-      await _playToTheEnd(tester, _right);
+      await _playThrough(tester, _right.sublist(0, 4));
+      await _tap(tester, _option(_label(4, _right[4])));
 
-      await tester.tap(_button('Finish quiz'));
+      await tester.tap(_button('Check answer'));
       await tester.pump(); // the 2 s save starts
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pump();
@@ -525,7 +577,6 @@ void main() {
       await tester.pump(const Duration(seconds: 2)); // the late answer lands
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Quiz complete!'), findsNothing);
       // Claimed and paid together, although nobody was there to see it.
       final scope = ProviderScope.containerOf(
         tester.element(find.text('open')),
@@ -540,8 +591,7 @@ void main() {
       tester,
     ) async {
       await _openQuiz(tester);
-      await _answer(tester, 0, 0);
-      await _press(tester, 'Next question');
+      await _playThrough(tester, [0]);
       expect(find.text('Question 2 of 5'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Back'));
@@ -631,6 +681,8 @@ void main() {
     ]) {
       testWidgets('no overflow at ${size.width.round()} dp, '
           '${quiz == null ? 'sample' : 'long'} text', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final quests = _Quests(
           quests: [_openQuest],
           quiz: quiz,
@@ -639,25 +691,25 @@ void main() {
         await _openQuiz(tester, size: size, quests: quests);
         expect(tester.takeException(), isNull);
 
-        // Picks A, B, A, ...: a mix of right and wrong feedback.
+        // Picks A, B, A, ...: right and wrong answer pages.
         final count = (quiz ?? dailyQuizQuestions).length;
         for (var i = 0; i < count; i++) {
           await _answer(tester, i, i.isEven ? 0 : 1, quiz: quiz);
           expect(tester.takeException(), isNull);
-          if (i < count - 1) await _press(tester, 'Next question');
+          if (i < count - 1) {
+            await _press(tester, 'Continue to Question ${i + 2}');
+          }
         }
 
-        // The tallest footer (the failed-save notice), then the sheet.
-        await _press(tester, 'Finish quiz');
-        expect(find.text('Could not finish the quiz'), findsOneWidget);
-        await _press(tester, 'Finish quiz');
-        expect(find.text('Quiz complete!'), findsOneWidget);
+        // The last page with the failed-save notice, then with the result.
+        expect(find.text(DailyQuizAnswerPage.failureTitle), findsOneWidget);
+        await _press(tester, DailyQuizAnswerPage.retryLabel);
+        expect(find.textContaining('Quiz complete'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('checking scrolls the feedback into view; the next question '
-        'starts at the top', (tester) async {
+    testWidgets('the next question starts at the top', (tester) async {
       await _openQuiz(
         tester,
         size: const Size(360, 640),
@@ -666,15 +718,11 @@ void main() {
       ScrollPosition position() =>
           tester.state<ScrollableState>(find.byType(Scrollable).first).position;
 
-      await _answer(tester, 0, 1, quiz: _longQuiz);
-      // The card sits above the pinned footer, on the screen.
-      final footerTop = tester.getTopLeft(find.byType(DailyQuizFooter)).dy;
-      final card = tester.getRect(find.byType(AppFeedbackCard));
-      expect(card.bottom, lessThanOrEqualTo(footerTop));
-      expect(card.top, greaterThanOrEqualTo(0));
+      // Picking the last option scrolls the question down.
+      await _tap(tester, _option(_label(0, 3, _longQuiz)));
       expect(position().pixels, greaterThan(0));
-
-      await _press(tester, 'Next question');
+      await _press(tester, 'Check answer');
+      await _press(tester, 'Continue to Question 2');
       expect(position().pixels, 0);
     });
   });
@@ -770,26 +818,10 @@ void main() {
       expect(decoration.borderRadius, BorderRadius.circular(16));
     });
 
-    testWidgets('semantics: the counter once, the feedback live, the options '
-        'say how it went', (tester) async {
+    testWidgets('semantics: the counter once', (tester) async {
       final handle = tester.ensureSemantics();
       await _openQuiz(tester);
       expect(find.bySemanticsLabel('Question 1 of 5'), findsOneWidget);
-
-      await _answer(tester, 0, 1);
-      final feedback = tester
-          .getSemantics(find.byType(AppFeedbackCard))
-          .getSemanticsData();
-      expect(feedback.flagsCollection.isLiveRegion, isTrue);
-      expect(feedback.label, contains('Correct answer:'));
-
-      String labelOf(int option) => tester
-          .getSemantics(_option(_label(0, option)))
-          .getSemanticsData()
-          .label;
-      expect(labelOf(0), 'A. June 12, correct answer');
-      expect(labelOf(1), 'B. July 4, your answer, incorrect');
-      expect(labelOf(2), 'C. August 21');
       handle.dispose();
     });
   });

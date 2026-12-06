@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
-import '../../../../core/widgets/feedback/app_alert.dart';
 
 /// The pinned bottom of the quiz (frame 15, "Frame 17"): the primary button
-/// and the "Earn Talons for finishing" note, with an error notice above them
-/// when recording the quiz failed ([failed]).
+/// and the "Earn Talons for finishing" note. A failed save shows on the
+/// answer page (AH7).
 ///
 /// The button is large, Sage and full width, 24 from the screen edges (12 of
 /// the page plus 12 of the frame); the note is C1 grey, centred, 8 below. 12
@@ -21,14 +19,10 @@ class DailyQuizFooter extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.failed = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
-
-  /// Shows "Could not finish the quiz" above the button.
-  final bool failed;
 
   static const note = 'Earn Talons for finishing, not for a perfect score.';
 
@@ -50,15 +44,6 @@ class DailyQuizFooter extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (failed) ...[
-            const AppAlert(
-              title: 'Could not finish the quiz',
-              message: 'Something went wrong. Please try again.',
-              tone: AppAlertTone.error,
-              icon: AppIcons.circleX,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-          ],
           AppButton(label: label, onPressed: onPressed, expand: true),
           const SizedBox(height: AppSpacing.xs),
           Text(

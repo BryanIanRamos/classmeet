@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/feedback/app_feedback_card.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../../../data/models/quiz.dart';
 import 'daily_quiz_counter.dart';
@@ -17,10 +16,8 @@ import 'daily_quiz_info_card.dart';
 /// the content edge, the question and the hint 12; 24 between the options and
 /// the card, 16 between options. The screen adds the 12 of the page itself.
 ///
-/// After [checked] the options lock ([onSelect] is no longer called): the
-/// right one turns Sprout and a wrong [selected] one Talon, and an
-/// [AppFeedbackCard] takes the info card's place under them. The hint stays.
-/// [feedbackKey] marks the card, so the screen can scroll it into view.
+/// Checking opens the answer page (AH5) in place of this view, so the
+/// options only ever show the pick.
 class DailyQuizQuestionView extends StatelessWidget {
   const DailyQuizQuestionView({
     super.key,
@@ -28,9 +25,7 @@ class DailyQuizQuestionView extends StatelessWidget {
     required this.number,
     required this.total,
     required this.selected,
-    required this.checked,
     required this.onSelect,
-    this.feedbackKey,
   });
 
   final Question question;
@@ -41,14 +36,12 @@ class DailyQuizQuestionView extends StatelessWidget {
 
   /// The picked option, or null.
   final int? selected;
-  final bool checked;
   final ValueChanged<int> onSelect;
-  final Key? feedbackKey;
 
   /// Space between two options.
   static const optionGap = AppSpacing.md;
 
-  /// Space between the options and the card under them.
+  /// Space between the options and the info card under them.
   static const cardGap = AppSpacing.xl;
 
   /// The text of an option as the quiz shows it: its letter, then the answer.
@@ -56,17 +49,6 @@ class DailyQuizQuestionView extends StatelessWidget {
       '${String.fromCharCode(_firstLetter + index)}. $answer';
 
   static const _firstLetter = 0x41; // "A"
-
-  AppAnswerOptionState _stateOf(int index) {
-    if (!checked) {
-      return index == selected
-          ? AppAnswerOptionState.selected
-          : AppAnswerOptionState.idle;
-    }
-    if (index == question.correctIndex) return AppAnswerOptionState.correct;
-    if (index == selected) return AppAnswerOptionState.wrong;
-    return AppAnswerOptionState.idle;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,20 +84,14 @@ class DailyQuizQuestionView extends StatelessWidget {
                 if (i > 0) const SizedBox(height: optionGap),
                 AppAnswerOption(
                   label: optionLabel(i, question.options[i]),
-                  state: _stateOf(i),
-                  onTap: checked ? null : () => onSelect(i),
+                  state: i == selected
+                      ? AppAnswerOptionState.selected
+                      : AppAnswerOptionState.idle,
+                  onTap: () => onSelect(i),
                 ),
               ],
               const SizedBox(height: cardGap),
-              if (checked)
-                AppFeedbackCard(
-                  key: feedbackKey,
-                  correct: selected == question.correctIndex,
-                  answer: question.options[question.correctIndex],
-                  explanation: question.explanation,
-                )
-              else
-                const DailyQuizInfoCard(),
+              const DailyQuizInfoCard(),
             ],
           ),
         ),

@@ -5,7 +5,7 @@ import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import 'home_providers.dart';
 
-/// How a finished daily quiz ended: what the result sheet reports (15).
+/// How a finished daily quiz ended: what the last answer page reports (AH7).
 final class DailyQuizResult {
   const DailyQuizResult({
     required this.correct,
@@ -48,7 +48,7 @@ final class DailyQuizState {
   /// The option picked for this question, or null.
   final int? selected;
 
-  /// The pick was checked: the options are locked and show the answer.
+  /// The pick was checked: the answer page shows (AH5).
   final bool checked;
   final int correctCount;
 
@@ -147,7 +147,7 @@ class DailyQuizController extends AsyncNotifier<DailyQuizState> {
     state = AsyncData(quiz.copyWith(selected: option));
   }
 
-  /// Checks the pick: the options lock and the answer shows. Needs a pick.
+  /// Checks the pick: the answer page shows (AH5). Needs a pick.
   void check() {
     final quiz = state.value;
     if (quiz == null || !quiz.canCheck) return;

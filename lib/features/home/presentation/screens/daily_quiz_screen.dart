@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,9 +13,9 @@ import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/quest.dart';
 import '../../application/daily_quiz_controller.dart';
 import '../../application/home_providers.dart';
+import '../widgets/daily_quiz_answer_page.dart';
 import '../widgets/daily_quiz_footer.dart';
 import '../widgets/daily_quiz_question_view.dart';
-import '../widgets/daily_quiz_result_sheet.dart';
 import '../widgets/daily_quiz_reward_row.dart';
 
 /// Daily General Knowledge Quiz (frame 15): five questions, one at a time.
@@ -21,73 +23,50 @@ import '../widgets/daily_quiz_reward_row.dart';
 /// A back bar, the reward strip ("Resets at midnight", "+5 talons", from the
 /// daily quest; hidden while the quests are unavailable) and, on the doodle
 /// background, the question with its options, scrolling, over a pinned
-/// button. Pick an option, "Check answer" (disabled until one is picked)
-/// locks the options and shows the answer with its explanation, then "Next
-/// question" (INC-4), or "Finish quiz" on the last one. Only the question
-/// state is designed (15); the rest, including the result sheet, is
-/// provisional.
+/// "Check answer" (disabled until an option is picked; radios + Check, as
+/// in 15, INC-46). Checking opens the answer page ([DailyQuizAnswerPage],
+/// AH5): the right answer and its explanation, then "Continue to Question
+/// N".
 ///
-/// Finishing records the quiz: the first time today it earns the quest's
-/// talons, and the result sheet says so; later it says they were already
-/// earned. The talons are for finishing, not for the score. "Done"
-/// leaves the quiz. Back mid-quiz just leaves it, and the progress with it.
+/// Checking the last answer also records the quiz: the first time today it
+/// earns the quest's talons, later it says they were already earned (the
+/// talons are for finishing, not for the score). Its answer page (AH7)
+/// reports that, and "Back to quests" leaves. Back anywhere just leaves the
+/// quiz, and the progress with it.
 ///
 /// Loading shows a loader; a failed load an [ErrorState] whose retry loads
 /// the quiz again; an empty quiz an [EmptyState] (provisional copy, GAP-21).
-class DailyQuizScreen extends ConsumerStatefulWidget {
+class DailyQuizScreen extends ConsumerWidget {
   const DailyQuizScreen({super.key});
 
-  @override
-  ConsumerState<DailyQuizScreen> createState() => _DailyQuizScreenState();
-}
-
-class _DailyQuizScreenState extends ConsumerState<DailyQuizScreen> {
-  /// How long the page takes to scroll the answer's feedback into view.
-  static const _revealDuration = Duration(milliseconds: 250);
-
-  final _feedbackKey = GlobalKey();
-
-  /// After checking, scrolls the feedback card into view if it sits below the
-  /// fold (long questions, small screens). Nothing moves when it is visible.
-  void _revealFeedback() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _feedbackKey.currentContext;
-      if (!mounted || target == null || !target.mounted) return;
-      Scrollable.ensureVisible(
-        target,
-        duration: _revealDuration,
-        curve: Curves.easeOut,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
-    });
-  }
-
-  /// Records the quiz, then shows the result and leaves. Nothing happens when
-  /// the screen is gone by the time the answer arrives (the controller still
-  /// finishes its work).
-  Future<void> _finish() async {
-    final controller = ref.read(dailyQuizControllerProvider.notifier);
-    final result = await controller.finish();
-    if (result == null || !mounted) return;
-    await showDailyQuizResultSheet(context, result);
-    if (!mounted) return;
-    await Navigator.maybePop(context);
+  /// Checks the pick; on the last question the quiz is then recorded. The
+  /// controller finishes its work even when the screen is gone by then.
+  static void _check(WidgetRef ref) {
+    final controller = ref.read(dailyQuizControllerProvider.notifier)..check();
+    final quiz = ref.read(dailyQuizControllerProvider).value;
+    if (quiz != null && quiz.checked && quiz.isLast) {
+      unawaited(controller.finish());
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final quiz = ref.watch(dailyQuizControllerProvider);
+    final controller = ref.read(dailyQuizControllerProvider.notifier);
+    void leave() => Navigator.maybePop(context);
+
+    if (quiz.value case final state? when state.checked && !quiz.isLoading) {
+      return DailyQuizAnswerPage(
+        state: state,
+        onBack: leave,
+        onContinue: controller.next,
+        onRetry: () => unawaited(controller.finish()),
+        onDone: leave,
+      );
+    }
+
     final quests = ref.watch(questsProvider).value ?? const <Quest>[];
     final daily = quests.where((q) => q.kind == QuestKind.daily).firstOrNull;
-
-    // Scroll the feedback into view the moment an answer is checked.
-    ref.listen(
-      dailyQuizControllerProvider.select((s) => s.value?.checked ?? false),
-      (previous, checked) {
-        if (checked && previous != true) _revealFeedback();
-      },
-    );
-
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       body: Column(
@@ -98,7 +77,7 @@ class _DailyQuizScreenState extends ConsumerState<DailyQuizScreen> {
               children: [
                 AppNavbarTop(
                   title: 'Daily General Knowledge Quiz',
-                  onBack: () => Navigator.maybePop(context),
+                  onBack: leave,
                 ),
                 if (daily != null)
                   DailyQuizRewardRow(
@@ -108,13 +87,13 @@ class _DailyQuizScreenState extends ConsumerState<DailyQuizScreen> {
               ],
             ),
           ),
-          Expanded(child: ScreenBackground(child: _body(quiz))),
+          Expanded(child: ScreenBackground(child: _body(ref, quiz))),
         ],
       ),
     );
   }
 
-  Widget _body(AsyncValue<DailyQuizState> quiz) {
+  Widget _body(WidgetRef ref, AsyncValue<DailyQuizState> quiz) {
     if (quiz.hasError && !quiz.isLoading) {
       return Center(
         child: SingleChildScrollView(
@@ -140,43 +119,7 @@ class _DailyQuizScreenState extends ConsumerState<DailyQuizScreen> {
         ),
       );
     }
-    return _QuizBody(
-      state: state,
-      feedbackKey: _feedbackKey,
-      onFinish: _finish,
-    );
-  }
-}
-
-/// The question over its pinned button.
-class _QuizBody extends ConsumerWidget {
-  const _QuizBody({
-    required this.state,
-    required this.feedbackKey,
-    required this.onFinish,
-  });
-
-  final DailyQuizState state;
-  final Key feedbackKey;
-  final VoidCallback onFinish;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(dailyQuizControllerProvider.notifier);
-
-    final String label;
-    final VoidCallback? onPressed;
-    if (!state.checked) {
-      label = 'Check answer';
-      onPressed = state.canCheck ? controller.check : null;
-    } else if (state.isLast) {
-      label = 'Finish quiz';
-      onPressed = state.canFinish ? onFinish : null;
-    } else {
-      label = 'Next question';
-      onPressed = controller.next;
-    }
-
     return Column(
       children: [
         Expanded(
@@ -195,18 +138,17 @@ class _QuizBody extends ConsumerWidget {
               number: state.number,
               total: state.questions.length,
               selected: state.selected,
-              checked: state.checked,
               onSelect: controller.select,
-              feedbackKey: feedbackKey,
             ),
           ),
         ),
         DailyQuizFooter(
-          label: label,
-          onPressed: onPressed,
-          failed: state.finishFailed,
+          label: checkLabel,
+          onPressed: state.canCheck ? () => _check(ref) : null,
         ),
       ],
     );
   }
+
+  static const checkLabel = 'Check answer';
 }
