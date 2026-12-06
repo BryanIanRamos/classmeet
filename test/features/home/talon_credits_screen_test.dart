@@ -18,7 +18,6 @@ import 'package:classmeet/core/widgets/display/illustrated_card.dart';
 import 'package:classmeet/core/widgets/display/section_header.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/navigation/app_navbar_top.dart';
@@ -33,6 +32,7 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/home/application/home_providers.dart';
 import 'package:classmeet/features/home/application/talon_credits_controller.dart';
 import 'package:classmeet/features/home/presentation/screens/talon_credits_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/talon_history_screen.dart';
 import 'package:classmeet/features/home/presentation/widgets/quest_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/talon_balance_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/talon_chip.dart';
@@ -536,13 +536,15 @@ void main() {
       expect(find.byType(TalonCreditsScreen), findsNothing);
     });
 
-    testWidgets('View rewards history opens the history gap', (tester) async {
+    testWidgets('View rewards history opens Talon history (AH4)', (
+      tester,
+    ) async {
       await pumpHome(tester, location: Routes.talonCredits);
       await tester.tap(find.text('View rewards history'));
       await tester.pumpAndSettle();
       expect(location(tester), '/home/talons/history');
       expect(location(tester), Routes.rewardsHistory);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(TalonHistoryScreen), findsOneWidget);
 
       // The chevron is part of the link.
       router(tester).pop();

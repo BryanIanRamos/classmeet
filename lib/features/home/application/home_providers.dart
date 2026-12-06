@@ -44,6 +44,12 @@ final questsProvider = FutureProvider<List<Quest>>(
   (ref) => ref.watch(questRepositoryProvider).fetchQuests(),
 );
 
+/// The talons earned and used, newest first (Talon history, AH4). It is
+/// read again each time the page opens.
+final talonHistoryProvider = FutureProvider.autoDispose<List<TalonEntry>>(
+  (ref) => ref.watch(walletRepositoryProvider).fetchTalonHistory(),
+);
+
 /// What the top of Home needs before it can show anything: the hero card
 /// and the two stat cards. One failure shows the dashboard's error state.
 typedef HomeSummary = ({DailyProgress today, Streak streak, Wallet wallet});

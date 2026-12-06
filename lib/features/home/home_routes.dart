@@ -8,6 +8,7 @@ import 'presentation/screens/join_class_screen.dart';
 import 'presentation/screens/notifications_screen.dart';
 import 'presentation/screens/search_screen.dart';
 import 'presentation/screens/talon_credits_screen.dart';
+import 'presentation/screens/talon_history_screen.dart';
 import 'presentation/screens/weekly_survey_screen.dart';
 
 /// The Home tab (8). Its details (11–16) are nested under `/home`, so a deep
@@ -50,11 +51,10 @@ final homeBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const TalonCreditsScreen(),
           routes: [
-            comingSoonRoute(
-              'history',
-              title: 'Rewards history',
-              gapId: 'GAP-10',
+            GoRoute(
+              path: 'history',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, _) => const TalonHistoryScreen(),
             ),
           ],
         ),
