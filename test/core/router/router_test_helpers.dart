@@ -54,6 +54,10 @@ Future<void> goTo(
   await tester.pumpAndSettle();
 }
 
+/// Paths whose page hands over to another at once, so the router ends
+/// elsewhere: "Quiz me" starts the reader quiz and its question replaces it.
+final handOverPaths = {Routes.readerQuizMe('week-1')};
+
 /// Every path the app links to, with sample parameters.
 final allPaths = [
   Routes.splash,

@@ -28,6 +28,7 @@ void main() {
       await goTo(tester, container, path);
       expect(tester.takeException(), isNull, reason: path);
       expect(find.byType(NotFoundScreen), findsNothing, reason: path);
+      if (handOverPaths.contains(path)) continue;
       expect(currentLocation(container), path, reason: path);
     }
   });

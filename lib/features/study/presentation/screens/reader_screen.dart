@@ -19,6 +19,7 @@ import '../widgets/reader_listen_view.dart';
 import '../widgets/reader_read_view.dart';
 import '../widgets/reader_title_block.dart';
 import '../widgets/reader_visual_view.dart';
+import 'reader_quiz_start_screen.dart';
 
 /// The reader's modes, in tab order. [tab] is the `?tab=` value of the route.
 enum ReaderMode {
@@ -46,8 +47,9 @@ enum ReaderMode {
 /// shows a "coming soon" note in place.
 ///
 /// In Read mode the toolbar over a picked sentence opens "Explain simply"
-/// (91) for Explain and Example, Quiz me's ComingSoon page (GAP-29), or saves
-/// a highlight.
+/// (91) for Explain and Example, starts a quick practice question on the
+/// sentence for Quiz me (RQ1, [ReaderQuizStartScreen]), or saves a
+/// highlight.
 ///
 /// Loading shows a loader; a failed load (or an unknown material) an
 /// [ErrorState] whose retry loads it again.
@@ -182,7 +184,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           action: action,
         );
       case ExplainAction.quizMe:
-        unawaited(context.push(Routes.readerQuizMe(widget.materialId)));
+        unawaited(
+          context.push(Routes.readerQuizMe(widget.materialId, text: pick.text)),
+        );
       case ExplainAction.highlight:
         await ref
             .read(readerControllerProvider(widget.materialId).notifier)

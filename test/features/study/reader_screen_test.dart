@@ -9,6 +9,7 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/study/application/reader_controller.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_listen_view.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_paragraph.dart';
@@ -224,13 +225,25 @@ void main() {
       }
     });
 
-    testWidgets('Quiz me opens its coming-soon page', (tester) async {
+    testWidgets('Quiz me plays a quick question, then back to the reader', (
+      tester,
+    ) async {
       await _open(tester);
       await _tapSentence(tester, 'produces useful output.');
       await tester.tap(find.byKey(const ValueKey('reader-toolbar-quizMe')));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.readerQuizMe('week-1'));
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(QuestionScreen), findsOneWidget);
+      expect(find.text('Quick practice'), findsOneWidget);
+      expect(find.byType(ComingSoonScreen), findsNothing);
+
+      await tester.tap(find.text('Keyboard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Correct!'), findsOneWidget);
+      await tester.ensureVisible(find.text(QuestionScreen.backToReaderLabel));
+      await tester.tap(find.text(QuestionScreen.backToReaderLabel));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.reader('week-1'));
+      expect(find.byType(QuestionScreen), findsNothing);
     });
 
     testWidgets('"Section N of M" follows the scroll', (tester) async {

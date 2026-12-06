@@ -27,7 +27,6 @@ class DevCatalog extends StatelessWidget {
     Routes.rewardsHistory,
     Routes.addReviewerMore,
     Routes.studyTool('flashcards'),
-    Routes.readerQuizMe('week-1'),
     Routes.readerNotes('week-1'),
     Routes.createTool('flashcards'),
     Routes.quizBattle,

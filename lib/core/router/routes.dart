@@ -54,9 +54,12 @@ abstract final class Routes {
   /// "Your quizzes" (CS5): the Quizzes tool, where a generated quiz exits to.
   static const studyQuizzes = '/study/tool/quiz';
 
-  /// "Quiz me" on a sentence in the reader (GAP-29, ComingSoon).
-  static String readerQuizMe(String materialId) =>
-      '/study/reader/$materialId/quiz-me';
+  /// "Quiz me" on the sentence [text] in the reader: starts the reader quiz
+  /// (RQ1), whose question then replaces it.
+  static String readerQuizMe(String materialId, {String? text}) => Uri(
+    path: '/study/reader/$materialId/quiz-me',
+    queryParameters: text == null || text.isEmpty ? null : {'text': text},
+  ).toString();
 
   /// "Save to notes" in the explain sheet (GAP-30, ComingSoon).
   static String readerNotes(String materialId) =>

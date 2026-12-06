@@ -5,6 +5,7 @@ import '../../core/router/routes.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
+import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/study_screen.dart';
 import 'presentation/screens/your_quizzes_screen.dart';
@@ -49,11 +50,13 @@ final studyBranch = StatefulShellBranch(
             tab: state.uri.queryParameters['tab'],
           ),
           routes: [
-            comingSoonRoute(
-              'quiz-me',
-              title: 'Quiz me',
-              gapId: 'GAP-29',
+            GoRoute(
+              path: 'quiz-me',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReaderQuizStartScreen(
+                materialId: state.pathParameters['materialId']!,
+                text: state.uri.queryParameters['text'] ?? '',
+              ),
             ),
             comingSoonRoute(
               'notes',
