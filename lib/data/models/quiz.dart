@@ -56,6 +56,7 @@ final class Question {
     required this.correctIndex,
     this.explanation,
     this.sourceLabel,
+    this.topic,
   });
 
   final String id;
@@ -71,6 +72,10 @@ final class Question {
   /// e.g. "Based on your Week 1: Computer Basics Reviewer".
   final String? sourceLabel;
 
+  /// What the answer is about, the heading of the daily quiz's answer page,
+  /// e.g. "Data Privacy Act of 2012" (AH5).
+  final String? topic;
+
   Question copyWith({
     String? id,
     String? prompt,
@@ -80,6 +85,7 @@ final class Question {
     int? correctIndex,
     String? explanation,
     String? sourceLabel,
+    String? topic,
   }) => Question(
     id: id ?? this.id,
     prompt: prompt ?? this.prompt,
@@ -89,6 +95,7 @@ final class Question {
     correctIndex: correctIndex ?? this.correctIndex,
     explanation: explanation ?? this.explanation,
     sourceLabel: sourceLabel ?? this.sourceLabel,
+    topic: topic ?? this.topic,
   );
 }
 

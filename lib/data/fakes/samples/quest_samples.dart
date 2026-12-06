@@ -54,9 +54,11 @@ List<Quest> questSamples(DateTime now) => [
   ),
 ];
 
-/// Frame 15: 5 questions; the 2nd is the design's. The other four are
+/// Frame 15: 5 questions; the 2nd is the design's (15, its answer page
+/// AH5) and the 3rd AH6's, answered on AH7. The other three are
 /// // sample Philippine general-knowledge questions. Options carry no letter
-/// prefix; the screen adds "A.", "B.", and so on.
+/// prefix; the screen adds "A.", "B.", and so on. [Question.topic] heads each
+/// answer page.
 const dailyQuizQuestions = [
   Question(
     id: 'gk-1',
@@ -65,6 +67,7 @@ const dailyQuizQuestions = [
     options: ['June 12', 'July 4', 'August 21', 'November 30'],
     correctIndex: 0,
     explanation: 'Independence from Spain was declared on June 12, 1898.',
+    topic: 'Philippine Independence Day',
   ),
   Question(
     id: 'gk-2',
@@ -80,16 +83,26 @@ const dailyQuizQuestions = [
     ],
     correctIndex: 0,
     explanation:
-        'The Data Privacy Act of 2012 (RA 10173) protects personal '
-        'information.',
+        'RA 10173 protects personal information and sets rules for how '
+        'organizations handle it.',
+    topic: 'Data Privacy Act of 2012',
   ),
   Question(
     id: 'gk-3',
-    prompt: 'What is the longest river in the Philippines?',
-    category: 'Geography',
-    options: ['Pasig River', 'Cagayan River', 'Agusan River', 'Pampanga River'],
-    correctIndex: 1,
-    explanation: 'The Cagayan River in Luzon is about 505 km long.',
+    prompt:
+        'Which step helps protect your account if someone learns your '
+        'password?',
+    category: 'Stay safe online',
+    options: [
+      'Turn on two-factor authentication',
+      'Reuse the password elsewhere',
+      'Share your password with friends',
+    ],
+    correctIndex: 0,
+    explanation:
+        'A second verification step can block someone who only knows your '
+        'password.',
+    topic: 'Use two-factor authentication',
   ),
   Question(
     id: 'gk-4',
@@ -98,6 +111,7 @@ const dailyQuizQuestions = [
     options: ['Mount Pulag', 'Mount Mayon', 'Mount Apo', 'Mount Kanlaon'],
     correctIndex: 2,
     explanation: 'Mount Apo in Mindanao rises about 2,954 m above sea level.',
+    topic: 'Mount Apo',
   ),
   Question(
     id: 'gk-5',
@@ -106,6 +120,7 @@ const dailyQuizQuestions = [
     options: ['Cebuano', 'Ilocano', 'Spanish', 'Filipino'],
     correctIndex: 3,
     explanation: 'The 1987 Constitution names Filipino the national language.',
+    topic: 'Filipino, the national language',
   ),
 ];
 

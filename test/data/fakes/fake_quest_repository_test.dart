@@ -121,7 +121,7 @@ void main() {
     expect(q.status, QuestStatus.claimed);
   });
 
-  test('daily quiz has 5 questions; the 2nd is the design question', () async {
+  test('daily quiz has 5 questions; the 2nd and 3rd are designed', () async {
     final qs = await repo.fetchDailyQuiz();
     expect(qs, hasLength(5));
     expect(
@@ -134,7 +134,16 @@ void main() {
       qs[1].options[qs[1].correctIndex],
       'RA 10173 · Data Privacy Act of 2012',
     );
-    expect(qs.every((q) => q.options.length == 4), isTrue);
+    expect(qs[1].topic, 'Data Privacy Act of 2012');
+    // AH6 and AH7: three options, the first one right.
+    expect(qs[2].category, 'Stay safe online');
+    expect(qs[2].topic, 'Use two-factor authentication');
+    expect(qs[2].options, hasLength(3));
+    expect(
+      qs[2].options[qs[2].correctIndex],
+      'Turn on two-factor authentication',
+    );
+    expect(qs.every((q) => q.topic != null && q.explanation != null), isTrue);
   });
 
   test('login rewards: day 3 of 7, gift on day 7', () async {

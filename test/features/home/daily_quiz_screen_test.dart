@@ -152,7 +152,7 @@ const _picked = AppAnswerOptionState.selected;
 const _correct = AppAnswerOptionState.correct;
 const _wrong = AppAnswerOptionState.wrong;
 
-/// The sample quiz's right options, question by question: A, A, B, C, D.
+/// The sample quiz's right options, question by question: A, A, A, C, D.
 List<int> get _right => [for (final q in dailyQuizQuestions) q.correctIndex];
 
 String _label(int question, int option, [List<Question>? quiz]) =>
@@ -167,9 +167,10 @@ Finder _option(String label) =>
 AppAnswerOptionState _stateOf(WidgetTester tester, String label) =>
     tester.widget<AppAnswerOption>(_option(label)).state;
 
-/// The four options' states of the [question]-th sample question.
+/// The options' states of the [question]-th sample question.
 List<AppAnswerOptionState> _states(WidgetTester tester, int question) => [
-  for (var i = 0; i < 4; i++) _stateOf(tester, _label(question, i)),
+  for (var i = 0; i < dailyQuizQuestions[question].options.length; i++)
+    _stateOf(tester, _label(question, i)),
 ];
 
 Finder _button(String label) => find.widgetWithText(AppButton, label);
@@ -394,7 +395,7 @@ void main() {
       await _openQuiz(tester);
       expect(await _talons(tester), 24);
 
-      await _playToTheEnd(tester, [0, 1, 1, 2, 0]); // 3 of 5 right
+      await _playToTheEnd(tester, [0, 1, 0, 2, 0]); // 3 of 5 right
       await _press(tester, 'Finish quiz');
 
       expect(find.text('Quiz complete!'), findsOneWidget);
@@ -422,7 +423,7 @@ void main() {
       expect(find.text('+5 talons'), findsOneWidget);
       expect(find.text('Resets at midnight'), findsNothing);
 
-      await _playToTheEnd(tester, [1, 1, 0, 0, 0]); // every pick wrong
+      await _playToTheEnd(tester, [1, 1, 1, 0, 0]); // every pick wrong
       await _press(tester, 'Finish quiz');
 
       expect(find.text('You got 0 of 5 right.'), findsOneWidget);
@@ -889,7 +890,7 @@ void main() {
       expect(quests.finishCalls, 0);
 
       controller.next();
-      await playAll(container, [1, 1, 2, 0]); // wrong, right, right, wrong
+      await playAll(container, [1, 0, 2, 0]); // wrong, right, right, wrong
       final result = (await controller.finish())!;
       expect((result.correct, result.total, result.talonsEarned), (3, 5, 5));
       expect(stateOf(container).result, same(result));
