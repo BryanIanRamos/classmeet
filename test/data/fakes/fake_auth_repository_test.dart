@@ -58,6 +58,30 @@ void main() {
     expect(repo.requestPasswordReset(' '), throwsA(isA<RepositoryException>()));
   });
 
+  test('any 5-digit code is right, and its token resets', () async {
+    final token = await repo.verifyResetCode(
+      email: 'a@example.com',
+      code: '12345',
+    );
+    expect(token, '${FakeAuthRepository.tokenPrefix}12345');
+    await repo.resetPassword(token: token!, newPassword: 'new-secret');
+    for (final code in ['1234', '123456', '12a45', '']) {
+      expect(
+        await repo.verifyResetCode(email: 'a@example.com', code: code),
+        isNull,
+        reason: code,
+      );
+    }
+    expect(
+      repo.resetPassword(token: 'nope', newPassword: 'new-secret'),
+      throwsA(isA<RepositoryException>()),
+    );
+    expect(
+      repo.verifyResetCode(email: ' ', code: '12345'),
+      throwsA(isA<RepositoryException>()),
+    );
+  });
+
   test('empty scenario still logs in', () async {
     final r = FakeAuthRepository(_empty);
     expect(await r.currentUser(), isNull);
@@ -79,6 +103,14 @@ void main() {
     expect(r.logOut(), throwsA(isA<RepositoryException>()));
     expect(
       r.requestPasswordReset('a@example.com'),
+      throwsA(isA<RepositoryException>()),
+    );
+    expect(
+      r.verifyResetCode(email: 'a@example.com', code: '12345'),
+      throwsA(isA<RepositoryException>()),
+    );
+    expect(
+      r.resetPassword(token: 'reset-12345', newPassword: 'new-secret'),
       throwsA(isA<RepositoryException>()),
     );
   });

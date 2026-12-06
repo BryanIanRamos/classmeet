@@ -6,6 +6,8 @@ import 'samples/profile_samples.dart';
 
 /// In-memory [AuthRepository]. Starts signed out; [signUp] and [logIn] sign
 /// in, [logOut] signs out. The session routing lives in the app, not here.
+/// No email is sent: any 5-digit reset code is right (the user cannot see
+/// one), and [resetPassword] takes any token [verifyResetCode] gave.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository(this._config, {DateTime Function()? clock});
 
@@ -48,6 +50,11 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> logOut() => _config.answer('logOut', () => _user = null);
 
+  /// The prefix of the fake's reset tokens.
+  static const tokenPrefix = 'reset-';
+
+  static final _code = RegExp(r'^\d{5}$');
+
   @override
   Future<void> requestPasswordReset(String email) =>
       _config.answer('requestPasswordReset', () {
@@ -55,4 +62,25 @@ class FakeAuthRepository implements AuthRepository {
           throw const RepositoryException('Email is required');
         }
       });
+
+  @override
+  Future<String?> verifyResetCode({
+    required String email,
+    required String code,
+  }) => _config.answer('verifyResetCode', () {
+    if (email.trim().isEmpty) {
+      throw const RepositoryException('Email is required');
+    }
+    return _code.hasMatch(code) ? '$tokenPrefix$code' : null;
+  });
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) => _config.answer('resetPassword', () {
+    if (!token.startsWith(tokenPrefix) || newPassword.isEmpty) {
+      throw const RepositoryException('A valid token and password are needed');
+    }
+  });
 }

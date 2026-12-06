@@ -1,7 +1,8 @@
 import '../models/profile.dart';
 
-/// Sign-up, log-in and log-out (3.1, GAP-01/02). The fake keeps the session
-/// in memory; a backend plugs in at `lib/data/providers.dart` (D-18).
+/// Sign-up, log-in, log-out and password recovery (3.1, AP1–AP3). The fake
+/// keeps the session in memory; a backend plugs in at
+/// `lib/data/providers.dart` (D-18).
 abstract interface class AuthRepository {
   /// The signed-in user, or null when signed out.
   Future<UserProfile?> currentUser();
@@ -18,6 +19,19 @@ abstract interface class AuthRepository {
 
   Future<void> logOut();
 
-  /// Sends a reset link (GAP-02, provisional).
+  /// Emails a 5-digit reset code to [email] (AP2); also "Resend email".
   Future<void> requestPasswordReset(String email);
+
+  /// Checks the [code] sent to [email] (AP2): a token that allows
+  /// [resetPassword], or null when the code is wrong.
+  Future<String?> verifyResetCode({
+    required String email,
+    required String code,
+  });
+
+  /// Sets a new password with the token of [verifyResetCode] (AP3).
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  });
 }
