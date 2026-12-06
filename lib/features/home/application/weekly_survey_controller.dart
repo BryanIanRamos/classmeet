@@ -5,7 +5,7 @@ import '../../../data/models/survey.dart';
 import '../../../data/providers.dart';
 import 'home_providers.dart';
 
-/// How a sent survey ended: what the result sheet reports (16).
+/// How a sent survey ended: what its done page reports (AH8).
 final class WeeklySurveyResult {
   const WeeklySurveyResult({required this.talonsEarned});
 

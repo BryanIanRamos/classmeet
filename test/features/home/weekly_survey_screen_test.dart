@@ -9,11 +9,14 @@ library;
 import 'dart:async';
 import 'dart:ui' show CheckedState, Tristate;
 
+import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
+import 'package:classmeet/core/widgets/display/app_info_row.dart';
+import 'package:classmeet/core/widgets/display/app_status_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
@@ -33,11 +36,11 @@ import 'package:classmeet/features/home/application/home_providers.dart';
 import 'package:classmeet/features/home/application/weekly_survey_controller.dart';
 import 'package:classmeet/features/home/presentation/screens/weekly_survey_screen.dart';
 import 'package:classmeet/features/home/presentation/widgets/quest_card.dart';
+import 'package:classmeet/features/home/presentation/widgets/survey_done_page.dart';
 import 'package:classmeet/features/home/presentation/widgets/survey_footer.dart';
 import 'package:classmeet/features/home/presentation/widgets/survey_info_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/survey_intro.dart';
 import 'package:classmeet/features/home/presentation/widgets/survey_question_block.dart';
-import 'package:classmeet/features/home/presentation/widgets/survey_result_sheet.dart';
 import 'package:classmeet/features/home/presentation/widgets/survey_reward_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -266,6 +269,12 @@ Future<void> _openPlain(WidgetTester tester, List<Override> overrides) async {
   await tester.tap(find.text('open'));
 }
 
+/// The done page's rows, as (title, caption).
+List<(String, String?)> _rows(WidgetTester tester) => tester
+    .widgetList<AppInfoRow>(find.byType(AppInfoRow))
+    .map((r) => (r.title, r.caption))
+    .toList();
+
 void main() {
   group('the survey', () {
     testWidgets('shows the survey as designed', (tester) async {
@@ -303,7 +312,7 @@ void main() {
       // Every question can be skipped, so Submit works with nothing picked.
       expect(_enabled(tester, _submitLabel), isTrue);
       expect(find.byType(AppAlert), findsNothing);
-      expect(find.byType(SurveyResultSheet), findsNothing);
+      expect(find.byType(SurveyDonePage), findsNothing);
     });
 
     testWidgets('picks one answer per question, each on its own', (
@@ -362,9 +371,23 @@ void main() {
       await _submit(tester);
 
       expect(quests.submits, [<String, int>{}]);
-      expect(find.text('Thanks for sharing!'), findsOneWidget);
-      expect(find.text('+5 talons earned'), findsOneWidget);
-      expect(find.text(SurveyResultSheet.alreadyEarned), findsNothing);
+      // The done page (AH8) takes the survey's place.
+      expect(location(tester), Routes.weeklySurvey);
+      expect(find.byType(SurveyDonePage), findsOneWidget);
+      expect(find.text(SurveyDonePage.title), findsOneWidget);
+      final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
+      expect(
+        (card.eyebrow, card.title, card.body, card.icon, card.tone),
+        (
+          'SURVEY SUBMITTED',
+          'Thanks for checking in',
+          'Your feedback helps improve ClassMeet. You earned 5 Talons for '
+              'completing this survey.',
+          AppIcons.trophy,
+          AppStatusTone.talon,
+        ),
+      );
+      expect(_rows(tester), [('+5 Talons', 'Added to your rewards')]);
       expect(await _talons(tester), 29);
       expect(quests.claimCalls, 1);
       final quest = (await container(tester).read(
@@ -372,19 +395,19 @@ void main() {
       )).firstWhere((q) => q.kind == QuestKind.survey);
       expect(quest.status, QuestStatus.claimed);
 
-      // "Done" goes back to where the survey was opened: Home shows the new
-      // balance, and Talon credits the claimed reward.
-      await _tap(tester, _button('Done'));
+      // "Back to quests" goes back to where the survey was opened: Home shows
+      // the new balance, and Talon credits the claimed reward.
+      await _tap(tester, _button(SurveyDonePage.doneLabel));
       expect(location(tester), Routes.home);
       expect(find.text('29'), findsOneWidget);
       unawaited(router(tester).push(Routes.talonCredits));
       await tester.pumpAndSettle();
-      final card = find.byWidgetPredicate(
+      final quest2 = find.byWidgetPredicate(
         (w) => w is QuestCard && w.quest.id == surveyQuestId,
       );
-      await reveal(tester, card); // the list builds its cards as they come
+      await reveal(tester, quest2); // the list builds its cards as they come
       expect(
-        find.descendant(of: card, matching: find.text('Reward claimed')),
+        find.descendant(of: quest2, matching: find.text('Reward claimed')),
         findsOneWidget,
       );
       expect(find.text('Answer survey'), findsNothing);
@@ -396,9 +419,17 @@ void main() {
       await _pick(tester, 1, 1);
       await _submit(tester);
 
-      expect(find.text('Thanks for sharing!'), findsOneWidget);
-      expect(find.text(SurveyResultSheet.alreadyEarned), findsOneWidget);
-      expect(find.textContaining('talons earned'), findsNothing);
+      expect(find.byType(SurveyDonePage), findsOneWidget);
+      expect(
+        find.text(
+          'Your feedback helps improve ClassMeet. You already earned this '
+          'week’s Talons.',
+        ),
+        findsOneWidget,
+      );
+      expect(_rows(tester), [
+        (SurveyDonePage.noTalonsTitle, SurveyDonePage.alreadyCaption),
+      ]);
       expect(quests.submits, [
         {'challenge': 1},
       ]); // the answers still count
@@ -418,7 +449,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((quests.submits.length, quests.claimCalls), (1, 1));
-      expect(find.text('+5 talons earned'), findsOneWidget);
+      expect(find.text('+5 Talons'), findsOneWidget);
       expect(await _talons(tester), 29);
     });
 
@@ -431,7 +462,7 @@ void main() {
       await _submit(tester); // fails
 
       expect(find.text('Could not submit the survey'), findsOneWidget);
-      expect(find.text('Thanks for sharing!'), findsNothing);
+      expect(find.byType(SurveyDonePage), findsNothing);
       expect(_enabled(tester, _submitLabel), isTrue);
       expect(_picks(tester), [0, null, null]); // the pick is kept
       expect(await _talons(tester), 24);
@@ -447,7 +478,7 @@ void main() {
 
       await _submit(tester);
       expect(find.text('Could not submit the survey'), findsNothing);
-      expect(find.text('+5 talons earned'), findsOneWidget);
+      expect(find.text('+5 Talons'), findsOneWidget);
       expect(quests.submits, [
         {'when': 0},
         {'when': 0},
@@ -455,20 +486,14 @@ void main() {
       expect(await _talons(tester), 29);
     });
 
-    testWidgets('the sheet ends with Done or the back key only', (
-      tester,
-    ) async {
+    testWidgets('back on the done page leaves the survey', (tester) async {
       await _openSurvey(tester);
       await _submit(tester);
+      expect(find.byType(SurveyDonePage), findsOneWidget);
 
-      await tester.tapAt(const Offset(20, 20)); // the scrim does nothing
+      await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
-      expect(find.text('Thanks for sharing!'), findsOneWidget);
-      expect(location(tester), Routes.weeklySurvey);
-
-      await tester.binding.handlePopRoute(); // the back key leaves the survey
-      await tester.pumpAndSettle();
-      expect(find.text('Thanks for sharing!'), findsNothing);
+      expect(find.byType(WeeklySurveyScreen), findsNothing);
       expect(location(tester), Routes.home);
     });
 
@@ -493,7 +518,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2)); // the late answer lands
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Thanks for sharing!'), findsNothing);
+      expect(find.byType(SurveyDonePage), findsNothing);
       // Claimed and paid together, although nobody was there to see it.
       final scope = ProviderScope.containerOf(
         tester.element(find.text('open')),
@@ -725,11 +750,11 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        // The tallest foot (the failure notice), then the sheet.
+        // The tallest foot (the failure notice), then the done page.
         await _submit(tester);
         expect(find.text('Could not submit the survey'), findsOneWidget);
         await _submit(tester);
-        expect(find.text('Thanks for sharing!'), findsOneWidget);
+        expect(find.byType(SurveyDonePage), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

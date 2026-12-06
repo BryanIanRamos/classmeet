@@ -53,22 +53,27 @@ void main() {
     );
   });
 
-  // The result sheet is not designed; these renders are for reviewing the
-  // provisional look next to the quiz's, and have no reference image.
+  // AH8: the done page after the design's answers (the sample reward is 5
+  // Talons, the design's 2: INC-5); and, with no reference image, the page
+  // when this week's talons were already taken (provisional, GAP-49).
   for (final (name, earns) in [
-    ('home/16_weekly_survey_result_earned', true),
-    ('home/16_weekly_survey_result_already', false),
+    ('account-home/AH8_weekly_survey_thanks_for_checking_in', true),
+    ('home/16_weekly_survey_done_already', false),
   ]) {
-    testWidgets('16 weekly survey, result sheet ($earns)', (tester) async {
+    testWidgets('16 weekly survey, done page ($earns)', (tester) async {
       await renderScreen(
         tester,
         name,
         const WeeklySurveyScreen(),
         overrides: [
           ..._instant,
+          // A fresh fake per size.
           if (!earns)
-            questRepositoryProvider.overrideWithValue(
-              FakeQuestRepository(FakeConfig.instant, quests: [_claimedQuest]),
+            questRepositoryProvider.overrideWith(
+              (_) => FakeQuestRepository(
+                FakeConfig.instant,
+                quests: [_claimedQuest],
+              ),
             ),
         ],
         prepare: (tester) async {

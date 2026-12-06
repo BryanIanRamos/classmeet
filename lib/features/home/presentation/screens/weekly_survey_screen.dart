@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,11 +14,11 @@ import '../../../../data/models/quest.dart';
 import '../../application/home_providers.dart';
 import '../../application/weekly_survey_controller.dart';
 import '../home_format.dart';
+import '../widgets/survey_done_page.dart';
 import '../widgets/survey_footer.dart';
 import '../widgets/survey_info_card.dart';
 import '../widgets/survey_intro.dart';
 import '../widgets/survey_question_block.dart';
-import '../widgets/survey_result_sheet.dart';
 import '../widgets/survey_reward_row.dart';
 
 /// Weekly Survey (frame 16): three short questions, each skippable.
@@ -29,10 +31,11 @@ import '../widgets/survey_reward_row.dart';
 ///
 /// Pick at most one option per question; tapping the picked one again keeps
 /// it. Every question can be skipped, so Submit is enabled with nothing picked
-/// and sends whatever is. The first submit of the week earns the quest's
-/// talons and the result sheet says so; after that it says they were already
-/// earned. The result sheet is provisional (the design has none). "Done"
-/// leaves the survey. "Skip survey" and Back leave it without sending.
+/// and sends whatever is. Once sent, the survey gives way to its done page
+/// ([SurveyDonePage], AH8): the first submit of the week earns the quest's
+/// talons and the page says so; after that it says they were already earned.
+/// "Back to quests" (or Back) leaves. "Skip survey" and Back leave the survey
+/// without sending.
 ///
 /// A failed submit shows a notice above the button, which stays usable to try
 /// again. Loading shows a loader; a failed load an [ErrorState] whose retry
@@ -71,21 +74,18 @@ class _WeeklySurveyScreenState extends ConsumerState<WeeklySurveyScreen> {
     });
   }
 
-  /// Sends the survey, then shows the result and leaves. Nothing happens when
-  /// the screen is gone by the time the answer arrives (the controller still
-  /// finishes its work).
-  Future<void> _submit() async {
-    final controller = ref.read(weeklySurveyControllerProvider.notifier);
-    final result = await controller.submit();
-    if (result == null || !mounted) return;
-    await showSurveyResultSheet(context, result);
-    if (!mounted) return;
-    await Navigator.maybePop(context);
-  }
+  /// Sends the survey; the done page follows once it is sent. The controller
+  /// finishes its work even when the screen is gone by then.
+  void _submit() =>
+      unawaited(ref.read(weeklySurveyControllerProvider.notifier).submit());
 
   @override
   Widget build(BuildContext context) {
     final survey = ref.watch(weeklySurveyControllerProvider);
+    void leave() => Navigator.maybePop(context);
+    if (survey.value?.result case final result? when !survey.isLoading) {
+      return SurveyDonePage(result: result, onBack: leave, onDone: leave);
+    }
     final quests = ref.watch(questsProvider).value ?? const <Quest>[];
     final quest = quests.where((q) => q.kind == QuestKind.survey).firstOrNull;
     final until = quest?.availableUntil;
@@ -108,10 +108,7 @@ class _WeeklySurveyScreenState extends ConsumerState<WeeklySurveyScreen> {
             bottom: false,
             child: Column(
               children: [
-                AppNavbarTop(
-                  title: 'Weekly Survey',
-                  onBack: () => Navigator.maybePop(context),
-                ),
+                AppNavbarTop(title: 'Weekly Survey', onBack: leave),
                 if (quest != null)
                   SurveyRewardRow(
                     rewardTalons: quest.rewardTalons,
