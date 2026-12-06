@@ -11,10 +11,19 @@ import '../widgets/navigation/app_navbar_top.dart';
 import 'frames.dart';
 
 /// Debug-only catalog of every Figma frame (`/dev`): tap a row to open the
-/// screen that shows it. Also links the token and widget galleries and lists
-/// the paths that still show "Coming soon".
+/// screen that shows it. Also links the token and widget galleries, the v2
+/// frames a path opens, and the paths that still show "Coming soon".
 class DevCatalog extends StatelessWidget {
   const DevCatalog({super.key});
+
+  /// The v2 frames (Figma update of 2026-12-05) that a path opens, as
+  /// (number, title, location). The other v2 frames are states of a run,
+  /// reached by playing from these or from the frames above.
+  static final v2Frames = <(String, String, String)>[
+    ('CS5', 'Your quizzes (an AI quiz starts QS1)', Routes.studyQuizzes),
+    ('RQ1', 'Reader quiz', Routes.readerQuizMe('week-1')),
+    ('AQ1', 'Assigned quiz demo', Routes.assignedQuiz('ite13-quiz-4')),
+  ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
   static final gapPaths = <String>[
@@ -72,6 +81,13 @@ class DevCatalog extends StatelessWidget {
                         sheet: frame.sheet,
                       ),
                   ],
+                  const SizedBox(height: AppSpacing.md),
+                  const SectionHeader(
+                    title: 'v2 frames',
+                    subtitle: 'Their run states are reached by playing.',
+                  ),
+                  for (final (number, title, location) in v2Frames)
+                    _Link(title: '$number  $title', location: location),
                   const SizedBox(height: AppSpacing.md),
                   const SectionHeader(
                     title: 'Gaps',

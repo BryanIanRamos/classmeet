@@ -5,6 +5,7 @@ import 'package:classmeet/core/dev/token_gallery.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,9 @@ void main() {
           reason: frame.number,
         );
       }
+      for (final (number, title, _) in DevCatalog.v2Frames) {
+        expect(find.text('$number  $title'), findsOneWidget, reason: number);
+      }
       for (final path in DevCatalog.gapPaths) {
         expect(find.text(path), findsOneWidget, reason: path);
       }
@@ -64,6 +68,20 @@ void main() {
     await tester.tap(find.text('Tokens'));
     await tester.pumpAndSettle();
     expect(find.byType(TokenGallery), findsOneWidget);
+  });
+
+  testWidgets('a v2 row opens its frame: AQ1 after the start', (tester) async {
+    await pumpCatalog(tester);
+    final row = find.text('AQ1  Assigned quiz demo');
+    await tester.scrollUntilVisible(
+      row,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(QuestionScreen), findsOneWidget);
+    expect(find.text('Sample question 1 of 2'), findsOneWidget);
   });
 
   testWidgets('a frame row pushes its host screen', (tester) async {
