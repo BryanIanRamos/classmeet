@@ -17,6 +17,12 @@ abstract interface class AuthRepository {
 
   Future<UserProfile> logIn({required String email, required String password});
 
+  /// Signs in with the school account on the school's own site ("Continue
+  /// with Carsu", AH1): the profile of a student whose school is known and
+  /// whose study profile is still to set up (AH2 → 96). Throws when the
+  /// school sends no confirmation (AH3). The real SSO is task 11.5.
+  Future<UserProfile> signInWithSchool();
+
   Future<void> logOut();
 
   /// Emails a 5-digit reset code to [email] (AP2); also "Resend email".

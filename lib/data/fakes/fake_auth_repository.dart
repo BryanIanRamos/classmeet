@@ -48,6 +48,13 @@ class FakeAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<UserProfile> signInWithSchool() => _config.answer(
+    'signInWithSchool',
+    // The school is known (CSU); onboarding sets the program.
+    () => _user = sampleUser.copyWith(programLabel: ''),
+  );
+
+  @override
   Future<void> logOut() => _config.answer('logOut', () => _user = null);
 
   /// The prefix of the fake's reset tokens.

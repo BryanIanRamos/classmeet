@@ -47,6 +47,13 @@ void main() {
     );
   });
 
+  test('signInWithSchool signs in a CSU student still to onboard', () async {
+    final user = await repo.signInWithSchool();
+    expect(user.schoolShort, 'CSU');
+    expect(user.programLabel, isEmpty);
+    expect(await repo.currentUser(), same(user));
+  });
+
   test('logOut clears the session', () async {
     await repo.logIn(email: 'a@example.com', password: 'pw');
     await repo.logOut();
@@ -101,6 +108,7 @@ void main() {
       throwsA(isA<RepositoryException>()),
     );
     expect(r.logOut(), throwsA(isA<RepositoryException>()));
+    expect(r.signInWithSchool(), throwsA(isA<RepositoryException>()));
     expect(
       r.requestPasswordReset('a@example.com'),
       throwsA(isA<RepositoryException>()),
