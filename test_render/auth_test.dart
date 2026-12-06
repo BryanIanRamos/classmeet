@@ -2,6 +2,8 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/login_screen.dart';
+import 'package:classmeet/features/auth/presentation/screens/new_password_screen.dart';
+import 'package:classmeet/features/auth/presentation/screens/reset_code_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +35,24 @@ void main() {
       tester,
       'onboarding/GAP-02_forgot_password',
       const ForgotPasswordScreen(),
+      overrides: overrides,
+    );
+  });
+
+  testWidgets('AP2 password recovery, the code', (tester) async {
+    await renderScreen(
+      tester,
+      'bf-account-planning/AP2_password_recovery_email',
+      const ResetCodeScreen(email: 'bryanramos@gmail.com'),
+      overrides: overrides,
+    );
+  });
+
+  testWidgets('AP3 password recovery, the new password', (tester) async {
+    await renderScreen(
+      tester,
+      'bf-account-planning/AP3_password_recovery_new_password',
+      const NewPasswordScreen(token: 'reset-12345'),
       overrides: overrides,
     );
   });

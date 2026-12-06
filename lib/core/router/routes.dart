@@ -16,7 +16,29 @@ abstract final class Routes {
   static const welcome = '/welcome';
   static const signUp = '/signup';
   static const login = '/login';
+
+  /// Log in after a new password was set (AP3): a notice says so.
+  static const loginPasswordChanged = '/login?reset=done';
   static const forgotPassword = '/forgot-password';
+
+  /// The email step of password recovery, filled with [email] (what Log in
+  /// held).
+  static String forgotPasswordFor(String email) => Uri(
+    path: forgotPassword,
+    queryParameters: email.isEmpty ? null : {'email': email},
+  ).toString();
+
+  /// The reset code sent to [email] (AP2).
+  static String resetCode(String email) => Uri(
+    path: '$forgotPassword/code',
+    queryParameters: {'email': email},
+  ).toString();
+
+  /// A new password, with the token of a checked reset code (AP3).
+  static String newPassword(String token) => Uri(
+    path: '$forgotPassword/new',
+    queryParameters: {'token': token},
+  ).toString();
   static const carsuSignIn = '/auth/carsu';
   static const terms = '/legal/terms';
   static const privacy = '/legal/privacy';

@@ -27,8 +27,15 @@ import '../widgets/auth_scaffold.dart';
 /// Success signs in and goes Home; the session is kept on the device only
 /// with "Remember me" ticked (off, as in AP1: the next launch opens signed
 /// out; INC-70). A failure shows an error alert and keeps the form.
+/// "Forgot password?" takes the typed email along. After a new password
+/// (AP3, [passwordChanged]) a notice says so (GAP-47); with nothing to go
+/// back to, Back opens the welcome screen.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.passwordChanged = false});
+
+  final bool passwordChanged;
+
+  static const changedTitle = 'Password changed';
 
   /// The bar's title, under the owl as in 3.1 (read by screen readers).
   static const barTitle = 'Log in';
@@ -48,7 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   late final TapGestureRecognizer _forgot = TapGestureRecognizer()
-    ..onTap = () => context.push(Routes.forgotPassword);
+    ..onTap = () => context.push(Routes.forgotPasswordFor(_email.text.trim()));
   late final TapGestureRecognizer _signUp = TapGestureRecognizer()
     ..onTap = () => context.push(Routes.signUp);
   bool _remember = false;
@@ -99,9 +106,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: LoginScreen.barTitle,
       heading: LoginScreen.title,
       caption: LoginScreen.caption,
-      onBack: Navigator.canPop(context)
-          ? () => Navigator.maybePop(context)
-          : null,
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go(Routes.welcome),
       fields: [
         AppTextField(
           controller: _email,
@@ -149,6 +155,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               message: 'Something went wrong. Please try again.',
               tone: AppAlertTone.error,
               icon: AppIcons.circleX,
+            )
+          : widget.passwordChanged
+          ? const AppAlert(
+              title: LoginScreen.changedTitle,
+              message: 'Log in with your new password.',
+              tone: AppAlertTone.success,
+              icon: AppIcons.circleCheck,
             )
           : null,
       primaryLabel: LoginScreen.loginLabel,

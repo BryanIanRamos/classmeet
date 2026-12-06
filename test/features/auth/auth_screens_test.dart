@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:classmeet/app.dart';
 import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/core/router/routes.dart';
@@ -8,7 +5,6 @@ import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
 import 'package:classmeet/core/widgets/selection/app_checkbox.dart';
-import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
@@ -17,84 +13,10 @@ import 'package:classmeet/features/auth/presentation/screens/login_screen.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/academic_profile_screen.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _errorConfig = FakeConfig(
-  scenario: FakeScenario.error,
-  latency: Duration.zero,
-);
-
-/// Opens the app signed out, then goes to [route] (pushed on top of the
-/// welcome screen, so Back works).
-Future<ProviderContainer> pumpAuth(
-  WidgetTester tester,
-  String route, {
-  FakeConfig config = FakeConfig.instant,
-  Size size = const Size(428, 926),
-}) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  final container = ProviderContainer(
-    overrides: [
-      fakeConfigProvider.overrideWithValue(config),
-      initialSessionStatusProvider.overrideWithValue(SessionStatus.signedOut),
-    ],
-    retry: (_, _) => null,
-  );
-  addTearDown(container.dispose);
-  await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: const ClassMeetApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
-  unawaited(container.read(routerProvider).push(route));
-  await tester.pumpAndSettle();
-  return container;
-}
-
-Future<void> type(WidgetTester tester, String placeholder, String text) async {
-  final input = find.descendant(
-    of: find.byWidgetPredicate(
-      (w) => w is AppTextField && w.placeholder == placeholder,
-    ),
-    matching: find.byType(EditableText),
-  );
-  await tester.enterText(input, text);
-  await tester.pump();
-}
-
-AppButton button(WidgetTester tester, String label) =>
-    tester.widget<AppButton>(find.widgetWithText(AppButton, label));
-
-Future<void> tapSpan(WidgetTester tester, String text) async {
-  final rich = find.byWidgetPredicate(
-    (w) => w is RichText && w.text.toPlainText().contains(text),
-  );
-  final target = tester.widget<RichText>(rich.first);
-  void visit(InlineSpan span) {
-    if (span is TextSpan) {
-      if (span.text == text && span.recognizer is TapGestureRecognizer) {
-        (span.recognizer! as TapGestureRecognizer).onTap!();
-      }
-      span.children?.forEach(visit);
-    }
-  }
-
-  visit(target.text);
-  await tester.pumpAndSettle();
-}
-
-String location(ProviderContainer c) => c
-    .read(routerProvider)
-    .routerDelegate
-    .currentConfiguration
-    .last
-    .matchedLocation;
+import 'auth_test_helpers.dart';
 
 void main() {
   group('sign up', () {
@@ -174,7 +96,7 @@ void main() {
       final container = await pumpAuth(
         tester,
         Routes.signUp,
-        config: _errorConfig,
+        config: authErrorConfig,
       );
       await type(tester, 'Username', 'ollie');
       await type(tester, 'Email', 'ollie@example.com');
@@ -287,7 +209,7 @@ void main() {
       final container = await pumpAuth(
         tester,
         Routes.login,
-        config: _errorConfig,
+        config: authErrorConfig,
       );
       await type(tester, 'Email', 'ollie@example.com');
       await type(tester, 'Password', 'secret123');
@@ -325,24 +247,49 @@ void main() {
     });
   });
 
-  group('forgot password', () {
-    testWidgets('success alert, the user stays', (tester) async {
-      await pumpAuth(tester, Routes.forgotPassword);
-      expect(button(tester, 'Send reset link').onPressed, isNull);
+  group('forgot password (the email step)', () {
+    testWidgets('sends the code and opens AP2 in its place', (tester) async {
+      final container = await pumpAuth(tester, Routes.login);
+      await tapSpan(tester, LoginScreen.forgotLabel);
+      expect(button(tester, ForgotPasswordScreen.sendLabel).onPressed, isNull);
       await type(tester, 'Email', 'ollie@example.com');
-      await tester.tap(find.widgetWithText(AppButton, 'Send reset link'));
+      await tester.tap(
+        find.widgetWithText(AppButton, ForgotPasswordScreen.sendLabel),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Check your email'), findsOneWidget);
-      expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+      expect(location(container), '/forgot-password/code');
+      expect(find.byType(ForgotPasswordScreen), findsNothing);
+      // The email step was replaced: Back returns to Log in.
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('Log in hands over the typed email', (tester) async {
+      final container = await pumpAuth(tester, Routes.login);
+      await type(tester, 'Email', 'ollie@example.com');
+      await tapSpan(tester, LoginScreen.forgotLabel);
+      expect(location(container), Routes.forgotPassword);
+      final field = tester.widget<AppTextField>(find.byType(AppTextField));
+      expect(field.controller!.text, 'ollie@example.com');
+      expect(
+        button(tester, ForgotPasswordScreen.sendLabel).onPressed,
+        isNotNull,
+      );
     });
 
     testWidgets('error scenario shows the alert', (tester) async {
-      await pumpAuth(tester, Routes.forgotPassword, config: _errorConfig);
-      await type(tester, 'Email', 'ollie@example.com');
-      await tester.tap(find.widgetWithText(AppButton, 'Send reset link'));
+      await pumpAuth(
+        tester,
+        Routes.forgotPasswordFor('ollie@example.com'),
+        config: authErrorConfig,
+      );
+      await tester.tap(
+        find.widgetWithText(AppButton, ForgotPasswordScreen.sendLabel),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Could not send the link'), findsOneWidget);
-      expect(find.text('Check your email'), findsNothing);
+      expect(find.text(ForgotPasswordScreen.failureTitle), findsOneWidget);
+      expect(find.byType(ForgotPasswordScreen), findsOneWidget);
     });
   });
 
