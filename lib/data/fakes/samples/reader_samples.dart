@@ -111,6 +111,49 @@ const sampleSections = <String, List<ReaderSection>>{
   ],
 };
 
+/// CS10: the week-1 reviewer's summary.
+const sampleWeek1Summary = ReaderSummary(
+  materialId: _w1,
+  intro: 'Review the essentials from the Week 1 reviewer.',
+  points: [
+    ReaderPoint(
+      title: 'Input → Process → Output',
+      detail: 'A computer receives data, processes it, and presents a result.',
+    ),
+    ReaderPoint(
+      title: 'The CPU',
+      detail:
+          'The processor executes the instructions that tell a computer what '
+          'to do.',
+    ),
+    ReaderPoint(
+      title: 'Memory and storage',
+      detail:
+          'RAM is temporary working memory. Storage retains data when power '
+          'is off.',
+    ),
+  ],
+);
+
+/// CS11: the week-1 reviewer's worked example.
+const sampleWeek1Example = WorkedExample(
+  materialId: _w1,
+  title: 'From keystroke to screen',
+  intro:
+      'Typing a letter shows how input, processing, and output work together.',
+  steps: [
+    ReaderPoint(title: 'Input', detail: 'You press a key on the keyboard.'),
+    ReaderPoint(
+      title: 'Processing',
+      detail: 'The computer interprets the keystroke.',
+    ),
+    ReaderPoint(title: 'Output', detail: 'The display shows the letter.'),
+  ],
+);
+
+/// Summary intro of a reviewer without its own (provisional, GAP-53).
+const genericSummaryIntro = 'Review the essentials from this reviewer.';
+
 /// Name used in the AI "Based on your … Reviewer" label.
 const sampleMaterialLabels = <String, String>{
   _w1: 'Week 1: Computer Basics',

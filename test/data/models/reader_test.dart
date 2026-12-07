@@ -74,6 +74,35 @@ void main() {
     expect(map.copyWith(description: 'Y').topic, 'NETWORKING');
   });
 
+  test('ReaderPoint, ReaderSummary and WorkedExample (CS10, CS11)', () {
+    const point = ReaderPoint(title: 'The CPU', detail: 'Runs instructions.');
+    expect(point.copyWith().title, 'The CPU');
+    expect(point.copyWith(title: 'X').detail, 'Runs instructions.');
+    expect(point.copyWith(detail: 'Y').title, 'The CPU');
+
+    const summary = ReaderSummary(materialId: 'm', intro: 'i', points: [point]);
+    expect(summary.copyWith().materialId, 'm');
+    expect(summary.copyWith().intro, 'i');
+    expect(summary.copyWith(intro: 'j').points, [point]);
+    expect(summary.copyWith(points: []).intro, 'i');
+    expect(const ReaderSummary(materialId: 'm', intro: '').points, isEmpty);
+
+    const example = WorkedExample(
+      materialId: 'm',
+      title: 't',
+      intro: 'i',
+      steps: [point],
+    );
+    expect(example.copyWith().title, 't');
+    expect(example.copyWith().intro, 'i');
+    expect(example.copyWith(title: 'u').steps, [point]);
+    expect(example.copyWith(steps: []).materialId, 'm');
+    expect(
+      const WorkedExample(materialId: 'm', title: 't', intro: 'i').steps,
+      isEmpty,
+    );
+  });
+
   test('Transcript', () {
     const sentence = TranscriptSentence(
       text: 'Hi',

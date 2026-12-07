@@ -75,6 +75,56 @@ final class FakeReaderRepository implements ReaderRepository {
         );
       });
 
+  /// Week 1 has the design's summary; another reviewer lists its sections,
+  /// each with its first sentence. The empty scenario has no points.
+  @override
+  Future<ReaderSummary> fetchSummary(String materialId) => _config.answer(
+    'fetchSummary',
+    () {
+      final sections = _sections(materialId);
+      if (materialId == sampleWeek1Summary.materialId) {
+        return sampleWeek1Summary;
+      }
+      return ReaderSummary(
+        materialId: materialId,
+        intro: genericSummaryIntro,
+        points: [
+          for (final s in sections)
+            ReaderPoint(
+              title: s.title,
+              detail: s.paragraphs.isEmpty
+                  ? ''
+                  : _firstSentence(s.paragraphs.first),
+            ),
+        ],
+      );
+    },
+    empty: () {
+      _sections(materialId);
+      return ReaderSummary(materialId: materialId, intro: genericSummaryIntro);
+    },
+  );
+
+  /// Only week 1 has a worked example (CS11).
+  @override
+  Future<WorkedExample?> fetchWorkedExample(String materialId) =>
+      _config.answer(
+        'fetchWorkedExample',
+        () {
+          _sections(materialId);
+          return materialId == sampleWeek1Example.materialId
+              ? sampleWeek1Example
+              : null;
+        },
+        empty: () {
+          _sections(materialId);
+          return null;
+        },
+      );
+
+  static String _firstSentence(String paragraph) =>
+      paragraph.split(RegExp(r'(?<=[.!?])\s+')).first;
+
   @override
   Future<Transcript> fetchTranscript(String materialId) =>
       _config.answer('fetchTranscript', () {

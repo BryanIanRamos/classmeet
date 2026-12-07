@@ -108,6 +108,53 @@ void main() {
       );
     });
 
+    test('CS10: the week-1 summary has the three points', () async {
+      final summary = await repo.fetchSummary('week-1');
+      expect(summary.intro, 'Review the essentials from the Week 1 reviewer.');
+      expect(summary.points.map((p) => p.title), [
+        'Input → Process → Output',
+        'The CPU',
+        'Memory and storage',
+      ]);
+      expect(
+        summary.points.last.detail,
+        'RAM is temporary working memory. Storage retains data when power is '
+        'off.',
+      );
+    });
+
+    test('other summaries list their sections and first sentences', () async {
+      final summary = await repo.fetchSummary('data-structures-reviewer');
+      expect(summary.intro, 'Review the essentials from this reviewer.');
+      expect(summary.points.single.title, 'Stacks and queues');
+      expect(
+        summary.points.single.detail,
+        'A stack is last in, first out: the newest item is removed first.',
+      );
+    });
+
+    test('CS11: week 1 has the keystroke example; others none', () async {
+      final example = await repo.fetchWorkedExample('week-1');
+      expect(example!.title, 'From keystroke to screen');
+      expect(
+        example.intro,
+        'Typing a letter shows how input, processing, and output work '
+        'together.',
+      );
+      expect(example.steps.map((s) => '${s.title}: ${s.detail}'), [
+        'Input: You press a key on the keyboard.',
+        'Processing: The computer interprets the keystroke.',
+        'Output: The display shows the letter.',
+      ]);
+      expect(await repo.fetchWorkedExample('week-2'), isNull);
+    });
+
+    test('unknown materials throw for the summary and example', () {
+      final throwsRepo = throwsA(isA<RepositoryException>());
+      expect(repo.fetchSummary('nope'), throwsRepo);
+      expect(repo.fetchWorkedExample('nope'), throwsRepo);
+    });
+
     test('other materials get a mind map from their sections', () async {
       final map = await repo.fetchMindMap('week-3');
       expect(map.root.children.single.label, 'Computer hardware');
@@ -186,6 +233,8 @@ void main() {
       final r = FakeReaderRepository(_empty);
       expect(await r.fetchSections('week-1'), isEmpty);
       expect(await r.fetchHighlights('week-1'), isEmpty);
+      expect((await r.fetchSummary('week-1')).points, isEmpty);
+      expect(await r.fetchWorkedExample('week-1'), isNull);
     });
   });
 
@@ -197,6 +246,8 @@ void main() {
       expect(r.fetchHighlights('week-1'), throwsRepo);
       expect(r.fetchMindMap('week-1'), throwsRepo);
       expect(r.fetchTranscript('week-1'), throwsRepo);
+      expect(r.fetchSummary('week-1'), throwsRepo);
+      expect(r.fetchWorkedExample('week-1'), throwsRepo);
       expect(
         r.addHighlight(
           const Highlight(

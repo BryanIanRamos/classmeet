@@ -57,6 +57,14 @@ final class _Frame89Reader implements ReaderRepository {
       _base.addHighlight(highlight);
 
   @override
+  Future<ReaderSummary> fetchSummary(String materialId) =>
+      _base.fetchSummary(materialId);
+
+  @override
+  Future<WorkedExample?> fetchWorkedExample(String materialId) =>
+      _base.fetchWorkedExample(materialId);
+
+  @override
   Future<MindMap> fetchMindMap(String materialId) =>
       _base.fetchMindMap(materialId);
 }

@@ -180,6 +180,71 @@ final class MindMap {
   );
 }
 
+/// One line of a reviewer's summary (CS10: "The CPU" over "The processor
+/// executes the instructions…") or one step of a worked example (CS11:
+/// "Input" over "You press a key on the keyboard.").
+final class ReaderPoint {
+  const ReaderPoint({required this.title, required this.detail});
+
+  final String title;
+  final String detail;
+
+  ReaderPoint copyWith({String? title, String? detail}) =>
+      ReaderPoint(title: title ?? this.title, detail: detail ?? this.detail);
+}
+
+/// A reviewer's summary (CS10, the reader's Summary): an [intro] ("Review the
+/// essentials from the Week 1 reviewer.") over its key [points].
+final class ReaderSummary {
+  const ReaderSummary({
+    required this.materialId,
+    required this.intro,
+    this.points = const [],
+  });
+
+  final String materialId;
+  final String intro;
+  final List<ReaderPoint> points;
+
+  ReaderSummary copyWith({
+    String? materialId,
+    String? intro,
+    List<ReaderPoint>? points,
+  }) => ReaderSummary(
+    materialId: materialId ?? this.materialId,
+    intro: intro ?? this.intro,
+    points: points ?? this.points,
+  );
+}
+
+/// A worked example of a reviewer (CS11): its [title] ("From keystroke to
+/// screen"), an [intro], and the [steps] in order (the page numbers them).
+final class WorkedExample {
+  const WorkedExample({
+    required this.materialId,
+    required this.title,
+    required this.intro,
+    this.steps = const [],
+  });
+
+  final String materialId;
+  final String title;
+  final String intro;
+  final List<ReaderPoint> steps;
+
+  WorkedExample copyWith({
+    String? materialId,
+    String? title,
+    String? intro,
+    List<ReaderPoint>? steps,
+  }) => WorkedExample(
+    materialId: materialId ?? this.materialId,
+    title: title ?? this.title,
+    intro: intro ?? this.intro,
+    steps: steps ?? this.steps,
+  );
+}
+
 /// One sentence of the listen-tab transcript (89).
 final class TranscriptSentence {
   const TranscriptSentence({

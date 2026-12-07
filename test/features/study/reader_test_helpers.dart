@@ -45,4 +45,12 @@ class TestReaderRepository implements ReaderRepository {
   @override
   Future<Transcript> fetchTranscript(String materialId) =>
       onTranscript?.call(materialId, base) ?? base.fetchTranscript(materialId);
+
+  @override
+  Future<ReaderSummary> fetchSummary(String materialId) =>
+      base.fetchSummary(materialId);
+
+  @override
+  Future<WorkedExample?> fetchWorkedExample(String materialId) =>
+      base.fetchWorkedExample(materialId);
 }
