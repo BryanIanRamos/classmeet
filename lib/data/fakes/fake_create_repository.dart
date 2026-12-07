@@ -22,6 +22,7 @@ class FakeCreateRepository implements CreateRepository {
   final WalletRepository _wallet;
   var _nextJob = 1;
   var _nextQuiz = 1;
+  var _nextManual = 1;
 
   @override
   Future<List<Draft>> fetchDrafts() =>
@@ -93,4 +94,30 @@ class FakeCreateRepository implements CreateRepository {
     );
     yield job(GenerationStage.done, 4, quizId: quizId);
   }
+
+  /// The quiz joins the [FakeQuizRepository] with its one question, as
+  /// "Manual quiz · 1 question" (no class).
+  @override
+  Future<Quiz> saveManualQuiz(ManualQuizDraft draft) =>
+      _config.answer('saveManualQuiz', () {
+        final quizId = 'manual-${_nextManual++}';
+        final quiz = Quiz(
+          id: quizId,
+          title: draft.title.trim(),
+          classCode: '',
+          questionCount: 1,
+          difficulty: Difficulty.mixed,
+          types: const {QuestionType.multipleChoice},
+          isManual: true,
+        );
+        _quizzes.addQuiz(quiz, [
+          Question(
+            id: '$quizId-q1',
+            prompt: draft.prompt.trim(),
+            options: draft.options,
+            correctIndex: draft.correctIndex,
+          ),
+        ]);
+        return quiz;
+      });
 }

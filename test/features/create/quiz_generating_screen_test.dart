@@ -5,6 +5,7 @@ import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/create_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -26,6 +27,10 @@ class _Create implements CreateRepository {
 
   @override
   Future<List<Draft>> fetchDrafts() async => const [];
+
+  @override
+  Future<Quiz> saveManualQuiz(ManualQuizDraft draft) =>
+      throw UnimplementedError();
 
   @override
   Stream<GenerationJob> generateQuiz(QuizSetup setup) {

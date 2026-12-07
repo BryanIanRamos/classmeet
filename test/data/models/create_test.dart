@@ -99,4 +99,46 @@ void main() {
       GenerationStage.failed,
     ]);
   });
+
+  group('ManualQuizDraft', () {
+    const design = ManualQuizDraft(
+      title: 'Computer Basics Practice',
+      prompt: 'Which device is used to enter text?',
+      correctAnswer: 'Keyboard',
+      otherOptions: ['Monitor', 'Printer', 'Speaker'],
+    );
+
+    test('the correct answer goes in the middle of the choices (CP2)', () {
+      expect(design.options, ['Monitor', 'Printer', 'Keyboard', 'Speaker']);
+      expect(design.correctIndex, 2);
+      const two = ManualQuizDraft(correctAnswer: 'Yes', otherOptions: ['No']);
+      expect(two.options, ['No', 'Yes']);
+      expect(two.correctIndex, 1);
+      const three = ManualQuizDraft(
+        correctAnswer: ' B ',
+        otherOptions: ['A', 'C'],
+      );
+      expect(three.options, ['A', 'B', 'C']);
+      expect(three.correctIndex, 1);
+    });
+
+    test('complete with a title, a question, an answer and a choice', () {
+      expect(design.isComplete, isTrue);
+      expect(const ManualQuizDraft().isComplete, isFalse);
+      expect(design.copyWith(title: '  ').isComplete, isFalse);
+      expect(design.copyWith(prompt: '').isComplete, isFalse);
+      expect(design.copyWith(correctAnswer: ' ').isComplete, isFalse);
+      expect(design.copyWith(otherOptions: []).isComplete, isFalse);
+    });
+
+    test('copyWith keeps what it is not given', () {
+      final c = design.copyWith(title: 'T');
+      expect(
+        [c.title, c.prompt, c.correctAnswer],
+        ['T', design.prompt, design.correctAnswer],
+      );
+      expect(c.otherOptions, design.otherOptions);
+      expect(ManualQuizDraft.maxOtherOptions, 3);
+    });
+  });
 }

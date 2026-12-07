@@ -1,4 +1,5 @@
 import '../models/create.dart';
+import '../models/quiz.dart';
 
 /// Creating study tools (119–121) and the quiz wizard's generation (114–118).
 abstract interface class CreateRepository {
@@ -9,4 +10,8 @@ abstract interface class CreateRepository {
   /// [GenerationStage.done] (with the new quiz id) or
   /// [GenerationStage.failed]. Spends the tool's talon cost first.
   Stream<GenerationJob> generateQuiz(QuizSetup setup);
+
+  /// Saves the manual quiz [draft] (CP1–CP3) to the user's quizzes, newest
+  /// first, and returns it. Free: no Talons are spent.
+  Future<Quiz> saveManualQuiz(ManualQuizDraft draft);
 }

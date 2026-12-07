@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/create_repository.dart';
 import 'package:classmeet/features/create/application/quiz_draft_controller.dart';
@@ -14,6 +15,10 @@ import 'render_harness.dart';
 class _Reading implements CreateRepository {
   @override
   Future<List<Draft>> fetchDrafts() async => const [];
+
+  @override
+  Future<Quiz> saveManualQuiz(ManualQuizDraft draft) =>
+      throw UnimplementedError();
 
   @override
   Stream<GenerationJob> generateQuiz(QuizSetup setup) async* {

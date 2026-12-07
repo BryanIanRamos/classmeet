@@ -52,6 +52,56 @@ enum QuestionType {
   final String label;
 }
 
+/// What the manual quiz editor (CP1) holds: a title and one multiple-choice
+/// question, written by the user (CP1 edits one question, INC-48).
+final class ManualQuizDraft {
+  const ManualQuizDraft({
+    this.title = '',
+    this.prompt = '',
+    this.correctAnswer = '',
+    this.otherOptions = const [],
+  });
+
+  final String title;
+  final String prompt;
+  final String correctAnswer;
+
+  /// The wrong choices ("Monitor · Printer · Speaker"), at most
+  /// [maxOtherOptions].
+  final List<String> otherOptions;
+
+  /// A question has at most four choices (A–D, CP2).
+  static const maxOtherOptions = 3;
+
+  /// Everything a playable question needs is written.
+  bool get isComplete =>
+      title.trim().isNotEmpty &&
+      prompt.trim().isNotEmpty &&
+      correctAnswer.trim().isNotEmpty &&
+      otherOptions.isNotEmpty;
+
+  /// Where the correct answer goes among the choices: the middle, rounded
+  /// down the list ("C. Keyboard" of four, CP2). Provisional (INC-79).
+  int get correctIndex => (otherOptions.length + 1) ~/ 2;
+
+  /// The choices as the question shows them, the correct answer at
+  /// [correctIndex].
+  List<String> get options =>
+      [...otherOptions]..insert(correctIndex, correctAnswer.trim());
+
+  ManualQuizDraft copyWith({
+    String? title,
+    String? prompt,
+    String? correctAnswer,
+    List<String>? otherOptions,
+  }) => ManualQuizDraft(
+    title: title ?? this.title,
+    prompt: prompt ?? this.prompt,
+    correctAnswer: correctAnswer ?? this.correctAnswer,
+    otherOptions: otherOptions ?? this.otherOptions,
+  );
+}
+
 /// An unfinished item under "Continue creating" (121).
 final class Draft {
   const Draft({

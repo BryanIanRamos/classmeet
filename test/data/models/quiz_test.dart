@@ -83,4 +83,18 @@ void main() {
     expect(d.timed, isTrue);
     expect(d.askBeforeReveal, isTrue);
   });
+
+  test('a manual quiz', () {
+    const q = Quiz(
+      id: 'm',
+      title: 'T',
+      classCode: '',
+      questionCount: 1,
+      difficulty: Difficulty.mixed,
+      isManual: true,
+    );
+    expect(q.copyWith().isManual, isTrue);
+    expect(q.copyWith(isManual: false).isManual, isFalse);
+    expect(q.isAiGenerated, isFalse);
+  });
 }

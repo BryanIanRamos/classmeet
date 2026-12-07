@@ -11,6 +11,7 @@ final class Quiz {
     this.types = const {},
     this.bestPercent,
     this.isAiGenerated = false,
+    this.isManual = false,
   });
 
   final String id;
@@ -24,6 +25,10 @@ final class Quiz {
   final int? bestPercent;
   final bool isAiGenerated;
 
+  /// Written by the user in the manual quiz editor (CP1); its [classCode] is
+  /// empty.
+  final bool isManual;
+
   Quiz copyWith({
     String? id,
     String? title,
@@ -33,6 +38,7 @@ final class Quiz {
     Set<QuestionType>? types,
     int? bestPercent,
     bool? isAiGenerated,
+    bool? isManual,
   }) => Quiz(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -42,6 +48,7 @@ final class Quiz {
     types: types ?? this.types,
     bestPercent: bestPercent ?? this.bestPercent,
     isAiGenerated: isAiGenerated ?? this.isAiGenerated,
+    isManual: isManual ?? this.isManual,
   );
 }
 

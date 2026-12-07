@@ -182,4 +182,44 @@ void main() {
     expect(wallet.spent, isEmpty);
     expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
   });
+
+  group('saveManualQuiz', () {
+    const draft = ManualQuizDraft(
+      title: ' Computer Basics Practice ',
+      prompt: 'Which device is used to enter text? ',
+      correctAnswer: 'Keyboard',
+      otherOptions: ['Monitor', 'Printer', 'Speaker'],
+    );
+
+    test('adds a free one-question quiz at the top of the list', () async {
+      final quiz = await repo.saveManualQuiz(draft);
+      expect(quiz.id, 'manual-1');
+      expect(quiz.title, 'Computer Basics Practice');
+      expect((quiz.classCode, quiz.questionCount), ('', 1));
+      expect(quiz.isManual, isTrue);
+      expect(quiz.isAiGenerated, isFalse);
+      expect(quiz.types, {QuestionType.multipleChoice});
+      expect(wallet.spent, isEmpty);
+
+      expect((await quizzes.fetchQuizzes()).first.id, quiz.id);
+      expect((await quizzes.fetchQuiz(quiz.id)).title, quiz.title);
+      final question = (await quizzes.fetchQuestions(quiz.id)).single;
+      expect(question.id, 'manual-1-q1');
+      expect(question.prompt, 'Which device is used to enter text?');
+      expect(question.options, ['Monitor', 'Printer', 'Keyboard', 'Speaker']);
+      expect(question.correctIndex, 2);
+      expect(question.type, QuestionType.multipleChoice);
+
+      expect((await repo.saveManualQuiz(draft)).id, 'manual-2');
+    });
+
+    test('the error scenario saves nothing', () async {
+      final r = FakeCreateRepository(_error, quizzes: quizzes, wallet: wallet);
+      await expectLater(
+        r.saveManualQuiz(draft),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
+    });
+  });
 }
