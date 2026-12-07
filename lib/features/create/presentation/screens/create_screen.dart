@@ -39,7 +39,8 @@ import '../widgets/create_tool_row.dart';
 /// deep link) and a tab goes to that tab's root.
 ///
 /// Navigation: the pill opens the talon credits; Quizzes opens the quiz wizard
-/// and every other tool its "coming soon" page (GAP-14, see [createToolRoute]);
+/// and every other tool its own page, or "coming soon" until it is built
+/// (GAP-14, see [createToolRoute]);
 /// a draft opens the same page as its tool (GAP: drafts cannot be resumed yet).
 /// While a page it opened is up, the screen ignores further taps, so a double
 /// tap opens one page.

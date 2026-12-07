@@ -34,6 +34,11 @@ class DevCatalog extends StatelessWidget {
     ('CP1', 'Manual quiz editor (CP2 preview, CP3 saved)', Routes.manualQuiz),
     ('CP4', 'Create flashcards (CP5 once made)', Routes.createFlashcards),
     (
+      'CP6',
+      'Create visual summary (CP7 once made)',
+      Routes.createVisualSummary,
+    ),
+    (
       'CS6',
       'Flashcards (tap to flip, swipe for the next card)',
       Routes.studyTool('flashcards'),
@@ -49,7 +54,7 @@ class DevCatalog extends StatelessWidget {
     Routes.addReviewerMore,
     Routes.studyTool('all'),
     Routes.readerNotes('week-1'),
-    Routes.createTool('visualSummaries'),
+    Routes.createTool('stepByStep'),
     Routes.quizBattle,
     Routes.leaderboard,
     Routes.myQuizzes,

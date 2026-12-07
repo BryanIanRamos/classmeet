@@ -12,6 +12,7 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/add_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
@@ -196,8 +197,8 @@ void main() {
     ) async {
       final container = await pumpTool(tester, 'mindMap');
       await tap(tester, 'Create a visual summary');
-      expect(location(container), Routes.createTool('visualSummaries'));
-      expect(find.byType(ComingSoonScreen), findsOneWidget); // Phase 19
+      expect(location(container), Routes.createVisualSummary);
+      expect(find.byType(AiToolSetupScreen), findsOneWidget);
     });
   });
 

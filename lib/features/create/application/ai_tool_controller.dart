@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/create.dart';
 import '../../../data/models/flashcard.dart';
 import '../../../data/models/material.dart';
+import '../../../data/models/reader.dart';
 import '../../../data/providers.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../study/application/study_materials_providers.dart';
@@ -35,7 +36,8 @@ final class AiToolRunState {
 }
 
 /// Runs one AI tool from its setup page. [generate] makes the tool's result
-/// from a reviewer and returns its id (a new deck's id for Flashcards), or
+/// from a reviewer and returns its id (a new deck's id for Flashcards, the
+/// reviewer's own for an aid the reader serves: the visual summary), or
 /// null when a run is going or it failed ([AiToolRunState.failed]: no
 /// Talon spent, or not enough). Afterwards the balance and the Study lists
 /// reload, so the new deck shows in My Materials (92). The provider stays
@@ -73,8 +75,17 @@ class AiToolController extends Notifier<AiToolRunState> {
       CreateTool.flashcards => (await create.generateFlashcards(
         sourceMaterialId: sourceMaterialId,
       )).id,
+      CreateTool.visualSummaries => await _aid(sourceMaterialId),
       _ => throw UnsupportedError('${tool.name} has no AI run yet'),
     };
+  }
+
+  /// An aid's run; the reader then serves it for [sourceMaterialId].
+  Future<String> _aid(String sourceMaterialId) async {
+    await ref
+        .read(createRepositoryProvider)
+        .generateStudyAid(tool, sourceMaterialId: sourceMaterialId);
+    return sourceMaterialId;
   }
 }
 
@@ -93,4 +104,18 @@ final flashcardsReadyProvider = FutureProvider.autoDispose
         ref.watch(materialRepositoryProvider).fetchMaterial(deckId),
       ).wait;
       return (deck: deck, material: material);
+    });
+
+/// What "Visual summary ready" (CP7) shows: the reviewer (its title heads
+/// the card) and its visual summary.
+typedef VisualSummaryView = ({StudyMaterial material, VisualSummary summary});
+
+/// The visual summary page of one reviewer, loaded together.
+final visualSummaryReadyProvider = FutureProvider.autoDispose
+    .family<VisualSummaryView, String>((ref, materialId) async {
+      final (material, summary) = await (
+        ref.watch(materialRepositoryProvider).fetchMaterial(materialId),
+        ref.watch(readerRepositoryProvider).fetchVisualSummary(materialId),
+      ).wait;
+      return (material: material, summary: summary);
     });

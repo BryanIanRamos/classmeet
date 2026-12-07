@@ -123,6 +123,11 @@ abstract final class Routes {
   static const createFlashcards = '/create/flashcards';
   static String flashcardsReady(String deckId) =>
       '/create/flashcards/ready/$deckId';
+
+  /// "Create visual summary" (CP6) and the reviewer's visual summary (CP7).
+  static const createVisualSummary = '/create/visual';
+  static String visualSummaryReady(String materialId) =>
+      '/create/visual/ready/$materialId';
   static const manualQuizPreview = '/create/manual/preview';
   static String manualQuizSaved(String quizId) =>
       '/create/manual/saved/$quizId';

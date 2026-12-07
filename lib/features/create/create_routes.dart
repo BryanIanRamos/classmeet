@@ -14,6 +14,7 @@ import 'presentation/screens/quiz_generating_screen.dart';
 import 'presentation/screens/quiz_preview_screen.dart';
 import 'presentation/screens/quiz_ready_screen.dart';
 import 'presentation/screens/quiz_source_screen.dart';
+import 'presentation/screens/visual_summary_ready_screen.dart';
 
 /// The full Create screen (121), the quiz wizard (114–118) and the manual
 /// quiz (CP1–CP3). Top-level, so
@@ -69,6 +70,21 @@ final createRoutes = <RouteBase>[
             path: 'ready/:deckId',
             builder: (_, state) =>
                 FlashcardsReadyScreen(deckId: state.pathParameters['deckId']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: 'visual',
+        builder: (_, _) => const AiToolSetupScreen(
+          tool: CreateTool.visualSummaries,
+          copy: AiToolCopy.visualSummary,
+        ),
+        routes: [
+          GoRoute(
+            path: 'ready/:materialId',
+            builder: (_, state) => VisualSummaryReadyScreen(
+              materialId: state.pathParameters['materialId']!,
+            ),
           ),
         ],
       ),

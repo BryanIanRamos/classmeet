@@ -13,6 +13,7 @@ import 'package:classmeet/features/create/presentation/screens/flashcards_ready_
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_editor_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_saved_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/visual_summary_ready_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -87,6 +88,17 @@ void main() {
     (
       'creation-practice/CP5_flashcards_ready_your_deck_is_ready',
       const FlashcardsReadyScreen(deckId: 'generated-flashcards-1'),
+    ),
+    (
+      'creation-practice/CP6_create_visual_summary_create_a_visual_summary',
+      const AiToolSetupScreen(
+        tool: CreateTool.visualSummaries,
+        copy: AiToolCopy.visualSummary,
+      ),
+    ),
+    (
+      'creation-practice/CP7_visual_summary_ready_input_process_output',
+      const VisualSummaryReadyScreen(materialId: 'week-1'),
     ),
   ]) {
     testWidgets(name, (tester) async {

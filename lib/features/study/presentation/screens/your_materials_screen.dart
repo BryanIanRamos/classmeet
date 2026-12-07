@@ -35,7 +35,7 @@ enum MaterialToolPage {
   ),
 
   /// "Your mind maps" (v2 CS8, `/study/tool/mindMap`): "Create a visual
-  /// summary" → the Create tool (CP6, Phase 19).
+  /// summary" → its Create tool (CP6, `/create/visual`).
   mindMaps(
     kind: MaterialKind.mindMap,
     title: 'Mind maps',

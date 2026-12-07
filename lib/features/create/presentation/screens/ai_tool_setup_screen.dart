@@ -51,11 +51,22 @@ final class AiToolCopy {
     setting: '10 cards · English',
     generateLabel: 'Generate flashcards',
   );
+
+  /// CP6.
+  static const visualSummary = AiToolCopy(
+    title: 'Create visual summary',
+    heading: 'Create a visual summary',
+    body: 'Organize the main ideas from your reviewer as a mind map.',
+    settingLabel: 'Output',
+    setting: 'Mind map · English',
+    generateLabel: 'Generate mind map',
+  );
 }
 
 /// The setup page of an AI tool of Create (v2 CP4 Flashcards, `/create/
-/// flashcards`; the Visual summary, Step-by-step and Reading summary pages
-/// follow it): what the Create sheet and screen open for the tool (GAP-14).
+/// flashcards`; CP6 Visual summary, `/create/visual`; the Step-by-step and
+/// Reading summary pages follow it): what the Create sheet and screen open
+/// for the tool (GAP-14).
 ///
 /// A status page: a Sage card ("AI CREATION · 1 TALON", or "· FREE TODAY"
 /// for a free tool, the tool's title and line, the magic wand), then
@@ -63,8 +74,9 @@ final class AiToolCopy {
 /// Basics"), the tool's setting row and "Cost" ("1 Talon · 24 available",
 /// or "Free today"), and the Generate button pinned at the bottom.
 ///
-/// Generate makes the result and opens it ("Flashcards ready", CP5, pushed,
-/// so Back returns here as the prototype does). It waits while a run goes,
+/// Generate makes the result and opens it ("Flashcards ready", CP5, or
+/// "Visual summary ready", CP7, pushed, so Back returns here as the
+/// prototype does). It waits while a run goes,
 /// and without enough Talons it is off under a notice with "Earn talons"
 /// (provisional until CP11, 19.5); a failed run shows a notice over the
 /// rows (provisional until CP10). Without reviewers the page says to add one
@@ -132,6 +144,7 @@ class AiToolSetupScreen extends ConsumerWidget {
     if (id == null || !context.mounted) return;
     final route = switch (tool) {
       CreateTool.flashcards => Routes.flashcardsReady(id),
+      CreateTool.visualSummaries => Routes.visualSummaryReady(id),
       _ => null,
     };
     if (route != null) await context.push<void>(route);
