@@ -88,6 +88,10 @@ void main() {
         await c.read(downloadRepositoryProvider).fetchPacks(),
         hasLength(3),
       );
+      expect(
+        await c.read(flashcardRepositoryProvider).fetchDecks(),
+        isNotEmpty,
+      );
 
       await c
           .read(aiRepositoryProvider)

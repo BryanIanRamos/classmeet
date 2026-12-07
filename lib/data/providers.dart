@@ -14,6 +14,7 @@ import 'fakes/fake_comment_repository.dart';
 import 'fakes/fake_config.dart';
 import 'fakes/fake_create_repository.dart';
 import 'fakes/fake_download_repository.dart';
+import 'fakes/fake_flashcard_repository.dart';
 import 'fakes/fake_leaderboard_repository.dart';
 import 'fakes/fake_material_repository.dart';
 import 'fakes/fake_mistake_repository.dart';
@@ -34,6 +35,7 @@ import 'repositories/class_repository.dart';
 import 'repositories/comment_repository.dart';
 import 'repositories/create_repository.dart';
 import 'repositories/download_repository.dart';
+import 'repositories/flashcard_repository.dart';
 import 'repositories/leaderboard_repository.dart';
 import 'repositories/material_repository.dart';
 import 'repositories/mistake_repository.dart';
@@ -119,6 +121,9 @@ final materialRepositoryProvider = Provider<MaterialRepository>(
 );
 final readerRepositoryProvider = Provider<ReaderRepository>(
   (ref) => FakeReaderRepository(_fakeConfig(ref)),
+);
+final flashcardRepositoryProvider = Provider<FlashcardRepository>(
+  (ref) => FakeFlashcardRepository(_fakeConfig(ref)),
 );
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => FakeAiRepository(
