@@ -12,6 +12,11 @@ abstract interface class CreateRepository {
   /// [GenerationStage.failed]. Spends the tool's talon cost first.
   Stream<GenerationJob> generateQuiz(QuizSetup setup);
 
+  /// Drops the generated quiz [quizId] from the user's quizzes: "Regenerate"
+  /// on "Review questions" (PP5) makes another in its place. The Talons it
+  /// cost are not returned.
+  Future<void> discardQuiz(String quizId);
+
   /// Saves the manual quiz [draft] (CP1–CP3) to the user's quizzes, newest
   /// first, and returns it. Free: no Talons are spent.
   Future<Quiz> saveManualQuiz(ManualQuizDraft draft);

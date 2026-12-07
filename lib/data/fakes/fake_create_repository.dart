@@ -111,6 +111,11 @@ class FakeCreateRepository implements CreateRepository {
     yield job(GenerationStage.done, 4, quizId: quizId);
   }
 
+  /// The quiz leaves the [FakeQuizRepository]; an unknown id is ignored.
+  @override
+  Future<void> discardQuiz(String quizId) =>
+      _config.answer('discardQuiz', () => _quizzes.removeQuiz(quizId));
+
   /// The quiz joins the [FakeQuizRepository] with its one question, as
   /// "Manual quiz · 1 question" (no class).
   @override

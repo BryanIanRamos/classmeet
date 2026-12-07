@@ -28,6 +28,9 @@ class _Reading implements CreateRepository {
       throw UnimplementedError();
 
   @override
+  Future<void> discardQuiz(String quizId) => throw UnimplementedError();
+
+  @override
   Future<FlashcardDeck> generateFlashcards({
     required String sourceMaterialId,
   }) => throw UnimplementedError();

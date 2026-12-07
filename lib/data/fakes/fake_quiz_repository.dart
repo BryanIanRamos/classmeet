@@ -29,6 +29,12 @@ class FakeQuizRepository implements QuizRepository {
     _questions[quiz.id] = List.of(questions);
   }
 
+  /// Removes a quiz added with [addQuiz] (and its questions). Fake-only.
+  void removeQuiz(String quizId) {
+    _quizzes.removeWhere((q) => q.id == quizId);
+    _questions.remove(quizId);
+  }
+
   /// Adds a practice set: [fetchQuiz] and [fetchQuestions] serve it, but
   /// [fetchQuizzes] does not list it. Fake-only (the attempt fake's mistake
   /// practice).

@@ -186,6 +186,35 @@ void main() {
     expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
   });
 
+  group('discardQuiz', () {
+    test('drops a generated quiz and its questions, keeps the rest', () async {
+      final quizId =
+          (await repo.generateQuiz(const QuizSetup()).toList()).last.quizId!;
+      expect((await quizzes.fetchQuizzes()).first.id, quizId);
+      await repo.discardQuiz(quizId);
+      final left = await quizzes.fetchQuizzes();
+      expect(left, hasLength(sampleQuizzes.length));
+      expect(left.map((q) => q.id), isNot(contains(quizId)));
+      expect(wallet.spent, hasLength(1), reason: 'not refunded');
+    });
+
+    test('an unknown id changes nothing', () async {
+      await repo.discardQuiz('nope');
+      expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
+    });
+
+    test('the error scenario throws and keeps the quiz', () async {
+      final quizId =
+          (await repo.generateQuiz(const QuizSetup()).toList()).last.quizId!;
+      final r = FakeCreateRepository(_error, quizzes: quizzes, wallet: wallet);
+      await expectLater(
+        r.discardQuiz(quizId),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect((await quizzes.fetchQuizzes()).first.id, quizId);
+    });
+  });
+
   group('saveManualQuiz', () {
     const draft = ManualQuizDraft(
       title: ' Computer Basics Practice ',
