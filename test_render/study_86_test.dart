@@ -17,8 +17,11 @@ import 'render_harness.dart';
 /// The fake materials, except that one file never finishes: `IMG_2041.jpg`
 /// stops at 40 %, as in the design (frame 86).
 class _FrozenUploads implements MaterialRepository {
-  _FrozenUploads({this.failUploads = false, this.failCreate = false})
-    : _fake = FakeMaterialRepository(FakeConfig.instant);
+  _FrozenUploads({
+    this.failUploads = false,
+    this.failAll = false,
+    this.failCreate = false,
+  }) : _fake = FakeMaterialRepository(FakeConfig.instant);
 
   static const stuckName = 'IMG_2041.jpg';
 
@@ -27,12 +30,15 @@ class _FrozenUploads implements MaterialRepository {
   /// The stuck file fails instead (for the failed-row render).
   final bool failUploads;
 
+  /// Every upload fails ("Couldn't import the file", CS12).
+  final bool failAll;
+
   /// Creating the reviewer fails (for the error notice).
   final bool failCreate;
 
   @override
   Stream<UploadItem> upload(String fileName, int totalBytes) {
-    if (failUploads && fileName == stuckName) {
+    if (failAll || (failUploads && fileName == stuckName)) {
       return Stream<UploadItem>.error(StateError('upload failed'));
     }
     if (fileName != stuckName) return _fake.upload(fileName, totalBytes);
@@ -110,6 +116,27 @@ void main() {
     );
   });
 
+  testWidgets("CS12 couldn't import the file", (tester) async {
+    await renderScreen(
+      tester,
+      'classes-study/CS12_add_reviewer_couldn_t_import_the_file',
+      const AddReviewerScreen(),
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        materialRepositoryProvider.overrideWithValue(
+          _FrozenUploads(failAll: true),
+        ),
+      ],
+      prepare: (tester) async {
+        _controller(tester).startUpload(
+          'IMG_2042.jpg',
+          SampleNotePicker.photoBytes,
+          source: AddReviewerSource.uploadFile,
+        );
+      },
+    );
+  });
+
   // The states below have no reference: renders for reviewing the look.
   testWidgets('86 first visit, nothing added yet', (tester) async {
     await renderScreen(
@@ -135,6 +162,9 @@ void main() {
       fullPage: true,
       prepare: (tester) async {
         await addDesignUploads(tester);
+        await tester.pumpAndSettle();
+        // Back from "Couldn't import the file" (CS12) to the page.
+        _controller(tester).dismissInterruption();
         await tester.pumpAndSettle();
         await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();

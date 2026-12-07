@@ -11,6 +11,7 @@ import '../../../../core/widgets/display/section_header.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../application/add_reviewer_controller.dart';
 import '../widgets/add_reviewer_footer.dart';
+import '../widgets/add_reviewer_interrupted.dart';
 import '../widgets/add_reviewer_more_ways.dart';
 import '../widgets/add_reviewer_paste_sheet.dart';
 import '../widgets/add_reviewer_recap_card.dart';
@@ -40,6 +41,11 @@ import '../widgets/add_reviewer_uploads_section.dart';
 /// and replaces this screen with the reader on it; a failure shows an error
 /// notice above the button and Continue works again. The page scrolls above
 /// the pinned footer; the keyboard of the paste sheet does not squeeze it.
+///
+/// When an upload breaks off, "Couldn't import the file" (v2 CS12,
+/// [AddReviewerInterrupted]) covers the page: Try again uploads the failed
+/// files again, and Back (the bar's or the system's) returns to the page,
+/// where the failed rows keep their Retry and ✕.
 class AddReviewerScreen extends ConsumerStatefulWidget {
   const AddReviewerScreen({super.key});
 
@@ -88,6 +94,23 @@ class _AddReviewerScreenState extends ConsumerState<AddReviewerScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(addReviewerControllerProvider);
+    final interrupted = state.showsInterruption;
+    return PopScope(
+      canPop: !interrupted,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _controller.dismissInterruption();
+      },
+      child: interrupted
+          ? AddReviewerInterrupted(
+              fileNames: [for (final u in state.failedUploads) u.fileName],
+              onTryAgain: _controller.retryFailed,
+              onBack: _controller.dismissInterruption,
+            )
+          : _page(state),
+    );
+  }
+
+  Widget _page(AddReviewerState state) {
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       // The page has no field; the paste sheet handles the keyboard itself.

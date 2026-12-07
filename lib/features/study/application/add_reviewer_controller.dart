@@ -67,6 +67,7 @@ final class AddReviewerState {
     this.creating = false,
     this.createFailed = false,
     this.created,
+    this.interrupted = false,
   });
 
   /// Whether the class list is loading, loaded or failed. A reload keeps the
@@ -98,6 +99,20 @@ final class AddReviewerState {
 
   /// The reviewer that was created. Set once; the screen moves on to it.
   final StudyMaterial? created;
+
+  /// An upload broke off since the student last saw "Couldn't import the
+  /// file" (CS12); cleared by its Try again and Back.
+  final bool interrupted;
+
+  /// The files whose upload broke off, in the order they were added.
+  List<UploadEntry> get failedUploads => [
+    for (final u in uploads)
+      if (u.failed) u,
+  ];
+
+  /// "Couldn't import the file" (CS12) covers the page: an upload broke off
+  /// and its row is still there.
+  bool get showsInterruption => interrupted && uploads.any((u) => u.failed);
 
   /// The class in "Save to": the one picked, else the first. Null while
   /// there are no classes.
@@ -142,6 +157,7 @@ final class AddReviewerState {
     bool? creating,
     bool? createFailed,
     StudyMaterial? created,
+    bool? interrupted,
   }) => AddReviewerState(
     classesStatus: classesStatus ?? this.classesStatus,
     classes: classes ?? this.classes,
@@ -153,6 +169,7 @@ final class AddReviewerState {
     creating: creating ?? this.creating,
     createFailed: createFailed ?? this.createFailed,
     created: created ?? this.created,
+    interrupted: interrupted ?? this.interrupted,
   );
 }
 
@@ -188,7 +205,10 @@ const fallbackReviewerTitle = 'New reviewer';
 /// **Uploads.** Each [UploadEntry] listens to its own `upload` stream.
 /// [remove] cancels a file still going up or drops a finished or failed one;
 /// a stream that fails, or ends before the last byte, marks its row failed
-/// and [retry] starts it again. Every stream is cancelled when the screen is
+/// and [retry] starts it again. A failure also raises "Couldn't import the
+/// file" (v2 CS12, [AddReviewerState.showsInterruption]): [retryFailed]
+/// starts every failed file again, [dismissInterruption] returns to the
+/// page, where the failed rows keep their Retry. Every stream is cancelled when the screen is
 /// left, and answers that arrive afterwards are dropped (`ref.mounted`).
 ///
 /// **Classes.** The "Save to" list loads by itself; a failed or empty list is
@@ -382,9 +402,18 @@ class AddReviewerController extends Notifier<AddReviewerState> {
     );
   }
 
+  /// The upload of the row [id] broke off: the row says so, and "Couldn't
+  /// import the file" (CS12) shows.
   void _fail(int id) {
     _subscriptions.remove(id);
-    _change(id, (e) => e.copyWith(failed: true));
+    if (!ref.mounted || _entry(id) == null) return;
+    state = state.copyWith(
+      uploads: [
+        for (final e in state.uploads)
+          e.id == id ? e.copyWith(failed: true) : e,
+      ],
+      interrupted: true,
+    );
   }
 
   /// The stream closed: a file that is not complete by now broke off.
@@ -419,6 +448,21 @@ class AddReviewerController extends Notifier<AddReviewerState> {
       ),
     );
     _listen(id);
+  }
+
+  /// "Try again" on "Couldn't import the file" (CS12): uploads every failed
+  /// file again and goes back to the page.
+  void retryFailed() {
+    state = state.copyWith(interrupted: false);
+    for (final entry in state.failedUploads) {
+      retry(entry.id);
+    }
+  }
+
+  /// Back on "Couldn't import the file" (CS12): the page again, with the
+  /// failed rows and their Retry.
+  void dismissInterruption() {
+    state = state.copyWith(interrupted: false);
   }
 
   /// "Just had class?" toggle. Not acted on yet (GAP-31).

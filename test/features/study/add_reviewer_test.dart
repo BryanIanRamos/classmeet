@@ -6,6 +6,8 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_card.dart';
+import 'package:classmeet/core/widgets/display/app_info_row.dart';
+import 'package:classmeet/core/widgets/display/app_status_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
@@ -18,6 +20,7 @@ import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/features/study/application/add_reviewer_controller.dart';
 import 'package:classmeet/features/study/presentation/screens/add_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_footer.dart';
+import 'package:classmeet/features/study/presentation/widgets/add_reviewer_interrupted.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_more_ways.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_paste_sheet.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_recap_card.dart';
@@ -342,6 +345,42 @@ void main() {
         ..end();
       await pumpEventQueue();
       expect(h.state.uploads.single.failed, isTrue);
+    });
+
+    test('a failure raises CS12; Back and Try again clear it', () async {
+      final materials = StubMaterials(manualUploads: true);
+      final h = await ControllerHarness.open(materials: materials);
+      h.controller
+        ..startUpload('a.pdf', 1000)
+        ..startUpload('b.pdf', 1000);
+      expect(h.state.showsInterruption, isFalse);
+      materials.handles[0].fail();
+      await pumpEventQueue();
+      expect(h.state.interrupted, isTrue);
+      expect(h.state.showsInterruption, isTrue);
+      expect([for (final u in h.state.failedUploads) u.fileName], ['a.pdf']);
+
+      h.controller.dismissInterruption();
+      expect(h.state.showsInterruption, isFalse);
+      expect(h.state.uploads.first.failed, isTrue, reason: 'the row stays');
+
+      materials.handles[1].fail();
+      await pumpEventQueue();
+      expect(h.state.failedUploads, hasLength(2));
+      h.controller.retryFailed();
+      expect(h.state.showsInterruption, isFalse);
+      expect(h.state.failedUploads, isEmpty);
+      expect(materials.handles, hasLength(4));
+    });
+
+    test('removing the failed row leaves nothing to show', () async {
+      final materials = StubMaterials(manualUploads: true);
+      final h = await ControllerHarness.open(materials: materials);
+      h.controller.startUpload('a.pdf', 1000);
+      materials.lastHandle.fail();
+      await pumpEventQueue();
+      h.controller.remove(h.state.uploads.single.id);
+      expect(h.state.showsInterruption, isFalse);
     });
 
     test('an upload call that throws is a failure too', () async {
@@ -1051,6 +1090,9 @@ void main() {
       await _tap(tester, find.text('Upload file'));
       materials.lastHandle.fail();
       await h.flush();
+      // "Couldn't import the file" (CS12) first; its Back shows the row.
+      expect(find.byType(AddReviewerInterrupted), findsOneWidget);
+      await _tap(tester, find.byIcon(AppIcons.chevronLeft));
 
       expect(find.text('Upload failed'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
@@ -1066,11 +1108,13 @@ void main() {
 
       materials.lastHandle.fail();
       await h.flush();
+      await _tap(tester, find.byIcon(AppIcons.chevronLeft));
       await _tap(
         tester,
         _inRow(1, find.byKey(const ValueKey('upload-action'))),
       );
       expect(find.byType(AddReviewerUploadRow), findsNothing);
+      expect(h.location, Routes.addReviewer);
     });
 
     testWidgets('the error scenario: the upload fails, and so do the classes', (
@@ -1078,10 +1122,19 @@ void main() {
     ) async {
       await ScreenHarness.open(tester, config: errorConfig);
       await _tap(tester, find.text('Upload file'));
+      expect(find.text(AddReviewerInterrupted.heading), findsOneWidget);
+      await _tap(tester, find.text(AddReviewerInterrupted.tryAgainLabel));
+      expect(
+        find.text(AddReviewerInterrupted.heading),
+        findsOneWidget,
+        reason: 'fails again',
+      );
+      await _tap(tester, find.byIcon(AppIcons.chevronLeft));
       expect(find.text('Upload failed'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
+      expect(find.text(AddReviewerSaveTo.failedTitle), findsOneWidget);
       await _tap(tester, find.text('Retry'));
-      expect(find.text('Upload failed'), findsOneWidget, reason: 'fails again');
+      expect(find.byType(AddReviewerInterrupted), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1108,6 +1161,154 @@ void main() {
       expect(h.location, Routes.addReviewer);
       expect(h.state.uploads, isEmpty);
     });
+  });
+
+  group("AddReviewerScreen: Couldn't import the file (CS12)", () {
+    Future<(ScreenHarness, StubMaterials)> failed(
+      WidgetTester tester, {
+      Size size = const Size(428, 926),
+      List<String> names = const ['IMG_2042.jpg'],
+    }) async {
+      final materials = StubMaterials(manualUploads: true);
+      final h = await ScreenHarness.open(
+        tester,
+        size: size,
+        materials: materials,
+      );
+      for (final name in names) {
+        h.controller.startUpload(name, 2 * _megabyte);
+      }
+      for (final handle in materials.handles) {
+        handle
+          ..progress(0.4)
+          ..fail();
+      }
+      await h.flush();
+      return (h, materials);
+    }
+
+    testWidgets('a broken-off upload covers the page with CS12', (
+      tester,
+    ) async {
+      final (h, _) = await failed(tester);
+      expect(find.byType(AddReviewerInterrupted), findsOneWidget);
+      expect(find.text(AddReviewerScreen.heading), findsNothing);
+      for (final text in [
+        'Add reviewer',
+        'IMPORT INTERRUPTED',
+        "Couldn't import the file",
+        'Your original file is unchanged. Try again or pick another file.',
+        'Try again',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
+      expect(card.tone, AppStatusTone.talon);
+      expect(card.icon, AppIcons.triangleAlert);
+      final row = tester.widget<AppInfoRow>(find.byType(AppInfoRow));
+      expect((row.title, row.caption), ('IMG_2042.jpg', 'Upload interrupted'));
+      expect(h.location, Routes.addReviewer);
+    });
+
+    testWidgets('geometry at 428 matches the spec', (tester) async {
+      await failed(tester);
+      final card = tester.getRect(find.byType(AppStatusCard));
+      expect(card.topLeft, const Offset(24, 48 + 18));
+      expect(card.size, const Size(380, 126));
+      final row = tester.getRect(find.byType(AppInfoRow));
+      expect(row.top, card.bottom + 20);
+      expect(row.size, const Size(380, 69));
+    });
+
+    testWidgets('Try again uploads it again, back on the page', (tester) async {
+      final (h, materials) = await failed(tester);
+      await _tap(tester, find.text('Try again'));
+      expect(materials.handles, hasLength(2));
+      expect(find.byType(AddReviewerInterrupted), findsNothing);
+      expect(find.byType(AppProgressBar), findsOneWidget);
+      materials.lastHandle.finish();
+      await h.flush();
+      expect(find.text('Upload failed'), findsNothing);
+      expect(h.state.hasFinishedUpload, isTrue);
+    });
+
+    testWidgets('Back returns to the page with the failed row', (tester) async {
+      final (h, materials) = await failed(tester);
+      await _tap(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(find.byType(AddReviewerInterrupted), findsNothing);
+      expect(find.text(AddReviewerScreen.heading), findsOneWidget);
+      expect(find.text('Upload failed'), findsOneWidget);
+      expect(materials.handles, hasLength(1), reason: 'nothing restarted');
+      expect(h.location, Routes.addReviewer);
+    });
+
+    testWidgets('the system back returns to the page, not the one before', (
+      tester,
+    ) async {
+      final (h, _) = await failed(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AddReviewerInterrupted), findsNothing);
+      expect(find.byType(AddReviewerScreen), findsOneWidget);
+      expect(h.location, Routes.addReviewer);
+      // The next one leaves, as before.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('start'), findsOneWidget);
+    });
+
+    testWidgets('a later failure shows it again', (tester) async {
+      final (h, materials) = await failed(tester);
+      await _tap(tester, find.byIcon(AppIcons.chevronLeft));
+      h.controller.startUpload('Lecture_notes.pdf', 3 * _megabyte);
+      await h.flush();
+      expect(find.byType(AddReviewerInterrupted), findsNothing);
+      materials.lastHandle.fail();
+      await h.flush();
+      expect(find.byType(AddReviewerInterrupted), findsOneWidget);
+      expect(
+        [
+          for (final row in tester.widgetList<AppInfoRow>(
+            find.byType(AppInfoRow),
+          ))
+            row.title,
+        ],
+        ['IMG_2042.jpg', 'Lecture_notes.pdf'],
+      );
+    });
+
+    testWidgets('two files: the plural copy, and Try again restarts both', (
+      tester,
+    ) async {
+      final (_, materials) = await failed(
+        tester,
+        names: ['IMG_2042.jpg', 'Lecture_notes.pdf'],
+      );
+      expect(find.text(AddReviewerInterrupted.headingMany), findsOneWidget);
+      expect(find.text(AddReviewerInterrupted.bodyMany), findsOneWidget);
+      expect(find.byType(AppInfoRow), findsNWidgets(2));
+      await _tap(tester, find.text('Try again'));
+      expect(materials.handles, hasLength(4));
+      expect(find.byType(AppProgressBar), findsNWidgets(2));
+    });
+
+    for (final size in const [Size(360, 640), Size(320, 568)]) {
+      testWidgets('fits ${size.width.round()} wide with large text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await failed(
+          tester,
+          size: size,
+          names: [
+            'Introduction_to_Computing_Week_12_Final_Revision_Notes_v3.pdf',
+          ],
+        );
+        expect(find.byType(AddReviewerInterrupted), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('AddReviewerScreen: Paste text', () {
@@ -1605,6 +1806,9 @@ void main() {
           materials.handles[1].progress(0.4);
           materials.handles[2].fail();
           await h.flush();
+          expect(find.byType(AddReviewerInterrupted), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'the import failure');
+          await _tap(tester, find.byIcon(AppIcons.chevronLeft));
           expect(tester.takeException(), isNull, reason: 'going up and failed');
 
           materials.handles[1].finish();
