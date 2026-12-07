@@ -1,10 +1,12 @@
+import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
-import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/wallet.dart';
+import 'package:classmeet/features/create/presentation/screens/not_enough_talons_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/quiz_generating_screen.dart';
 import 'package:classmeet/features/create/presentation/widgets/quiz_summary_table.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:flutter/material.dart';
@@ -105,7 +107,7 @@ void main() {
       );
     });
 
-    testWidgets('too few talons: a notice, and Continue is off', (
+    testWidgets('too few talons: Continue opens Not enough Talons', (
       tester,
     ) async {
       await pumpWizard(
@@ -115,17 +117,15 @@ void main() {
           walletProvider.overrideWith((ref) async => const Wallet(talons: 1)),
         ],
       );
-      expect(find.byType(AppAlert), findsOneWidget);
-      expect(
-        find.text(
-          'This quiz costs 2 talons and you have 1. Earn more to make it.',
-        ),
-        findsOneWidget,
-      );
-      expect(_continue(tester).onPressed, isNull);
-      await tester.tap(find.text('Earn talons'));
+      expect(_continue(tester).onPressed, isNotNull);
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.talonCredits);
+      expect(location(tester), Routes.quizShort);
+      expect(find.byType(NotEnoughTalonsScreen), findsOneWidget);
+      expect(find.byType(QuizGeneratingScreen), findsNothing);
+      await tester.tap(find.byIcon(AppIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.quizPreview);
     });
 
     testWidgets('exactly enough talons is enough', (tester) async {
@@ -136,8 +136,10 @@ void main() {
           walletProvider.overrideWith((ref) async => const Wallet(talons: 2)),
         ],
       );
-      expect(find.byType(AppAlert), findsNothing);
-      expect(_continue(tester).onPressed, isNotNull);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      // Made at once on the instant fakes: 117 moves on to 118.
+      expect(location(tester), startsWith('/create/quiz/ready/'));
     });
 
     testWidgets('failed and empty reviewers keep Continue off', (tester) async {

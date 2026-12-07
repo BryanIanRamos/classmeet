@@ -3,7 +3,6 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_info_row.dart';
 import 'package:classmeet/core/widgets/display/app_status_card.dart';
-import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
@@ -17,7 +16,9 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/create/application/ai_tool_controller.dart';
 import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/not_enough_talons_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/visual_summary_ready_screen.dart';
+import 'package:classmeet/features/create/presentation/widgets/generation_interrupted_page.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_visual_view.dart';
@@ -120,17 +121,25 @@ void main() {
       expect(find.text('1 Talon · 23 available'), findsOneWidget);
     });
 
-    testWidgets('not enough Talons: Generate off', (tester) async {
+    testWidgets('not enough Talons: Generate opens Not enough Talons', (
+      tester,
+    ) async {
       await pumpHome(
         tester,
         location: Routes.createVisualSummary,
         overrides: [walletProvider.overrideWith((ref) async => const Wallet())],
       );
-      expect(find.text(AiToolSetupScreen.shortTitle), findsOneWidget);
-      expect(_button(tester, 'Generate mind map').onPressed, isNull);
+      await _tap(tester, 'Generate mind map');
+      expect(location(tester), Routes.talonsShort(Routes.createVisualSummary));
+      expect(
+        find.text(NotEnoughTalonsScreen.bodyOf(CreateTool.visualSummaries)),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('a failed run says so; Generate works again', (tester) async {
+    testWidgets('a failed run: Generation interrupted, Back to the setup', (
+      tester,
+    ) async {
       final create = _FailingAids();
       await pumpHome(
         tester,
@@ -139,10 +148,18 @@ void main() {
       );
       await _tap(tester, 'Generate mind map');
       expect(location(tester), Routes.createVisualSummary);
-      expect(find.byType(AppAlert), findsOneWidget);
-      expect(find.text(AiToolSetupScreen.failedTitle), findsOneWidget);
-      await _tap(tester, 'Generate mind map');
+      expect(
+        find.text("Couldn't generate your visual summary"),
+        findsOneWidget,
+      );
+      await _tap(tester, GenerationInterruptedPage.tryAgainLabel);
       expect(create.calls, 2);
+      // The system back returns to the setup page.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.createVisualSummary);
+      expect(find.byType(GenerationInterruptedPage), findsNothing);
+      expect(find.text('Generate mind map'), findsOneWidget);
     });
 
     testWidgets('no reviewers: says to add one, Generate off', (tester) async {

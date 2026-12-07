@@ -4,19 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/assets/app_icons.dart';
 import '../../../../core/assets/app_images.dart';
+import '../../../../core/router/page_stack.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/app_illustration.dart';
-import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../data/models/create.dart';
 import '../../application/quiz_draft_controller.dart';
 import '../../application/quiz_generation_controller.dart';
+import '../widgets/generation_interrupted_page.dart';
 import '../widgets/quiz_generation_card.dart';
 import '../widgets/quiz_generation_steps.dart';
 
@@ -26,9 +27,10 @@ import '../widgets/quiz_generation_steps.dart';
 ///
 /// There is no back button in the design. The system back leaves the screen;
 /// the quiz is made in the background then (it is paid for already). A
-/// failure shows a notice with "Try again" and "Back to preview"
-/// (provisional, GAP-21). Opened directly without a reviewer to use, it shows
-/// an [ErrorState].
+/// failure shows "Generation interrupted" (v2 CP10) in its place: Try again
+/// starts again, and Edit setup and Back (the bar's or the system's) return
+/// to step 2 (115), as the prototype links them. Opened directly without a
+/// reviewer to use, it shows an [ErrorState].
 class QuizGeneratingScreen extends ConsumerStatefulWidget {
   const QuizGeneratingScreen({super.key});
 
@@ -89,11 +91,18 @@ class _QuizGeneratingScreenState extends ConsumerState<QuizGeneratingScreen> {
     await _begin();
   }
 
-  void _backToPreview() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.pushReplacement(Routes.quizPreview);
+  /// Back to step 2 (115) under the preview, or step 2 in this page's place
+  /// when it is not there.
+  void _editSetup() {
+    final router = GoRouter.of(context);
+    final locations = pageLocations(router);
+    final at = locations.lastIndexOf(Routes.quizCustomize);
+    if (at < 0) {
+      router.pushReplacement(Routes.quizCustomize);
+      return;
+    }
+    for (var i = locations.length - 1; i > at; i--) {
+      router.pop();
     }
   }
 
@@ -123,14 +132,22 @@ class _QuizGeneratingScreenState extends ConsumerState<QuizGeneratingScreen> {
       );
     } else if (source == null) {
       body = const Center(child: AppLoader());
-    } else {
-      body = _Progress(
-        source: source,
-        draft: draft,
-        generation: generation,
-        onRetry: () => _start(source),
-        onBack: _backToPreview,
+    } else if (generation.failed) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _editSetup();
+        },
+        child: GenerationInterruptedPage(
+          tool: CreateTool.quizzes,
+          sourceTitle: source.title,
+          settings: QuizGenerationCard.summaryOf(draft.setup),
+          onTryAgain: () => _start(source),
+          onEditSetup: _editSetup,
+        ),
       );
+    } else {
+      body = _Progress(source: source, draft: draft, generation: generation);
     }
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
@@ -144,15 +161,11 @@ class _Progress extends StatelessWidget {
     required this.source,
     required this.draft,
     required this.generation,
-    required this.onRetry,
-    required this.onBack,
   });
 
   final QuizSource source;
   final QuizDraft draft;
   final QuizGenerationState generation;
-  final VoidCallback onRetry;
-  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -203,30 +216,13 @@ class _Progress extends StatelessWidget {
             progress: generation.job?.fraction ?? 0,
           ),
           const SizedBox(height: AppSpacing.xs),
-          if (generation.failed)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: AppAlert(
-                title: "Couldn't make your quiz",
-                message:
-                    'You may not have enough talons, or the connection '
-                    'dropped. Please try again.',
-                tone: AppAlertTone.error,
-                icon: AppIcons.circleX,
-                actionLabel: 'Try again',
-                onAction: onRetry,
-                secondaryActionLabel: 'Back to preview',
-                onSecondaryAction: onBack,
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: QuizGenerationSteps(
-                stage: generation.stage,
-                materialTitle: source.title,
-              ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: QuizGenerationSteps(
+              stage: generation.stage,
+              materialTitle: source.title,
             ),
+          ),
         ],
       ),
     );

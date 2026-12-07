@@ -45,6 +45,11 @@ class DevCatalog extends StatelessWidget {
       Routes.createReadingSummary,
     ),
     (
+      'CP11',
+      'Not enough Talons (CP10 shows when a run fails)',
+      Routes.quizShort,
+    ),
+    (
       'CS6',
       'Flashcards (tap to flip, swipe for the next card)',
       Routes.studyTool('flashcards'),

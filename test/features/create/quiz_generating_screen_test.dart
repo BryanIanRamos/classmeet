@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
-import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/create.dart';
@@ -11,9 +11,11 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/create_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/create/application/quiz_generation_controller.dart';
+import 'package:classmeet/features/create/presentation/screens/quiz_customize_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_generating_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_ready_screen.dart';
+import 'package:classmeet/features/create/presentation/widgets/generation_interrupted_page.dart';
 import 'package:classmeet/features/create/presentation/widgets/quiz_generation_card.dart';
 import 'package:classmeet/features/create/presentation/widgets/quiz_generation_steps.dart';
 import 'package:flutter/material.dart';
@@ -62,20 +64,26 @@ GenerationJob _job(GenerationStage stage, int done, {String? quizId}) =>
       quizId: quizId,
     );
 
-/// Opens 117 on top of the preview. The loader spins, so nothing settles.
+/// Opens 117 on top of the preview (itself over step 2 with [withSetup]).
+/// The loader spins, so nothing settles.
 Future<_Create> _open(
   WidgetTester tester, {
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
+  bool withSetup = false,
 }) async {
   final create = _Create();
   await pumpWizard(
     tester,
-    Routes.quizPreview,
+    withSetup ? Routes.quizCustomize : Routes.quizPreview,
     config: config,
     size: size,
     overrides: [createRepositoryProvider.overrideWithValue(create)],
   );
+  if (withSetup) {
+    router(tester).push(Routes.quizPreview).ignore();
+    await tester.pumpAndSettle();
+  }
   unawaited(router(tester).push(Routes.quizGenerating));
   await _flush(tester);
   return create;
@@ -137,27 +145,67 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a failure can be tried again', (tester) async {
+    testWidgets('a failure shows Generation interrupted; Try again', (
+      tester,
+    ) async {
       final create = await _open(tester);
       create.runs.single.addError(const RepositoryException('x'));
       await _flush(tester);
-      expect(find.byType(AppAlert), findsOneWidget);
+      expect(find.byType(GenerationInterruptedPage), findsOneWidget);
+      expect(location(tester), Routes.quizGenerating);
+      for (final text in [
+        'Generation interrupted',
+        'AI CREATION',
+        "Couldn't generate your quiz",
+        "You haven't been charged. Your source and quiz settings are still "
+            'saved.',
+        'Week 1: Computer Basics',
+        '10 questions · Mixed difficulty',
+        'Edit setup',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
       expect(find.byType(QuizGenerationSteps), findsNothing);
       await tester.tap(find.text('Try again'));
       await _flush(tester);
       expect(create.setups, hasLength(2));
-      expect(find.byType(AppAlert), findsNothing);
+      expect(find.byType(GenerationInterruptedPage), findsNothing);
       expect(find.byType(QuizGenerationSteps), findsOneWidget);
     });
 
-    testWidgets('a failure leads back to the preview', (tester) async {
+    testWidgets('Edit setup returns to step 2 under the preview', (
+      tester,
+    ) async {
+      final create = await _open(tester, withSetup: true);
+      create.runs.single.addError(const RepositoryException('x'));
+      await _flush(tester);
+      await tester.tap(find.text('Edit setup'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.quizCustomize);
+      expect(find.byType(QuizCustomizeScreen), findsOneWidget);
+      expect(find.byType(QuizPreviewScreen), findsNothing);
+    });
+
+    testWidgets('Back returns to step 2 too, the bar or the system', (
+      tester,
+    ) async {
+      final create = await _open(tester, withSetup: true);
+      create.runs.single.addError(const RepositoryException('x'));
+      await _flush(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.quizCustomize);
+    });
+
+    testWidgets('Edit setup opens step 2 when it is not under the page', (
+      tester,
+    ) async {
       final create = await _open(tester);
       create.runs.single.addError(const RepositoryException('x'));
       await _flush(tester);
-      await tester.tap(find.text('Back to preview'));
+      await tester.tap(find.byIcon(AppIcons.chevronLeft));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.quizPreview);
-      expect(find.byType(QuizPreviewScreen), findsOneWidget);
+      expect(location(tester), Routes.quizCustomize);
     });
 
     testWidgets('leaving lets it finish and opens nothing', (tester) async {

@@ -114,6 +114,11 @@ abstract final class Routes {
   static const quizGenerating = '/create/quiz/generating';
   static String quizReady(String quizId) => '/create/quiz/ready/$quizId';
 
+  /// "Not enough Talons" (CP11) for the quiz, over its preview (116); and
+  /// for a paid AI tool, under its setup page (`/create/flashcards/short`).
+  static const quizShort = '/create/quiz/short';
+  static String talonsShort(String setupRoute) => '$setupRoute/short';
+
   /// The manual quiz editor (CP1), its preview (CP2) and the saved quiz
   /// (CP3).
   static const manualQuiz = '/create/manual';

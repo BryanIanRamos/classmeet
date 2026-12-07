@@ -3,7 +3,6 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_info_row.dart';
 import 'package:classmeet/core/widgets/display/app_status_card.dart';
-import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
@@ -18,6 +17,8 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/create/application/ai_tool_controller.dart';
 import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/flashcards_ready_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/not_enough_talons_screen.dart';
+import 'package:classmeet/features/create/presentation/widgets/generation_interrupted_page.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:flutter/material.dart';
@@ -185,7 +186,7 @@ void main() {
       expect(find.text('CPU'), findsOneWidget);
     });
 
-    testWidgets('not enough Talons: Generate off, a notice to earn more', (
+    testWidgets('not enough Talons: Generate opens Not enough Talons', (
       tester,
     ) async {
       await pumpHome(
@@ -193,18 +194,24 @@ void main() {
         location: Routes.createFlashcards,
         overrides: [walletProvider.overrideWith((ref) async => const Wallet())],
       );
-      expect(find.text(AiToolSetupScreen.shortTitle), findsOneWidget);
+      expect(find.text('1 Talon · 0 available'), findsOneWidget);
+      await _tap(tester, 'Generate flashcards');
+      expect(location(tester), Routes.talonsShort(Routes.createFlashcards));
+      expect(find.byType(NotEnoughTalonsScreen), findsOneWidget);
       expect(
-        find.text('This costs 1 talon and you have 0. Earn more to make it.'),
+        find.text(
+          'This deck costs 1 Talon. Earn more credits or use the free '
+          'manual editor.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('1 Talon · 0 available'), findsOneWidget);
-      expect(_button(tester, 'Generate flashcards').onPressed, isNull);
-      await _tap(tester, AiToolSetupScreen.earnLabel);
+      await _tap(tester, NotEnoughTalonsScreen.earnLabel);
       expect(location(tester), Routes.talonCredits);
     });
 
-    testWidgets('a failed run says so; Generate works again', (tester) async {
+    testWidgets('a failed run: Generation interrupted, Try again runs again', (
+      tester,
+    ) async {
       final create = _FailingDecks();
       await pumpHome(
         tester,
@@ -213,11 +220,16 @@ void main() {
       );
       await _tap(tester, 'Generate flashcards');
       expect(location(tester), Routes.createFlashcards);
-      expect(find.byType(AppAlert), findsOneWidget);
-      expect(find.text(AiToolSetupScreen.failedTitle), findsOneWidget);
-      expect(_button(tester, 'Generate flashcards').onPressed, isNotNull);
-      await _tap(tester, 'Generate flashcards');
+      expect(find.byType(GenerationInterruptedPage), findsOneWidget);
+      expect(find.text("Couldn't generate your deck"), findsOneWidget);
+      expect(_rows(tester), [
+        ('Week 1: Computer Basics', '10 cards · English'),
+      ]);
+      await _tap(tester, GenerationInterruptedPage.tryAgainLabel);
       expect(create.calls, 2);
+      await _tap(tester, GenerationInterruptedPage.editSetupLabel);
+      expect(find.byType(GenerationInterruptedPage), findsNothing);
+      expect(_button(tester, 'Generate flashcards').onPressed, isNotNull);
     });
 
     testWidgets('no reviewers: says to add one, Generate off', (tester) async {

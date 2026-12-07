@@ -8,7 +8,6 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/display/app_info_row.dart';
 import '../../../../core/widgets/display/app_status_card.dart';
-import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
@@ -17,6 +16,8 @@ import '../../../../data/models/create.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../application/ai_tool_controller.dart';
 import '../../application/quiz_draft_controller.dart';
+import '../widgets/create_tool_route.dart';
+import '../widgets/generation_interrupted_page.dart';
 
 /// The copy of one AI tool's setup page.
 final class AiToolCopy {
@@ -97,11 +98,13 @@ final class AiToolCopy {
 /// Generate makes the result and opens it: "Flashcards ready" (CP5) and
 /// "Visual summary ready" (CP7) are pushed, so Back returns here as the
 /// prototype does; the worked example (CS11) and the summary (CS10) open in
-/// the reviewer's reader, whose Back returns to the reader (INC-81). It waits while a run goes,
-/// and without enough Talons it is off under a notice with "Earn talons"
-/// (provisional until CP11, 19.5); a failed run shows a notice over the
-/// rows (provisional until CP10). Without reviewers the page says to add one
-/// first. The page loads under a loader; a failed load retries.
+/// the reviewer's reader, whose Back returns to the reader (INC-81). It
+/// waits while a run goes. Without enough Talons it opens "Not enough
+/// Talons" (CP11) instead; a failed run shows "Generation interrupted"
+/// (CP10) in place of the page, whose Try again runs again and whose Edit
+/// setup and Back (the bar's or the system's) return to the page. Without
+/// reviewers the page says to add one first. The page loads under a loader;
+/// a failed load retries.
 class AiToolSetupScreen extends ConsumerWidget {
   const AiToolSetupScreen({super.key, required this.tool, required this.copy});
 
@@ -115,15 +118,6 @@ class AiToolSetupScreen extends ConsumerWidget {
   /// Without reviewers. Provisional.
   static const noSourceTitle = 'No reviewers yet';
   static const noSourceMessage = 'Add a reviewer to create from it.';
-
-  /// Not enough Talons (provisional until CP11, 19.5).
-  static const shortTitle = 'Not enough talons';
-  static const earnLabel = 'Earn talons';
-
-  /// A failed run (provisional until CP10, 19.5).
-  static const failedTitle = "Couldn't create it";
-  static const failedMessage =
-      "You haven't been charged. Check your connection and try again.";
 
   /// "AI CREATION · 1 TALON", "AI CREATION · FREE TODAY".
   static String eyebrowOf(CreateTool tool) => switch (tool.talonCost) {
@@ -140,11 +134,6 @@ class AiToolSetupScreen extends ConsumerWidget {
   /// "ITE13 · Week 1: Computer Basics", or the title alone without a class.
   static String sourceOf(QuizSource source) =>
       [?source.studyClass?.code, source.title].join(' · ');
-
-  /// "This costs 1 talon and you have 0. Earn more to make it."
-  static String shortMessageOf(CreateTool tool, int talons) =>
-      'This costs ${countNoun(tool.talonCost ?? 0, 'talon')} and you have '
-      '$talons. Earn more to make it.';
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -177,8 +166,9 @@ class AiToolSetupScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _earn(BuildContext context, WidgetRef ref) async {
-    await context.push<Object?>(Routes.talonCredits);
+  Future<void> _short(BuildContext context, WidgetRef ref) async {
+    await context.push<void>(Routes.talonsShort(createToolRoute(tool)));
+    // Talons may have been earned meanwhile.
     if (context.mounted) ref.invalidate(walletProvider);
   }
 
@@ -186,6 +176,7 @@ class AiToolSetupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final setup = ref.watch(aiToolSetupProvider);
     final run = ref.watch(aiToolControllerProvider(tool));
+    final controller = ref.read(aiToolControllerProvider(tool).notifier);
     final card = AppStatusCard(
       eyebrow: eyebrowOf(tool),
       title: copy.heading,
@@ -202,25 +193,27 @@ class AiToolSetupScreen extends ConsumerWidget {
           EmptyState(title: noSourceTitle, message: noSourceMessage),
         ];
       } else {
-        if (!short && !run.running) {
-          onGenerate = () => _generate(context, ref, source.id);
+        if (run.failed) {
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) controller.dismissFailure();
+            },
+            child: GenerationInterruptedPage(
+              tool: tool,
+              sourceTitle: source.title,
+              settings: copy.setting,
+              onTryAgain: () => _generate(context, ref, source.id),
+              onEditSetup: controller.dismissFailure,
+            ),
+          );
+        }
+        if (!run.running) {
+          onGenerate = short
+              ? () => _short(context, ref)
+              : () => _generate(context, ref, source.id);
         }
         children = [
-          if (run.failed)
-            const AppAlert(
-              tone: AppAlertTone.error,
-              title: failedTitle,
-              message: failedMessage,
-            ),
-          if (short)
-            AppAlert(
-              title: shortTitle,
-              message: shortMessageOf(tool, talons),
-              tone: AppAlertTone.warning,
-              icon: AppIcons.info,
-              actionLabel: earnLabel,
-              onAction: () => _earn(context, ref),
-            ),
           AppInfoRow(title: sourceLabel, caption: sourceOf(source)),
           AppInfoRow(title: copy.settingLabel, caption: copy.setting),
           AppInfoRow(title: costLabel, caption: costOf(tool, talons)),

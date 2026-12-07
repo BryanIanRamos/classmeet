@@ -4,6 +4,7 @@ import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/flashcard.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/quiz.dart';
+import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/create/application/ai_tool_controller.dart';
 import 'package:classmeet/features/create/application/manual_quiz_controller.dart';
@@ -13,7 +14,9 @@ import 'package:classmeet/features/create/presentation/screens/flashcards_ready_
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_editor_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_saved_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/not_enough_talons_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/visual_summary_ready_screen.dart';
+import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -119,4 +122,16 @@ void main() {
       await renderScreen(tester, name, page, overrides: overrides);
     });
   }
+
+  testWidgets('CP11 not enough Talons', (tester) async {
+    await renderScreen(
+      tester,
+      'creation-practice/CP11_not_enough_talons_you_re_short_on_credits',
+      const NotEnoughTalonsScreen(tool: CreateTool.quizzes),
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        walletProvider.overrideWith((ref) async => const Wallet()),
+      ],
+    );
+  });
 }

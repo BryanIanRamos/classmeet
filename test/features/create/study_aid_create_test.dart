@@ -3,7 +3,6 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_info_row.dart';
 import 'package:classmeet/core/widgets/display/app_status_card.dart';
-import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_create_repository.dart';
@@ -14,6 +13,7 @@ import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
+import 'package:classmeet/features/create/presentation/widgets/generation_interrupted_page.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_summary_screen.dart';
@@ -122,14 +122,25 @@ void main() {
       expect(find.text('1 Talon · 23 available'), findsOneWidget);
     });
 
-    testWidgets('not enough Talons: Generate off', (tester) async {
+    testWidgets('not enough Talons: Generate opens Not enough Talons', (
+      tester,
+    ) async {
       await pumpHome(
         tester,
         location: Routes.createExplain,
         overrides: [walletProvider.overrideWith((ref) async => const Wallet())],
       );
-      expect(find.text(AiToolSetupScreen.shortTitle), findsOneWidget);
-      expect(_button(tester, 'Generate explanation').onPressed, isNull);
+      await _tap(tester, 'Generate explanation');
+      expect(location(tester), Routes.talonsShort(Routes.createExplain));
+      expect(
+        find.text(
+          'This explanation costs 1 Talon. Earn more credits or use the free '
+          'manual editor.',
+        ),
+        findsOneWidget,
+      );
+      await _back(tester);
+      expect(location(tester), Routes.createExplain);
     });
   });
 
@@ -190,8 +201,8 @@ void main() {
         location: Routes.createReadingSummary,
         overrides: [walletProvider.overrideWith((ref) async => const Wallet())],
       );
-      expect(find.text(AiToolSetupScreen.shortTitle), findsNothing);
-      expect(_button(tester, 'Generate summary').onPressed, isNotNull);
+      await _tap(tester, 'Generate summary');
+      expect(location(tester), Routes.readerSummary('week-1'));
     });
   });
 
@@ -204,13 +215,21 @@ void main() {
     );
     await _tap(tester, 'Generate explanation');
     expect(location(tester), Routes.createExplain);
-    expect(find.byType(AppAlert), findsOneWidget);
+    expect(find.text("Couldn't generate your explanation"), findsOneWidget);
+    expect(_rows(tester), [
+      ('Week 1: Computer Basics', 'Input, processing, and output'),
+    ]);
+    await _tap(tester, GenerationInterruptedPage.editSetupLabel);
 
     router(tester).go(Routes.createReadingSummary);
     await tester.pumpAndSettle();
     await _tap(tester, 'Generate summary');
     expect(location(tester), Routes.createReadingSummary);
-    expect(find.text(AiToolSetupScreen.failedTitle), findsOneWidget);
+    expect(find.text("Couldn't generate your summary"), findsOneWidget);
+    expect(
+      find.text(GenerationInterruptedPage.bodyOf(CreateTool.readingSummaries)),
+      findsOneWidget,
+    );
     expect(create.tools, [CreateTool.stepByStep, CreateTool.readingSummaries]);
   });
 

@@ -8,6 +8,7 @@ import 'presentation/screens/flashcards_ready_screen.dart';
 import 'presentation/screens/manual_quiz_editor_screen.dart';
 import 'presentation/screens/manual_quiz_preview_screen.dart';
 import 'presentation/screens/manual_quiz_saved_screen.dart';
+import 'presentation/screens/not_enough_talons_screen.dart';
 import 'presentation/screens/quiz_customize_screen.dart';
 import 'presentation/screens/quiz_generating_screen.dart';
 import 'presentation/screens/quiz_preview_screen.dart';
@@ -32,6 +33,11 @@ final createRoutes = <RouteBase>[
       GoRoute(
         path: 'quiz/preview',
         builder: (_, _) => const QuizPreviewScreen(),
+      ),
+      GoRoute(
+        path: 'quiz/short',
+        builder: (_, _) =>
+            const NotEnoughTalonsScreen(tool: CreateTool.quizzes),
       ),
       GoRoute(
         path: 'quiz/generating',
@@ -70,6 +76,7 @@ final createRoutes = <RouteBase>[
             builder: (_, state) =>
                 FlashcardsReadyScreen(deckId: state.pathParameters['deckId']!),
           ),
+          _shortRoute(CreateTool.flashcards),
         ],
       ),
       GoRoute(
@@ -85,6 +92,7 @@ final createRoutes = <RouteBase>[
               materialId: state.pathParameters['materialId']!,
             ),
           ),
+          _shortRoute(CreateTool.visualSummaries),
         ],
       ),
       GoRoute(
@@ -93,6 +101,7 @@ final createRoutes = <RouteBase>[
           tool: CreateTool.stepByStep,
           copy: AiToolCopy.stepByStep,
         ),
+        routes: [_shortRoute(CreateTool.stepByStep)],
       ),
       GoRoute(
         path: 'summary',
@@ -104,3 +113,9 @@ final createRoutes = <RouteBase>[
     ],
   ),
 ];
+
+/// "Not enough Talons" (CP11) under a paid tool's setup page.
+GoRoute _shortRoute(CreateTool tool) => GoRoute(
+  path: 'short',
+  builder: (_, _) => NotEnoughTalonsScreen(tool: tool),
+);

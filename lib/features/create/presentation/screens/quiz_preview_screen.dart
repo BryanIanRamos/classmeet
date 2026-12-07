@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/assets/app_icons.dart';
-import '../../../../core/format/count_noun.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
-import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
@@ -22,9 +19,9 @@ import 'quiz_source_screen.dart';
 /// Create quiz, step 3 of 3 (frame 116): the choices and the total cost.
 /// Continue starts making the quiz (117); "Edit setup" goes back to step 2.
 ///
-/// With fewer talons than the quiz costs, Continue is off and a notice leads
-/// to Talon credits (provisional, GAP-20); while the balance is unknown
-/// Continue works and the repository decides. The wizard can be opened here
+/// With fewer talons than the quiz costs, Continue opens "Not enough Talons"
+/// (CP11) instead, and the balance reloads on return; while the balance is
+/// unknown Continue starts the quiz and the repository decides. The wizard can be opened here
 /// directly (a deep link): the first reviewer is used, and a failed or empty
 /// reviewer list shows its state with Continue off.
 class QuizPreviewScreen extends ConsumerWidget {
@@ -57,8 +54,9 @@ class QuizPreviewScreen extends ConsumerWidget {
     ('Shuffle', _onOff(setup.shuffle)),
   ];
 
-  Future<void> _getTalons(BuildContext context, WidgetRef ref) async {
-    await context.push<Object?>(Routes.talonCredits);
+  Future<void> _short(BuildContext context, WidgetRef ref) async {
+    await context.push<void>(Routes.quizShort);
+    // Talons may have been earned meanwhile.
     if (context.mounted) ref.invalidate(walletProvider);
   }
 
@@ -84,25 +82,7 @@ class QuizPreviewScreen extends ConsumerWidget {
         message: 'Add a reviewer to make a quiz from it.',
       );
     } else {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          QuizSummaryTable(rows: rowsOf(source, draft.resolve(source))),
-          if (short) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppAlert(
-              title: 'Not enough talons',
-              message:
-                  'This quiz costs ${countNoun(quizTalonCost, 'talon')} and '
-                  'you have $talons. Earn more to make it.',
-              tone: AppAlertTone.warning,
-              icon: AppIcons.info,
-              actionLabel: 'Earn talons',
-              onAction: () => _getTalons(context, ref),
-            ),
-          ],
-        ],
-      );
+      body = QuizSummaryTable(rows: rowsOf(source, draft.resolve(source)));
     }
 
     return StepScaffold(
@@ -116,8 +96,10 @@ class QuizPreviewScreen extends ConsumerWidget {
       onBack: () => Navigator.maybePop(context),
       footerTop: QuizTotalCostCard(cost: quizTalonCost),
       primaryLabel: 'Continue',
-      onPrimary: source == null || short
+      onPrimary: source == null
           ? null
+          : short
+          ? () => _short(context, ref)
           : () => context.push(Routes.quizGenerating),
       secondary: AppButton(
         label: 'Edit setup',

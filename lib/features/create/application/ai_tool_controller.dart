@@ -70,6 +70,11 @@ class AiToolController extends Notifier<AiToolRunState> {
     }
   }
 
+  /// Back from "Generation interrupted" (CP10) to the setup page.
+  void dismissFailure() {
+    if (state.failed) state = const AiToolRunState();
+  }
+
   Future<String> _run(String sourceMaterialId) async {
     final create = ref.read(createRepositoryProvider);
     return switch (tool) {
