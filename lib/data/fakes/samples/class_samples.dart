@@ -1,5 +1,8 @@
 import '../../models/study_class.dart';
 
+const _csu = 'Caraga State University';
+const _term = '1st semester 2026–27';
+
 /// The classes the student has already joined (93). ITE13 is
 /// "Introduction to Computing" everywhere (INC-5). Counts for ITE13 come from
 /// frame 85; the others are // sample.
@@ -13,6 +16,10 @@ const sampleClasses = [
     quizCount: 8,
     setCount: 5,
     plannerCount: 1,
+    section: 'BSIT 2A',
+    school: _csu,
+    term: _term,
+    studentCount: 38,
   ),
   StudyClass(
     id: 'csc126',
@@ -47,6 +54,10 @@ const joinableClass = StudyClass(
   quizCount: 2,
   setCount: 2,
   plannerCount: 1,
+  section: 'BSIT 2A',
+  school: _csu,
+  term: _term,
+  studentCount: 38,
 );
 
 const joinableClassCode = 'ITE16-2026';

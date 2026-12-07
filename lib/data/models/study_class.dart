@@ -1,4 +1,4 @@
-/// A class the user joined (93, 85, 13.1).
+/// A class the user joined (93, 85, 13.1), or one a code finds (CF1).
 final class StudyClass {
   const StudyClass({
     required this.id,
@@ -10,6 +10,10 @@ final class StudyClass {
     this.quizCount = 0,
     this.setCount = 0,
     this.plannerCount = 0,
+    this.section,
+    this.school,
+    this.term,
+    this.studentCount,
   });
 
   final String id;
@@ -28,6 +32,18 @@ final class StudyClass {
   final int setCount;
   final int plannerCount;
 
+  /// "BSIT 2A" (CF2's "Prof. Rhea Santos · BSIT 2A").
+  final String? section;
+
+  /// "Caraga State University" (CF1).
+  final String? school;
+
+  /// "1st semester 2026–27" (CF1).
+  final String? term;
+
+  /// "38 students" (CF1).
+  final int? studentCount;
+
   bool get hasNewUpdates => newUpdates > 0;
 
   StudyClass copyWith({
@@ -40,6 +56,10 @@ final class StudyClass {
     int? quizCount,
     int? setCount,
     int? plannerCount,
+    String? section,
+    String? school,
+    String? term,
+    int? studentCount,
   }) {
     return StudyClass(
       id: id ?? this.id,
@@ -51,6 +71,10 @@ final class StudyClass {
       quizCount: quizCount ?? this.quizCount,
       setCount: setCount ?? this.setCount,
       plannerCount: plannerCount ?? this.plannerCount,
+      section: section ?? this.section,
+      school: school ?? this.school,
+      term: term ?? this.term,
+      studentCount: studentCount ?? this.studentCount,
     );
   }
 }

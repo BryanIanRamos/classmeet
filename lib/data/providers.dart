@@ -10,6 +10,7 @@ import 'fakes/fake_attempt_repository.dart';
 import 'fakes/fake_auth_repository.dart';
 import 'fakes/fake_catalog_repository.dart';
 import 'fakes/fake_class_repository.dart';
+import 'fakes/fake_classroom_repository.dart';
 import 'fakes/fake_comment_repository.dart';
 import 'fakes/fake_config.dart';
 import 'fakes/fake_create_repository.dart';
@@ -32,6 +33,7 @@ import 'repositories/attempt_repository.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/catalog_repository.dart';
 import 'repositories/class_repository.dart';
+import 'repositories/classroom_repository.dart';
 import 'repositories/comment_repository.dart';
 import 'repositories/create_repository.dart';
 import 'repositories/download_repository.dart';
@@ -110,6 +112,9 @@ final searchRepositoryProvider = Provider<SearchRepository>(
 );
 final classRepositoryProvider = Provider<ClassRepository>(
   (ref) => FakeClassRepository(_fakeConfig(ref), clock: _clock(ref)),
+);
+final classroomRepositoryProvider = Provider<ClassroomRepository>(
+  (ref) => FakeClassroomRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
   (ref) => FakeStudyPlanRepository(_fakeConfig(ref), clock: _clock(ref)),
