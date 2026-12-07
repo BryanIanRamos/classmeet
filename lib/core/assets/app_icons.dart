@@ -18,7 +18,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// glyph" icons: profile-circle → circle-user, check-circle → circle-check,
 /// warning-triangle → triangle-alert, open-book → book-open, edit →
 /// square-pen, magic-wand → wand-sparkles (trophy, scan-qr-code and
-/// graduation-cap keep their names). AP1's Solar field icons: Letter → mail,
+/// graduation-cap keep their names); the flashcard "flip" (CS6/CS7, two
+/// triangles side by side) → flip-vertical-2, the name Lucide gives that
+/// drawing. AP1's Solar field icons: Letter → mail,
 /// Lock Keyhole → lock-keyhole.
 abstract final class AppIcons {
   static const alignLeft = LucideIcons.alignLeft;
@@ -51,6 +53,7 @@ abstract final class AppIcons {
   static const filePenLine = LucideIcons.filePenLine;
   static const fileText = LucideIcons.fileText;
   static const flame = LucideIcons.flame;
+  static const flipVertical2 = LucideIcons.flipVertical2;
   static const gamepad2 = LucideIcons.gamepad2;
   static const gift = LucideIcons.gift;
   static const graduationCap = LucideIcons.graduationCap;
@@ -125,6 +128,7 @@ abstract final class AppIcons {
     'file-pen-line': filePenLine,
     'file-text': fileText,
     'flame': flame,
+    'flip-vertical-2': flipVertical2,
     'gamepad-2': gamepad2,
     'gift': gift,
     'graduation-cap': graduationCap,

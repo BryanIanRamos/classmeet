@@ -62,6 +62,17 @@ abstract final class AppTypography {
     leadingDistribution: TextLeadingDistribution.even,
   );
 
+  /// 32/40 Regular, no Figma style: the question and the answer on a
+  /// flashcard face (CS6/CS7). Note the taller line than [h3]'s 38.
+  static const h3Regular = TextStyle(
+    fontFamily: jakarta,
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
   /// Headings/H5: 24/28 SemiBold.
   static const h5 = TextStyle(
     fontFamily: jakarta,
