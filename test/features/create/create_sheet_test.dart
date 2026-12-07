@@ -23,7 +23,7 @@ import 'create_test_helpers.dart';
 /// Where each tool opens, written out (not derived from the code under test).
 final _routes = {
   CreateTool.quizzes: Routes.quizSource,
-  CreateTool.flashcards: Routes.createTool('flashcards'),
+  CreateTool.flashcards: Routes.createFlashcards,
   CreateTool.visualSummaries: Routes.createTool('visualSummaries'),
   CreateTool.stepByStep: Routes.createTool('stepByStep'),
   CreateTool.readingSummaries: Routes.createTool('readingSummaries'),

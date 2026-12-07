@@ -2,7 +2,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
+import '../../data/models/create.dart';
+import 'presentation/screens/ai_tool_setup_screen.dart';
 import 'presentation/screens/create_screen.dart';
+import 'presentation/screens/flashcards_ready_screen.dart';
 import 'presentation/screens/manual_quiz_editor_screen.dart';
 import 'presentation/screens/manual_quiz_preview_screen.dart';
 import 'presentation/screens/manual_quiz_saved_screen.dart';
@@ -52,6 +55,20 @@ final createRoutes = <RouteBase>[
           GoRoute(
             path: 'preview',
             builder: (_, _) => const ManualQuizPreviewScreen(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: 'flashcards',
+        builder: (_, _) => const AiToolSetupScreen(
+          tool: CreateTool.flashcards,
+          copy: AiToolCopy.flashcards,
+        ),
+        routes: [
+          GoRoute(
+            path: 'ready/:deckId',
+            builder: (_, state) =>
+                FlashcardsReadyScreen(deckId: state.pathParameters['deckId']!),
           ),
         ],
       ),

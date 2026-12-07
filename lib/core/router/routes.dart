@@ -118,6 +118,11 @@ abstract final class Routes {
   /// The manual quiz editor (CP1), its preview (CP2) and the saved quiz
   /// (CP3).
   static const manualQuiz = '/create/manual';
+
+  /// "Create flashcards" (CP4) and the new deck's ready page (CP5).
+  static const createFlashcards = '/create/flashcards';
+  static String flashcardsReady(String deckId) =>
+      '/create/flashcards/ready/$deckId';
   static const manualQuizPreview = '/create/manual/preview';
   static String manualQuizSaved(String quizId) =>
       '/create/manual/saved/$quizId';

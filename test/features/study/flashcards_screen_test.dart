@@ -448,7 +448,7 @@ void main() {
       expect(find.text('Show answer'), findsNothing);
       await tester.tap(find.text(FlashcardsScreen.emptyAction));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.createTool('flashcards'));
+      expect(location(tester), Routes.createFlashcards);
     });
 
     testWidgets('a deck without cards is empty too', (tester) async {

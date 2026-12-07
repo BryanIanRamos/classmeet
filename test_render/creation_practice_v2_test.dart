@@ -1,9 +1,15 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/samples/flashcard_samples.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/flashcard.dart';
+import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/create/application/ai_tool_controller.dart';
 import 'package:classmeet/features/create/application/manual_quiz_controller.dart';
 import 'package:classmeet/features/create/application/quiz_generation_controller.dart';
+import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/flashcards_ready_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_editor_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_saved_screen.dart';
@@ -27,6 +33,25 @@ void main() {
   final overrides = [
     fakeConfigProvider.overrideWithValue(FakeConfig.instant),
     manualQuizControllerProvider.overrideWith(_DesignQuiz.new),
+    flashcardsReadyProvider.overrideWith(
+      (ref, id) async => (
+        deck: FlashcardDeck(
+          id: id,
+          title: 'Computer Basics Flashcards',
+          topic: 'Computer Basics',
+          cards: sampleGeneratedCards,
+        ),
+        material: StudyMaterial(
+          id: id,
+          classId: 'ite13',
+          title: 'Computer Basics Flashcards',
+          week: 1,
+          kind: MaterialKind.flashcards,
+          source: MaterialSource.text,
+          createdAt: DateTime(2026, 11, 24),
+        ),
+      ),
+    ),
     createdQuizProvider.overrideWith(
       (ref, id) async => Quiz(
         id: id,
@@ -51,6 +76,17 @@ void main() {
     (
       'creation-practice/CP3_manual_quiz_saved_quiz_saved',
       const ManualQuizSavedScreen(quizId: 'manual-1'),
+    ),
+    (
+      'creation-practice/CP4_create_flashcards',
+      const AiToolSetupScreen(
+        tool: CreateTool.flashcards,
+        copy: AiToolCopy.flashcards,
+      ),
+    ),
+    (
+      'creation-practice/CP5_flashcards_ready_your_deck_is_ready',
+      const FlashcardsReadyScreen(deckId: 'generated-flashcards-1'),
     ),
   ]) {
     testWidgets(name, (tester) async {
