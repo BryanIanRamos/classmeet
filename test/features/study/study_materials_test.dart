@@ -583,14 +583,14 @@ void main() {
       expect(location(tester), Routes.reader('data-structure-reviewer'));
     });
 
-    // Reviewers and mind maps open the reader (a mind map on its Visual tab);
-    // quizzes open "Your quizzes" (CS5); flashcards open their deck (CS6).
+    // Reviewers open the reader, mind maps the mind map view (CS9); quizzes
+    // open "Your quizzes" (CS5); flashcards open their deck (CS6).
     for (final (kind, id, expected) in <(MaterialKind, String, String)>[
       (MaterialKind.reviewer, 'week-1', Routes.reader('week-1')),
       (
         MaterialKind.mindMap,
         'osi-model-mind-map',
-        Routes.reader('osi-model-mind-map', tab: 'visual'),
+        Routes.mindMap('osi-model-mind-map'),
       ),
       (MaterialKind.quiz, 'q-1', Routes.studyTool('quiz')),
       (MaterialKind.flashcards, 'f-1', Routes.flashcards('f-1')),
@@ -624,10 +624,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('OSI Model Mind Map'));
       await tester.pumpAndSettle();
-      expect(
-        location(tester),
-        Routes.reader('osi-model-mind-map', tab: 'visual'),
-      );
+      expect(location(tester), Routes.mindMap('osi-model-mind-map'));
     });
 
     testWidgets('the offline header opens Downloads', (tester) async {
@@ -1106,10 +1103,7 @@ void main() {
     test('materials route to the reader or the study tools', () {
       StudyMaterial of(MaterialKind kind) => material('x', kind);
       expect(materialRoute(of(MaterialKind.reviewer)), '/study/reader/x');
-      expect(
-        materialRoute(of(MaterialKind.mindMap)),
-        '/study/reader/x?tab=visual',
-      );
+      expect(materialRoute(of(MaterialKind.mindMap)), '/study/mind-map/x');
       expect(materialRoute(of(MaterialKind.quiz)), '/study/tool/quiz');
       expect(materialRoute(of(MaterialKind.flashcards)), '/study/flashcards/x');
     });

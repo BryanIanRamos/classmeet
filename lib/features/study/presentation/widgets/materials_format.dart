@@ -41,11 +41,11 @@ IconData materialIcon(MaterialKind kind) => switch (kind) {
 };
 
 /// Where a tap on [material] goes. Reviewers open in the reader, mind maps
-/// in its Visual tab, and flashcards as their deck (CS6). A quiz opens the
-/// Quizzes tool ("Your quizzes", CS5).
+/// in the mind map view (CS9), and flashcards as their deck (CS6). A quiz
+/// opens the Quizzes tool ("Your quizzes", CS5).
 String materialRoute(StudyMaterial material) => switch (material.kind) {
   MaterialKind.reviewer => Routes.reader(material.id),
-  MaterialKind.mindMap => Routes.reader(material.id, tab: 'visual'),
+  MaterialKind.mindMap => Routes.mindMap(material.id),
   MaterialKind.flashcards => Routes.flashcards(material.id),
   MaterialKind.quiz => Routes.studyTool(material.kind.name),
 };

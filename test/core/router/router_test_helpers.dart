@@ -104,6 +104,7 @@ final allPaths = [
   Routes.readerNotes('week-1'),
   Routes.studyTool('flashcards'),
   Routes.flashcards('hardware-flashcards'),
+  Routes.mindMap('osi-model-mind-map'),
   Routes.studyQuizzes,
   Routes.create,
   Routes.quizSource,

@@ -7,6 +7,7 @@ import 'presentation/screens/add_reviewer_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
 import 'presentation/screens/flashcards_screen.dart';
+import 'presentation/screens/mind_map_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/study_screen.dart';
@@ -88,6 +89,13 @@ final studyBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               FlashcardsScreen(deckId: state.pathParameters['deckId']),
+        ),
+        // CS9: a mind-map material's branches.
+        GoRoute(
+          path: 'mind-map/:materialId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              MindMapScreen(materialId: state.pathParameters['materialId']!),
         ),
         // CS4 "Your reviewers" (`tool/reviewer`) and CS8 "Your mind maps"
         // (`tool/mindMap`). "View all" (`tool/all`) has no page yet (GAP-12).

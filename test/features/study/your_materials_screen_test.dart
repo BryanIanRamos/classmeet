@@ -188,10 +188,7 @@ void main() {
       ]);
       expect(rows(tester), hasLength(3));
       await tap(tester, 'OSI Model Mind Map${AppInfoRow.chevron}');
-      expect(
-        location(container),
-        Routes.reader('osi-model-mind-map', tab: 'visual'),
-      );
+      expect(location(container), Routes.mindMap('osi-model-mind-map'));
     });
 
     testWidgets('Create a visual summary opens its Create tool', (

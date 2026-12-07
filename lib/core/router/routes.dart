@@ -80,6 +80,9 @@ abstract final class Routes {
   /// tool (`studyTool('flashcards')`) studies the first deck.
   static String flashcards(String deckId) => '/study/flashcards/$deckId';
 
+  /// The mind map view of a mind-map material (CS9).
+  static String mindMap(String materialId) => '/study/mind-map/$materialId';
+
   /// "Your quizzes" (CS5): the Quizzes tool, where a generated quiz exits to.
   static const studyQuizzes = '/study/tool/quiz';
 

@@ -28,6 +28,7 @@ class DevCatalog extends StatelessWidget {
     ('SS1', 'Study Streak', Routes.streak),
     ('CS4', 'Your reviewers', Routes.studyTool('reviewer')),
     ('CS8', 'Your mind maps', Routes.studyTool('mindMap')),
+    ('CS9', 'OSI Model Mind Map', Routes.mindMap('osi-model-mind-map')),
     (
       'CS6',
       'Flashcards (tap to flip, swipe for the next card)',
