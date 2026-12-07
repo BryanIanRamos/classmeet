@@ -305,3 +305,21 @@ Transcript buildTranscript(
   }
   return Transcript(materialId: materialId, total: length, sentences: timed);
 }
+
+/// CP7's visual summary of the week-1 reviewer.
+const sampleWeek1VisualSummary = VisualSummary(
+  materialId: 'week-1',
+  title: 'Input → Process → Output',
+  intro: 'Your visual summary groups the lesson into three connected ideas.',
+  ideas: [
+    ReaderPoint(title: 'Input', detail: 'Keyboard and mouse'),
+    ReaderPoint(title: 'Processing', detail: 'CPU and memory'),
+    ReaderPoint(title: 'Output', detail: 'Display and speakers'),
+  ],
+);
+
+/// The intro of another reviewer's visual summary, with [count] ideas.
+/// Provisional (GAP-56).
+String visualSummaryIntro(int count) =>
+    'Your visual summary groups the lesson into $count connected '
+    '${count == 1 ? 'idea' : 'ideas'}.';

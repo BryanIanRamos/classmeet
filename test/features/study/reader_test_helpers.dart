@@ -53,4 +53,8 @@ class TestReaderRepository implements ReaderRepository {
   @override
   Future<WorkedExample?> fetchWorkedExample(String materialId) =>
       base.fetchWorkedExample(materialId);
+
+  @override
+  Future<VisualSummary> fetchVisualSummary(String materialId) =>
+      base.fetchVisualSummary(materialId);
 }

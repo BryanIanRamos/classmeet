@@ -49,31 +49,33 @@ final class FakeReaderRepository implements ReaderRepository {
 
   @override
   Future<MindMap> fetchMindMap(String materialId) =>
-      _config.answer('fetchMindMap', () {
-        // The mind-map materials (OSI, Computer Basics) have no sections.
-        for (final map in [
-          sampleMindMap,
-          sampleComputerBasicsMindMap,
-          sampleOsiMindMap,
-        ]) {
-          if (map.materialId == materialId) return map;
-        }
-        final sections = _sections(materialId);
-        return MindMap(
-          materialId: materialId,
-          root: MindMapNode(
-            id: 'root',
-            label: sampleMaterialLabels[materialId] ?? materialId,
-            children: [
-              for (final s in sections) MindMapNode(id: s.id, label: s.title),
-            ],
-          ),
-          summary: [for (final s in sections) s.title].join(' → '),
-          caption:
-              'This diagram summarizes the core concepts from your '
-              'reviewer.',
-        );
-      });
+      _config.answer('fetchMindMap', () => _mindMapFor(materialId));
+
+  MindMap _mindMapFor(String materialId) {
+    // The mind-map materials (OSI, Computer Basics) have no sections.
+    for (final map in [
+      sampleMindMap,
+      sampleComputerBasicsMindMap,
+      sampleOsiMindMap,
+    ]) {
+      if (map.materialId == materialId) return map;
+    }
+    final sections = _sections(materialId);
+    return MindMap(
+      materialId: materialId,
+      root: MindMapNode(
+        id: 'root',
+        label: sampleMaterialLabels[materialId] ?? materialId,
+        children: [
+          for (final s in sections) MindMapNode(id: s.id, label: s.title),
+        ],
+      ),
+      summary: [for (final s in sections) s.title].join(' → '),
+      caption:
+          'This diagram summarizes the core concepts from your '
+          'reviewer.',
+    );
+  }
 
   /// Week 1 has the design's summary; another reviewer lists its sections,
   /// each with its first sentence. The empty scenario has no points.
@@ -121,6 +123,38 @@ final class FakeReaderRepository implements ReaderRepository {
           return null;
         },
       );
+
+  /// Week 1 has the design's visual summary (CP7); another reviewer's
+  /// groups the branches of its mind map, the first three in its title. The
+  /// empty scenario has no ideas.
+  @override
+  Future<VisualSummary> fetchVisualSummary(String materialId) => _config.answer(
+    'fetchVisualSummary',
+    () {
+      if (materialId == sampleWeek1VisualSummary.materialId) {
+        _sections(materialId);
+        return sampleWeek1VisualSummary;
+      }
+      final branches = _mindMapFor(materialId).root.children;
+      return VisualSummary(
+        materialId: materialId,
+        title: [for (final b in branches.take(3)) b.label].join(' → '),
+        intro: visualSummaryIntro(branches.length),
+        ideas: [
+          for (final b in branches)
+            ReaderPoint(title: b.label, detail: b.caption ?? ''),
+        ],
+      );
+    },
+    empty: () {
+      final map = _mindMapFor(materialId);
+      return VisualSummary(
+        materialId: materialId,
+        title: map.root.label,
+        intro: visualSummaryIntro(0),
+      );
+    },
+  );
 
   static String _firstSentence(String paragraph) =>
       paragraph.split(RegExp(r'(?<=[.!?])\s+')).first;

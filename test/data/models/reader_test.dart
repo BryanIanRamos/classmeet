@@ -154,4 +154,21 @@ void main() {
       'Highlight',
     ]);
   });
+
+  test('VisualSummary (CP7)', () {
+    const summary = VisualSummary(
+      materialId: 'm',
+      title: 't',
+      intro: 'i',
+      ideas: [ReaderPoint(title: 'Input', detail: 'Keyboard')],
+    );
+    final c = summary.copyWith();
+    expect([c.materialId, c.title, c.intro], ['m', 't', 'i']);
+    expect(c.ideas.single.title, 'Input');
+    expect(summary.copyWith(title: 'x').intro, 'i');
+    expect(
+      const VisualSummary(materialId: 'm', title: 't', intro: 'i').ideas,
+      isEmpty,
+    );
+  });
 }

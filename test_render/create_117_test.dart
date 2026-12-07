@@ -27,6 +27,12 @@ class _Reading implements CreateRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<void> generateStudyAid(
+    CreateTool tool, {
+    required String sourceMaterialId,
+  }) => throw UnimplementedError();
+
+  @override
   Stream<GenerationJob> generateQuiz(QuizSetup setup) async* {
     yield const GenerationJob(id: 'job', done: 80, total: 100);
     await Completer<void>().future; // and stays there

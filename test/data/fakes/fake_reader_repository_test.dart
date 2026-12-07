@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_reader_repository.dart';
+import 'package:classmeet/data/fakes/samples/reader_samples.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,6 +156,36 @@ void main() {
       expect(repo.fetchWorkedExample('nope'), throwsRepo);
     });
 
+    test('week 1 has the visual summary of CP7', () async {
+      final summary = await repo.fetchVisualSummary('week-1');
+      expect(summary.title, 'Input → Process → Output');
+      expect(
+        summary.intro,
+        'Your visual summary groups the lesson into three connected ideas.',
+      );
+      expect(summary.ideas.map((i) => '${i.title}: ${i.detail}'), [
+        'Input: Keyboard and mouse',
+        'Processing: CPU and memory',
+        'Output: Display and speakers',
+      ]);
+    });
+
+    test("another reviewer's visual summary groups its map", () async {
+      final summary = await repo.fetchVisualSummary('week-2');
+      expect(summary.materialId, 'week-2');
+      expect(summary.title, 'Binary, decimal and hexadecimal');
+      expect(summary.intro, visualSummaryIntro(1));
+      expect(summary.ideas.single.title, 'Binary, decimal and hexadecimal');
+      final osi = await repo.fetchVisualSummary('osi-model-mind-map');
+      expect(osi.ideas, hasLength(7));
+      expect(osi.title.split(' → '), hasLength(3));
+      expect(osi.ideas.first.detail, isNotEmpty);
+      expect(
+        repo.fetchVisualSummary('nope'),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+
     test('other materials get a mind map from their sections', () async {
       final map = await repo.fetchMindMap('week-3');
       expect(map.root.children.single.label, 'Computer hardware');
@@ -235,6 +266,7 @@ void main() {
       expect(await r.fetchHighlights('week-1'), isEmpty);
       expect((await r.fetchSummary('week-1')).points, isEmpty);
       expect(await r.fetchWorkedExample('week-1'), isNull);
+      expect((await r.fetchVisualSummary('week-1')).ideas, isEmpty);
     });
   });
 
@@ -248,6 +280,7 @@ void main() {
       expect(r.fetchTranscript('week-1'), throwsRepo);
       expect(r.fetchSummary('week-1'), throwsRepo);
       expect(r.fetchWorkedExample('week-1'), throwsRepo);
+      expect(r.fetchVisualSummary('week-1'), throwsRepo);
       expect(
         r.addHighlight(
           const Highlight(

@@ -39,6 +39,12 @@ class _Create implements CreateRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<void> generateStudyAid(
+    CreateTool tool, {
+    required String sourceMaterialId,
+  }) => throw UnimplementedError();
+
+  @override
   Stream<GenerationJob> generateQuiz(QuizSetup setup) {
     setups.add(setup);
     final run = StreamController<GenerationJob>();

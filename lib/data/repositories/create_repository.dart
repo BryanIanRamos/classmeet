@@ -20,4 +20,13 @@ abstract interface class CreateRepository {
   /// flashcards", CP4) and returns it; it joins the decks and the user's
   /// materials under its id. Spends the tool's Talon cost first.
   Future<FlashcardDeck> generateFlashcards({required String sourceMaterialId});
+
+  /// Makes a study aid of [tool] from the reviewer [sourceMaterialId]: the
+  /// visual summary (CP6 → CP7), the step-by-step explanation (CP8 → CS11)
+  /// or the reading summary (CP9 → CS10), which the reader then serves.
+  /// Spends the tool's Talon cost first, if any.
+  Future<void> generateStudyAid(
+    CreateTool tool, {
+    required String sourceMaterialId,
+  });
 }

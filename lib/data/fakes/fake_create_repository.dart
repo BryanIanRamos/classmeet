@@ -176,4 +176,28 @@ class FakeCreateRepository implements CreateRepository {
     );
     return deck;
   }
+
+  /// Checks the source, then spends the tool's cost; the reader already
+  /// holds every reviewer's aids, so nothing new is stored. An unknown
+  /// source, or the error scenario, fails before any Talon is spent.
+  @override
+  Future<void> generateStudyAid(
+    CreateTool tool, {
+    required String sourceMaterialId,
+  }) async {
+    await _materials.fetchMaterial(sourceMaterialId);
+    if (tool.talonCost case final cost?) {
+      await _wallet.spendTalons(cost, reason: studyAidReason(tool));
+    }
+    await _pause();
+  }
+
+  /// What the Talon history says for a study aid ("Generate visual
+  /// summary").
+  static String studyAidReason(CreateTool tool) => switch (tool) {
+    CreateTool.visualSummaries => 'Generate visual summary',
+    CreateTool.stepByStep => 'Generate explanation',
+    CreateTool.readingSummaries => 'Generate reading summary',
+    _ => 'Generate ${tool.label.toLowerCase()}',
+  };
 }

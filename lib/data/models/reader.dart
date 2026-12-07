@@ -316,3 +316,32 @@ final class Explanation {
     sourceLabel: sourceLabel ?? this.sourceLabel,
   );
 }
+
+/// A reviewer's visual summary ("Visual summary ready", CP7): its [title]
+/// ("Input → Process → Output"), an [intro] and the connected [ideas]
+/// ("Input" over "Keyboard and mouse").
+final class VisualSummary {
+  const VisualSummary({
+    required this.materialId,
+    required this.title,
+    required this.intro,
+    this.ideas = const [],
+  });
+
+  final String materialId;
+  final String title;
+  final String intro;
+  final List<ReaderPoint> ideas;
+
+  VisualSummary copyWith({
+    String? materialId,
+    String? title,
+    String? intro,
+    List<ReaderPoint>? ideas,
+  }) => VisualSummary(
+    materialId: materialId ?? this.materialId,
+    title: title ?? this.title,
+    intro: intro ?? this.intro,
+    ideas: ideas ?? this.ideas,
+  );
+}

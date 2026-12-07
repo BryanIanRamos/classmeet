@@ -304,4 +304,45 @@ void main() {
       expect(wallet.spent, isEmpty);
     });
   });
+
+  group('generateStudyAid', () {
+    test("spends each tool's cost; the reading summary is free", () async {
+      await repo.generateStudyAid(
+        CreateTool.visualSummaries,
+        sourceMaterialId: 'week-1',
+      );
+      await repo.generateStudyAid(
+        CreateTool.stepByStep,
+        sourceMaterialId: 'week-1',
+      );
+      await repo.generateStudyAid(
+        CreateTool.readingSummaries,
+        sourceMaterialId: 'week-1',
+      );
+      expect(wallet.spent, [
+        (1, 'Generate visual summary'),
+        (1, 'Generate explanation'),
+      ]);
+      expect(
+        FakeCreateRepository.studyAidReason(CreateTool.readingSummaries),
+        'Generate reading summary',
+      );
+    });
+
+    test('an unknown source or the error scenario spends nothing', () async {
+      await expectLater(
+        repo.generateStudyAid(
+          CreateTool.visualSummaries,
+          sourceMaterialId: 'nope',
+        ),
+        throwsA(isA<RepositoryException>()),
+      );
+      final r = FakeCreateRepository(_error, quizzes: quizzes, wallet: wallet);
+      await expectLater(
+        r.generateStudyAid(CreateTool.stepByStep, sourceMaterialId: 'week-1'),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(wallet.spent, isEmpty);
+    });
+  });
 }
