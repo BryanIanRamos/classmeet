@@ -10,7 +10,9 @@ import 'presentation/screens/flashcards_screen.dart';
 import 'presentation/screens/mind_map_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
+import 'presentation/screens/reader_summary_screen.dart';
 import 'presentation/screens/study_screen.dart';
+import 'presentation/screens/worked_example_screen.dart';
 import 'presentation/screens/your_materials_screen.dart';
 import 'presentation/screens/your_quizzes_screen.dart';
 
@@ -49,6 +51,12 @@ final studyBranch = StatefulShellBranch(
         GoRoute(
           path: 'reader/:materialId',
           parentNavigatorKey: rootNavigatorKey,
+          // The Summary is a page of its own (CS10).
+          redirect: (_, state) =>
+              state.uri.queryParameters['tab'] == ReaderMode.summary.tab &&
+                  state.matchedLocation == state.uri.path
+              ? Routes.readerSummary(state.pathParameters['materialId']!)
+              : null,
           builder: (_, state) => ReaderScreen(
             materialId: state.pathParameters['materialId']!,
             tab: state.uri.queryParameters['tab'],
@@ -67,6 +75,20 @@ final studyBranch = StatefulShellBranch(
               title: 'Notes',
               gapId: 'GAP-30',
               parentNavigatorKey: rootNavigatorKey,
+            ),
+            GoRoute(
+              path: 'summary',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReaderSummaryScreen(
+                materialId: state.pathParameters['materialId']!,
+              ),
+            ),
+            GoRoute(
+              path: 'example',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => WorkedExampleScreen(
+                materialId: state.pathParameters['materialId']!,
+              ),
             ),
           ],
         ),

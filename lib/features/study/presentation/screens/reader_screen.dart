@@ -8,7 +8,6 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
-import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../core/widgets/navigation/app_tabs.dart';
@@ -42,13 +41,15 @@ enum ReaderMode {
 /// tabs Read / Visual / Listen / Summary over the mode's view.
 ///
 /// The title block and the tabs stay put; each mode scrolls on its own. The
-/// route's `?tab=` picks the first mode (a mind map opens on Visual); switching
-/// tabs later does not change the URL. Summary is not designed (GAP-11) and
-/// shows a "coming soon" note in place.
+/// route's `?tab=` picks the first mode; switching tabs later does not change
+/// the URL. Summary is a page of its own (CS10, [ReaderSummaryScreen]): its
+/// tab opens it over the reader and the selected tab stays (a `?tab=summary`
+/// link redirects to it).
 ///
 /// In Read mode the toolbar over a picked sentence opens "Explain simply"
-/// (91) for Explain and Example, starts a quick practice question on the
-/// sentence for Quiz me (RQ1, [ReaderQuizStartScreen]), or saves a
+/// (91) for Explain, the reviewer's worked example (CS11,
+/// [WorkedExampleScreen]) for Example, starts a quick practice question on
+/// the sentence for Quiz me (RQ1, [ReaderQuizStartScreen]), or saves a
 /// highlight.
 ///
 /// Loading shows a loader; a failed load (or an unknown material) an
@@ -70,7 +71,18 @@ class ReaderScreen extends ConsumerStatefulWidget {
 }
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
-  late ReaderMode _mode = ReaderMode.fromTab(widget.tab);
+  late ReaderMode _mode = switch (ReaderMode.fromTab(widget.tab)) {
+    ReaderMode.summary => ReaderMode.read,
+    final mode => mode,
+  };
+
+  void _selectMode(ReaderMode mode) {
+    if (mode == ReaderMode.summary) {
+      unawaited(context.push(Routes.readerSummary(widget.materialId)));
+    } else {
+      setState(() => _mode = mode);
+    }
+  }
 
   /// Page padding around the content (spec "Frame 1147": 16).
   static const _pagePadding = AppSpacing.md;
@@ -139,10 +151,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           const SizedBox(height: _blockGap),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: _tabRowPadding),
-            child: _ModeTabs(
-              selected: _mode,
-              onChanged: (mode) => setState(() => _mode = mode),
-            ),
+            child: _ModeTabs(selected: _mode, onChanged: _selectMode),
           ),
           Expanded(child: _modeView(state)),
         ],
@@ -152,7 +161,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   Widget _modeView(ReaderState state) {
     return switch (_mode) {
-      ReaderMode.read => ReaderReadView(
+      // Summary never shows in place: its tab opens CS10.
+      ReaderMode.read || ReaderMode.summary => ReaderReadView(
         state: state,
         onAction: _onAction,
         onDismissError: () => ref
@@ -161,28 +171,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ),
       ReaderMode.visual => ReaderVisualView(materialId: widget.materialId),
       ReaderMode.listen => ReaderListenView(materialId: widget.materialId),
-      ReaderMode.summary => const Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(AppSpacing.md),
-          child: EmptyState(
-            title: 'Summary is coming soon',
-            message: 'A short summary of this reviewer will appear here.',
-          ),
-        ),
-      ),
     };
   }
 
   /// Completes when the explain sheet closes; at once for the others.
   Future<void> _onAction(ExplainAction action, ReaderPick pick) async {
     switch (action) {
-      case ExplainAction.explain || ExplainAction.example:
+      case ExplainAction.explain:
         await showExplainSheet(
           context,
           materialId: widget.materialId,
           text: pick.text,
-          action: action,
         );
+      case ExplainAction.example:
+        unawaited(context.push(Routes.readerExample(widget.materialId)));
       case ExplainAction.quizMe:
         unawaited(
           context.push(Routes.readerQuizMe(widget.materialId, text: pick.text)),

@@ -11,6 +11,8 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/study/application/reader_controller.dart';
+import 'package:classmeet/features/study/presentation/screens/reader_summary_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/worked_example_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_listen_view.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_paragraph.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_selection_toolbar.dart';
@@ -212,17 +214,32 @@ void main() {
       expect(location(tester), Routes.home);
     });
 
-    testWidgets('Explain and Example open the explain sheet', (tester) async {
+    testWidgets('Explain opens the explain sheet', (tester) async {
       await _open(tester);
-      for (final action in [ExplainAction.explain, ExplainAction.example]) {
-        await _tapSentence(tester, 'produces useful output.');
-        await tester.tap(find.byKey(ValueKey('reader-toolbar-${action.name}')));
-        await tester.pumpAndSettle();
-        expect(find.byType(AppSheet), findsOneWidget, reason: action.label);
-        await tester.tapAt(const Offset(200, 100));
-        await tester.pumpAndSettle();
-        expect(find.byType(AppSheet), findsNothing);
-      }
+      await _tapSentence(tester, 'produces useful output.');
+      await tester.tap(find.byKey(const ValueKey('reader-toolbar-explain')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSheet), findsOneWidget);
+      await tester.tapAt(const Offset(200, 100));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSheet), findsNothing);
+    });
+
+    testWidgets('Example opens the worked example (CS11), then back', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _tapSentence(tester, 'produces useful output.');
+      await tester.tap(find.byKey(const ValueKey('reader-toolbar-example')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSheet), findsNothing);
+      expect(find.byType(WorkedExampleScreen), findsOneWidget);
+      expect(location(tester), Routes.readerExample('week-1'));
+      await tester.tap(find.text(WorkedExampleScreen.backLabel));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.reader('week-1'));
+      // The pick is gone: no toolbar over the reader.
+      expect(find.byType(ReaderSelectionToolbar), findsNothing);
     });
 
     testWidgets('Quiz me plays a quick question, then back to the reader', (
@@ -265,11 +282,31 @@ void main() {
       await tester.tap(find.text('Listen'));
       await tester.pumpAndSettle();
       expect(find.byType(ReaderListenView), findsOneWidget);
+      // Summary is a page of its own (CS10); back, the tab is still Listen.
       await tester.tap(find.text('Summary'));
       await tester.pumpAndSettle();
-      expect(find.text('Summary is coming soon'), findsOneWidget);
+      expect(find.byType(ReaderSummaryScreen), findsOneWidget);
+      expect(location(tester), Routes.readerSummary('week-1'));
+      await tester.tap(find.text(ReaderSummaryScreen.backLabel));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.reader('week-1'));
+      expect(find.byType(ReaderListenView), findsOneWidget);
       await tester.tap(find.text('Read'));
       await tester.pumpAndSettle();
+      expect(find.text('1.1 What is a computer?'), findsOneWidget);
+    });
+
+    testWidgets('a ?tab=summary link opens the summary over the reader', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      router(tester).go(Routes.reader('week-1', tab: 'summary'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.readerSummary('week-1'));
+      expect(find.byType(ReaderSummaryScreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.reader('week-1'));
       expect(find.text('1.1 What is a computer?'), findsOneWidget);
     });
 

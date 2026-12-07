@@ -97,6 +97,15 @@ abstract final class Routes {
   static String readerNotes(String materialId) =>
       '/study/reader/$materialId/notes';
 
+  /// The reviewer's summary (CS10): the reader's Summary tab opens it, and a
+  /// `?tab=summary` link redirects here.
+  static String readerSummary(String materialId) =>
+      '/study/reader/$materialId/summary';
+
+  /// The reviewer's worked example (CS11), from the reader's "Example".
+  static String readerExample(String materialId) =>
+      '/study/reader/$materialId/example';
+
   // Create (full-screen; the "+" sheet is an overlay in the shell).
   static const create = '/create';
   static const quizSource = '/create/quiz/source';

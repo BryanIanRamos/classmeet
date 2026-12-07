@@ -85,13 +85,13 @@ class _ReaderReadViewState extends State<ReaderReadView> {
     if (_pick != null) setState(() => _pick = null);
   }
 
-  /// Explain and Example keep the pick and its toolbar under their sheet (91);
-  /// the pick goes when the sheet closes. The other actions let it go at once.
+  /// Explain keeps the pick and its toolbar under its sheet (91); the pick
+  /// goes when the sheet closes. The other actions (Example opens a page,
+  /// CS11) let it go at once.
   Future<void> _onAction(ExplainAction action) async {
     final pick = _pick;
     if (pick == null) return;
-    final opensSheet =
-        action == ExplainAction.explain || action == ExplainAction.example;
+    final opensSheet = action == ExplainAction.explain;
     if (!opensSheet) _clearPick();
     await widget.onAction(action, pick);
     if (mounted && opensSheet && _pick == pick) _clearPick();

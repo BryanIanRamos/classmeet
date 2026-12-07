@@ -101,6 +101,8 @@ final allPaths = [
   Routes.reader('week-1'),
   Routes.reader('week-1', tab: 'listen'),
   Routes.readerQuizMe('week-1'),
+  Routes.readerSummary('week-1'),
+  Routes.readerExample('week-1'),
   Routes.readerNotes('week-1'),
   Routes.studyTool('flashcards'),
   Routes.flashcards('hardware-flashcards'),

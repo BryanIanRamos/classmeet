@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,8 +47,9 @@ Future<void> showExplainSheet(
 /// the buttons and chips wait and the last answer stays (a loader before the
 /// first). A failed request (too few talons, a network error) shows a notice
 /// with "Try again". Changing the language asks again in that language.
-/// "Save to notes" has nowhere to save yet (GAP-30): it closes the sheet and
-/// opens a coming-soon page.
+/// "Give an example" closes the sheet and opens the reviewer's worked example
+/// (CS11, INC-77). "Save to notes" has nowhere to save yet (GAP-30): it
+/// closes the sheet and opens a coming-soon page.
 ///
 /// Sizes (spec 91): the AppSheet frame (grabber, 28 side inset for the
 /// content, 24 for the buttons); the title row (sparkles 16, 10, B2), the
@@ -109,6 +112,14 @@ class _ExplainSheetState extends ConsumerState<ExplainSheet> {
     });
   }
 
+  /// "Give an example" opens the reviewer's worked example (CS11) in place of
+  /// the sheet.
+  void _openExample() {
+    final router = GoRouter.of(context);
+    Navigator.pop(context);
+    unawaited(router.push(Routes.readerExample(widget.materialId)));
+  }
+
   void _saveToNotes() {
     final router = GoRouter.of(context);
     Navigator.pop(context);
@@ -134,12 +145,7 @@ class _ExplainSheetState extends ConsumerState<ExplainSheet> {
                   style: AppButtonStyle.outline,
                   tone: AppButtonTone.neutral,
                   expand: true,
-                  onPressed: busy
-                      ? null
-                      : () => _controller.ask(
-                          action: ExplainAction.example,
-                          simpler: false,
-                        ),
+                  onPressed: busy ? null : _openExample,
                 ),
               ),
               const SizedBox(width: AppSpacing.xs),

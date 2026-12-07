@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
@@ -8,6 +10,8 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/ai_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
+import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/worked_example_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/explain_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -111,9 +115,20 @@ void main() {
       );
     });
 
-    testWidgets('Example from the toolbar asks for an example', (tester) async {
-      final ai = await _openSheet(tester, action: ExplainAction.example);
-      expect(ai.asked.single.action, ExplainAction.example);
+    testWidgets('the sheet can still ask for an AI example', (tester) async {
+      // Nothing in the app opens the sheet on Example any more (CS11), but
+      // showExplainSheet still takes the action.
+      await pumpHome(tester, location: Routes.reader('week-1'));
+      final context = tester.element(find.byType(ReaderScreen));
+      unawaited(
+        showExplainSheet(
+          context,
+          materialId: 'week-1',
+          text: _sentence,
+          action: ExplainAction.example,
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(find.textContaining('Example: when you type'), findsOneWidget);
     });
 
@@ -130,12 +145,24 @@ void main() {
       expect(ai.asked, hasLength(2));
     });
 
-    testWidgets('Give an example and Even simpler', (tester) async {
+    testWidgets('Give an example opens the worked example (CS11)', (
+      tester,
+    ) async {
       final ai = await _openSheet(tester);
       await tester.tap(find.text('Give an example'));
       await tester.pumpAndSettle();
-      expect(ai.asked.last.action, ExplainAction.example);
-      expect(ai.asked.last.simpler, isFalse);
+      expect(ai.asked, hasLength(1), reason: 'no AI example is asked for');
+      expect(find.byType(ExplainSheet), findsNothing);
+      expect(find.byType(WorkedExampleScreen), findsOneWidget);
+      expect(location(tester), Routes.readerExample('week-1'));
+      // Back to reader lands on the reader under it.
+      await tester.tap(find.text(WorkedExampleScreen.backLabel));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.reader('week-1'));
+    });
+
+    testWidgets('Even simpler asks again', (tester) async {
+      final ai = await _openSheet(tester);
       await tester.tap(find.text('Even simpler'));
       await tester.pumpAndSettle();
       expect(ai.asked.last.simpler, isTrue);
