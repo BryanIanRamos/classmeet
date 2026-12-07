@@ -45,6 +45,14 @@ class DevCatalog extends StatelessWidget {
       Routes.createReadingSummary,
     ),
     ('PP5', 'Review questions', Routes.quizReview('intro-computing')),
+    ('CS1', 'Scan class QR (Try sample code → CF1)', Routes.joinClassScan),
+    ('CS2', 'Try another class code', Routes.joinClassScanned('NOPE-0000')),
+    (
+      'CF1',
+      'Join class preview (Join class → CS3)',
+      // The sample class's code (`joinableClassCode` in the fakes).
+      Routes.joinClassPreview('ITE16-2026'),
+    ),
     (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
@@ -61,7 +69,6 @@ class DevCatalog extends StatelessWidget {
   static final gapPaths = <String>[
     Routes.terms,
     Routes.privacy,
-    Routes.joinClassScan,
     Routes.studyPlan,
     Routes.addReviewerMore,
     Routes.studyTool('all'),

@@ -4,8 +4,11 @@ import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import 'presentation/screens/daily_quiz_screen.dart';
 import 'presentation/screens/home_dashboard_screen.dart';
+import 'presentation/screens/join_class_preview_screen.dart';
 import 'presentation/screens/join_class_screen.dart';
+import 'presentation/screens/joined_class_screen.dart';
 import 'presentation/screens/notifications_screen.dart';
+import 'presentation/screens/scan_class_screen.dart';
 import 'presentation/screens/search_screen.dart';
 import 'presentation/screens/study_streak_screen.dart';
 import 'presentation/screens/talon_credits_screen.dart';
@@ -38,12 +41,25 @@ final homeBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const JoinClassScreen(),
           routes: [
-            // QR scanning arrives with mobile_scanner in task 10.4.
-            comingSoonRoute(
-              'scan',
-              title: 'Scan a class QR code',
-              gapId: 'GAP-25',
+            GoRoute(
+              path: 'scan',
               parentNavigatorKey: rootNavigatorKey,
+              // `?code=` stands in for a scan until the camera (10.4).
+              builder: (_, state) => ScanClassScreen(
+                scannedCode: state.uri.queryParameters['code'],
+              ),
+            ),
+            GoRoute(
+              path: 'preview/:code',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) =>
+                  JoinClassPreviewScreen(code: state.pathParameters['code']!),
+            ),
+            GoRoute(
+              path: 'done/:classId',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) =>
+                  JoinedClassScreen(classId: state.pathParameters['classId']!),
             ),
           ],
         ),

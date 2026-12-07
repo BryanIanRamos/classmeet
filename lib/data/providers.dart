@@ -27,6 +27,7 @@ import 'fakes/fake_reader_repository.dart';
 import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_study_plan_repository.dart';
 import 'fakes/fake_wallet_repository.dart';
+import 'fakes/samples/class_samples.dart' show joinableClassCode;
 import 'local/device_prefs.dart';
 import 'repositories/ai_repository.dart';
 import 'repositories/attempt_repository.dart';
@@ -116,6 +117,10 @@ final classRepositoryProvider = Provider<ClassRepository>(
 final classroomRepositoryProvider = Provider<ClassroomRepository>(
   (ref) => FakeClassroomRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
+
+/// The class code "Try sample code" on Scan class QR (CS1) uses, standing in
+/// for a scan until the camera arrives (10.4).
+final sampleClassCodeProvider = Provider<String>((ref) => joinableClassCode);
 final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
   (ref) => FakeStudyPlanRepository(_fakeConfig(ref), clock: _clock(ref)),
 );

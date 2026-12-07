@@ -1,15 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/models/study_class.dart';
 import '../../../data/providers.dart';
-import '../../study/application/classes_providers.dart';
+import 'join_preview_controller.dart';
 
 /// Why a join attempt stopped, shown under the code field (13.1).
 enum JoinClassError {
   /// Join was tapped with nothing typed. Provisional copy.
   emptyCode('Enter your class code.'),
 
-  /// The code is unknown, or the lookup or the join failed. Provisional copy.
+  /// The code is unknown, or the lookup failed. Provisional copy.
   notFound("We couldn't find a class with that code. Check it and try again.");
 
   const JoinClassError(this.message);
@@ -17,43 +16,20 @@ enum JoinClassError {
   final String message;
 }
 
-/// A class found by its code, ready to be confirmed in the sheet (GAP-20).
-final class JoinPreview {
-  const JoinPreview({
-    required this.code,
-    required this.studyClass,
-    required this.alreadyJoined,
-  });
-
-  /// The code as typed, trimmed. [JoinClassController.join] takes it back.
-  final String code;
-  final StudyClass studyClass;
-
-  /// The student is in this class already, so there is nothing to join.
-  final bool alreadyJoined;
-}
-
 /// What Join a class (13.1) shows while it works and after it failed.
 final class JoinClassState {
-  const JoinClassState({
-    this.checking = false,
-    this.joining = false,
-    this.error,
-  });
+  const JoinClassState({this.checking = false, this.error});
 
   /// A lookup is running; the Join button is disabled.
   final bool checking;
 
-  /// The student confirmed and the join is running (the sheet is open).
-  final bool joining;
-
   final JoinClassError? error;
 
-  bool get busy => checking || joining;
+  bool get busy => checking;
 }
 
 /// Drives Join a class (13.1): looks a class up by its code without joining
-/// it, then joins it once the student confirms.
+/// it, so the screen can open its preview (CF1), where the student joins.
 ///
 /// Every answer is checked before it touches the state: the provider is
 /// auto-disposed, so leaving the screen mid-request drops the answer, and
@@ -66,8 +42,7 @@ class JoinClassController extends Notifier<JoinClassState> {
   JoinClassState build() => const JoinClassState();
 
   /// The field was edited: an error goes away, and a lookup still running is
-  /// dropped, so Join works again at once. While the join itself is running
-  /// there is neither, so an edit changes nothing.
+  /// dropped, so Join works again at once.
   void edited() {
     _run++;
     if (state.checking || state.error != null) state = const JoinClassState();
@@ -102,26 +77,6 @@ class JoinClassController extends Notifier<JoinClassState> {
       if (!ref.mounted || run != _run) return null;
       state = const JoinClassState(error: JoinClassError.notFound);
       return null;
-    }
-  }
-
-  /// Joins the class behind [code] (a [JoinPreview.code]). True when the
-  /// student is in the class now; false, with the error set, when it failed.
-  Future<bool> join(String code) async {
-    if (state.joining) return false;
-    state = const JoinClassState(joining: true);
-    final classes = ref.read(classRepositoryProvider);
-    try {
-      await classes.joinClass(code);
-      if (!ref.mounted) return false;
-      // My Classes (93) may be showing the list without the new class.
-      ref.invalidate(classesProvider);
-      state = const JoinClassState();
-      return true;
-    } on Object {
-      if (!ref.mounted) return false;
-      state = const JoinClassState(error: JoinClassError.notFound);
-      return false;
     }
   }
 }

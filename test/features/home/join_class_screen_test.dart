@@ -5,18 +5,15 @@ import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_card.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/inputs/app_text_field.dart';
-import 'package:classmeet/data/fakes/fake_class_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
-import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/data/providers.dart';
-import 'package:classmeet/data/repositories/class_repository.dart';
-import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/home/application/join_class_controller.dart';
+import 'package:classmeet/features/home/presentation/screens/join_class_preview_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/join_class_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/joined_class_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/scan_class_screen.dart';
 import 'package:classmeet/features/home/presentation/widgets/join_banner.dart';
-import 'package:classmeet/features/home/presentation/widgets/join_confirm_sheet.dart';
 import 'package:classmeet/features/home/presentation/widgets/join_info.dart';
 import 'package:classmeet/features/home/presentation/widgets/join_scan_card.dart';
 import 'package:flutter/material.dart';
@@ -27,61 +24,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/app_fonts.dart';
 import 'home_test_helpers.dart';
+import 'join_test_helpers.dart';
 
-const _sampleCode = 'ITE16-2026';
+const _sampleCode = sampleClassCode;
 const _notFound =
     "We couldn't find a class with that code. Check it and try again.";
 const _enterCode = 'Enter your class code.';
-const _alreadyJoined = "You're already in this class.";
+const _alreadyJoined = JoinClassPreviewScreen.alreadyHeading;
 const _note =
     "Check the class name and teacher before confirming. You'll then see the "
     'class in My Classes.';
 const _bannerLine =
     'Join your class to access shared materials, quizzes, and announcements.';
-
-/// A repository whose calls can be held at a gate, to keep a request in
-/// flight, and that records the codes it was asked about.
-class _GatedClasses implements ClassRepository {
-  _GatedClasses({this.failJoin = false})
-    : _inner = FakeClassRepository(FakeConfig.instant);
-
-  final FakeClassRepository _inner;
-  final bool failJoin;
-
-  /// While set, [findClassByCode] / [joinClass] wait for it.
-  Completer<void>? lookupGate;
-  Completer<void>? joinGate;
-
-  final lookedUp = <String>[];
-  final joined = <String>[];
-
-  /// Puts the student in the class without it counting as a [joinClass] call.
-  Future<void> joinQuietly(String code) => _inner.joinClass(code);
-
-  @override
-  Future<List<StudyClass>> fetchClasses() => _inner.fetchClasses();
-
-  @override
-  Future<StudyClass> fetchClass(String classId) => _inner.fetchClass(classId);
-
-  @override
-  Future<StudyClass> findClassByCode(String code) async {
-    lookedUp.add(code);
-    await lookupGate?.future;
-    return _inner.findClassByCode(code);
-  }
-
-  @override
-  Future<StudyClass> joinClass(String code) async {
-    joined.add(code);
-    await joinGate?.future;
-    if (failJoin) throw const RepositoryException('join failed');
-    return _inner.joinClass(code);
-  }
-}
-
-Override _using(ClassRepository repo) =>
-    classRepositoryProvider.overrideWithValue(repo);
 
 /// A page with a button that opens the screen, so there is a route to go back
 /// to.
@@ -143,7 +97,8 @@ AppButton _appButton(WidgetTester tester, String label) =>
 AppTextField _appField(WidgetTester tester) =>
     tester.widget<AppTextField>(find.byType(AppTextField));
 
-/// Types [code] and taps Join, then lets the lookup and the sheet finish.
+/// Types [code] and taps Join, then lets the lookup (and the preview it
+/// opens) finish.
 Future<void> join(WidgetTester tester, String code) async {
   await tester.enterText(_field, code);
   await tester.ensureVisible(_button('Join'));
@@ -152,7 +107,8 @@ Future<void> join(WidgetTester tester, String code) async {
   await tester.pumpAndSettle();
 }
 
-/// Joins the sample class all the way: its code, Join, then "Join class".
+/// Joins the sample class all the way: its code, Join, then "Join class" on
+/// the preview (CF1), which opens "You're in" (CS3).
 Future<void> joinSampleClass(WidgetTester tester) async {
   await join(tester, _sampleCode);
   await tester.tap(_button('Join class'));
@@ -194,10 +150,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      // Quiet: no message, no sheet. Join is enabled with the field empty, as
-      // the design shows it.
+      // Quiet: no message, no preview. Join is enabled with the field empty,
+      // as the design shows it.
       expect(_appField(tester).errorText, isNull);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
+      expect(find.byType(JoinClassPreviewScreen), findsNothing);
       expect(_appButton(tester, 'Join').onPressed, isNotNull);
     });
 
@@ -237,7 +193,7 @@ void main() {
       await join(tester, 'NOPE-0000');
       expect(find.text(_notFound), findsOneWidget);
       expect(_appField(tester).errorText, _notFound);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
+      expect(find.byType(JoinClassPreviewScreen), findsNothing);
       // Join works again straight away.
       expect(_appButton(tester, 'Join').onPressed, isNotNull);
 
@@ -253,7 +209,7 @@ void main() {
       await tester.tap(_button('Join'));
       await tester.pumpAndSettle();
       expect(find.text(_enterCode), findsOneWidget);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
+      expect(find.byType(JoinClassPreviewScreen), findsNothing);
 
       await tester.enterText(_field, 'I');
       await tester.pump();
@@ -266,20 +222,30 @@ void main() {
 
     testWidgets('the keyboard done key joins like the button, with the code '
         'trimmed', (tester) async {
-      final repo = _GatedClasses();
-      await pumpJoin(tester, overrides: [_using(repo)]);
+      final repo = GatedClasses();
+      await pumpHome(
+        tester,
+        location: Routes.joinClass,
+        overrides: [usingClasses(repo)],
+      );
       await tester.enterText(_field, '  ite16-2026 ');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.byType(JoinConfirmSheet), findsOneWidget);
-      // Looked up as typed, trimmed; case is left to the repository.
-      expect(repo.lookedUp, ['ite16-2026']);
+      expect(find.byType(JoinClassPreviewScreen), findsOneWidget);
+      expect(location(tester), Routes.joinClassPreview('ite16-2026'));
+      // Looked up as typed, trimmed (here and on the preview); case is left
+      // to the repository. Nothing is joined yet.
+      expect(repo.lookedUp, everyElement('ite16-2026'));
       expect(repo.joined, isEmpty);
     });
 
     testWidgets('the Join button waits while the lookup runs', (tester) async {
-      final repo = _GatedClasses()..lookupGate = Completer<void>();
-      await pumpJoin(tester, overrides: [_using(repo)]);
+      final repo = GatedClasses()..lookupGate = Completer<void>();
+      await pumpHome(
+        tester,
+        location: Routes.joinClass,
+        overrides: [usingClasses(repo)],
+      );
       await tester.enterText(_field, _sampleCode);
       await tester.tap(_button('Join'));
       await tester.pump();
@@ -292,16 +258,16 @@ void main() {
 
       repo.lookupGate!.complete();
       await tester.pumpAndSettle();
-      expect(find.byType(JoinConfirmSheet), findsOneWidget);
-      expect(_appButton(tester, 'Join').onPressed, isNotNull);
-      expect(repo.lookedUp, [_sampleCode]);
+      expect(find.byType(JoinClassPreviewScreen), findsOneWidget);
+      // Once here, once more by the preview.
+      expect(repo.lookedUp, [_sampleCode, _sampleCode]);
     });
 
     testWidgets('editing the field drops a lookup that is still running', (
       tester,
     ) async {
-      final repo = _GatedClasses()..lookupGate = Completer<void>();
-      await pumpJoin(tester, overrides: [_using(repo)]);
+      final repo = GatedClasses()..lookupGate = Completer<void>();
+      await pumpJoin(tester, overrides: [usingClasses(repo)]);
       await tester.enterText(_field, _sampleCode);
       await tester.tap(_button('Join'));
       await tester.pump();
@@ -315,148 +281,30 @@ void main() {
       // The answer for the old code arrives and is ignored.
       repo.lookupGate!.complete();
       await tester.pumpAndSettle();
-      expect(find.byType(JoinConfirmSheet), findsNothing);
+      expect(find.byType(JoinClassPreviewScreen), findsNothing);
       expect(_appField(tester).errorText, isNull);
       expect(tester.takeException(), isNull);
     });
   });
 
-  group('the confirmation sheet', () {
-    testWidgets('shows the class and its teacher', (tester) async {
-      await pumpJoin(tester);
-      await join(tester, _sampleCode);
-      expect(find.byType(JoinConfirmSheet), findsOneWidget);
-      expect(find.text('Join this class?'), findsOneWidget);
-      expect(find.text('ITE16'), findsOneWidget);
-      expect(find.text('Database Management Systems'), findsOneWidget);
-      expect(find.text('Prof. Dave Ramos'), findsOneWidget);
-      expect(
-        find.text("You'll then see the class in My Classes."),
-        findsOneWidget,
-      );
-      expect(_appButton(tester, 'Join class').tone, AppButtonTone.talon);
-      expect(_appButton(tester, 'Cancel').style, AppButtonStyle.clear);
-      expect(find.text(_alreadyJoined), findsNothing);
-      // Nothing is joined until the student confirms.
-      expect(await _joinedIds(tester), isNot(contains('ite16')));
-    });
-
-    testWidgets('Cancel and tapping outside close it, keeping the screen and '
-        'the code', (tester) async {
-      await pumpJoin(tester);
-      final dismissals = <Future<void> Function()>[
-        () => tester.tap(_button('Cancel')),
-        () => tester.tapAt(const Offset(214, 40)), // the scrim
-      ];
-      for (final dismiss in dismissals) {
-        await join(tester, _sampleCode);
-        expect(find.byType(JoinConfirmSheet), findsOneWidget);
-        await dismiss();
-        await tester.pumpAndSettle();
-        expect(find.byType(JoinConfirmSheet), findsNothing);
-        expect(find.byType(JoinClassScreen), findsOneWidget);
-        expect(find.widgetWithText(TextField, _sampleCode), findsOneWidget);
-        expect(_appField(tester).errorText, isNull);
-        expect(await _joinedIds(tester), isNot(contains('ite16')));
-      }
-    });
-
-    testWidgets('says so when the student is in the class already', (
-      tester,
-    ) async {
-      final repo = _GatedClasses();
-      await repo.joinQuietly(_sampleCode);
-      await pumpJoin(tester, overrides: [_using(repo)]);
-      await join(tester, _sampleCode);
-      expect(find.text(_alreadyJoined), findsOneWidget);
-      expect(find.text('Database Management Systems'), findsOneWidget);
-      expect(find.text('Prof. Dave Ramos'), findsOneWidget);
-      expect(_button('Open My Classes'), findsOneWidget);
-      expect(_button('Join class'), findsNothing);
-      expect(find.text('Join this class?'), findsNothing);
-
-      await tester.tap(_button('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.byType(JoinConfirmSheet), findsNothing);
-      expect(repo.joined, isEmpty); // nothing was joined a second time
-    });
-
-    testWidgets('both buttons wait while the join runs, and a failed join '
-        'closes it with the message', (tester) async {
-      final repo = _GatedClasses(failJoin: true)..joinGate = Completer<void>();
-      await pumpJoin(tester, overrides: [_using(repo)]);
-      await join(tester, _sampleCode);
-      await tester.tap(_button('Join class'));
-      await tester.pump();
-      expect(_appButton(tester, 'Join class').onPressed, isNull);
-      expect(_appButton(tester, 'Cancel').onPressed, isNull);
-      expect(find.byType(JoinConfirmSheet), findsOneWidget);
-
-      repo.joinGate!.complete();
-      await tester.pumpAndSettle();
-      expect(repo.joined, [_sampleCode]);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
-      expect(find.byType(JoinClassScreen), findsOneWidget);
-      expect(find.text(_notFound), findsOneWidget);
-      expect(_appButton(tester, 'Join').onPressed, isNotNull);
-      expect(tester.takeException(), isNull);
-    });
-
-    // The route ignores taps once it slides away, so these press each button
-    // twice in one frame by calling its handler, as a double tap would have to.
-    testWidgets('pressing Cancel twice closes the sheet, not the screen', (
-      tester,
-    ) async {
-      await pumpJoin(tester, onTop: true);
-      await join(tester, _sampleCode);
-      final cancel = _appButton(tester, 'Cancel').onPressed!;
-      cancel();
-      cancel();
-      await tester.pumpAndSettle();
-      expect(find.byType(JoinConfirmSheet), findsNothing);
-      expect(find.byType(JoinClassScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('pressing Join class twice joins once and waits for it', (
-      tester,
-    ) async {
-      final repo = _GatedClasses()..joinGate = Completer<void>();
-      await pumpHome(
-        tester,
-        location: Routes.joinClass,
-        overrides: [_using(repo)],
-      );
-      await join(tester, _sampleCode);
-      final joinClass = _appButton(tester, 'Join class').onPressed!;
-      joinClass();
-      joinClass();
-      await tester.pumpAndSettle();
-      // The join is still running: the sheet stays, the class is asked once.
-      expect(find.byType(JoinConfirmSheet), findsOneWidget);
-      expect(repo.joined, [_sampleCode]);
-
-      repo.joinGate!.complete();
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.studyClasses);
-      expect(repo.joined, [_sampleCode]);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
   group('navigation', () {
-    testWidgets('confirming joins the class and opens My Classes', (
+    testWidgets('Join opens the preview, where joining opens "You\'re in"', (
       tester,
     ) async {
       await pumpHome(tester, location: Routes.joinClass);
       expect(find.byType(JoinClassScreen), findsOneWidget);
       expect(await _joinedIds(tester), hasLength(3));
 
-      await joinSampleClass(tester);
+      await join(tester, _sampleCode);
+      expect(location(tester), Routes.joinClassPreview(_sampleCode));
+      expect(find.byType(JoinClassPreviewScreen), findsOneWidget);
+      expect(await _joinedIds(tester), hasLength(3), reason: 'not yet');
 
-      expect(location(tester), Routes.studyClasses);
-      expect(find.byType(JoinClassScreen), findsNothing);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
+      await tester.tap(_button('Join class'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.joinClassDone('ite16'));
+      expect(find.byType(JoinedClassScreen), findsOneWidget);
+      expect(find.byType(JoinClassPreviewScreen), findsNothing);
       final ids = await _joinedIds(tester);
       expect(ids, hasLength(4));
       expect(ids, contains('ite16'));
@@ -467,6 +315,8 @@ void main() {
     ) async {
       await pumpHome(tester, location: Routes.joinClass);
       await joinSampleClass(tester);
+      await tester.tap(_button('Open My Classes'));
+      await tester.pumpAndSettle();
       expect(location(tester), Routes.studyClasses);
 
       unawaited(router(tester).push(Routes.joinClass));
@@ -483,12 +333,12 @@ void main() {
       expect(await _joinedIds(tester), hasLength(4));
     });
 
-    testWidgets('the scan card opens the scanner page', (tester) async {
+    testWidgets('the scan card opens Scan class QR', (tester) async {
       await pumpHome(tester, location: Routes.joinClass);
       await tester.tap(find.text('Scan a class QR code'));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.joinClassScan);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(ScanClassScreen), findsOneWidget);
     });
 
     testWidgets('the My Classes link opens My Classes', (tester) async {
@@ -519,7 +369,7 @@ void main() {
       expect(find.text(_notFound), findsOneWidget);
 
       await joinSampleClass(tester);
-      expect(location(tester), Routes.studyClasses);
+      expect(location(tester), Routes.joinClassDone('ite16'));
       expect(await _joinedIds(tester), ['ite16']);
     });
 
@@ -532,7 +382,7 @@ void main() {
 
       await join(tester, _sampleCode);
       expect(find.text(_notFound), findsOneWidget);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
+      expect(find.byType(JoinClassPreviewScreen), findsNothing);
       expect(location(tester), Routes.joinClass);
 
       // It can be tried again, and fails the same way.
@@ -580,30 +430,6 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-
-    testWidgets('during the join, with the sheet open', (tester) async {
-      final repo = _GatedClasses()..joinGate = Completer<void>();
-      await pumpHome(
-        tester,
-        location: Routes.joinClass,
-        overrides: [_using(repo)],
-      );
-      await join(tester, _sampleCode);
-      await tester.tap(_button('Join class'));
-      await tester.pump();
-      expect(_appButton(tester, 'Join class').onPressed, isNull);
-
-      // Another page takes over while the join is running.
-      router(tester).go(Routes.home);
-      await tester.pumpAndSettle();
-      expect(find.byType(JoinClassScreen), findsNothing);
-      expect(find.byType(JoinConfirmSheet), findsNothing);
-
-      repo.joinGate!.complete();
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(location(tester), Routes.home);
-    });
   });
 
   group('layout', () {
@@ -695,14 +521,14 @@ void main() {
       });
     }
 
-    testWidgets('scrolls with the keyboard up at 360dp, the message and both '
-        'sheets included', (tester) async {
-      final repo = _GatedClasses();
+    testWidgets('scrolls with the keyboard up at 360dp, the message '
+        'included', (tester) async {
+      final repo = GatedClasses();
       await pumpJoin(
         tester,
         size: const Size(360, 800),
         keyboard: 300,
-        overrides: [_using(repo)],
+        overrides: [usingClasses(repo)],
       );
       expect(tester.takeException(), isNull);
 
@@ -713,16 +539,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getRect(lastLine).bottom, lessThanOrEqualTo(800 - 300));
 
-      // The message under the field fits, and so do both sheets.
+      // The message under the field fits.
       await join(tester, 'NOPE');
       expect(find.text(_notFound), findsOneWidget);
-      await join(tester, _sampleCode);
-      expect(find.text('Join this class?'), findsOneWidget);
-      await tester.tap(_button('Cancel'));
-      await tester.pumpAndSettle();
-      await repo.joinQuietly(_sampleCode);
-      await join(tester, _sampleCode);
-      expect(find.text(_alreadyJoined), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -762,20 +581,18 @@ void main() {
       controller.edited();
       expect(stateOf(container).error, isNull);
 
-      // A repository that fails reads the same, for the lookup and the join.
+      // A repository that fails reads the same.
       final failing = makeContainer(config: errorConfig);
       final failingController = failing.read(
         joinClassControllerProvider.notifier,
       );
       expect(await failingController.lookUp(_sampleCode), isNull);
       expect(stateOf(failing).error, JoinClassError.notFound);
-      expect(await failingController.join(_sampleCode), isFalse);
-      expect(stateOf(failing).error, JoinClassError.notFound);
       expect(stateOf(failing).busy, isFalse);
     });
 
-    test('a lookup previews the class without joining it; joining adds it, '
-        'and the next lookup says so', () async {
+    test('a lookup previews the class without joining it; once joined, the '
+        'next lookup says so', () async {
       final container = makeContainer();
       final controller = container.read(joinClassControllerProvider.notifier);
 
@@ -787,33 +604,9 @@ void main() {
       expect(stateOf(container).busy, isFalse);
       expect(await _idsIn(container), isNot(contains('ite16')));
 
-      expect(await controller.join(preview.code), isTrue);
-      expect(stateOf(container).busy, isFalse);
-      expect(await _idsIn(container), contains('ite16'));
-
+      await container.read(classRepositoryProvider).joinClass(preview.code);
       final again = (await controller.lookUp(_sampleCode.toLowerCase()))!;
       expect(again.alreadyJoined, isTrue);
-      // Joining again is harmless.
-      expect(await controller.join(again.code), isTrue);
-      expect(await _idsIn(container), hasLength(4));
-    });
-
-    test('an edit while joining changes nothing, and joining twice at once '
-        'joins once', () async {
-      final repo = _GatedClasses()..joinGate = Completer<void>();
-      final container = makeContainer(overrides: [_using(repo)]);
-      final controller = container.read(joinClassControllerProvider.notifier);
-
-      final joining = controller.join(_sampleCode);
-      expect(stateOf(container).joining, isTrue);
-      controller.edited();
-      expect(stateOf(container).joining, isTrue);
-      expect(await controller.join(_sampleCode), isFalse);
-      expect(repo.joined, hasLength(1));
-
-      repo.joinGate!.complete();
-      expect(await joining, isTrue);
-      expect(stateOf(container).joining, isFalse);
     });
   });
 }

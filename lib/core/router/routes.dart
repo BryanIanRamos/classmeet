@@ -55,7 +55,23 @@ abstract final class Routes {
   static const notifications = '/home/notifications';
   static const search = '/home/search';
   static const joinClass = '/home/join';
+
+  /// Scan class QR (CS1). "Try another class code" (CS2) is its state when a
+  /// scanned code is unknown.
   static const joinClassScan = '/home/join/scan';
+
+  /// The scanner as if it had just read [code], until the camera arrives
+  /// (10.4): a known code opens the class preview (CF1), an unknown one shows
+  /// CS2.
+  static String joinClassScanned(String code) =>
+      Uri(path: joinClassScan, queryParameters: {'code': code}).toString();
+
+  /// "Is this your class?" (CF1): the class behind [code], before joining.
+  static String joinClassPreview(String code) =>
+      '/home/join/preview/${Uri.encodeComponent(code)}';
+
+  /// "You're in" (CS3), after joining the class [classId].
+  static String joinClassDone(String classId) => '/home/join/done/$classId';
   static const talonCredits = '/home/talons';
   static const rewardsHistory = '/home/talons/history';
   static const dailyQuiz = '/home/daily-quiz';

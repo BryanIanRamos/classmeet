@@ -86,6 +86,10 @@ final allPaths = [
   Routes.search,
   Routes.joinClass,
   Routes.joinClassScan,
+  // An unknown code: the scanner stays, showing CS2.
+  Routes.joinClassScanned('NOPE-0000'),
+  Routes.joinClassPreview('ITE16-2026'),
+  Routes.joinClassDone('ite16'),
   Routes.talonCredits,
   Routes.rewardsHistory,
   Routes.dailyQuiz,

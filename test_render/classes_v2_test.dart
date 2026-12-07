@@ -1,0 +1,42 @@
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/samples/class_samples.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/home/presentation/screens/join_class_preview_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/joined_class_screen.dart';
+import 'package:classmeet/features/home/presentation/screens/scan_class_screen.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'render_harness.dart';
+
+/// The join flow v2 (20.2): scan (CS1, CS2), preview (CF1), joined (CS3).
+void main() {
+  for (final (name, page) in <(String, Widget)>[
+    (
+      'classes-study/CS1_scan_class_qr_scan_your_class_code',
+      const ScanClassScreen(),
+    ),
+    (
+      'classes-study/CS2_scan_class_qr_try_another_class_code',
+      // An unknown code, as if scanned.
+      const ScanClassScreen(scannedCode: 'NOPE-0000'),
+    ),
+    (
+      'bf-classes-friends/CF1_join_class_preview',
+      const JoinClassPreviewScreen(code: joinableClassCode),
+    ),
+    (
+      'classes-study/CS3_join_a_class_you_re_in',
+      const JoinedClassScreen(classId: 'ite16'),
+    ),
+  ]) {
+    testWidgets(name, (tester) async {
+      await renderScreen(
+        tester,
+        name,
+        page,
+        overrides: [fakeConfigProvider.overrideWithValue(FakeConfig.instant)],
+      );
+    });
+  }
+}

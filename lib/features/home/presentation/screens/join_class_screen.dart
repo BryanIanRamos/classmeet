@@ -13,7 +13,6 @@ import '../../../../core/widgets/layout/screen_background.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../application/join_class_controller.dart';
 import '../widgets/join_banner.dart';
-import '../widgets/join_confirm_sheet.dart';
 import '../widgets/join_info.dart';
 import '../widgets/join_scan_card.dart';
 
@@ -21,15 +20,13 @@ import '../widgets/join_scan_card.dart';
 /// field with its Join button, the "or scan a qr code" card and the notes.
 ///
 /// Typing a code and tapping Join (or the keyboard's done key) looks the class
-/// up without joining it and opens a confirmation sheet with its code, name and
-/// teacher (provisional, GAP-20). Confirming joins it and opens My Classes;
-/// a class the student is in already says so and offers "Open My Classes".
-/// The Join button waits while the lookup runs. An unknown code, or any
-/// failure, shows a message under the field until the next edit; an empty
-/// field asks for the code. The button stays enabled while the field is empty,
-/// as the design shows it.
+/// up without joining it and opens its preview, "Is this your class?" (CF1),
+/// where the student joins. The Join button waits while the lookup runs. An
+/// unknown code, or any failure, shows a message under the field until the
+/// next edit; an empty field asks for the code. The button stays enabled
+/// while the field is empty, as the design shows it.
 ///
-/// The scan card opens the QR scanner (a coming-soon page until task 10.4),
+/// The scan card opens Scan class QR (CS1; the camera arrives in task 10.4),
 /// the "My Classes" link and Back go where they say. Frame 13.2 is the same
 /// screen on a Talon-100 background (INC-13) and is not built.
 ///
@@ -61,10 +58,8 @@ class _JoinClassScreenState extends ConsumerState<JoinClassScreen> {
         .read(joinClassControllerProvider.notifier)
         .lookUp(_field.text);
     if (preview == null || !mounted) return;
-    // The sheet opens at the bottom of the screen: the keyboard goes first.
     FocusScope.of(context).unfocus();
-    final openClasses = await showJoinConfirmSheet(context, preview);
-    if (openClasses == true && mounted) context.go(Routes.studyClasses);
+    context.push(Routes.joinClassPreview(preview.code)).ignore();
   }
 
   @override
