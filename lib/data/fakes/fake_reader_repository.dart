@@ -50,8 +50,15 @@ final class FakeReaderRepository implements ReaderRepository {
   @override
   Future<MindMap> fetchMindMap(String materialId) =>
       _config.answer('fetchMindMap', () {
+        // The mind-map materials (OSI, Computer Basics) have no sections.
+        for (final map in [
+          sampleMindMap,
+          sampleComputerBasicsMindMap,
+          sampleOsiMindMap,
+        ]) {
+          if (map.materialId == materialId) return map;
+        }
         final sections = _sections(materialId);
-        if (materialId == sampleMindMap.materialId) return sampleMindMap;
         return MindMap(
           materialId: materialId,
           root: MindMapNode(

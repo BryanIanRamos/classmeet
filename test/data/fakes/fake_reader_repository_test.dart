@@ -78,6 +78,36 @@ void main() {
       );
     });
 
+    test('CS9: the OSI Model map lists seven layers, 07 down to 01', () async {
+      final map = await repo.fetchMindMap('osi-model-mind-map');
+      expect(map.topic, 'NETWORKING');
+      expect(map.root.label, 'OSI Model');
+      expect(
+        map.description,
+        'Seven layers explain how information moves through a network.',
+      );
+      expect(map.root.children.map((n) => '${n.label} / ${n.caption}'), [
+        '07 · Application / Services an app uses',
+        '06 · Presentation / Data format and encoding',
+        '05 · Session / Manages a conversation',
+        '04 · Transport / App-to-app delivery',
+        '03 · Network / Routing between networks',
+        '02 · Data link / Local delivery',
+        '01 · Physical / Signals and bits',
+      ]);
+    });
+
+    test('the Computer Basics mind map is the week-1 map', () async {
+      final map = await repo.fetchMindMap('week-1-mind-map');
+      expect(map.materialId, 'week-1-mind-map');
+      expect(map.root.label, 'Computer');
+      expect(map.topic, 'COMPUTER BASICS');
+      expect(
+        map.root.children.every((n) => n.caption?.isNotEmpty ?? false),
+        isTrue,
+      );
+    });
+
     test('other materials get a mind map from their sections', () async {
       final map = await repo.fetchMindMap('week-3');
       expect(map.root.children.single.label, 'Computer hardware');

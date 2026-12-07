@@ -106,39 +106,55 @@ final class Highlight {
 }
 
 /// A node of the mind map, e.g. "Computer" with Input/Process/Output/Storage (88).
+/// A branch's [caption] is the grey line under it in the mind map view (CS9:
+/// "07 · Application" / "Services an app uses").
 final class MindMapNode {
   const MindMapNode({
     required this.id,
     required this.label,
+    this.caption,
     this.children = const [],
   });
 
   final String id;
   final String label;
+  final String? caption;
   final List<MindMapNode> children;
 
   MindMapNode copyWith({
     String? id,
     String? label,
+    String? caption,
     List<MindMapNode>? children,
   }) => MindMapNode(
     id: id ?? this.id,
     label: label ?? this.label,
+    caption: caption ?? this.caption,
     children: children ?? this.children,
   );
 }
 
-/// The mind map of a material (88).
+/// The mind map of a material: drawn in the reader's Visual tab (88), and
+/// listed branch by branch in the mind map view (CS9).
 final class MindMap {
   const MindMap({
     required this.materialId,
     required this.root,
     this.summary = '',
     this.caption = '',
+    this.topic = '',
+    this.description = '',
   });
 
   final String materialId;
   final MindMapNode root;
+
+  /// The eyebrow of the mind map view's card, e.g. "NETWORKING" (CS9).
+  final String topic;
+
+  /// The body of that card, e.g. "Seven layers explain how information moves
+  /// through a network." (CS9).
+  final String description;
 
   /// The card under the map: its bold line, e.g. "Input → Process → Output".
   final String summary;
@@ -152,11 +168,15 @@ final class MindMap {
     MindMapNode? root,
     String? summary,
     String? caption,
+    String? topic,
+    String? description,
   }) => MindMap(
     materialId: materialId ?? this.materialId,
     root: root ?? this.root,
     summary: summary ?? this.summary,
     caption: caption ?? this.caption,
+    topic: topic ?? this.topic,
+    description: description ?? this.description,
   );
 }
 

@@ -53,6 +53,25 @@ void main() {
     expect(map.copyWith().materialId, 'm');
     expect(map.copyWith().root, same(root));
     expect(map.copyWith(caption: 'd').materialId, 'm');
+    expect(map.topic, isEmpty);
+    expect(map.description, isEmpty);
+    expect(leaf.caption, isNull);
+  });
+
+  test('MindMap topic, description and branch captions (CS9)', () {
+    const leaf = MindMapNode(id: 'a', label: '07 · Application', caption: 'c');
+    expect(leaf.copyWith().caption, 'c');
+    expect(leaf.copyWith(caption: 'd').label, '07 · Application');
+    const map = MindMap(
+      materialId: 'm',
+      root: MindMapNode(id: 'r', label: 'OSI Model', children: [leaf]),
+      topic: 'NETWORKING',
+      description: 'Seven layers',
+    );
+    expect(map.copyWith().topic, 'NETWORKING');
+    expect(map.copyWith().description, 'Seven layers');
+    expect(map.copyWith(topic: 'X').description, 'Seven layers');
+    expect(map.copyWith(description: 'Y').topic, 'NETWORKING');
   });
 
   test('Transcript', () {

@@ -139,21 +139,97 @@ final sampleHighlights = <Highlight>[
   ),
 ];
 
-/// Frame 88: Computer → Input, Process, Output, Storage.
+/// Frame 88: Computer → Input, Process, Output, Storage. The topic,
+/// description and captions are for the mind map view (CS9). // sample
 const sampleMindMap = MindMap(
   materialId: _w1,
   root: MindMapNode(
     id: 'computer',
     label: 'Computer',
     children: [
-      MindMapNode(id: 'input', label: 'Input'),
-      MindMapNode(id: 'process', label: 'Process'),
-      MindMapNode(id: 'output', label: 'Output'),
-      MindMapNode(id: 'storage', label: 'Storage'),
+      MindMapNode(
+        id: 'input',
+        label: 'Input',
+        caption: 'Data and instructions come in',
+      ),
+      MindMapNode(
+        id: 'process',
+        label: 'Process',
+        caption: 'The CPU works on the data',
+      ),
+      MindMapNode(
+        id: 'output',
+        label: 'Output',
+        caption: 'Results are shown or sent',
+      ),
+      MindMapNode(
+        id: 'storage',
+        label: 'Storage',
+        caption: 'Data is kept for later',
+      ),
     ],
   ),
   summary: 'Input → Process → Output',
   caption: 'This diagram summarizes the core concepts from your reviewer.',
+  topic: 'COMPUTER BASICS',
+  description: 'A computer takes in data, works on it, and gives back results.',
+);
+
+/// The "Computer Basics Mind Map" material (CS8's second row): the week-1
+/// map as a material of its own.
+final sampleComputerBasicsMindMap = sampleMindMap.copyWith(
+  materialId: 'week-1-mind-map',
+);
+
+/// CS9: "OSI Model" in seven layers, from Application (07) down to Physical
+/// (01), as the design lists them.
+const sampleOsiMindMap = MindMap(
+  materialId: 'osi-model-mind-map',
+  root: MindMapNode(
+    id: 'osi',
+    label: 'OSI Model',
+    children: [
+      MindMapNode(
+        id: 'application',
+        label: '07 · Application',
+        caption: 'Services an app uses',
+      ),
+      MindMapNode(
+        id: 'presentation',
+        label: '06 · Presentation',
+        caption: 'Data format and encoding',
+      ),
+      MindMapNode(
+        id: 'session',
+        label: '05 · Session',
+        caption: 'Manages a conversation',
+      ),
+      MindMapNode(
+        id: 'transport',
+        label: '04 · Transport',
+        caption: 'App-to-app delivery',
+      ),
+      MindMapNode(
+        id: 'network',
+        label: '03 · Network',
+        caption: 'Routing between networks',
+      ),
+      MindMapNode(
+        id: 'data-link',
+        label: '02 · Data link',
+        caption: 'Local delivery',
+      ),
+      MindMapNode(
+        id: 'physical',
+        label: '01 · Physical',
+        caption: 'Signals and bits',
+      ),
+    ],
+  ),
+  summary: 'Application → … → Physical',
+  caption: 'Seven layers, from the app down to the cable.',
+  topic: 'NETWORKING',
+  description: 'Seven layers explain how information moves through a network.',
 );
 
 /// Frame 89: the week-1 reviewer is 06:24 long.
