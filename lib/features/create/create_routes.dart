@@ -13,6 +13,7 @@ import 'presentation/screens/quiz_customize_screen.dart';
 import 'presentation/screens/quiz_generating_screen.dart';
 import 'presentation/screens/quiz_preview_screen.dart';
 import 'presentation/screens/quiz_ready_screen.dart';
+import 'presentation/screens/quiz_review_screen.dart';
 import 'presentation/screens/quiz_source_screen.dart';
 import 'presentation/screens/visual_summary_ready_screen.dart';
 
@@ -42,6 +43,11 @@ final createRoutes = <RouteBase>[
       GoRoute(
         path: 'quiz/generating',
         builder: (_, _) => const QuizGeneratingScreen(),
+      ),
+      GoRoute(
+        path: 'quiz/review/:quizId',
+        builder: (_, state) =>
+            QuizReviewScreen(quizId: state.pathParameters['quizId']!),
       ),
       GoRoute(
         path: 'quiz/ready/:quizId',

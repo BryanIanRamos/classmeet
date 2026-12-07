@@ -9,12 +9,14 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/create/application/ai_tool_controller.dart';
 import 'package:classmeet/features/create/application/manual_quiz_controller.dart';
 import 'package:classmeet/features/create/application/quiz_generation_controller.dart';
+import 'package:classmeet/features/create/application/quiz_review_controller.dart';
 import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/flashcards_ready_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_editor_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_saved_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/not_enough_talons_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/quiz_review_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/visual_summary_ready_screen.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:flutter/widgets.dart';
@@ -131,6 +133,53 @@ void main() {
       overrides: [
         fakeConfigProvider.overrideWithValue(FakeConfig.instant),
         walletProvider.overrideWith((ref) async => const Wallet()),
+      ],
+    );
+  });
+
+  testWidgets('PP5 review generated questions', (tester) async {
+    // The design's cards, its source line as the label; PP5's Enumeration
+    // card has no format in the app (INC-83).
+    const questions = [
+      Question(
+        id: 'q1',
+        prompt: 'Which part of the computer processes instructions?',
+        correctIndex: 0,
+        sourceLabel: 'page 2',
+      ),
+      Question(
+        id: 'q2',
+        prompt: 'The physical parts of a computer are called ____.',
+        type: QuestionType.identification,
+        correctIndex: 0,
+        sourceLabel: 'page 2',
+      ),
+      Question(
+        id: 'q3',
+        prompt: 'RAM keeps data after the computer is turned off.',
+        type: QuestionType.trueOrFalse,
+        correctIndex: 1,
+        sourceLabel: 'page 2',
+      ),
+    ];
+    await renderScreen(
+      tester,
+      'bf-profile-play/PP5_review_generated_questions',
+      const QuizReviewScreen(quizId: 'generated-1'),
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        quizReviewProvider.overrideWith(
+          (ref, id) async => (
+            quiz: Quiz(
+              id: id,
+              title: 'Week 1: Computer Basics Quiz',
+              classCode: 'ITE13',
+              questionCount: questions.length,
+              difficulty: Difficulty.mixed,
+            ),
+            questions: questions,
+          ),
+        ),
       ],
     );
   });

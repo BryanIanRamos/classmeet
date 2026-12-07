@@ -113,6 +113,7 @@ final allPaths = [
   Routes.quizCustomize,
   Routes.quizPreview,
   Routes.quizShort,
+  Routes.quizReview('intro-computing'),
   Routes.quizReady('intro-computing'),
   Routes.manualQuiz,
   Routes.manualQuizPreview,

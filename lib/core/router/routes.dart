@@ -114,6 +114,9 @@ abstract final class Routes {
   static const quizGenerating = '/create/quiz/generating';
   static String quizReady(String quizId) => '/create/quiz/ready/$quizId';
 
+  /// "Review questions" (PP5): the generated quiz, between 117 and 118.
+  static String quizReview(String quizId) => '/create/quiz/review/$quizId';
+
   /// "Not enough Talons" (CP11) for the quiz, over its preview (116); and
   /// for a paid AI tool, under its setup page (`/create/flashcards/short`).
   static const quizShort = '/create/quiz/short';

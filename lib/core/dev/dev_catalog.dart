@@ -44,6 +44,7 @@ class DevCatalog extends StatelessWidget {
       'Create reading summary (CS10 once made)',
       Routes.createReadingSummary,
     ),
+    ('PP5', 'Review questions', Routes.quizReview('intro-computing')),
     (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',

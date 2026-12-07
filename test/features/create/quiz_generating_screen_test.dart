@@ -14,7 +14,7 @@ import 'package:classmeet/features/create/application/quiz_generation_controller
 import 'package:classmeet/features/create/presentation/screens/quiz_customize_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_generating_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/quiz_preview_screen.dart';
-import 'package:classmeet/features/create/presentation/screens/quiz_ready_screen.dart';
+import 'package:classmeet/features/create/presentation/screens/quiz_review_screen.dart';
 import 'package:classmeet/features/create/presentation/widgets/generation_interrupted_page.dart';
 import 'package:classmeet/features/create/presentation/widgets/quiz_generation_card.dart';
 import 'package:classmeet/features/create/presentation/widgets/quiz_generation_steps.dart';
@@ -136,14 +136,16 @@ void main() {
       expect(create.setups, hasLength(1), reason: 'rebuilds start nothing');
     });
 
-    testWidgets('the quiz is made: moves on to 118', (tester) async {
+    testWidgets('the quiz is made: moves on to Review questions', (
+      tester,
+    ) async {
       final create = await _open(tester);
       create.runs.single.add(
         _job(GenerationStage.done, 100, quizId: 'intro-computing'),
       );
       await _flush(tester);
-      expect(location(tester), Routes.quizReady('intro-computing'));
-      expect(find.byType(QuizReadyScreen), findsOneWidget);
+      expect(location(tester), Routes.quizReview('intro-computing'));
+      expect(find.byType(QuizReviewScreen), findsOneWidget);
       expect(find.byType(QuizGeneratingScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });

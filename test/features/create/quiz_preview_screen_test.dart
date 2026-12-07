@@ -138,8 +138,8 @@ void main() {
       );
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      // Made at once on the instant fakes: 117 moves on to 118.
-      expect(location(tester), startsWith('/create/quiz/ready/'));
+      // Made at once on the instant fakes: 117 moves on to PP5.
+      expect(location(tester), startsWith('/create/quiz/review/'));
     });
 
     testWidgets('failed and empty reviewers keep Continue off', (tester) async {

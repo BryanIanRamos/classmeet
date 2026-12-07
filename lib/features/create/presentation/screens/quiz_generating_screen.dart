@@ -22,8 +22,8 @@ import '../widgets/quiz_generation_card.dart';
 import '../widgets/quiz_generation_steps.dart';
 
 /// Generating quiz (frame 117): starts making the quiz of the wizard's draft
-/// when it opens, shows the stages, and moves on to "Quiz setup complete!"
-/// (118) once it is saved.
+/// when it opens, shows the stages, and moves on to "Review questions" (v2
+/// PP5, then 118) once it is saved.
 ///
 /// There is no back button in the design. The system back leaves the screen;
 /// the quiz is made in the background then (it is paid for already). A
@@ -93,24 +93,13 @@ class _QuizGeneratingScreenState extends ConsumerState<QuizGeneratingScreen> {
 
   /// Back to step 2 (115) under the preview, or step 2 in this page's place
   /// when it is not there.
-  void _editSetup() {
-    final router = GoRouter.of(context);
-    final locations = pageLocations(router);
-    final at = locations.lastIndexOf(Routes.quizCustomize);
-    if (at < 0) {
-      router.pushReplacement(Routes.quizCustomize);
-      return;
-    }
-    for (var i = locations.length - 1; i > at; i--) {
-      router.pop();
-    }
-  }
+  void _editSetup() => popBackTo(GoRouter.of(context), Routes.quizCustomize);
 
   void _onGeneration(QuizGenerationState? previous, QuizGenerationState next) {
     final quizId = next.quizId;
     if (quizId == null || _leaving) return;
     _leaving = true;
-    context.pushReplacement(Routes.quizReady(quizId));
+    context.pushReplacement(Routes.quizReview(quizId));
   }
 
   @override
