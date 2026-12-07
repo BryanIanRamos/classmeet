@@ -113,7 +113,6 @@ abstract final class Routes {
   static const quizPreview = '/create/quiz/preview';
   static const quizGenerating = '/create/quiz/generating';
   static String quizReady(String quizId) => '/create/quiz/ready/$quizId';
-  static String createTool(String tool) => '/create/tool/$tool';
 
   /// The manual quiz editor (CP1), its preview (CP2) and the saved quiz
   /// (CP3).
@@ -128,6 +127,11 @@ abstract final class Routes {
   static const createVisualSummary = '/create/visual';
   static String visualSummaryReady(String materialId) =>
       '/create/visual/ready/$materialId';
+
+  /// "Step-by-step explanation" (CP8; its result is the reviewer's worked
+  /// example, CS11) and "Create reading summary" (CP9; its summary, CS10).
+  static const createExplain = '/create/explain';
+  static const createReadingSummary = '/create/summary';
   static const manualQuizPreview = '/create/manual/preview';
   static String manualQuizSaved(String quizId) =>
       '/create/manual/saved/$quizId';

@@ -30,8 +30,8 @@ import 'create_tool_row.dart';
 /// panel keeps only its own title row fixed).
 ///
 /// A tap on a row calls [onClose] and then opens the tool: Quizzes the quiz
-/// wizard, every other tool its own page, or "coming soon" until it is
-/// built (GAP-14, see [createToolRoute]). The sheet stays on screen while the overlay fades out,
+/// wizard, every other tool its own page (v2 CP1, CP4, CP6, CP8, CP9; see
+/// [createToolRoute]). The sheet stays on screen while the overlay fades out,
 /// so after the first tap it ignores the rest and a double tap opens one page.
 ///
 /// Frame 120 is a variant of 119 without the white panel and is not built.

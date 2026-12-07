@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/create.dart';
 import 'presentation/screens/ai_tool_setup_screen.dart';
@@ -16,8 +15,8 @@ import 'presentation/screens/quiz_ready_screen.dart';
 import 'presentation/screens/quiz_source_screen.dart';
 import 'presentation/screens/visual_summary_ready_screen.dart';
 
-/// The full Create screen (121), the quiz wizard (114–118) and the manual
-/// quiz (CP1–CP3). Top-level, so
+/// The full Create screen (121), the quiz wizard (114–118), the manual
+/// quiz (CP1–CP3) and the AI tools (CP4–CP9). Top-level, so
 /// they cover the shell. The "+" sheet (119/120) is an overlay in the shell,
 /// not a route (task 3.2).
 final createRoutes = <RouteBase>[
@@ -88,7 +87,20 @@ final createRoutes = <RouteBase>[
           ),
         ],
       ),
-      comingSoonRoute('tool/:tool', title: 'Create', gapId: 'GAP-14'),
+      GoRoute(
+        path: 'explain',
+        builder: (_, _) => const AiToolSetupScreen(
+          tool: CreateTool.stepByStep,
+          copy: AiToolCopy.stepByStep,
+        ),
+      ),
+      GoRoute(
+        path: 'summary',
+        builder: (_, _) => const AiToolSetupScreen(
+          tool: CreateTool.readingSummaries,
+          copy: AiToolCopy.readingSummary,
+        ),
+      ),
     ],
   ),
 ];

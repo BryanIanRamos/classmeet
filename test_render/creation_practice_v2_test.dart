@@ -100,6 +100,20 @@ void main() {
       'creation-practice/CP7_visual_summary_ready_input_process_output',
       const VisualSummaryReadyScreen(materialId: 'week-1'),
     ),
+    (
+      'creation-practice/CP8_step_by_step_explanation_explain_a_topic',
+      const AiToolSetupScreen(
+        tool: CreateTool.stepByStep,
+        copy: AiToolCopy.stepByStep,
+      ),
+    ),
+    (
+      'creation-practice/CP9_create_reading_summary_summarize_a_reading',
+      const AiToolSetupScreen(
+        tool: CreateTool.readingSummaries,
+        copy: AiToolCopy.readingSummary,
+      ),
+    ),
   ]) {
     testWidgets(name, (tester) async {
       await renderScreen(tester, name, page, overrides: overrides);

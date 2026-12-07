@@ -37,7 +37,8 @@ final class AiToolRunState {
 
 /// Runs one AI tool from its setup page. [generate] makes the tool's result
 /// from a reviewer and returns its id (a new deck's id for Flashcards, the
-/// reviewer's own for an aid the reader serves: the visual summary), or
+/// reviewer's own for an aid the reader serves: the visual summary, the
+/// worked example, the summary), or
 /// null when a run is going or it failed ([AiToolRunState.failed]: no
 /// Talon spent, or not enough). Afterwards the balance and the Study lists
 /// reload, so the new deck shows in My Materials (92). The provider stays
@@ -75,7 +76,9 @@ class AiToolController extends Notifier<AiToolRunState> {
       CreateTool.flashcards => (await create.generateFlashcards(
         sourceMaterialId: sourceMaterialId,
       )).id,
-      CreateTool.visualSummaries => await _aid(sourceMaterialId),
+      CreateTool.visualSummaries ||
+      CreateTool.stepByStep ||
+      CreateTool.readingSummaries => await _aid(sourceMaterialId),
       _ => throw UnsupportedError('${tool.name} has no AI run yet'),
     };
   }

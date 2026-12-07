@@ -25,8 +25,8 @@ final _routes = {
   CreateTool.quizzes: Routes.quizSource,
   CreateTool.flashcards: Routes.createFlashcards,
   CreateTool.visualSummaries: Routes.createVisualSummary,
-  CreateTool.stepByStep: Routes.createTool('stepByStep'),
-  CreateTool.readingSummaries: Routes.createTool('readingSummaries'),
+  CreateTool.stepByStep: Routes.createExplain,
+  CreateTool.readingSummaries: Routes.createReadingSummary,
   CreateTool.manualQuiz: Routes.manualQuiz,
 };
 

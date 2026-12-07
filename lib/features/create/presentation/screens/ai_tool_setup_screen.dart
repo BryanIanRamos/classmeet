@@ -61,12 +61,32 @@ final class AiToolCopy {
     setting: 'Mind map · English',
     generateLabel: 'Generate mind map',
   );
+
+  /// CP8. The topic is fixed as drawn (GAP-55).
+  static const stepByStep = AiToolCopy(
+    title: 'Step-by-step explanation',
+    heading: 'Explain a topic',
+    body: 'Choose a topic from your material and break it into smaller steps.',
+    settingLabel: 'Selected topic',
+    setting: 'Input, processing, and output',
+    generateLabel: 'Generate explanation',
+  );
+
+  /// CP9.
+  static const readingSummary = AiToolCopy(
+    title: 'Create reading summary',
+    heading: 'Summarize a reading',
+    body: 'Turn your reviewer into a short list of key points.',
+    settingLabel: 'Length',
+    setting: 'Short · Three key takeaways',
+    generateLabel: 'Generate summary',
+  );
 }
 
 /// The setup page of an AI tool of Create (v2 CP4 Flashcards, `/create/
-/// flashcards`; CP6 Visual summary, `/create/visual`; the Step-by-step and
-/// Reading summary pages follow it): what the Create sheet and screen open
-/// for the tool (GAP-14).
+/// flashcards`; CP6 Visual summary, `/create/visual`; CP8 Step-by-step
+/// explanation, `/create/explain`; CP9 Reading summary, `/create/summary`):
+/// what the Create sheet and screen open for the tool (GAP-14).
 ///
 /// A status page: a Sage card ("AI CREATION · 1 TALON", or "· FREE TODAY"
 /// for a free tool, the tool's title and line, the magic wand), then
@@ -74,9 +94,10 @@ final class AiToolCopy {
 /// Basics"), the tool's setting row and "Cost" ("1 Talon · 24 available",
 /// or "Free today"), and the Generate button pinned at the bottom.
 ///
-/// Generate makes the result and opens it ("Flashcards ready", CP5, or
-/// "Visual summary ready", CP7, pushed, so Back returns here as the
-/// prototype does). It waits while a run goes,
+/// Generate makes the result and opens it: "Flashcards ready" (CP5) and
+/// "Visual summary ready" (CP7) are pushed, so Back returns here as the
+/// prototype does; the worked example (CS11) and the summary (CS10) open in
+/// the reviewer's reader, whose Back returns to the reader (INC-81). It waits while a run goes,
 /// and without enough Talons it is off under a notice with "Earn talons"
 /// (provisional until CP11, 19.5); a failed run shows a notice over the
 /// rows (provisional until CP10). Without reviewers the page says to add one
@@ -142,12 +163,18 @@ class AiToolSetupScreen extends ConsumerWidget {
         .read(aiToolControllerProvider(tool).notifier)
         .generate(sourceId);
     if (id == null || !context.mounted) return;
-    final route = switch (tool) {
-      CreateTool.flashcards => Routes.flashcardsReady(id),
-      CreateTool.visualSummaries => Routes.visualSummaryReady(id),
-      _ => null,
-    };
-    if (route != null) await context.push<void>(route);
+    switch (tool) {
+      case CreateTool.flashcards:
+        await context.push<void>(Routes.flashcardsReady(id));
+      case CreateTool.visualSummaries:
+        await context.push<void>(Routes.visualSummaryReady(id));
+      case CreateTool.stepByStep:
+        context.go(Routes.readerExample(id));
+      case CreateTool.readingSummaries:
+        context.go(Routes.readerSummary(id));
+      case CreateTool.quizzes || CreateTool.manualQuiz:
+        break;
+    }
   }
 
   Future<void> _earn(BuildContext context, WidgetRef ref) async {

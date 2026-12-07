@@ -38,6 +38,12 @@ class DevCatalog extends StatelessWidget {
       'Create visual summary (CP7 once made)',
       Routes.createVisualSummary,
     ),
+    ('CP8', 'Step-by-step explanation (CS11 once made)', Routes.createExplain),
+    (
+      'CP9',
+      'Create reading summary (CS10 once made)',
+      Routes.createReadingSummary,
+    ),
     (
       'CS6',
       'Flashcards (tap to flip, swipe for the next card)',
@@ -54,7 +60,6 @@ class DevCatalog extends StatelessWidget {
     Routes.addReviewerMore,
     Routes.studyTool('all'),
     Routes.readerNotes('week-1'),
-    Routes.createTool('stepByStep'),
     Routes.quizBattle,
     Routes.leaderboard,
     Routes.myQuizzes,
