@@ -1,7 +1,9 @@
 import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_materials_screen.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'render_harness.dart';
@@ -21,6 +23,30 @@ void main() {
           fakeConfigProvider.overrideWithValue(FakeConfig.instant),
           clockProvider.overrideWithValue(() => now),
         ],
+      );
+    });
+  }
+
+  // CS6 and CS7: the Flashcards tool's deck on each side. The flip frames
+  // (FF1/FF2) are checked by the widget test at the edge-on point.
+  for (final (name, flip) in [
+    ('classes-study/CS6_flashcards_question', false),
+    ('classes-study/CS7_flashcards_answer', true),
+  ]) {
+    testWidgets(name, (tester) async {
+      await renderScreen(
+        tester,
+        name,
+        const FlashcardsScreen(),
+        overrides: [fakeConfigProvider.overrideWithValue(FakeConfig.instant)],
+        prepare: flip
+            ? (tester) async {
+                await tester.tap(
+                  find.byKey(const ValueKey('flashcard-action')),
+                );
+                await tester.pumpAndSettle();
+              }
+            : null,
       );
     });
   }

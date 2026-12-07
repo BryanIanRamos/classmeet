@@ -13,6 +13,7 @@ import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/study/presentation/screens/add_reviewer_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_materials_screen.dart';
 import 'package:flutter/material.dart';
@@ -203,10 +204,14 @@ void main() {
     });
   });
 
-  testWidgets('flashcards and View all still show the placeholder', (
-    tester,
-  ) async {
+  testWidgets('flashcards open their deck (CS6)', (tester) async {
     await pumpTool(tester, 'flashcards');
+    expect(find.byType(FlashcardsScreen), findsOneWidget);
+    expect(find.byType(YourMaterialsScreen), findsNothing);
+  });
+
+  testWidgets('View all still shows the placeholder', (tester) async {
+    await pumpTool(tester, 'all');
     expect(find.byType(ComingSoonScreen), findsOneWidget);
     expect(find.byType(YourMaterialsScreen), findsNothing);
   });

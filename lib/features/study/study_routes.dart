@@ -6,6 +6,7 @@ import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
+import 'presentation/screens/flashcards_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/study_screen.dart';
@@ -75,9 +76,21 @@ final studyBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const YourQuizzesScreen(),
         ),
+        // CS6 Flashcards: the tool studies the first deck. Listed before
+        // `tool/:tool`, which would match it too.
+        GoRoute(
+          path: 'tool/flashcards',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, _) => const FlashcardsScreen(),
+        ),
+        GoRoute(
+          path: 'flashcards/:deckId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              FlashcardsScreen(deckId: state.pathParameters['deckId']),
+        ),
         // CS4 "Your reviewers" (`tool/reviewer`) and CS8 "Your mind maps"
-        // (`tool/mindMap`). Flashcards (18.2) and "View all" (`tool/all`)
-        // have no page yet (GAP-12).
+        // (`tool/mindMap`). "View all" (`tool/all`) has no page yet (GAP-12).
         GoRoute(
           path: 'tool/:tool',
           parentNavigatorKey: rootNavigatorKey,

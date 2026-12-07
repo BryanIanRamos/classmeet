@@ -40,14 +40,14 @@ IconData materialIcon(MaterialKind kind) => switch (kind) {
   MaterialKind.mindMap => AppIcons.network,
 };
 
-/// Where a tap on [material] goes. Reviewers open in the reader and mind maps
-/// in its Visual tab. Quizzes and flashcards have no screen yet: they open the
-/// study tools placeholder of their kind (GAP-12).
+/// Where a tap on [material] goes. Reviewers open in the reader, mind maps
+/// in its Visual tab, and flashcards as their deck (CS6). A quiz opens the
+/// Quizzes tool ("Your quizzes", CS5).
 String materialRoute(StudyMaterial material) => switch (material.kind) {
   MaterialKind.reviewer => Routes.reader(material.id),
   MaterialKind.mindMap => Routes.reader(material.id, tab: 'visual'),
-  MaterialKind.quiz ||
-  MaterialKind.flashcards => Routes.studyTool(material.kind.name),
+  MaterialKind.flashcards => Routes.flashcards(material.id),
+  MaterialKind.quiz => Routes.studyTool(material.kind.name),
 };
 
 /// "Created today", "Created yesterday" or "Created 3 days ago", counted in

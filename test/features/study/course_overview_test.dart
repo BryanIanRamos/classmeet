@@ -13,6 +13,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/study/application/classes_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/course_overview_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/course_banner.dart';
 import 'package:classmeet/features/study/presentation/widgets/course_reviewer_row.dart';
 import 'package:classmeet/features/study/presentation/widgets/course_stat_tabs.dart';
@@ -732,7 +733,7 @@ void main() {
     });
   });
   group('in the app', () {
-    testWidgets('its route shows the course; a count tile opens ComingSoon', (
+    testWidgets('its route shows the course; a count tile opens its tool', (
       tester,
     ) async {
       await app.pumpHome(tester, location: _ite13);
@@ -744,9 +745,9 @@ void main() {
       await tester.tap(_tile(CourseStat.sets));
       await tester.pumpAndSettle();
       expect(app.location(tester), Routes.studyTool('flashcards'));
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.byType(FlashcardsScreen), findsOneWidget);
 
-      // Back from ComingSoon lands on the course again.
+      // Back from the flashcards lands on the course again.
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
       expect(app.location(tester), _ite13);

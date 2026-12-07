@@ -76,6 +76,10 @@ abstract final class Routes {
       '/study/reader/$materialId${tab == null ? '' : '?tab=$tab'}';
   static String studyTool(String tool) => '/study/tool/$tool';
 
+  /// One flashcard deck (CS6), from a flashcards material; the Flashcards
+  /// tool (`studyTool('flashcards')`) studies the first deck.
+  static String flashcards(String deckId) => '/study/flashcards/$deckId';
+
   /// "Your quizzes" (CS5): the Quizzes tool, where a generated quiz exits to.
   static const studyQuizzes = '/study/tool/quiz';
 

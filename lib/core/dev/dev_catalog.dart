@@ -28,6 +28,11 @@ class DevCatalog extends StatelessWidget {
     ('SS1', 'Study Streak', Routes.streak),
     ('CS4', 'Your reviewers', Routes.studyTool('reviewer')),
     ('CS8', 'Your mind maps', Routes.studyTool('mindMap')),
+    (
+      'CS6',
+      'Flashcards (tap to flip, swipe for the next card)',
+      Routes.studyTool('flashcards'),
+    ),
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
@@ -37,7 +42,7 @@ class DevCatalog extends StatelessWidget {
     Routes.joinClassScan,
     Routes.studyPlan,
     Routes.addReviewerMore,
-    Routes.studyTool('flashcards'),
+    Routes.studyTool('all'),
     Routes.readerNotes('week-1'),
     Routes.createTool('flashcards'),
     Routes.quizBattle,

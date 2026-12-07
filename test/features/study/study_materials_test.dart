@@ -18,6 +18,7 @@ import 'package:classmeet/data/repositories/material_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/profile/presentation/widgets/profile_header.dart';
 import 'package:classmeet/features/study/application/study_materials_providers.dart';
+import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/study_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_materials_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
@@ -528,8 +529,8 @@ void main() {
         await tester.tap(tile(kind));
         await tester.pumpAndSettle();
         expect(location(tester), Routes.studyTool(kind.name));
-        // Quizzes is CS5, reviewers CS4 and mind maps CS8; flashcards are
-        // not built yet (GAP-12).
+        // Quizzes is CS5, reviewers CS4, mind maps CS8 and flashcards CS6
+        // (the first deck).
         expect(
           find.byType(YourQuizzesScreen),
           kind == MaterialKind.quiz ? findsOneWidget : findsNothing,
@@ -542,9 +543,10 @@ void main() {
           page == null ? findsNothing : findsOneWidget,
         );
         expect(
-          find.byType(ComingSoonScreen),
+          find.byType(FlashcardsScreen),
           kind == MaterialKind.flashcards ? findsOneWidget : findsNothing,
         );
+        expect(find.byType(ComingSoonScreen), findsNothing);
       });
     }
 
@@ -582,8 +584,7 @@ void main() {
     });
 
     // Reviewers and mind maps open the reader (a mind map on its Visual tab);
-    // quizzes open "Your quizzes" (CS5); flashcards have no screen yet
-    // (GAP-12).
+    // quizzes open "Your quizzes" (CS5); flashcards open their deck (CS6).
     for (final (kind, id, expected) in <(MaterialKind, String, String)>[
       (MaterialKind.reviewer, 'week-1', Routes.reader('week-1')),
       (
@@ -592,7 +593,7 @@ void main() {
         Routes.reader('osi-model-mind-map', tab: 'visual'),
       ),
       (MaterialKind.quiz, 'q-1', Routes.studyTool('quiz')),
-      (MaterialKind.flashcards, 'f-1', Routes.studyTool('flashcards')),
+      (MaterialKind.flashcards, 'f-1', Routes.flashcards('f-1')),
     ]) {
       testWidgets('a recent ${kind.name} opens $expected', (tester) async {
         await pumpStudy(
@@ -1110,10 +1111,7 @@ void main() {
         '/study/reader/x?tab=visual',
       );
       expect(materialRoute(of(MaterialKind.quiz)), '/study/tool/quiz');
-      expect(
-        materialRoute(of(MaterialKind.flashcards)),
-        '/study/tool/flashcards',
-      );
+      expect(materialRoute(of(MaterialKind.flashcards)), '/study/flashcards/x');
     });
 
     test('every kind has a tool icon and a row icon', () {
