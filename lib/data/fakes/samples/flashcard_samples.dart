@@ -386,3 +386,59 @@ const sampleHardwareDeck = FlashcardDeck(
 /// Every sample deck, the one studied last first: the Flashcards tool (92)
 /// opens Networking, as CS6 shows.
 const sampleDecks = [sampleNetworkingDeck, sampleHardwareDeck];
+
+/// The cards "Create flashcards" (CP4) makes from a reviewer: Computer
+/// Basics' key terms, CPU and RAM first as CP5 shows them, then eight more.
+/// // sample (the eight after CPU and RAM)
+const sampleGeneratedCards = [
+  Flashcard(
+    id: 'cpu',
+    question: 'CPU',
+    answer: 'The processor that executes instructions.',
+  ),
+  Flashcard(
+    id: 'ram',
+    question: 'RAM',
+    answer: 'Temporary memory for data in use.',
+  ),
+  Flashcard(
+    id: 'storage',
+    question: 'Storage',
+    answer: 'Keeps files and programs when the power is off.',
+  ),
+  Flashcard(
+    id: 'input-device',
+    question: 'Input device',
+    answer: 'Sends data into the computer, like a keyboard or mouse.',
+  ),
+  Flashcard(
+    id: 'output-device',
+    question: 'Output device',
+    answer: 'Shows or plays results, like a monitor or speakers.',
+  ),
+  Flashcard(
+    id: 'motherboard',
+    question: 'Motherboard',
+    answer: 'The main board that connects every part of the computer.',
+  ),
+  Flashcard(
+    id: 'operating-system',
+    question: 'Operating system',
+    answer: 'Software that manages the hardware and runs other programs.',
+  ),
+  Flashcard(
+    id: 'software',
+    question: 'Software',
+    answer: 'Programs and instructions that tell the hardware what to do.',
+  ),
+  Flashcard(
+    id: 'hardware',
+    question: 'Hardware',
+    answer: 'The physical parts of a computer you can touch.',
+  ),
+  Flashcard(
+    id: 'peripheral',
+    question: 'Peripheral',
+    answer: 'A device connected to the computer from outside, like a printer.',
+  ),
+];

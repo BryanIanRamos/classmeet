@@ -3,6 +3,7 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -185,5 +186,21 @@ void main() {
       error.read(walletRepositoryProvider).fetchWallet(),
       throwsA(isA<RepositoryException>()),
     );
+  });
+
+  test('a new deck reaches the flashcard and material fakes', () async {
+    final c = containerWith(FakeConfig.instant);
+    final deck = await c
+        .read(createRepositoryProvider)
+        .generateFlashcards(sourceMaterialId: 'week-1');
+    expect(
+      (await c.read(flashcardRepositoryProvider).fetchDecks()).first.id,
+      deck.id,
+    );
+    final material = await c
+        .read(materialRepositoryProvider)
+        .fetchMaterial(deck.id);
+    expect(material.kind, MaterialKind.flashcards);
+    expect((await c.read(walletRepositoryProvider).fetchWallet()).talons, 23);
   });
 }

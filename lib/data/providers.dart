@@ -116,14 +116,22 @@ final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
 );
 
 // Study. The AI fake spends talons from the shared wallet.
-final materialRepositoryProvider = Provider<MaterialRepository>(
+// "Create flashcards" writes a new deck into the shared flashcard and
+// material fakes, so the Study screens see it.
+final _fakeMaterials = Provider<FakeMaterialRepository>(
   (ref) => FakeMaterialRepository(_fakeConfig(ref), clock: _clock(ref)),
+);
+final _fakeFlashcards = Provider<FakeFlashcardRepository>(
+  (ref) => FakeFlashcardRepository(_fakeConfig(ref)),
+);
+final materialRepositoryProvider = Provider<MaterialRepository>(
+  (ref) => ref.watch(_fakeMaterials),
 );
 final readerRepositoryProvider = Provider<ReaderRepository>(
   (ref) => FakeReaderRepository(_fakeConfig(ref)),
 );
 final flashcardRepositoryProvider = Provider<FlashcardRepository>(
-  (ref) => FakeFlashcardRepository(_fakeConfig(ref)),
+  (ref) => ref.watch(_fakeFlashcards),
 );
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => FakeAiRepository(
@@ -172,6 +180,9 @@ final createRepositoryProvider = Provider<CreateRepository>(
     _fakeConfig(ref),
     quizzes: ref.watch(_fakeQuizzes),
     wallet: ref.watch(walletRepositoryProvider),
+    materials: ref.watch(_fakeMaterials),
+    flashcards: ref.watch(_fakeFlashcards),
+    clock: _clock(ref),
   ),
 );
 

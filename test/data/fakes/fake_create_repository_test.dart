@@ -1,8 +1,11 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_create_repository.dart';
+import 'package:classmeet/data/fakes/fake_flashcard_repository.dart';
+import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/streak.dart';
 import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -220,6 +223,85 @@ void main() {
         throwsA(isA<RepositoryException>()),
       );
       expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
+    });
+  });
+
+  group('generateFlashcards', () {
+    late FakeMaterialRepository materials;
+    late FakeFlashcardRepository flashcards;
+    late FakeCreateRepository create;
+    final now = DateTime(2026, 11, 24, 19, 30);
+
+    setUp(() {
+      materials = FakeMaterialRepository(FakeConfig.instant, clock: () => now);
+      flashcards = FakeFlashcardRepository(FakeConfig.instant);
+      create = FakeCreateRepository(
+        FakeConfig.instant,
+        quizzes: quizzes,
+        wallet: wallet,
+        materials: materials,
+        flashcards: flashcards,
+        clock: () => now,
+      );
+    });
+
+    test('ten cards from the source, CPU and RAM first (CP5)', () async {
+      final deck = await create.generateFlashcards(sourceMaterialId: 'week-1');
+      expect(deck.id, 'generated-flashcards-1');
+      expect(deck.title, 'Computer Basics Flashcards');
+      expect(deck.topic, 'Computer Basics');
+      expect(deck.cards, hasLength(10));
+      expect(deck.cards.take(2).map((c) => (c.question, c.answer)), [
+        ('CPU', 'The processor that executes instructions.'),
+        ('RAM', 'Temporary memory for data in use.'),
+      ]);
+      expect(deck.cards.first.id, 'generated-flashcards-1-cpu');
+      expect(wallet.spent, [(1, 'Generate flashcards')]);
+      expect(
+        (await create.generateFlashcards(sourceMaterialId: 'week-1')).id,
+        'generated-flashcards-2',
+      );
+    });
+
+    test('the deck leads the decks and joins the materials', () async {
+      final deck = await create.generateFlashcards(sourceMaterialId: 'week-1');
+      expect((await flashcards.fetchDecks()).first.id, deck.id);
+      expect((await flashcards.fetchDeck(deck.id)).cards, deck.cards);
+      final material = await materials.fetchMaterial(deck.id);
+      expect(material.title, 'Computer Basics Flashcards');
+      expect((material.classId, material.week), ('ite13', 1));
+      expect(material.kind, MaterialKind.flashcards);
+      expect(material.pagesOrSlides, 10);
+      expect(material.createdAt, now);
+    });
+
+    test('an unknown source or a refused wallet makes nothing', () async {
+      await expectLater(
+        create.generateFlashcards(sourceMaterialId: 'nope'),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(wallet.spent, isEmpty);
+      final broke = FakeCreateRepository(
+        FakeConfig.instant,
+        quizzes: quizzes,
+        wallet: _WalletDouble(fails: true),
+        materials: materials,
+        flashcards: flashcards,
+      );
+      await expectLater(
+        broke.generateFlashcards(sourceMaterialId: 'week-1'),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(await flashcards.fetchDecks(), hasLength(2));
+    });
+
+    test('the error scenario spends nothing', () async {
+      final r = FakeCreateRepository(_error, quizzes: quizzes, wallet: wallet);
+      await expectLater(
+        r.generateFlashcards(sourceMaterialId: 'week-1'),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(wallet.spent, isEmpty);
     });
   });
 }

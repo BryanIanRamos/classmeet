@@ -23,6 +23,10 @@ final class FakeMaterialRepository implements MaterialRepository {
   late final List<StudyMaterial> _materials;
   int _nextId = 1;
 
+  /// Adds [material] to the library, as made elsewhere (a deck from "Create
+  /// flashcards", CP4). Fake-only.
+  void addMaterial(StudyMaterial material) => _materials.add(material);
+
   @override
   Future<List<StudyMaterial>> fetchMaterials({
     String? classId,
