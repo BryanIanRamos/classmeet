@@ -104,6 +104,19 @@ enum AppButtonTone {
     AppColors.talon50,
     AppColors.talon100,
   ),
+
+  /// Talon with an ink (Grey-900) label on the filled style (CF1 "Join
+  /// class"): white on Talon-500 fails contrast. 13.1's "Join" keeps
+  /// [talon]'s white label, as drawn.
+  talonInk(
+    AppColors.talon500,
+    AppColors.talon700,
+    AppColors.talon900,
+    AppColors.talon300,
+    AppColors.talon50,
+    AppColors.talon100,
+    darkLabel: true,
+  ),
   sky(
     AppColors.sky900,
     AppColors.sky900,
@@ -130,8 +143,9 @@ enum AppButtonTone {
     this.pressed,
     this.focusRing,
     this.tint,
-    this.pressedTint,
-  );
+    this.pressedTint, {
+    this.darkLabel = false,
+  });
 
   /// Filled background, outline border, and outline/clear label.
   final Color base;
@@ -146,6 +160,9 @@ enum AppButtonTone {
   /// Outline/clear background when hovered / pressed.
   final Color tint;
   final Color pressedTint;
+
+  /// A filled button's label is Grey-900 rather than white.
+  final bool darkLabel;
 }
 
 /// How a disabled filled button looks. The DS shows [muted]; Talon credits
@@ -319,9 +336,12 @@ class AppButton extends StatelessWidget {
       final toned =
           style == AppButtonStyle.filled &&
           disabledLook == AppButtonDisabledLook.toned;
-      return toned ? colors.textPrimaryWhite : colors.textGrey;
+      if (!toned) return colors.textGrey;
+      return tone.darkLabel ? colors.textPrimary : colors.textPrimaryWhite;
     }
-    if (style == AppButtonStyle.filled) return colors.textPrimaryWhite;
+    if (style == AppButtonStyle.filled) {
+      return tone.darkLabel ? colors.textPrimary : colors.textPrimaryWhite;
+    }
     return tone == AppButtonTone.sage ? colors.textSecondaryAccent : tone.base;
   }
 

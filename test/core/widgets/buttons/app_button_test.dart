@@ -319,6 +319,7 @@ void main() {
 
     test('filled uses the tone ramp; label stays white', () {
       for (final tone in AppButtonTone.values) {
+        if (tone.darkLabel) continue;
         final style = styleOf(AppButtonStyle.filled, tone);
         expect(style.backgroundColor!.resolve({}), tone.base, reason: '$tone');
         expect(
@@ -341,6 +342,38 @@ void main() {
       expect(
         style.backgroundColor!.resolve({WidgetState.pressed}),
         AppColors.plume100,
+      );
+    });
+
+    test('talonInk: Talon fill, Grey-900 label (CF1 "Join class")', () {
+      final style = styleOf(AppButtonStyle.filled, AppButtonTone.talonInk);
+      expect(style.backgroundColor!.resolve({}), AppColors.talon500);
+      expect(
+        style.backgroundColor!.resolve({WidgetState.pressed}),
+        AppColors.talon900,
+      );
+      expect(style.foregroundColor!.resolve({}), colors.textPrimary);
+      expect(
+        style.foregroundColor!.resolve({WidgetState.pressed}),
+        colors.textPrimary,
+      );
+      // Disabled reads like every other tone.
+      final off = const AppButton(
+        label: 'Off',
+        onPressed: null,
+        tone: AppButtonTone.talonInk,
+      ).buttonStyle(colors);
+      expect(
+        off.foregroundColor!.resolve({WidgetState.disabled}),
+        colors.textGrey,
+      );
+      // Outline and clear keep the Talon label.
+      expect(
+        styleOf(
+          AppButtonStyle.outline,
+          AppButtonTone.talonInk,
+        ).foregroundColor!.resolve({}),
+        AppColors.talon500,
       );
     });
 
