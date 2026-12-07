@@ -3,13 +3,17 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import 'presentation/screens/create_screen.dart';
+import 'presentation/screens/manual_quiz_editor_screen.dart';
+import 'presentation/screens/manual_quiz_preview_screen.dart';
+import 'presentation/screens/manual_quiz_saved_screen.dart';
 import 'presentation/screens/quiz_customize_screen.dart';
 import 'presentation/screens/quiz_generating_screen.dart';
 import 'presentation/screens/quiz_preview_screen.dart';
 import 'presentation/screens/quiz_ready_screen.dart';
 import 'presentation/screens/quiz_source_screen.dart';
 
-/// The full Create screen (121) and the quiz wizard (114–118). Top-level, so
+/// The full Create screen (121), the quiz wizard (114–118) and the manual
+/// quiz (CP1–CP3). Top-level, so
 /// they cover the shell. The "+" sheet (119/120) is an overlay in the shell,
 /// not a route (task 3.2).
 final createRoutes = <RouteBase>[
@@ -34,6 +38,22 @@ final createRoutes = <RouteBase>[
         path: 'quiz/ready/:quizId',
         builder: (_, state) =>
             QuizReadyScreen(quizId: state.pathParameters['quizId']!),
+      ),
+      // Before `manual`, so the saved page is not stacked over the editor.
+      GoRoute(
+        path: 'manual/saved/:quizId',
+        builder: (_, state) =>
+            ManualQuizSavedScreen(quizId: state.pathParameters['quizId']!),
+      ),
+      GoRoute(
+        path: 'manual',
+        builder: (_, _) => const ManualQuizEditorScreen(),
+        routes: [
+          GoRoute(
+            path: 'preview',
+            builder: (_, _) => const ManualQuizPreviewScreen(),
+          ),
+        ],
       ),
       comingSoonRoute('tool/:tool', title: 'Create', gapId: 'GAP-14'),
     ],

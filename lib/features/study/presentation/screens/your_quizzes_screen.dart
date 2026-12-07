@@ -50,10 +50,12 @@ class YourQuizzesScreen extends ConsumerWidget {
   static const emptyTitle = 'No quizzes yet';
   static const emptyMessage = 'Quizzes you make or save show up here.';
 
-  /// "ITE13 · 20 questions", or "ITE13 · AI-generated · 10 questions".
+  /// "ITE13 · 20 questions", "ITE13 · AI-generated · 10 questions", or for
+  /// a quiz written by hand (no class) "Manual quiz · 1 question", as CP3.
   static String captionOf(Quiz quiz) => [
-    quiz.classCode,
+    if (quiz.classCode.isNotEmpty) quiz.classCode,
     if (quiz.isAiGenerated) 'AI-generated',
+    if (quiz.isManual) 'Manual quiz',
     countNoun(quiz.questionCount, 'question'),
   ].join(' · ');
 

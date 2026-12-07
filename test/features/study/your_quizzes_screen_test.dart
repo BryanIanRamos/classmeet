@@ -9,6 +9,7 @@ import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/attempt.dart';
+import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
@@ -134,6 +135,29 @@ void main() {
     expect(find.text('ITE13 · AI-generated · 10 questions'), findsOneWidget);
     expect(find.text('Create a quiz'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('captions: class, AI-generated or manual, and the count', () {
+    const quiz = Quiz(
+      id: 'q',
+      title: 'T',
+      classCode: 'ITE13',
+      questionCount: 20,
+      difficulty: Difficulty.mixed,
+    );
+    expect(YourQuizzesScreen.captionOf(quiz), 'ITE13 · 20 questions');
+    expect(
+      YourQuizzesScreen.captionOf(
+        quiz.copyWith(isAiGenerated: true, questionCount: 10),
+      ),
+      'ITE13 · AI-generated · 10 questions',
+    );
+    expect(
+      YourQuizzesScreen.captionOf(
+        quiz.copyWith(classCode: '', isManual: true, questionCount: 1),
+      ),
+      'Manual quiz · 1 question',
+    );
   });
 
   testWidgets('a game quiz opens its setup (123)', (tester) async {

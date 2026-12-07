@@ -27,7 +27,7 @@ final _routes = {
   CreateTool.visualSummaries: Routes.createTool('visualSummaries'),
   CreateTool.stepByStep: Routes.createTool('stepByStep'),
   CreateTool.readingSummaries: Routes.createTool('readingSummaries'),
-  CreateTool.manualQuiz: Routes.createTool('manualQuiz'),
+  CreateTool.manualQuiz: Routes.manualQuiz,
 };
 
 /// One row, [width] wide, at the top left of a plain screen.
@@ -630,7 +630,7 @@ void main() {
       expect(find.text('Create something'), findsOneWidget);
       await tester.tap(toolRow(CreateTool.manualQuiz));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.createTool('manualQuiz'));
+      expect(location(tester), Routes.manualQuiz);
     });
 
     testWidgets('the x closes the sheet without opening anything', (
@@ -711,7 +711,7 @@ void main() {
           expect(last.top, greaterThanOrEqualTo(statusBar));
           await tester.tap(toolRow(CreateTool.manualQuiz));
           await tester.pumpAndSettle();
-          expect(location(tester), Routes.createTool('manualQuiz'));
+          expect(location(tester), Routes.manualQuiz);
         });
       }
     }

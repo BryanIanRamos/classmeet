@@ -31,6 +31,7 @@ class DevCatalog extends StatelessWidget {
     ('CS9', 'OSI Model Mind Map', Routes.mindMap('osi-model-mind-map')),
     ('CS10', 'Reviewer summary', Routes.readerSummary('week-1')),
     ('CS11', 'Worked example', Routes.readerExample('week-1')),
+    ('CP1', 'Manual quiz editor (CP2 preview, CP3 saved)', Routes.manualQuiz),
     (
       'CS6',
       'Flashcards (tap to flip, swipe for the next card)',

@@ -115,6 +115,13 @@ abstract final class Routes {
   static String quizReady(String quizId) => '/create/quiz/ready/$quizId';
   static String createTool(String tool) => '/create/tool/$tool';
 
+  /// The manual quiz editor (CP1), its preview (CP2) and the saved quiz
+  /// (CP3).
+  static const manualQuiz = '/create/manual';
+  static const manualQuizPreview = '/create/manual/preview';
+  static String manualQuizSaved(String quizId) =>
+      '/create/manual/saved/$quizId';
+
   // Play tab.
   static const play = '/play';
   static const mistakeBank = '/play/mistakes';

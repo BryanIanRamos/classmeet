@@ -16,8 +16,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// user). DS kit sheets use Iconoir names; their Lucide equivalents:
 /// nav-arrow-* → chevron-*, cancel → x, emoji → smile; the v2 "Section
 /// glyph" icons: profile-circle → circle-user, check-circle → circle-check,
-/// warning-triangle → triangle-alert, open-book → book-open, edit →
-/// square-pen, magic-wand → wand-sparkles (trophy, scan-qr-code and
+/// warning-triangle → triangle-alert, open-book → book-open, edit (a pen
+/// over a line, CP1/CP2) → pen-line, magic-wand → wand-sparkles (trophy, scan-qr-code and
 /// graduation-cap keep their names); the flashcard "flip" (CS6/CS7, two
 /// triangles side by side) → flip-vertical-2, the name Lucide gives that
 /// drawing. AP1's Solar field icons: Letter → mail,
@@ -69,6 +69,7 @@ abstract final class AppIcons {
   static const minus = LucideIcons.minus;
   static const network = LucideIcons.network;
   static const notebookPen = LucideIcons.notebookPen;
+  static const penLine = LucideIcons.penLine;
   static const plus = LucideIcons.plus;
   static const reply = LucideIcons.reply;
   static const scanLine = LucideIcons.scanLine;
@@ -143,6 +144,7 @@ abstract final class AppIcons {
     'minus': minus,
     'network': network,
     'notebook-pen': notebookPen,
+    'pen-line': penLine,
     'plus': plus,
     'reply': reply,
     'scan-line': scanLine,
