@@ -7,6 +7,7 @@ import 'package:classmeet/data/models/mistake.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/models/streak.dart';
 import 'package:classmeet/data/models/wallet.dart';
+import 'package:classmeet/data/models/wallet_offers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/data/repositories/wallet_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,9 @@ class _WalletDouble implements WalletRepository {
 
   @override
   Future<List<TalonEntry>> fetchTalonHistory() => throw UnimplementedError();
+
+  @override
+  Future<WalletOffers> fetchWalletOffers() => throw UnimplementedError();
 }
 
 void main() {

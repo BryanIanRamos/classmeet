@@ -1,5 +1,6 @@
 import '../models/streak.dart';
 import '../models/wallet.dart';
+import '../models/wallet_offers.dart';
 
 /// Talons, study points, XP and the streak (8, 14, 122). AI actions spend
 /// talons through [spendTalons] (91, 116); every talon earned or used is in
@@ -26,4 +27,7 @@ abstract interface class WalletRepository {
 
   /// The talons earned and used, newest first (AH4).
   Future<List<TalonEntry>> fetchTalonHistory();
+
+  /// The invite reward, Talon packs and Premium plans (PP2, PP3).
+  Future<WalletOffers> fetchWalletOffers();
 }

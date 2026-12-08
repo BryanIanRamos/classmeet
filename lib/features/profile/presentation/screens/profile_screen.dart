@@ -319,7 +319,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               page.wallet.studyPoints,
               page.wallet.talons,
             ),
-            onTap: () => context.push(Routes.talonCredits),
+            onTap: () => context.push(Routes.wallet),
           ),
         ],
       ),

@@ -225,7 +225,7 @@ void main() {
     testWidgets('Wallet and credits opens the wallet', (tester) async {
       await _open(tester);
       await _tap(tester, _walletRow);
-      expect(location(tester), Routes.talonCredits);
+      expect(location(tester), Routes.wallet);
     });
 
     testWidgets('the back button pops to Home', (tester) async {

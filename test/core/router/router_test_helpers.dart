@@ -162,6 +162,8 @@ final allPaths = [
   Routes.profile,
   Routes.editProfile,
   Routes.badges,
+  Routes.wallet,
+  Routes.premium,
   Routes.settings,
   Routes.settingsPage('account'),
 ];

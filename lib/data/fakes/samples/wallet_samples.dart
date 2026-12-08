@@ -1,5 +1,6 @@
 import '../../models/streak.dart';
 import '../../models/wallet.dart';
+import '../../models/wallet_offers.dart';
 
 /// Talons 24 (INC-5: 119/121/122 show 24), study points 300 (122).
 /// XP is not designed. // sample
@@ -50,3 +51,24 @@ Streak sampleStreakAt(DateTime now) {
     ],
   );
 }
+
+/// PP2's invite reward and packs, PP3's plans. The design prices only the
+/// monthly plan; the exam season pass is assumed at PHP 249 for 3 months
+/// (INC-100). // sample
+const sampleWalletOffers = WalletOffers(
+  inviteTalons: 10,
+  packs: [
+    TalonPack(id: 'pack-20', talons: 20, pricePhp: 49),
+    TalonPack(id: 'pack-50', talons: 50, pricePhp: 99),
+    TalonPack(id: 'pack-120', talons: 120, pricePhp: 199),
+  ],
+  plans: [
+    PremiumPlan(id: 'plan-monthly', label: 'Monthly', pricePhp: 99, months: 1),
+    PremiumPlan(
+      id: 'plan-exam-season',
+      label: 'Exam season pass (3 months)',
+      pricePhp: 249,
+      months: 3,
+    ),
+  ],
+);

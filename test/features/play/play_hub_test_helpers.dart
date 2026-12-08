@@ -20,6 +20,7 @@ import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/models/streak.dart';
 import 'package:classmeet/data/models/survey.dart';
 import 'package:classmeet/data/models/wallet.dart';
+import 'package:classmeet/data/models/wallet_offers.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/quest_repository.dart';
 import 'package:classmeet/data/repositories/quiz_repository.dart';
@@ -249,6 +250,9 @@ class StubWallet implements WalletRepository {
 
   @override
   Future<List<TalonEntry>> fetchTalonHistory() => _fake.fetchTalonHistory();
+
+  @override
+  Future<WalletOffers> fetchWalletOffers() => _fake.fetchWalletOffers();
 }
 
 /// The login-reward week (the design's day 3 of 7 unless given), whose calls

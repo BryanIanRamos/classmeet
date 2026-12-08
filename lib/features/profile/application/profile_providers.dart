@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/offline_pack.dart';
 import '../../../data/models/onboarding_prefs.dart';
 import '../../../data/models/profile.dart';
+import '../../../data/models/quest.dart';
 import '../../../data/models/wallet.dart';
+import '../../../data/models/wallet_offers.dart';
 import '../../../data/providers.dart';
 
 /// The signed-in user: the greeting header on the tab roots (8, 92, 93), its
@@ -88,3 +90,27 @@ final settingsPageProvider = FutureProvider.autoDispose<SettingsPage>((
     downloads: results[3] as DownloadSettings,
   );
 });
+
+/// What the wallet (PP2) shows: the balances, the quests that earn Talons
+/// and the invite reward and packs.
+typedef WalletPage = ({Wallet wallet, List<Quest> quests, WalletOffers offers});
+
+/// Loads [WalletPage] in one go (see [profilePageProvider]).
+final walletPageProvider = FutureProvider.autoDispose<WalletPage>((ref) async {
+  final wallet = ref.watch(walletRepositoryProvider);
+  final results = await Future.wait<Object>([
+    wallet.fetchWallet(),
+    ref.watch(questRepositoryProvider).fetchQuests(),
+    wallet.fetchWalletOffers(),
+  ]);
+  return (
+    wallet: results[0] as Wallet,
+    quests: results[1] as List<Quest>,
+    offers: results[2] as WalletOffers,
+  );
+});
+
+/// The invite reward, packs and Premium plans (PP2, PP3).
+final walletOffersProvider = FutureProvider.autoDispose<WalletOffers>(
+  (ref) => ref.watch(walletRepositoryProvider).fetchWalletOffers(),
+);

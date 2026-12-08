@@ -256,6 +256,11 @@ abstract final class Routes {
   /// PP1 "Edit profile" (GAP-72) and the badges' "View all" (GAP-73).
   static const editProfile = '/profile/edit';
   static const badges = '/profile/badges';
+
+  /// The wallet (PP2), from Profile's "Wallet and credits", and Premium
+  /// (PP3), from the wallet's "Go Premium".
+  static const wallet = '/profile/wallet';
+  static const premium = '/profile/premium';
   static const settings = '/profile/settings';
 
   /// A settings page PP4 lists but does not design (GAP-74): `account`,

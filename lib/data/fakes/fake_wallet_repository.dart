@@ -1,5 +1,6 @@
 import '../models/streak.dart';
 import '../models/wallet.dart';
+import '../models/wallet_offers.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/wallet_repository.dart';
 import 'fake_config.dart';
@@ -80,5 +81,12 @@ class FakeWalletRepository implements WalletRepository {
     'fetchTalonHistory',
     () => List.unmodifiable(_history.reversed),
     empty: () => const [],
+  );
+
+  @override
+  Future<WalletOffers> fetchWalletOffers() => _config.answer(
+    'fetchWalletOffers',
+    () => sampleWalletOffers,
+    empty: () => const WalletOffers(),
   );
 }

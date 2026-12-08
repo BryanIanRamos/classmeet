@@ -166,6 +166,16 @@ class DevCatalog extends StatelessWidget {
       Routes.profile,
     ),
     (
+      'PP2',
+      'Wallet (quests earn Talons; packs note; Go Premium)',
+      Routes.wallet,
+    ),
+    (
+      'PP3',
+      'Premium (plan chips set the price; Upgrade shows a note)',
+      Routes.premium,
+    ),
+    (
       'PP4',
       'Settings (downloads → Downloads; log out; other rows soon)',
       Routes.settings,
