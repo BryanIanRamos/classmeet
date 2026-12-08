@@ -120,7 +120,53 @@ void main() {
     await pumpNav(tester);
     expect(fabColor('nav-create-open'), AppColors.plume500);
     await pumpNav(tester, open: true);
+    // The fill fades to Sage over the turn.
+    await tester.pumpAndSettle();
     expect(fabColor('nav-create-close'), AppColors.sage500);
+  });
+
+  testWidgets('the + turns into the x and back', (tester) async {
+    double turn() => tester
+        .widget<Transform>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate(
+                  (w) =>
+                      w is Icon &&
+                      (w.icon == AppIcons.plus || w.icon == AppIcons.x),
+                ),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .getRotation()
+        .entry(1, 0);
+
+    await pumpNav(tester);
+    expect(turn(), closeTo(0, 1e-9));
+    await pumpNav(tester, open: true);
+    // On the way the x is still turned back towards the + (a negative
+    // angle), the + forwards towards the x.
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(turn(), lessThan(0));
+    await tester.pumpAndSettle();
+    expect(turn(), closeTo(0, 1e-9));
+    await pumpNav(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(turn(), greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(turn(), closeTo(0, 1e-9));
+  });
+
+  testWidgets('no turn when the device asks for less motion', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpNav(tester);
+    await pumpNav(tester, open: true);
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('semantics: labels and the create toggle', (tester) async {

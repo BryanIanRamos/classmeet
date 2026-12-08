@@ -383,6 +383,22 @@ void main() {
       );
     });
 
+    testWidgets('the knob slides over 300 ms (the DS "Change to")', (
+      tester,
+    ) async {
+      double knobLeft() =>
+          tester.getTopLeft(find.byKey(const ValueKey('toggle-knob'))).dx -
+          tester.getTopLeft(find.byType(AppToggle)).dx;
+
+      await pump(tester, AppToggle(value: false, onChanged: (_) {}));
+      expect(knobLeft(), 2);
+      await pump(tester, AppToggle(value: true, onChanged: (_) {}));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(knobLeft(), inExclusiveRange(2, 22));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(knobLeft(), 22);
+    });
+
     test('track colours per state', () {
       final off = AppToggle(value: false, onChanged: (_) {});
       expect(off.trackColor(noStates), AppColors.grey200);

@@ -234,4 +234,30 @@ void main() {
     expect(data.flagsCollection.isChecked, CheckedState.isFalse);
     handle.dispose();
   });
+
+  testWidgets('a new state fades in over 200 ms', (tester) async {
+    await pump(
+      tester,
+      AppAnswerOption(
+        label: 'Option',
+        state: AppAnswerOptionState.picked,
+        onTap: () {},
+      ),
+    );
+    await pump(
+      tester,
+      const AppAnswerOption(
+        label: 'Option',
+        state: AppAnswerOptionState.correct,
+        onTap: null,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final halfway = card(tester).color;
+    expect(halfway, isNot(AppColors.sage100));
+    expect(halfway, isNot(AppColors.sprout50));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(card(tester).color, AppColors.sprout50);
+    expect((ring(tester).border! as Border).top.color, AppColors.sprout500);
+  });
 }

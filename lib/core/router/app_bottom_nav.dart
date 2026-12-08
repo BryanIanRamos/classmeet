@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../assets/app_icons.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_semantic_colors.dart';
 import '../theme/app_spacing.dart';
@@ -206,34 +207,72 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-class _CreateButton extends StatelessWidget {
+class _CreateButton extends StatefulWidget {
   const _CreateButton({required this.open, required this.onPressed});
 
   final bool open;
   final VoidCallback onPressed;
 
   @override
+  State<_CreateButton> createState() => _CreateButtonState();
+}
+
+/// The "+" turns into the "✕" (and back) over [AppMotion.standard]: the new
+/// glyph starts a quarter-turn's half away, where it looks like the old one,
+/// and turns home while the fill changes colour.
+class _CreateButtonState extends State<_CreateButton>
+    with SingleTickerProviderStateMixin {
+  /// 1 at rest; runs from 0 after each change.
+  late final _turn = AnimationController(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(_CreateButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.open != widget.open) {
+      _turn
+        ..duration = AppMotion.of(context, AppMotion.standard)
+        ..forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final open = widget.open;
     return Semantics(
       button: true,
       label: open ? 'Close create menu' : 'Create',
       excludeSemantics: true,
-      onTap: onPressed,
+      onTap: widget.onPressed,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
+        onTap: widget.onPressed,
         child: Center(
-          child: DecoratedBox(
+          child: AnimatedContainer(
+            duration: AppMotion.of(context, AppMotion.standard),
+            curve: AppMotion.curve,
+            width: AppBottomNav.fabSize,
+            height: AppBottomNav.fabSize,
             // Frame 8 fills "+" Plume-500; frames 119/120 fill the open "✕"
             // Sage-500.
             decoration: BoxDecoration(
               color: open ? AppColors.sage500 : AppColors.plume500,
               shape: BoxShape.circle,
             ),
-            child: SizedBox(
-              width: AppBottomNav.fabSize,
-              height: AppBottomNav.fabSize,
+            child: AnimatedBuilder(
+              animation: _turn,
+              builder: (context, child) => Transform.rotate(
+                angle:
+                    (1 - AppMotion.curve.transform(_turn.value)) *
+                    (open ? -math.pi / 4 : math.pi / 4),
+                child: child,
+              ),
               child: Icon(
                 open ? AppIcons.x : AppIcons.plus,
                 key: ValueKey(open ? 'nav-create-close' : 'nav-create-open'),

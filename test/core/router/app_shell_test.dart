@@ -117,6 +117,30 @@ void main() {
     );
   });
 
+  testWidgets('the sheet rises from behind the bar and sinks back', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await tester.tap(find.byIcon(AppIcons.plus));
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(sheetTitle).dy;
+
+    // The animation starts on the frame after the tap.
+    await tester.tap(find.byIcon(AppIcons.x));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getTopLeft(sheetTitle).dy, greaterThan(top));
+    await tester.pumpAndSettle();
+    expect(sheetTitle, findsNothing);
+
+    await tester.tap(find.byIcon(AppIcons.plus));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getTopLeft(sheetTitle).dy, greaterThan(top));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getTopLeft(sheetTitle).dy, top);
+  });
+
   testWidgets('the x closes the overlay', (tester) async {
     await pumpShell(tester);
     await tester.tap(find.byIcon(AppIcons.plus));

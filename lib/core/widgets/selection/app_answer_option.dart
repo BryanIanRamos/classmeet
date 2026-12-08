@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../assets/app_icons.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
@@ -100,7 +101,8 @@ enum AppAnswerOptionState {
 /// answers wrap; the radio stays on the first line.
 ///
 /// A null [onTap] makes the option static (after the answer is checked).
-/// Screen readers hear a radio button in a group, checked when the student
+/// A new state's fill, outline, ring and label colours fade in over
+/// [AppMotion.fade] (answer feedback, 13.2). Screen readers hear a radio button in a group, checked when the student
 /// picked it (any state but [AppAnswerOptionState.idle] and
 /// [AppAnswerOptionState.revealed]), plus "correct answer" or "your answer,
 /// incorrect" after checking.
@@ -130,6 +132,7 @@ class AppAnswerOption extends StatelessWidget {
     final s = state;
     final trailing = s.trailing;
     final shape = BorderRadius.circular(AppRadii.md);
+    final duration = AppMotion.of(context, AppMotion.fade);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked:
@@ -145,23 +148,31 @@ class AppAnswerOption extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: DecoratedBox(
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AppMotion.curve,
           decoration: BoxDecoration(
             color: s.fill,
             borderRadius: shape,
             border: Border.all(color: s.border),
           ),
+          // The container insets its child by the border's width.
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm + borderWidth),
+            padding: const EdgeInsets.all(AppSpacing.sm),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Radio(ring: s.ring, dot: s.dot),
+                _Radio(ring: s.ring, dot: s.dot, duration: duration),
                 const SizedBox(width: labelGap),
                 Expanded(
-                  child: Text(
-                    label,
-                    style: AppTypography.b1.copyWith(color: s.label),
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: s.label),
+                    duration: duration,
+                    curve: AppMotion.curve,
+                    builder: (context, color, _) => Text(
+                      label,
+                      style: AppTypography.b1.copyWith(color: color),
+                    ),
                   ),
                 ),
                 if (trailing != null) ...[
@@ -181,22 +192,32 @@ class AppAnswerOption extends StatelessWidget {
 }
 
 class _Radio extends StatelessWidget {
-  const _Radio({required this.ring, required this.dot});
+  const _Radio({required this.ring, required this.dot, required this.duration});
 
   final Color ring;
   final Color? dot;
+  final Duration duration;
 
   @override
   Widget build(BuildContext context) {
     final dot = this.dot;
-    return Container(
-      key: const ValueKey('answer-radio'),
-      width: AppAnswerOption.radioSize,
-      height: AppAnswerOption.radioSize,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: ring, width: AppAnswerOption.radioRing),
+    return TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: ring),
+      duration: duration,
+      curve: AppMotion.curve,
+      builder: (context, ring, child) => Container(
+        key: const ValueKey('answer-radio'),
+        width: AppAnswerOption.radioSize,
+        height: AppAnswerOption.radioSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: ring ?? this.ring,
+            width: AppAnswerOption.radioRing,
+          ),
+        ),
+        child: child,
       ),
       child: dot == null
           ? null

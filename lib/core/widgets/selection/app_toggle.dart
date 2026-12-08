@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsProperties;
 
 import '../../theme/app_colors.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_radii.dart';
 import 'selection_support.dart';
 
@@ -17,6 +18,9 @@ import 'selection_support.dart';
 /// the app palette: hover-on keeps Plume-500 and disabled-on uses Plume-50
 /// (the kit's light tint), disabled-off Grey-100 (the DS "Selected" off
 /// variant, which the sheet labels Disabled). The focus ring is Sage-300.
+///
+/// The knob slides and the track changes colour over [AppMotion.standard]
+/// (the DS "Change to", 300 ms ease-out).
 class AppToggle extends StatelessWidget {
   const AppToggle({
     super.key,
@@ -46,7 +50,7 @@ class AppToggle extends StatelessWidget {
       onTap: onChanged == null ? null : () => onChanged(!value),
       semantics: SemanticsProperties(toggled: value),
       builder: (context, states) => SelectionRow(
-        control: _track(states),
+        control: _track(context, states),
         label: label,
         textSide: textSide,
         disabled: states.isDisabled,
@@ -63,8 +67,11 @@ class AppToggle extends StatelessWidget {
     return states.isHovered ? AppColors.grey300 : AppColors.grey200;
   }
 
-  Widget _track(Set<WidgetState> states) {
-    return Container(
+  Widget _track(BuildContext context, Set<WidgetState> states) {
+    // The DS Toggle changes state with a 300 ms ease-out smart animate.
+    return AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.standard),
+      curve: AppMotion.curve,
       width: width,
       height: height,
       padding: const EdgeInsets.all(knobInset),
