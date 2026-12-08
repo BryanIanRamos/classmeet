@@ -47,6 +47,10 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>ClassMeet uses the camera to take photos of your notes and to scan class QR codes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ClassMeet opens your photos so you can add pictures of your notes.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
