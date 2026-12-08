@@ -19,7 +19,7 @@ import 'package:classmeet/features/home/presentation/screens/scan_class_screen.d
 import 'package:classmeet/features/home/presentation/widgets/icon_note_row.dart';
 import 'package:classmeet/features/home/presentation/widgets/join_class_card.dart';
 import 'package:classmeet/features/home/presentation/widgets/scan_viewfinder.dart';
-import 'package:classmeet/features/study/presentation/screens/course_overview_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/class_page_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/study_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -468,8 +468,8 @@ void main() {
       await _over13(tester, done);
       await tester.tap(find.byType(AppInfoRow));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.course('ite16'));
-      expect(find.byType(CourseOverviewScreen), findsOneWidget);
+      expect(location(tester), Routes.classPage('ite16'));
+      expect(find.byType(ClassPageScreen), findsOneWidget);
     });
   });
 

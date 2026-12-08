@@ -289,27 +289,27 @@ void main() {
       expect(_listedIds(tester), ['ite13', 'csc126', 'it111']);
     });
 
-    testWidgets('a row opens its course overview', (tester) async {
+    testWidgets('a row opens its class page (CF2, D-27)', (tester) async {
       final router = await pumpStudy(tester);
       await tester.tap(find.text('Prof. Rhea Santos'));
       await tester.pumpAndSettle();
-      expect(location(router), Routes.course('ite13'));
-      expect(find.text('COURSE OVERVIEW'), findsOneWidget);
+      expect(location(router), Routes.classPage('ite13'));
+      expect(find.text('stub: class ite13'), findsOneWidget);
 
       router.pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text(_it111));
       await tester.pumpAndSettle();
-      expect(location(router), Routes.course('it111'));
+      expect(location(router), Routes.classPage('it111'));
     });
 
-    testWidgets('a filtered row opens its own course', (tester) async {
+    testWidgets('a filtered row opens its own class', (tester) async {
       final router = await pumpStudy(tester);
       await tester.tap(find.text('New updates (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Prof. Ara Matias'));
       await tester.pumpAndSettle();
-      expect(location(router), Routes.course('it111'));
+      expect(location(router), Routes.classPage('it111'));
     });
   });
 

@@ -59,8 +59,8 @@ class RouteStub extends StatelessWidget {
 }
 
 /// Opens [home] (the tab by default) in an app with a router that knows every
-/// path the two screens push to: Join a class, the course overview (the real
-/// screen), Add reviewer, the reader and the study tools. Returns the router,
+/// path the two screens push to: Join a class, the class page, the course
+/// overview (the real screen), Add reviewer, the reader and the study tools. Returns the router,
 /// so a test can read where it is.
 ///
 /// [open] is pushed over [home] once it is up, so Back has somewhere to go;
@@ -87,6 +87,11 @@ Future<GoRouter> pumpStudy(
       GoRoute(
         path: Routes.joinClass,
         builder: (_, _) => const RouteStub('join class'),
+      ),
+      GoRoute(
+        path: '/study/class/:classId',
+        builder: (_, state) =>
+            RouteStub('class ${state.pathParameters['classId']}'),
       ),
       GoRoute(
         path: '/study/course/:courseId',

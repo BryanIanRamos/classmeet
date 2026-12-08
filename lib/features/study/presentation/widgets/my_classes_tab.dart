@@ -97,7 +97,7 @@ class _MyClassesTabState extends ConsumerState<MyClassesTab> {
               key: ValueKey('classes-row-${item.studyClass.id}'),
               studyClass: item.studyClass,
               tone: ClassTone.at(item.index),
-              onTap: () => context.push(Routes.course(item.studyClass.id)),
+              onTap: () => context.push(Routes.classPage(item.studyClass.id)),
             ),
           ],
       ],

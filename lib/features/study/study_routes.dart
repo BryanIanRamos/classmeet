@@ -4,6 +4,7 @@ import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
+import 'presentation/screens/class_page_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
 import 'presentation/screens/flashcards_screen.dart';
@@ -41,6 +42,14 @@ final studyBranch = StatefulShellBranch(
           path: 'downloads',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const DownloadsScreen(),
+        ),
+        GoRoute(
+          path: 'class/:classId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) => ClassPageScreen(
+            classId: state.pathParameters['classId']!,
+            tab: state.uri.queryParameters['tab'],
+          ),
         ),
         GoRoute(
           path: 'course/:courseId',

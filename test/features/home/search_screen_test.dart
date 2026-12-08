@@ -210,7 +210,7 @@ void main() {
 
     await tester.tap(find.text('Prof. Rhea Santos'));
     await tester.pumpAndSettle();
-    expect(location(tester), Routes.course('ite13'));
+    expect(location(tester), Routes.classPage('ite13'));
 
     router(tester).pop();
     await tester.pumpAndSettle();

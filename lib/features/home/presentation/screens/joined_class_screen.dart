@@ -11,7 +11,7 @@ import '../../../../core/widgets/layout/status_scaffold.dart';
 /// the class preview (CF1) opens in its place once the student joined.
 ///
 /// A status page: a Sage card ("CLASS JOINED", "You're in", the class
-/// glyph), the "My Classes" row (→ the class's page), then "Open My
+/// glyph), the "My Classes" row (→ the class's page, CF2), then "Open My
 /// Classes" (→ My Classes, 93). Back, the bar's or the system's, opens My
 /// Classes too, as the prototype does: the join pages are done with.
 class JoinedClassScreen extends StatelessWidget {
@@ -52,8 +52,8 @@ class JoinedClassScreen extends StatelessWidget {
           AppInfoRow(
             title: classesTitle,
             caption: classesCaption,
-            // The class page; CF2 takes its place in 20.3 (INC-51).
-            onTap: () => context.go(Routes.course(classId)),
+            // The class's page, CF2 (INC-51).
+            onTap: () => context.go(Routes.classPage(classId)),
           ),
         ],
       ),

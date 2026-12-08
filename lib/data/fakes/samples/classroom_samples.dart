@@ -32,10 +32,9 @@ List<ClassPost> ite13Posts(DateTime now) => [
     classId: ite13,
     author: 'Prof. Santos',
     postedAt: now.subtract(const Duration(days: 1)),
-    // The design cuts it off at "…most of you mis…".
     text:
         'Quiz 3 results are out. Class average is 78%. Review the 3 items '
-        'most of you missed before the midterm.',
+        'most of you missed.',
     reviewQuizId: ite13Quiz3Id,
   ),
 ];
@@ -96,6 +95,8 @@ List<ClassQuiz> ite13Quizzes(DateTime now) {
       title: 'Recap quiz: Normalization',
       mode: ClassQuizMode.practice,
       status: ClassQuizStatus.toDo,
+      // Only Quiz 4 has questions (GAP-61): the recap plays them too.
+      quizId: normalizationQuizId,
       itemCount: 5,
       dueAt: tonight,
     ),

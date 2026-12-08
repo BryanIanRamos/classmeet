@@ -53,6 +53,7 @@ class DevCatalog extends StatelessWidget {
       // The sample class's code (`joinableClassCode` in the fakes).
       Routes.joinClassPreview('ITE16-2026'),
     ),
+    ('CF2', 'Class stream (tabs, Start quiz → CF5)', Routes.classPage('ite13')),
     (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',

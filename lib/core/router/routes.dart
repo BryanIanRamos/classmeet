@@ -88,6 +88,15 @@ abstract final class Routes {
   static const addReviewerMore = '/study/add/more';
   static const downloads = '/study/downloads';
   static String course(String courseId) => '/study/course/$courseId';
+
+  /// A class's page (CF2–CF6): Stream, Materials, Quizzes or People by
+  /// [tab] (`ClassTab.name`; the stream when null).
+  static String classPage(String classId, {String? tab}) =>
+      '/study/class/$classId${tab == null ? '' : '?tab=$tab'}';
+
+  /// An assigned class quiz before it starts (CF5).
+  static String classQuiz(String classId, String classQuizId) =>
+      '/study/class/$classId/quiz/$classQuizId';
   static String reader(String materialId, {String? tab}) =>
       '/study/reader/$materialId${tab == null ? '' : '?tab=$tab'}';
   static String studyTool(String tool) => '/study/tool/$tool';

@@ -233,7 +233,7 @@ class _SearchBody extends ConsumerWidget {
           tint: AppColors.plume100,
           title: r.title,
           subtitle: r.subtitle,
-          onTap: () => context.push(Routes.course(r.id)),
+          onTap: () => context.push(Routes.classPage(r.id)),
         ),
     ]);
     add('Materials', value.materials.length, [
