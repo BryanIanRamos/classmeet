@@ -55,6 +55,9 @@ void main() {
       for (final (number, title, _) in DevCatalog.v2Frames) {
         expect(find.text('$number  $title'), findsOneWidget, reason: number);
       }
+      for (final (frames, title, _) in DevCatalog.v2RunStates) {
+        expect(find.text('$frames  $title'), findsOneWidget, reason: frames);
+      }
       for (final path in DevCatalog.gapPaths) {
         expect(find.text(path), findsOneWidget, reason: path);
       }

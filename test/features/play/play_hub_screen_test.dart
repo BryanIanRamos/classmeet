@@ -413,13 +413,13 @@ void main() {
       expect(location(tester), Routes.quizSetup(_sampleId));
     });
 
-    testWidgets('"View all" opens the quizzes list (GAP-19)', (tester) async {
+    testWidgets('"View all" opens Your quizzes (CS5)', (tester) async {
       await pumpPlayHub(tester, size: _tall);
 
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.myQuizzes);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(location(tester), Routes.studyQuizzes);
+      expect(find.byType(ComingSoonScreen), findsNothing);
     });
 
     testWidgets('a quiz row opens the setup of its quiz', (tester) async {

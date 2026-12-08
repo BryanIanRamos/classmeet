@@ -94,12 +94,6 @@ final playBranch = StatefulShellBranch(
           gapId: 'GAP-19',
           parentNavigatorKey: rootNavigatorKey,
         ),
-        comingSoonRoute(
-          'quizzes',
-          title: 'My quizzes',
-          gapId: 'GAP-19',
-          parentNavigatorKey: rootNavigatorKey,
-        ),
       ],
     ),
   ],

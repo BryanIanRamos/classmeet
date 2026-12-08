@@ -208,7 +208,6 @@ abstract final class Routes {
   /// Streak Run mode.
   static String streakRun(String quizId) => '/play/streak-run/$quizId';
   static const leaderboard = '/play/leaderboard';
-  static const myQuizzes = '/play/quizzes';
   static String quizSetup(String quizId, {String? mode}) =>
       '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';
   static String question(String attemptId) => '/play/run/$attemptId';

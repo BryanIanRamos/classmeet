@@ -44,8 +44,8 @@ import '../widgets/play_hub_stat_card.dart';
 ///
 /// Navigation: a mode card → the setup of that quiz in that mode (123); Quiz
 /// Battle → its coming-soon page (GAP-15); both banner buttons → the setup of
-/// the banner's quiz; "View all" → the quizzes list (GAP-19, coming soon); a
-/// quiz row → its setup. The design has no entry to the Mistake Bank (127):
+/// the banner's quiz; "View all" → Your quizzes (CS5, the v2 list of the
+/// student's quizzes); a quiz row → its setup. The design has no entry to the Mistake Bank (127):
 /// it is reachable by its route only (GAP-36). While a page it opened is up,
 /// the screen ignores further taps, so a double tap opens one page.
 class PlayHubScreen extends ConsumerStatefulWidget {
@@ -320,7 +320,7 @@ class _Sections extends StatelessWidget {
           PlayHubSectionHeader(
             title: PlayHubScreen.quizzesTitle,
             trailing: PlayHubScreen.viewAll,
-            onTrailingTap: () => onOpen(Routes.myQuizzes),
+            onTrailingTap: () => onOpen(Routes.studyQuizzes),
           ),
           for (final quiz in listed) ...[
             const SizedBox(height: PlayHubScreen.quizGap),

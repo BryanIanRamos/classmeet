@@ -192,6 +192,76 @@ class DevCatalog extends StatelessWidget {
     ),
   ];
 
+  /// The v2 frames that are states of a run or a flow, as (frames, how to
+  /// reach them, where to start). With [v2Frames] and the registry they
+  /// cover every v2 frame but CF7, which waits on the user (20.6, INC-50).
+  static final v2RunStates = <(String, String, String)>[
+    (
+      'AH2–AH3',
+      'School sign-in: welcome back, connection lost',
+      Routes.carsuSignIn,
+    ),
+    ('AH5–AH7', 'Daily quiz answers (answer each question)', Routes.dailyQuiz),
+    ('AH8', 'Weekly survey thanks (submit it)', Routes.weeklySurvey),
+    ('AP1', 'Log in (signed out)', Routes.login),
+    (
+      'AP2–AP3',
+      'Password recovery: email, new password',
+      Routes.forgotPassword,
+    ),
+    (
+      'AP4',
+      'Privacy consent (after the study routine)',
+      Routes.onboardingConsent,
+    ),
+    ('AP5', 'Study streak', Routes.streak),
+    (
+      'AQ2–AQ4',
+      'Assigned quiz: question 2, review, submitted',
+      Routes.assignedQuiz('ite13-quiz-4'),
+    ),
+    ('CP2–CP3', 'Manual quiz preview and saved', Routes.manualQuiz),
+    ('CP5', 'Flashcards ready (make a deck)', Routes.createFlashcards),
+    ('CP7', 'Visual summary ready (make one)', Routes.createVisualSummary),
+    ('CP10', 'Generation interrupted (a failed run)', Routes.quizGenerating),
+    (
+      'CP12',
+      'Mistake practice complete (practise from 127)',
+      Routes.mistakeBank,
+    ),
+    (
+      'CS3',
+      "Join a class: you're in (Join class on CF1)",
+      Routes.joinClassPreview('ITE16-2026'),
+    ),
+    (
+      'CS7, FF1–FF2',
+      'Flashcard answer side and the flips',
+      Routes.studyTool('flashcards'),
+    ),
+    ('CS12', "Add reviewer: couldn't import the file", Routes.addReviewer),
+    (
+      'QS1, QF1–QF2, GQ1–GQ28',
+      'Generated quiz: questions, right, wrong, results (an AI quiz)',
+      Routes.studyQuizzes,
+    ),
+    (
+      'QS2–QS3, QF3–QF4',
+      'Quiz player: next and final question, Reviewer Quest answers',
+      Routes.quizSetup('intro-computing', mode: 'reviewerQuest'),
+    ),
+    (
+      'QS4, QF5–QF6',
+      'Mistake practice: first question and answers',
+      Routes.mistakeBank,
+    ),
+    (
+      'RQ2–RQ6',
+      'Reader quiz: right, wrong and each question format',
+      Routes.readerQuizMe('week-1'),
+    ),
+  ];
+
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
   static final gapPaths = <String>[
     Routes.terms,
@@ -201,7 +271,6 @@ class DevCatalog extends StatelessWidget {
     Routes.readerNotes('week-1'),
     Routes.quizBattle,
     Routes.leaderboard,
-    Routes.myQuizzes,
     Routes.mistakeQuestion('sample'),
     Routes.reportComment('comment-1'),
     Routes.editQuiz('intro-computing'),
@@ -246,10 +315,17 @@ class DevCatalog extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   const SectionHeader(
                     title: 'v2 frames',
-                    subtitle: 'Their run states are reached by playing.',
+                    subtitle: 'Each opens its frame.',
                   ),
                   for (final (number, title, location) in v2Frames)
                     _Link(title: '$number  $title', location: location),
+                  const SizedBox(height: AppSpacing.md),
+                  const SectionHeader(
+                    title: 'v2 run states',
+                    subtitle: 'Start here and play to reach them.',
+                  ),
+                  for (final (frames, title, location) in v2RunStates)
+                    _Link(title: '$frames  $title', location: location),
                   const SizedBox(height: AppSpacing.md),
                   const SectionHeader(
                     title: 'Gaps',

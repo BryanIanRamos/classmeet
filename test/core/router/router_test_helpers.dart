@@ -56,10 +56,13 @@ Future<void> goTo(
 
 /// Paths whose page hands over to another at once, so the router ends
 /// elsewhere: "Quiz me" starts the reader quiz, and an assigned quiz's start
-/// its run, and the question replaces the page.
+/// its run, and the question replaces the page; generating with nothing to
+/// generate goes back to Create.
 final handOverPaths = {
   Routes.readerQuizMe('week-1'),
   Routes.assignedQuiz('ite13-quiz-4'),
+  // With no quiz being drafted, generating goes back to Create.
+  Routes.quizGenerating,
 };
 
 /// Every path the app links to, with sample parameters.
@@ -139,7 +142,6 @@ final allPaths = [
   Routes.mistakeQuestion('sample'),
   Routes.quizBattle,
   Routes.leaderboard,
-  Routes.myQuizzes,
   Routes.quizSetup('intro-computing'),
   // The seeded runs are finished, and the question route of a finished run
   // replaces itself with the results; a run the fakes do not know stays on
@@ -160,6 +162,16 @@ final allPaths = [
   Routes.editQuiz('intro-computing'),
   Routes.battleLobby('battle-ite13-midterms'),
   Routes.streakRun('intro-computing'),
+  Routes.classPage('ite13'),
+  Routes.classPage('ite13', tab: 'materials'),
+  Routes.classPage('ite13', tab: 'quizzes'),
+  Routes.classPage('ite13', tab: 'people'),
+  Routes.classQuiz('ite13', 'ite13-quiz-4'),
+  Routes.examPlan('exam-ds-midterm'),
+  Routes.studyTool('reviewer'),
+  Routes.studyTool('mindMap'),
+  Routes.quizGenerating,
+  Routes.quizSetup('intro-computing', mode: 'reviewerQuest'),
   Routes.profile,
   Routes.editProfile,
   Routes.badges,
