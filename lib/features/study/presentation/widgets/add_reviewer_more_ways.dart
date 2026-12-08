@@ -4,6 +4,7 @@ import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 
 /// "More ways to import ⌄" under the source tiles (frame 86): a C2 grey label,
 /// 12 gap and a 24 chevron, centred in a 24 high row.
@@ -26,27 +27,36 @@ class AddReviewerMoreWays extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          height: height,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.c2.copyWith(color: colors.textSecondary),
+    // 24 tall; the touch target and node grow to 48 (13.3).
+    return AppTapTarget(
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            height: height,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.c2.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: gap),
-              Icon(AppIcons.chevronDown, size: height, color: colors.iconGrey),
-            ],
+                const SizedBox(width: gap),
+                Icon(
+                  AppIcons.chevronDown,
+                  size: height,
+                  color: colors.iconGrey,
+                ),
+              ],
+            ),
           ),
         ),
       ),

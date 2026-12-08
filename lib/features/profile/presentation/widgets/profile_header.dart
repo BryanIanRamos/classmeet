@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/display/app_avatar.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../application/profile_providers.dart';
@@ -48,25 +49,28 @@ class ProfileHeader extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
           child: AppNavbarTop(
-            avatar: Semantics(
-              button: true,
-              label: 'Profile',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.push(Routes.profile),
-                child: switch ((user, avatarPath)) {
-                  // Still loading, or failed: a neutral person icon.
-                  (null, _) => const AppAvatar.icon(icon: AppIcons.user),
-                  (final user?, null) => AppAvatar.letter(
-                    letter: user.username,
-                  ),
-                  (_, final path?) => AppAvatar.image(
-                    imageProvider: ResizeImage(
-                      AssetImage(path),
-                      width: _avatarCacheWidth,
+            // 32 across; the touch target and node grow to 48 (13.3).
+            avatar: AppTapTarget(
+              child: Semantics(
+                button: true,
+                label: 'Profile',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.push(Routes.profile),
+                  child: switch ((user, avatarPath)) {
+                    // Still loading, or failed: a neutral person icon.
+                    (null, _) => const AppAvatar.icon(icon: AppIcons.user),
+                    (final user?, null) => AppAvatar.letter(
+                      letter: user.username,
                     ),
-                  ),
-                },
+                    (_, final path?) => AppAvatar.image(
+                      imageProvider: ResizeImage(
+                        AssetImage(path),
+                        width: _avatarCacheWidth,
+                      ),
+                    ),
+                  },
+                ),
               ),
             ),
             title: user == null ? '$greeting!' : '$greeting, ${user.username}!',

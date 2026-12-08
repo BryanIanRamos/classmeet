@@ -11,6 +11,7 @@ import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/core/widgets/layout/app_tap_target.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle_row.dart';
 import 'package:classmeet/data/models/offline_pack.dart';
@@ -1416,7 +1417,7 @@ void main() {
           find
               .descendant(
                 of: find.byType(AppToggleRow).at(i),
-                matching: find.byType(MergeSemantics),
+                matching: find.byType(AppTapTarget),
               )
               .first,
         );

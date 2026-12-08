@@ -5,6 +5,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/app_info_row.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 
 /// A field of the manual quiz editor (CP1): an `AppInfoRow` whose caption is
 /// the text being written. The [label] ("Quiz title", S2 Grey-900) sits over
@@ -51,6 +52,8 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focus.requestFocus,
+      // The field's own node takes the box's taps for screen readers.
+      excludeFromSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.grey50,
@@ -63,7 +66,8 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
             vertical: AppInfoRow.verticalPadding + AppInfoRow.borderWidth,
             horizontal: AppInfoRow.horizontalPadding + AppInfoRow.borderWidth,
           ),
-          child: MergeSemantics(
+          // One node, the label and the field, at least 48 tall (13.3).
+          child: AppTapTarget(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,

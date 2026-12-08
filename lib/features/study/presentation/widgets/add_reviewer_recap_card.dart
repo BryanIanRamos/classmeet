@@ -115,9 +115,10 @@ class AddReviewerRecapCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: toggleGap),
-                Semantics(
-                  label: 'Recap quiz',
-                  child: AppToggle(value: recapQuiz, onChanged: onRecapChanged),
+                AppToggle(
+                  value: recapQuiz,
+                  onChanged: onRecapChanged,
+                  semanticLabel: 'Recap quiz',
                 ),
               ],
             ),

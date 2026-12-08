@@ -5,6 +5,7 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// Figma "Size" axis of the Design System Button (5248:660), with the
 /// measurements of each size.
@@ -266,7 +267,11 @@ class AppButton extends StatelessWidget {
       style: buttonStyle(context.colors),
       child: _content(),
     );
-    return expand ? SizedBox(width: double.infinity, child: button) : button;
+    // Below 48 the touch target and node grow to 48 (13.3).
+    final target = size.height < kMinInteractiveDimension
+        ? AppTapTarget(child: button)
+        : button;
+    return expand ? SizedBox(width: double.infinity, child: target) : target;
   }
 
   /// The resolved [ButtonStyle]; public so tests can check each state.

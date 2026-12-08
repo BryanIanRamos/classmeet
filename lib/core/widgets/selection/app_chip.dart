@@ -6,6 +6,7 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// How a chip behaves.
 enum AppChipKind {
@@ -216,10 +217,13 @@ class AppChip extends StatelessWidget {
       style: buttonStyle(context.colors),
       child: _content(),
     );
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: kind == AppChipKind.choice ? true : null,
-      child: chip,
+    // 36 tall, its touch target and node grown to 48 (13.3).
+    return AppTapTarget(
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: kind == AppChipKind.choice ? true : null,
+        child: chip,
+      ),
     );
   }
 

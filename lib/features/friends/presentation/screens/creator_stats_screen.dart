@@ -16,6 +16,7 @@ import '../../../../core/widgets/display/section_header.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../core/widgets/selection/app_toggle.dart';
 import '../../../../data/models/sharing.dart';
@@ -243,7 +244,8 @@ class _CreatorStatsScreenState extends ConsumerState<CreatorStatsScreen> {
             ],
           ],
         ),
-      MergeSemantics(
+      // One node with the toggle, at least 48 tall (13.3).
+      AppTapTarget(
         child: Row(
           key: CreatorStatsScreen.rankingKey,
           children: [

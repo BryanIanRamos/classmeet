@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// Figma "Text Side" axis of the `Radio + Text`, `Checkbox + Text` and
 /// `Toggle + Text` components.
@@ -98,32 +99,36 @@ class _SelectionInteractionState extends State<SelectionInteraction> {
           states.add(WidgetState.disabled);
         }
         final properties = widget.semantics;
-        return Semantics(
-          enabled: _enabled,
-          checked: properties?.checked,
-          toggled: properties?.toggled,
-          inMutuallyExclusiveGroup: properties?.inMutuallyExclusiveGroup,
-          mixed: properties?.mixed,
-          onTap: widget.onTap,
-          child: FocusableActionDetector(
+        // One labelled node, at least 48 × 48 (13.3).
+        return AppTapTarget(
+          child: Semantics(
             enabled: _enabled,
-            mouseCursor: _enabled
-                ? SystemMouseCursors.click
-                : MouseCursor.defer,
-            onShowHoverHighlight: (v) => _set(WidgetState.hovered, v),
-            onShowFocusHighlight: (v) => _set(WidgetState.focused, v),
-            actions: {
-              ActivateIntent: CallbackAction<ActivateIntent>(
-                onInvoke: (_) {
-                  widget.onTap?.call();
-                  return null;
-                },
+            checked: properties?.checked,
+            toggled: properties?.toggled,
+            inMutuallyExclusiveGroup: properties?.inMutuallyExclusiveGroup,
+            mixed: properties?.mixed,
+            label: properties?.label,
+            onTap: widget.onTap,
+            child: FocusableActionDetector(
+              enabled: _enabled,
+              mouseCursor: _enabled
+                  ? SystemMouseCursors.click
+                  : MouseCursor.defer,
+              onShowHoverHighlight: (v) => _set(WidgetState.hovered, v),
+              onShowFocusHighlight: (v) => _set(WidgetState.focused, v),
+              actions: {
+                ActivateIntent: CallbackAction<ActivateIntent>(
+                  onInvoke: (_) {
+                    widget.onTap?.call();
+                    return null;
+                  },
+                ),
+              },
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onTap,
+                child: widget.builder(context, states),
               ),
-            },
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onTap,
-              child: widget.builder(context, states),
             ),
           ),
         );

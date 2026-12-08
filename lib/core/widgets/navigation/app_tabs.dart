@@ -5,6 +5,7 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// The looks of [AppTabs]. The DS Tab sheet (Figma 5248:10271) only has the
 /// pill-shaped [segment] look; the two others come from the screens.
@@ -316,29 +317,32 @@ class _TabState extends State<_Tab> {
       child: body,
     );
 
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      label: widget.item.label,
-      excludeSemantics: true,
-      child: FocusableActionDetector(
+    // Below 48 the touch target and node grow to 48 (13.3).
+    return AppTapTarget(
+      child: Semantics(
+        button: true,
+        selected: selected,
         enabled: enabled,
-        mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
-        onShowHoverHighlight: (value) => setState(() => _hovered = value),
-        onShowFocusHighlight: (value) => setState(() => _focused = value),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onTap();
-              return null;
-            },
+        label: widget.item.label,
+        excludeSemantics: true,
+        child: FocusableActionDetector(
+          enabled: enabled,
+          mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+          onShowHoverHighlight: (value) => setState(() => _hovered = value),
+          onShowFocusHighlight: (value) => setState(() => _focused = value),
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                widget.onTap();
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled ? widget.onTap : null,
+            child: SizedBox(height: style.height, child: decorated),
           ),
-        },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? widget.onTap : null,
-          child: SizedBox(height: style.height, child: decorated),
         ),
       ),
     );

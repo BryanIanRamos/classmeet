@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// A section title with an optional subtitle and a trailing link, as on Home
 /// ("Coming up next" ... "View study plan") and "Browse by tool ... View all".
@@ -46,16 +47,19 @@ class SectionHeader extends StatelessWidget {
             ),
             if (label != null && onActionTap != null) ...[
               const SizedBox(width: actionGap),
-              Semantics(
-                button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onActionTap,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: AppTypography.b3.copyWith(
-                      color: colors.textSecondaryAccent,
+              // Its own node, the touch target grown to 48 (13.3).
+              AppTapTarget(
+                child: Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onActionTap,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: AppTypography.b3.copyWith(
+                        color: colors.textSecondaryAccent,
+                      ),
                     ),
                   ),
                 ),

@@ -11,6 +11,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../../../data/models/classroom.dart';
 import '../../application/class_people_controller.dart';
 import 'class_member_row.dart';
@@ -139,16 +140,21 @@ class _ClassPeopleTabState extends ConsumerState<ClassPeopleTab> {
             child: Text(ClassPeopleTab.classmatesLabelOf(roster), style: label),
           ),
           if (roster.classmates.isNotEmpty)
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _toggleSearch,
-                child: Text(
-                  _searching
-                      ? ClassPeopleTab.cancelLabel
-                      : ClassPeopleTab.searchLabel,
-                  style: AppTypography.c2.copyWith(color: colors.textSecondary),
+            // Its own node, the touch target grown to 48 (13.3).
+            AppTapTarget(
+              child: Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _toggleSearch,
+                  child: Text(
+                    _searching
+                        ? ClassPeopleTab.cancelLabel
+                        : ClassPeopleTab.searchLabel,
+                    style: AppTypography.c2.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
             ),

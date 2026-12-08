@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../application/class_page_providers.dart';
 
 /// The tab bar of a class page (CF2–CF6): Stream · Materials · Quizzes ·
@@ -45,41 +46,46 @@ class ClassTabBar extends StatelessWidget {
       children: [
         for (final tab in ClassTab.values)
           Expanded(
-            child: Semantics(
-              button: true,
-              selected: tab == selected,
-              child: GestureDetector(
-                key: keyOf(tab),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(tab),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      tab.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tab == selected
-                          ? AppTypography.b3Bold.copyWith(
-                              color: colors.textPrimary,
-                            )
-                          : AppTypography.b4.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Container(
-                      key: lineKeyOf(tab),
-                      height: tab == selected ? selectedLineHeight : lineHeight,
-                      decoration: BoxDecoration(
-                        color: tab == selected
-                            ? AppColors.sage500
-                            : AppColors.grey50,
-                        borderRadius: const BorderRadius.all(_lineRadius),
+            // 29 tall; the touch target and node grow to 48 (13.3).
+            child: AppTapTarget(
+              child: Semantics(
+                button: true,
+                selected: tab == selected,
+                child: GestureDetector(
+                  key: keyOf(tab),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelected(tab),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        tab.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tab == selected
+                            ? AppTypography.b3Bold.copyWith(
+                                color: colors.textPrimary,
+                              )
+                            : AppTypography.b4.copyWith(
+                                color: colors.textSecondary,
+                              ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.xs),
+                      Container(
+                        key: lineKeyOf(tab),
+                        height: tab == selected
+                            ? selectedLineHeight
+                            : lineHeight,
+                        decoration: BoxDecoration(
+                          color: tab == selected
+                              ? AppColors.sage500
+                              : AppColors.grey50,
+                          borderRadius: const BorderRadius.all(_lineRadius),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

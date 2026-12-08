@@ -7,6 +7,7 @@ import '../../theme/app_radii.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// Figma "Size" axis of the Design System Input (5248:2176), with the
 /// measurements of each size.
@@ -337,7 +338,8 @@ class _AppTextFieldState extends State<AppTextField> {
                 Icon(icon, size: AppTextField.iconSize, color: palette.icon),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Expanded(child: _field(palette)),
+              // The 24 tall line's touch target and node grow to 48 (13.3).
+              Expanded(child: AppTapTarget(child: _field(palette))),
               if (_suffix(palette) case final suffix?) ...[
                 const SizedBox(width: AppSpacing.sm),
                 suffix,
@@ -373,6 +375,8 @@ class _AppTextFieldState extends State<AppTextField> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: enabled ? _focusNode.requestFocus : null,
+            // The field's own node takes the box's taps for screen readers.
+            excludeFromSemantics: true,
             child: box,
           ),
         ),

@@ -11,6 +11,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../../../core/widgets/selection/app_checkbox.dart';
 import '../../application/onboarding_controller.dart';
 
@@ -204,18 +205,21 @@ class _PrivacyConsentScreenState extends ConsumerState<PrivacyConsentScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Center(
-                    child: Semantics(
-                      button: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => context.push(Routes.privacy),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          child: Text(
-                            PrivacyConsentScreen.policyLabel,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.b4.copyWith(
-                              color: colors.textSecondary,
+                    // 44 tall; the touch target and node grow to 48 (13.3).
+                    child: AppTapTarget(
+                      child: Semantics(
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.push(Routes.privacy),
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            child: Text(
+                              PrivacyConsentScreen.policyLabel,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.b4.copyWith(
+                                color: colors.textSecondary,
+                              ),
                             ),
                           ),
                         ),

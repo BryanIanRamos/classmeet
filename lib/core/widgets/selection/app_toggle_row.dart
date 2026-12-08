@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 import 'app_toggle.dart';
 
 /// The text size of an [AppToggleRow], with its height when the title and
@@ -56,7 +57,8 @@ class AppToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return MergeSemantics(
+    // One labelled node, at least 48 tall (13.3).
+    return AppTapTarget(
       child: Row(
         children: [
           Expanded(

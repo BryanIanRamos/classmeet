@@ -15,6 +15,7 @@ import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
+import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
 import '../../../../core/widgets/selection/app_toggle.dart';
 import '../../../../data/models/sharing.dart';
@@ -361,7 +362,8 @@ class _ToggleLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return MergeSemantics(
+    // One node with the toggle, at least 48 tall (13.3).
+    return AppTapTarget(
       child: Row(
         children: [
           Expanded(

@@ -158,6 +158,8 @@ class _ReaderReadViewState extends State<ReaderReadView> {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: _clearPick,
+              // Clearing a pick is no action for a screen reader (13.3).
+              excludeFromSemantics: true,
               child: SingleChildScrollView(
                 key: _viewKey,
                 padding: EdgeInsets.fromLTRB(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_semantic_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../layout/app_tap_target.dart';
 
 /// One action in an [AppNavbarTop] side slot: an icon, a text label, or both
 /// (the DS "Icons" and "Text + Icon" content variants of the Left and Right
@@ -76,18 +77,21 @@ class AppNavbarItem extends StatelessWidget {
         Icon(trailing, size: iconSize, color: _iconColor(colors)),
       ],
     ];
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      container: true,
-      excludeSemantics: semanticLabel != null,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    // Below 48 the touch target and node grow to 48 (13.3).
+    return AppTapTarget(
+      child: Semantics(
+        button: true,
+        label: semanticLabel,
+        container: true,
+        excludeSemantics: semanticLabel != null,
         onTap: onTap,
-        child: Padding(
-          padding: padding,
-          child: Row(mainAxisSize: MainAxisSize.min, children: children),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: padding,
+            child: Row(mainAxisSize: MainAxisSize.min, children: children),
+          ),
         ),
       ),
     );

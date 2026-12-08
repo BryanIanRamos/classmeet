@@ -29,6 +29,7 @@ class AppToggle extends StatelessWidget {
     this.label,
     this.textSide = AppTextSide.left,
     this.statesController,
+    this.semanticLabel,
   });
 
   static const width = 44.0;
@@ -42,13 +43,17 @@ class AppToggle extends StatelessWidget {
   final AppTextSide textSide;
   final WidgetStatesController? statesController;
 
+  /// What a screen reader calls a toggle without a [label] whose own text
+  /// sits elsewhere in the row, e.g. "Recap quiz".
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
     return SelectionInteraction(
       statesController: statesController,
       onTap: onChanged == null ? null : () => onChanged(!value),
-      semantics: SemanticsProperties(toggled: value),
+      semantics: SemanticsProperties(toggled: value, label: semanticLabel),
       builder: (context, states) => SelectionRow(
         control: _track(context, states),
         label: label,
