@@ -2,9 +2,10 @@
     <!-- Study reminders (flutter_local_notifications) come back after a
          restart; POST_NOTIFICATIONS comes with the plugin. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- Photos of notes (image_picker) and, later, the class QR scanner
-         (10.4) use the camera, but the app works without one: phones with
-         no camera can still install it. -->
+    <!-- Photos of notes (image_picker) and the QR code scanner
+         (mobile_scanner, which adds the CAMERA permission) use the camera,
+         but the app works without one: phones with no camera can still
+         install it. -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="ClassMeet"
