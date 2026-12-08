@@ -37,6 +37,14 @@ void main() {
     expect(fullWeekdayMonthDay(DateTime(2026, 12, 7)), 'Monday, December 7');
   });
 
+  test('day ranges', () {
+    expect(dayRangeOf(DateTime(2026, 10, 3), DateTime(2026, 10, 9)), 'Oct 3–9');
+    expect(
+      dayRangeOf(DateTime(2026, 11, 27), DateTime(2026, 12, 3)),
+      'Nov 27 – Dec 3',
+    );
+  });
+
   test('how far ahead', () {
     final now = DateTime(2026, 12, 8, 15, 30);
     expect(daysUntil(DateTime(2026, 12, 17, 8), now), 9);

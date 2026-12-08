@@ -14,6 +14,7 @@ import '../../../../core/widgets/display/section_header.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/planner.dart';
 import '../../application/planner_providers.dart';
@@ -30,7 +31,8 @@ import '../widgets/planner_week_strip.dart';
 /// tasks ("Today · 18 min": the ones still open; a past day: what was done;
 /// a later day: the exam plans' sessions), each opening its tool
 /// ([routeOfTask]); "Upcoming": the other exams ahead → their plans; and
-/// "+ Add exam" (→ AP7) pinned at the bottom.
+/// "+ Add exam" (→ AP7) pinned at the bottom. The bar's action slot (empty
+/// in AP6) opens Progress (AP9, INC-52).
 ///
 /// AP6 draws a full week; a day without tasks, today with everything done
 /// and a student with nothing planned are provisional (GAP-64). The lo-fi
@@ -41,6 +43,7 @@ class StudyPlannerScreen extends ConsumerStatefulWidget {
   static const title = 'Study planner';
   static const upcomingTitle = 'Upcoming';
   static const addLabel = 'Add exam';
+  static const progressLabel = 'Progress';
   static const emptyTitle = 'Nothing planned yet';
   static const emptyMessage =
       "Add an exam or quiz and we'll build your plan up to it.";
@@ -115,7 +118,17 @@ class _StudyPlannerScreenState extends ConsumerState<StudyPlannerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppNavbarTop(title: StudyPlannerScreen.title, onBack: _back),
+            AppNavbarTop(
+              title: StudyPlannerScreen.title,
+              onBack: _back,
+              trailing: [
+                AppNavbarItem.icon(
+                  icon: AppIcons.chartNoAxesColumnIncreasing,
+                  semanticLabel: StudyPlannerScreen.progressLabel,
+                  onTap: () => context.push(Routes.learningProgress),
+                ),
+              ],
+            ),
             Expanded(child: body),
             Padding(
               padding: EdgeInsets.fromLTRB(

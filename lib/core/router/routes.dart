@@ -87,6 +87,19 @@ abstract final class Routes {
   /// AP8 Plan and reminders for one exam.
   static String examPlan(String examId) => '/home/study-plan/exam/$examId';
 
+  /// AP9 Learning progress.
+  static const learningProgress = '/home/progress';
+
+  /// AP10 Topic mastery of one subject.
+  static String topicMastery(String subjectId) =>
+      '/home/progress/mastery/$subjectId';
+
+  /// AP11 Weekly recap.
+  static const weeklyRecap = '/home/progress/recap';
+
+  /// AP12 Deadlines and projects.
+  static const deadlines = '/home/deadlines';
+
   // Study tab.
   static const study = '/study';
   static const studyClasses = '/study?tab=classes';

@@ -86,6 +86,16 @@ class DevCatalog extends StatelessWidget {
       Routes.examPlan('exam-ds-midterm'),
     ),
     (
+      'AP9',
+      'Learning progress (AP6 bar action; View all → AP10)',
+      Routes.learningProgress,
+    ),
+    (
+      'AP10',
+      'Topic mastery (ITE 13; Review weak topics → CS4)',
+      Routes.topicMastery('ite13'),
+    ),
+    (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
       Routes.quizShort,

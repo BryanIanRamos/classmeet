@@ -15,7 +15,9 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/data/repositories/study_plan_repository.dart';
 import 'package:classmeet/features/planner/presentation/screens/add_exam_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/exam_plan_screen.dart';
+import 'package:classmeet/features/planner/presentation/screens/learning_progress_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/study_planner_screen.dart';
+import 'package:classmeet/features/planner/presentation/screens/topic_mastery_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -111,6 +113,23 @@ Future<GoRouter> pumpPlanner(
         builder: (_, state) => realPlan
             ? ExamPlanScreen(examId: state.pathParameters['examId']!)
             : RouteStub('plan ${state.pathParameters['examId']}'),
+      ),
+      GoRoute(
+        path: Routes.learningProgress,
+        builder: (_, _) => const LearningProgressScreen(),
+      ),
+      GoRoute(
+        path: '/home/progress/mastery/:subjectId',
+        builder: (_, state) =>
+            TopicMasteryScreen(subjectId: state.pathParameters['subjectId']!),
+      ),
+      GoRoute(
+        path: Routes.weeklyRecap,
+        builder: (_, _) => const RouteStub('recap'),
+      ),
+      GoRoute(
+        path: Routes.deadlines,
+        builder: (_, _) => const RouteStub('deadlines'),
       ),
       GoRoute(
         path: '/study/flashcards/:deckId',

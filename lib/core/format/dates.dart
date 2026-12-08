@@ -68,6 +68,12 @@ String weekdayMonthDayYear(DateTime t) => '${weekdayMonthDay(t)}, ${t.year}';
 String fullWeekdayMonthDay(DateTime t) =>
     '${_fullWeekdays[t.weekday - 1]}, ${_fullMonths[t.month - 1]} ${t.day}';
 
+/// "Oct 3–9", or "Nov 27 – Dec 3" across months (AP9).
+String dayRangeOf(DateTime start, DateTime end) =>
+    start.month == end.month && start.year == end.year
+    ? '${monthDay(start)}–${end.day}'
+    : '${monthDay(start)} – ${monthDay(end)}';
+
 /// Whether [a] and [b] fall on the same calendar day.
 bool sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

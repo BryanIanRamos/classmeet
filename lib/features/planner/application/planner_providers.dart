@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/models/learning_progress.dart';
 import '../../../data/models/planner.dart';
 import '../../../data/providers.dart';
 
@@ -67,3 +68,32 @@ List<PlannedExam> upcomingExamsOf(
     if (item is PlannedExam && item.dueAt.isAfter(now) && item.id != focus?.id)
       item,
 ];
+
+/// Progress over a range (AP9).
+final progressProvider = FutureProvider.autoDispose
+    .family<LearningProgress, ProgressRange>(
+      (ref, range) =>
+          ref.watch(studyPlanRepositoryProvider).fetchProgress(range),
+    );
+
+/// A subject's topics and how well each is known (AP9, AP10).
+final subjectMasteryProvider = FutureProvider.autoDispose
+    .family<SubjectMastery, String>(
+      (ref, subjectId) =>
+          ref.watch(studyPlanRepositoryProvider).fetchMastery(subjectId),
+    );
+
+/// The last seven days (AP9's row, AP11).
+final weeklyRecapProvider = FutureProvider.autoDispose<WeeklyRecap>(
+  (ref) => ref.watch(studyPlanRepositoryProvider).fetchWeeklyRecap(),
+);
+
+/// AP12's "This week" and AP9's "3 due this week": what is due from [now]
+/// to the end of the seventh day, done or not, soonest first.
+List<PlannerItem> dueThisWeekOf(List<PlannerItem> items, DateTime now) {
+  final end = DateTime(now.year, now.month, now.day + 7);
+  return [
+    for (final item in items)
+      if (!item.dueAt.isBefore(now) && item.dueAt.isBefore(end)) item,
+  ];
+}
