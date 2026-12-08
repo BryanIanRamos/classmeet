@@ -130,8 +130,24 @@ void main() {
       expect(note.bottom, 926 - 16);
     });
 
-    testWidgets('without reader pages nothing opens (GAP-62)', (tester) async {
+    testWidgets('the sample reviewer opens in the reader', (tester) async {
       final router = await pumpClassPage(tester, open: _materials);
+      await _tap(tester, _button('Read'));
+      expect(location(router), Routes.reader(ite13ReviewerId));
+    });
+
+    testWidgets('without reader pages nothing opens (GAP-62)', (tester) async {
+      final router = await pumpClassPage(
+        tester,
+        open: _materials,
+        overrides: [
+          classroomRepositoryProvider.overrideWithValue(
+            ScriptedClassroom(
+              materials: [for (final m in ite13Materials) unlinked(m)],
+            ),
+          ),
+        ],
+      );
       for (final label in ['Read', 'AI Explain', 'Flashcards']) {
         expect(_appButton(tester, label).onPressed, isNull, reason: label);
       }

@@ -1,4 +1,5 @@
 import '../../models/material.dart';
+import 'classroom_samples.dart';
 
 const _mb = 1024 * 1024;
 
@@ -184,3 +185,19 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
     ),
   ];
 }
+
+/// Reviewers a teacher shares in a class, readable in the reader but not
+/// part of the student's own library (My Materials, search, downloads):
+/// ITE13's "Reviewer: 1NF to 3NF" (CF2, CF3).
+List<StudyMaterial> classReviewerMaterials(DateTime now) => [
+  StudyMaterial(
+    id: ite13ReviewerId,
+    classId: ite13,
+    title: 'Reviewer: 1NF to 3NF',
+    week: 6,
+    kind: MaterialKind.reviewer,
+    source: MaterialSource.pdf,
+    createdBy: 'Prof. Rhea Santos',
+    createdAt: now.subtract(const Duration(hours: 2)),
+  ),
+];

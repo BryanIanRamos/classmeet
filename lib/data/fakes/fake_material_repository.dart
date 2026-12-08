@@ -5,11 +5,14 @@ import 'fake_config.dart';
 import 'samples/material_samples.dart';
 
 /// In-memory [MaterialRepository]. `createReviewer` adds to the library and
-/// to Recently Created.
+/// to Recently Created. A class's shared reviewers open by id but stay out
+/// of the library.
 final class FakeMaterialRepository implements MaterialRepository {
   FakeMaterialRepository(this._config, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now {
-    _materials = sampleMaterials(_clock());
+    final now = _clock();
+    _materials = sampleMaterials(now);
+    _classReviewers = classReviewerMaterials(now);
   }
 
   /// "Recently Created" shows items from the last week.
@@ -21,6 +24,10 @@ final class FakeMaterialRepository implements MaterialRepository {
   final FakeConfig _config;
   final DateTime Function() _clock;
   late final List<StudyMaterial> _materials;
+
+  /// Reviewers shared in a class: [fetchMaterial] finds them (the reader
+  /// opens them), the library lists do not.
+  late final List<StudyMaterial> _classReviewers;
   int _nextId = 1;
 
   /// Adds [material] to the library, as made elsewhere (a deck from "Create
@@ -69,7 +76,12 @@ final class FakeMaterialRepository implements MaterialRepository {
 
   @override
   Future<StudyMaterial> fetchMaterial(String materialId) =>
-      _config.answer('fetchMaterial', () => _find(materialId));
+      _config.answer('fetchMaterial', () {
+        for (final m in _classReviewers) {
+          if (m.id == materialId) return m;
+        }
+        return _find(materialId);
+      });
 
   StudyMaterial _find(String materialId) => _materials.firstWhere(
     (m) => m.id == materialId,

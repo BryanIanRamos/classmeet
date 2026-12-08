@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
+import 'package:classmeet/data/fakes/samples/classroom_samples.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,22 @@ void main() {
   );
 
   group('sample', () {
+    test(
+      "a class's shared reviewer opens by id, outside the library",
+      () async {
+        final reviewer = await repo.fetchMaterial(ite13ReviewerId);
+        expect(reviewer.title, 'Reviewer: 1NF to 3NF');
+        expect(reviewer.kind, MaterialKind.reviewer);
+        expect(reviewer.classId, 'ite13');
+        final library = [
+          ...await repo.fetchMaterials(),
+          ...await repo.fetchInProgress(),
+          ...await repo.fetchRecent(),
+        ];
+        expect(library.map((m) => m.id), isNot(contains(ite13ReviewerId)));
+      },
+    );
+
     test('ite13 weekly reviewers match frame 85', () async {
       final list = await repo.fetchMaterials(
         classId: 'ite13',

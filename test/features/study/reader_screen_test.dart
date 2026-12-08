@@ -6,6 +6,7 @@ import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/layout/app_sheet.dart';
 import 'package:classmeet/core/widgets/navigation/app_tabs.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/samples/classroom_samples.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -101,6 +102,14 @@ void main() {
       expect(find.text('1.1 What is a computer?'), findsOneWidget);
       expect(find.text('1.2 Parts of a computer'), findsOneWidget);
       expect(find.byType(ReaderSelectionToolbar), findsNothing);
+    });
+
+    testWidgets("a class's shared reviewer opens (CF2, CF3)", (tester) async {
+      await _open(tester, materialId: ite13ReviewerId);
+      expect(find.text('Reviewer: 1NF to 3NF'), findsWidgets);
+      expect(find.text('ITE13 · Introduction to Computing'), findsOneWidget);
+      expect(find.textContaining('First normal form'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the saved highlight is a Plume-50 band', (tester) async {

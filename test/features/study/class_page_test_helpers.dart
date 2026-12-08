@@ -149,3 +149,20 @@ Future<GoRouter> pumpClassPage(
   }
   return router;
 }
+
+/// [m] without a reader page (its `studyMaterialId` dropped).
+ClassMaterial unlinked(ClassMaterial m) => ClassMaterial(
+  id: m.id,
+  classId: m.classId,
+  week: m.week,
+  weekTopic: m.weekTopic,
+  title: m.title,
+  kind: m.kind,
+  pages: m.pages,
+  readMinutes: m.readMinutes,
+  itemCount: m.itemCount,
+  bestPercent: m.bestPercent,
+  isNew: m.isNew,
+  isRead: m.isRead,
+  quizId: m.quizId,
+);

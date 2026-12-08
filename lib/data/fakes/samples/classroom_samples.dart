@@ -59,6 +59,8 @@ const ite13Materials = [
     title: 'Reviewer: 1NF to 3NF',
     kind: ClassMaterialKind.reviewer,
     readMinutes: 12,
+    // The reader opens it (`classReviewerMaterials`, `sampleSections`).
+    studyMaterialId: ite13ReviewerId,
   ),
   ClassMaterial(
     id: 'ite13-slides-er',

@@ -1,4 +1,5 @@
 import '../../models/reader.dart';
+import 'classroom_samples.dart';
 
 const _week1Highlighted = 'A computer follows the input–process–output cycle.';
 
@@ -7,6 +8,47 @@ const _w1 = 'week-1';
 /// Frame 87: week-1 has two sections; other reviewers one short section each.
 /// Design sentences are verbatim; the truncated ones (…) are completed.
 const sampleSections = <String, List<ReaderSection>>{
+  ite13ReviewerId: [
+    ReaderSection(
+      id: '$ite13ReviewerId-1',
+      materialId: ite13ReviewerId,
+      number: '1',
+      title: 'First normal form (1NF)',
+      paragraphs: [
+        'A table is in first normal form when every column holds one '
+            'atomic value and every row can be told apart by its key.',
+        'Repeating groups break 1NF. Columns such as phone1, phone2 and '
+            'phone3 move to their own table, one row per phone number.',
+      ],
+    ),
+    ReaderSection(
+      id: '$ite13ReviewerId-2',
+      materialId: ite13ReviewerId,
+      number: '2',
+      title: 'Second normal form (2NF)',
+      paragraphs: [
+        'A table in 1NF is in second normal form when every non-key column '
+            'depends on the whole primary key, not on part of it.',
+        'In Enrollment(student_id, course_id, course_title), the course '
+            'title depends on course_id alone, so it moves to a Course '
+            'table.',
+      ],
+    ),
+    ReaderSection(
+      id: '$ite13ReviewerId-3',
+      materialId: ite13ReviewerId,
+      number: '3',
+      title: 'Third normal form (3NF)',
+      paragraphs: [
+        'A table in 2NF is in third normal form when no non-key column '
+            'depends on another non-key column.',
+        'If Student keeps zip_code and city, and the city follows from the '
+            'zip code, the city moves to a table keyed by zip code. Every '
+            'non-key column depends on the key, the whole key, and nothing '
+            'but the key.',
+      ],
+    ),
+  ],
   _w1: [
     ReaderSection(
       id: 'week-1-1-1',
@@ -156,6 +198,7 @@ const genericSummaryIntro = 'Review the essentials from this reviewer.';
 
 /// Name used in the AI "Based on your … Reviewer" label.
 const sampleMaterialLabels = <String, String>{
+  ite13ReviewerId: 'Reviewer: 1NF to 3NF',
   _w1: 'Week 1: Computer Basics',
   'week-2': 'Week 2: Number Systems',
   'week-3': 'Week 3: Hardware',

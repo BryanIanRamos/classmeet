@@ -222,9 +222,24 @@ void main() {
     testWidgets('an attachment without a reader page opens Materials', (
       tester,
     ) async {
-      final router = await _pump(tester);
+      final router = await _pump(
+        tester,
+        overrides: [
+          classroomRepositoryProvider.overrideWithValue(
+            ScriptedClassroom(
+              materials: [for (final m in ite13Materials) unlinked(m)],
+            ),
+          ),
+        ],
+      );
       await _tap(tester, find.byType(ClassAttachmentRow));
       expect(location(router), Routes.classPage('ite13', tab: 'materials'));
+    });
+
+    testWidgets('the sample reviewer opens in the reader', (tester) async {
+      final router = await _pump(tester);
+      await _tap(tester, find.byType(ClassAttachmentRow));
+      expect(location(router), Routes.reader(ite13ReviewerId));
     });
 
     testWidgets('an attachment with a reader page opens it there', (

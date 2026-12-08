@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_reader_repository.dart';
+import 'package:classmeet/data/fakes/samples/classroom_samples.dart';
 import 'package:classmeet/data/fakes/samples/reader_samples.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -13,6 +14,22 @@ void main() {
   setUp(() => repo = FakeReaderRepository(FakeConfig.instant));
 
   group('sample', () {
+    test('the ITE13 class reviewer reads 1NF, 2NF, 3NF', () async {
+      final sections = await repo.fetchSections(ite13ReviewerId);
+      expect(sections.map((s) => '${s.number} ${s.title}'), [
+        '1 First normal form (1NF)',
+        '2 Second normal form (2NF)',
+        '3 Third normal form (3NF)',
+      ]);
+      expect(sections.every((s) => s.materialId == ite13ReviewerId), isTrue);
+      // The other reader views derive from the sections.
+      expect(
+        (await repo.fetchMindMap(ite13ReviewerId)).root.children,
+        hasLength(3),
+      );
+      expect(await repo.fetchTranscript(ite13ReviewerId), isNotNull);
+    });
+
     test('week-1 has the two sections of frame 87', () async {
       final sections = await repo.fetchSections('week-1');
       expect(sections.map((s) => '${s.number} ${s.title}'), [
