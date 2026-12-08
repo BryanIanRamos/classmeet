@@ -16,8 +16,8 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../application/join_preview_controller.dart';
+import '../widgets/icon_note_row.dart';
 import '../widgets/join_class_card.dart';
-import '../widgets/join_visibility_row.dart';
 
 /// "Is this your class?" (v2 CF1, `/home/join/preview/:code`): the class a
 /// code found, before joining it. Join a class (13.1) opens it for a typed
@@ -215,13 +215,13 @@ class JoinClassPreviewScreen extends ConsumerWidget {
         Text(teacherSeesLabel, style: label),
         for (final (icon, title, caption) in teacherSees) ...[
           const SizedBox(height: _gap),
-          JoinVisibilityRow(icon: icon, title: title, caption: caption),
+          IconNoteRow(icon: icon, title: title, caption: caption),
         ],
         const SizedBox(height: _gap),
         Text(privateLabel, style: label),
         for (final (icon, title) in staysPrivate) ...[
           const SizedBox(height: _gap),
-          JoinVisibilityRow(icon: icon, title: title),
+          IconNoteRow(icon: icon, title: title),
         ],
       ],
     );

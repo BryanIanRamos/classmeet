@@ -16,8 +16,8 @@ import 'package:classmeet/features/home/presentation/screens/join_class_preview_
 import 'package:classmeet/features/home/presentation/screens/join_class_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/joined_class_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/scan_class_screen.dart';
+import 'package:classmeet/features/home/presentation/widgets/icon_note_row.dart';
 import 'package:classmeet/features/home/presentation/widgets/join_class_card.dart';
-import 'package:classmeet/features/home/presentation/widgets/join_visibility_row.dart';
 import 'package:classmeet/features/home/presentation/widgets/scan_viewfinder.dart';
 import 'package:classmeet/features/study/presentation/screens/course_overview_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/study_screen.dart';
@@ -105,7 +105,7 @@ void main() {
         expect(find.text(text), findsOneWidget, reason: text);
       }
       final rows = tester
-          .widgetList<JoinVisibilityRow>(find.byType(JoinVisibilityRow))
+          .widgetList<IconNoteRow>(find.byType(IconNoteRow))
           .toList();
       expect(rows.map((r) => r.icon), [
         AppIcons.circleUser,
@@ -135,16 +135,16 @@ void main() {
       expect((card.left, card.width), (20, 388));
       final label = tester.getRect(find.text('Your teacher will see'));
       expect(label.top, card.bottom + 12);
-      final first = tester.getRect(find.byType(JoinVisibilityRow).first);
+      final first = tester.getRect(find.byType(IconNoteRow).first);
       expect(first.top, label.bottom + 12);
       expect(
         tester.getSize(
           find.descendant(
-            of: find.byType(JoinVisibilityRow).first,
+            of: find.byType(IconNoteRow).first,
             matching: find.byType(Container),
           ),
         ),
-        const Size.square(JoinVisibilityRow.tileSize),
+        const Size.square(IconNoteRow.tileSize),
       );
 
       final join = tester.getRect(_button('Join class'));

@@ -4,15 +4,16 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// One line of "Your teacher will see" / "Stays private" on "Is this your
-/// class?" (CF1): a 20 Sage-100 tile with a 12 Plume icon, 10 from the title
-/// over an optional caption.
+/// A note line: a 20 Sage-100 tile with a 12 Plume icon, 10 from the title
+/// over an optional caption. "Your teacher will see" / "Stays private" on
+/// "Is this your class?" (CF1), "Set by your teacher" on an assigned quiz
+/// (CF5).
 ///
 /// Lo-fi "LF" type (INC-83) maps to the nearest tokens: the title B4 semibold
 /// (drawn 13/600), the caption C1 Grey-500 (drawn 11); the tile's radius 6 is
 /// drawn as is, since the radius scale starts at 8.
-class JoinVisibilityRow extends StatelessWidget {
-  const JoinVisibilityRow({
+class IconNoteRow extends StatelessWidget {
+  const IconNoteRow({
     super.key,
     required this.icon,
     required this.title,
