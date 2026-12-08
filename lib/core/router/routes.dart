@@ -252,7 +252,15 @@ abstract final class Routes {
   static String groupThread(String groupId, String threadId) =>
       '/friends/group/$groupId/thread/$threadId';
   static const profile = '/profile';
+
+  /// PP1 "Edit profile" (GAP-72) and the badges' "View all" (GAP-73).
+  static const editProfile = '/profile/edit';
+  static const badges = '/profile/badges';
   static const settings = '/profile/settings';
+
+  /// A settings page PP4 lists but does not design (GAP-74): `account`,
+  /// `language`, `notifications`, `accessibility`, `privacy` or `help`.
+  static String settingsPage(String page) => '/profile/settings/$page';
 
   /// Paths that need the user to be signed in and onboarded (the tab shell
   /// and every detail flow). Onboarding, auth and `/dev` stay open.

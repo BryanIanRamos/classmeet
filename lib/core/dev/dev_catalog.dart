@@ -160,6 +160,16 @@ class DevCatalog extends StatelessWidget {
       'Flashcards (tap to flip, swipe for the next card)',
       Routes.studyTool('flashcards'),
     ),
+    (
+      'PP1',
+      'Profile (share copies; gear → settings; Edit and badges soon)',
+      Routes.profile,
+    ),
+    (
+      'PP4',
+      'Settings (downloads → Downloads; log out; other rows soon)',
+      Routes.settings,
+    ),
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
@@ -175,8 +185,9 @@ class DevCatalog extends StatelessWidget {
     Routes.mistakeQuestion('sample'),
     Routes.reportComment('comment-1'),
     Routes.editQuiz('intro-computing'),
-    Routes.profile,
-    Routes.settings,
+    Routes.editProfile,
+    Routes.badges,
+    Routes.settingsPage('account'),
   ];
 
   @override

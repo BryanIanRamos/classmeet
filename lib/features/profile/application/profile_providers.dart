@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/models/offline_pack.dart';
+import '../../../data/models/onboarding_prefs.dart';
 import '../../../data/models/profile.dart';
 import '../../../data/models/wallet.dart';
 import '../../../data/providers.dart';
@@ -24,3 +26,65 @@ String greetingFor(DateTime time) => switch (time.hour) {
   < 18 => 'Good afternoon',
   _ => 'Good evening',
 };
+
+/// What the profile page (PP1) shows: the user, their numbers and badges,
+/// how many friends they have, their handle ("@bryan") and their balances.
+typedef ProfilePage = ({
+  UserProfile user,
+  ProfileSummary summary,
+  int friends,
+  String handle,
+  Wallet wallet,
+});
+
+/// Loads [ProfilePage] in one go, so the page has one loading and one error
+/// state. [Future.wait] handles every call's error and throws the first.
+final profilePageProvider = FutureProvider.autoDispose<ProfilePage>((
+  ref,
+) async {
+  final profiles = ref.watch(profileRepositoryProvider);
+  final friends = ref.watch(friendsRepositoryProvider);
+  final results = await Future.wait<Object>([
+    profiles.fetchProfile(),
+    profiles.fetchProfileSummary(),
+    friends.fetchFriends(),
+    friends.fetchFriendCode(),
+    ref.watch(walletRepositoryProvider).fetchWallet(),
+  ]);
+  return (
+    user: results[0] as UserProfile,
+    summary: results[1] as ProfileSummary,
+    friends: (results[2] as List).length,
+    handle: results[3] as String,
+    wallet: results[4] as Wallet,
+  );
+});
+
+/// What the settings rows (PP4) say: the signed-in email, the explanation
+/// language and reminders, and the downloads' size and network.
+typedef SettingsPage = ({
+  UserProfile user,
+  OnboardingPrefs prefs,
+  StorageUsage storage,
+  DownloadSettings downloads,
+});
+
+/// Loads [SettingsPage] in one go (see [profilePageProvider]).
+final settingsPageProvider = FutureProvider.autoDispose<SettingsPage>((
+  ref,
+) async {
+  final profiles = ref.watch(profileRepositoryProvider);
+  final downloads = ref.watch(downloadRepositoryProvider);
+  final results = await Future.wait<Object>([
+    profiles.fetchProfile(),
+    profiles.fetchOnboardingPrefs(),
+    downloads.fetchStorageUsage(),
+    downloads.fetchSettings(),
+  ]);
+  return (
+    user: results[0] as UserProfile,
+    prefs: results[1] as OnboardingPrefs,
+    storage: results[2] as StorageUsage,
+    downloads: results[3] as DownloadSettings,
+  );
+});

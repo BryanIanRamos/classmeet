@@ -23,6 +23,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// drawing. AP1's Solar field icons: Letter → mail,
 /// Lock Keyhole → lock-keyhole.
 abstract final class AppIcons {
+  static const accessibility = LucideIcons.accessibility;
   static const alignLeft = LucideIcons.alignLeft;
   static const arrowLeft = LucideIcons.arrowLeft;
   static const arrowRight = LucideIcons.arrowRight;
@@ -61,12 +62,14 @@ abstract final class AppIcons {
   static const heart = LucideIcons.heart;
   static const house = LucideIcons.house;
   static const info = LucideIcons.info;
+  static const languages = LucideIcons.languages;
   static const layers = LucideIcons.layers;
   static const libraryBig = LucideIcons.libraryBig;
   static const lightbulb = LucideIcons.lightbulb;
   static const link = LucideIcons.link;
   static const listFilter = LucideIcons.listFilter;
   static const lockKeyhole = LucideIcons.lockKeyhole;
+  static const logOut = LucideIcons.logOut;
   static const mail = LucideIcons.mail;
   static const messageCircle = LucideIcons.messageCircle;
   static const minus = LucideIcons.minus;
@@ -80,6 +83,7 @@ abstract final class AppIcons {
   static const qrCode = LucideIcons.qrCode;
   static const search = LucideIcons.search;
   static const sendHorizontal = LucideIcons.sendHorizontal;
+  static const settings = LucideIcons.settings;
   static const share2 = LucideIcons.share2;
   static const shieldCheck = LucideIcons.shieldCheck;
   static const shuffle = LucideIcons.shuffle;
@@ -108,6 +112,7 @@ abstract final class AppIcons {
 
   /// Figma layer name (without the `li:` prefix) → glyph.
   static const Map<String, IconData> byFigmaName = {
+    'accessibility': accessibility,
     'align-left': alignLeft,
     'arrow-left': arrowLeft,
     'arrow-right': arrowRight,
@@ -145,12 +150,14 @@ abstract final class AppIcons {
     'heart': heart,
     'house': house,
     'info': info,
+    'languages': languages,
     'layers': layers,
     'layers-3': layers,
     'library-big': libraryBig,
     'lightbulb': lightbulb,
     'link': link,
     'list-filter': listFilter,
+    'log-out': logOut,
     'message-circle': messageCircle,
     'minus': minus,
     'network': network,
@@ -163,6 +170,7 @@ abstract final class AppIcons {
     'qr-code': qrCode,
     'search': search,
     'send-horizontal': sendHorizontal,
+    'settings': settings,
     'share-2': share2,
     'shield-check': shieldCheck,
     'shuffle': shuffle,

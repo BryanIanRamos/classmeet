@@ -160,5 +160,8 @@ final allPaths = [
   Routes.editQuiz('intro-computing'),
   Routes.battleLobby('battle-ite13-midterms'),
   Routes.profile,
+  Routes.editProfile,
+  Routes.badges,
   Routes.settings,
+  Routes.settingsPage('account'),
 ];

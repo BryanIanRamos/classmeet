@@ -33,4 +33,11 @@ class FakeProfileRepository implements ProfileRepository {
   @override
   Future<void> saveRankingVisibility(RankingVisibility visibility) =>
       _config.answer('saveRankingVisibility', () => _visibility = visibility);
+
+  @override
+  Future<ProfileSummary> fetchProfileSummary() => _config.answer(
+    'fetchProfileSummary',
+    () => sampleProfileSummary,
+    empty: () => const ProfileSummary(),
+  );
 }

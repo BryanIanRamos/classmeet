@@ -1,19 +1,19 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
-import 'package:classmeet/core/widgets/buttons/app_button.dart';
-import 'package:classmeet/core/widgets/display/app_avatar.dart';
-import 'package:classmeet/core/widgets/display/app_list_row.dart';
-import 'package:classmeet/core/widgets/feedback/app_alert.dart';
+import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
+import 'package:classmeet/data/fakes/samples/friends_samples.dart';
 import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/models/profile.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -22,32 +22,34 @@ import '../../helpers/app_fonts.dart';
 import '../home/home_test_helpers.dart';
 import '../play/mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
-/// Provisional (GAP-07) profile page: the user, four placeholder rows and a
-/// log-out button, with an error state that can be retried.
+/// Profile (PP1): the student, their numbers, who their reviewers helped,
+/// badges, and the rows to their quizzes and wallet.
 
-const _notice = "Profile isn't designed yet. These rows are placeholders.";
-const _detail = 'Owl_4821 · BSIT 2A · CSU';
-const _rows = {
-  'Talon credits': Routes.talonCredits,
-  'My classes': Routes.studyClasses,
-  'Downloads': Routes.downloads,
-  'Settings': Routes.settings,
-};
+const _detail = '@bryan · BSIT 2A · CSU';
+const _helped = 'Your reviewers helped 86 classmates';
+const _top = 'Number Systems Reviewer · 41 students · 12 said it helped';
+const _helpful = 'Your comments were marked helpful 58 times';
 
 final _back = find.bySemanticsLabel('Back');
-final _logOut = find.widgetWithText(AppButton, 'Log out');
+final _gear = find.bySemanticsLabel(ProfileScreen.settingsLabel);
 final _retry = find.text('Try again');
+final _walletRow = find.widgetWithText(PlanRow, ProfileScreen.walletRowTitle);
 
-/// Profile repository that fails every call while [failing] is set.
+/// The [Semantics] widget that labels a tile or a badge.
+Finder _label(String label) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == label,
+);
+
+/// Profile repository whose summary fails while [failing] is set.
 class _FlakyProfiles extends FakeProfileRepository {
   _FlakyProfiles() : super(FakeConfig.instant);
 
   bool failing = true;
 
   @override
-  Future<UserProfile> fetchProfile() async {
+  Future<ProfileSummary> fetchProfileSummary() async {
     if (failing) throw const RepositoryException('stub failure');
-    return super.fetchProfile();
+    return super.fetchProfileSummary();
   }
 }
 
@@ -55,10 +57,8 @@ Future<void> _open(
   WidgetTester tester, {
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
-  double textScale = 1,
   List<Override> overrides = const [],
 }) async {
-  if (textScale != 1) setTextScale(tester, textScale);
   useSize(tester, size);
   // A fresh scope each time: the navigator key is shared by every test.
   await tester.pumpWidget(const SizedBox.shrink());
@@ -71,19 +71,19 @@ Future<void> _open(
   );
 }
 
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
+Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
   await tester.pumpAndSettle();
 }
 
-/// Pumps [screen] alone (no Home underneath it), so a layout check sees only
-/// this page. Home already overflows at text 1.3 on 428x926 (a separate
-/// issue), which would otherwise fail these tests.
+/// Pumps [ProfileScreen] alone, so a layout check sees only this page.
 Future<void> _pumpAlone(
-  WidgetTester tester,
-  Widget screen, {
+  WidgetTester tester, {
   required Size size,
   required double textScale,
+  FakeConfig config = FakeConfig.instant,
 }) async {
   if (textScale != 1) setTextScale(tester, textScale);
   useSize(tester, size);
@@ -91,10 +91,11 @@ Future<void> _pumpAlone(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        fakeConfigProvider.overrideWithValue(config),
         initialSessionStatusProvider.overrideWithValue(SessionStatus.ready),
       ],
-      child: MaterialApp(theme: AppTheme.light, home: screen),
+      retry: (_, _) => null,
+      child: MaterialApp(theme: AppTheme.light, home: const ProfileScreen()),
     ),
   );
   await tester.pumpAndSettle();
@@ -103,63 +104,158 @@ Future<void> _pumpAlone(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('ProfileScreen (GAP-07): the placeholder page', () {
-    testWidgets('shows the notice, the user and the four rows', (tester) async {
+  group('ProfileScreen (PP1): content', () {
+    testWidgets('shows the student, the tiles and the helped card', (
+      tester,
+    ) async {
       await _open(tester);
 
       expect(find.text(ProfileScreen.title), findsOneWidget);
-      expect(find.widgetWithText(AppAlert, _notice), findsOneWidget);
-      expect(find.byType(AppAvatar), findsOneWidget);
       expect(find.text(sampleUser.username), findsOneWidget);
       expect(find.text(_detail), findsOneWidget);
-      for (final label in _rows.keys) {
-        expect(find.widgetWithText(AppListRow, label), findsOneWidget);
-      }
-      expect(find.widgetWithText(AppButton, 'Log out'), findsOneWidget);
+      final friends = sampleFriends.length;
+      expect(_label('$friends Friends'), findsOneWidget);
+      expect(_label('14 Reviewers'), findsOneWidget);
+      expect(_label('21 days Best streak'), findsOneWidget);
+      expect(find.text(ProfileScreen.editLabel), findsOneWidget);
+      expect(find.text(ProfileScreen.shareLabel), findsOneWidget);
+      expect(find.text(_helped), findsOneWidget);
+      expect(find.text(_top), findsOneWidget);
+      expect(find.text(_helpful), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the detail line skips empty parts', (tester) async {
-      expect(ProfileScreen.detailLine(sampleUser), 'Owl_4821 · BSIT 2A · CSU');
+    testWidgets('shows four badges, the unearned one marked, and the rows', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.ensureVisible(_walletRow);
+      await tester.pumpAndSettle();
+
+      expect(find.text(ProfileScreen.badgesTitle), findsOneWidget);
+      expect(find.text(ProfileScreen.viewAllLabel), findsOneWidget);
+      for (final badge in sampleProfileSummary.badges) {
+        expect(find.text(badge.title), findsOneWidget);
+      }
+      expect(_label('Comeback, +20 on a retake'), findsOneWidget);
+      expect(_label('Mistake fixer, 50 fixed, not earned yet'), findsOneWidget);
+      expect(find.text(ProfileScreen.badgesNote), findsOneWidget);
+      expect(find.text('14 shared · 3 private'), findsOneWidget);
+      expect(find.text('300 points · 24 Talons'), findsOneWidget);
+    });
+
+    test('the lines read well', () {
+      expect(ProfileScreen.detailLineOf('@bryan', sampleUser), _detail);
       expect(
-        ProfileScreen.detailLine(
-          sampleUser.copyWith(nickname: '', schoolShort: ''),
-        ),
+        ProfileScreen.detailLineOf('', sampleUser.copyWith(schoolShort: '')),
         'BSIT 2A',
       );
-    });
-
-    for (final entry in _rows.entries) {
-      testWidgets('${entry.key} opens its route', (tester) async {
-        await _open(tester);
-        await _reveal(tester, find.widgetWithText(AppListRow, entry.key));
-        await tester.tap(find.widgetWithText(AppListRow, entry.key));
-        await tester.pumpAndSettle();
-        expect(location(tester), entry.value);
-        // Unmount the opened page so the next test starts from a clean tree.
-        await tester.pumpWidget(const SizedBox());
-      });
-    }
-
-    testWidgets('the back button pops to Home', (tester) async {
-      await _open(tester);
-      expect(location(tester), Routes.profile);
-      await tester.tap(_back);
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.home);
-    });
-
-    testWidgets('log out signs out and lands on the splash', (tester) async {
-      await _open(tester);
-      await _reveal(tester, _logOut);
-      await tester.tap(_logOut);
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.splash);
+      expect(ProfileScreen.streakOf(1), '1 day');
+      expect(ProfileScreen.helpedOf(1), 'Your reviewers helped 1 classmate');
+      expect(
+        ProfileScreen.helpfulOf(1),
+        'Your comments were marked helpful 1 time',
+      );
+      expect(ProfileScreen.walletLineOf(1, 1), '1 point · 1 Talon');
+      expect(
+        ProfileScreen.shareTextOf('@bryan'),
+        'Add me on ClassMeet: @bryan',
+      );
     });
   });
 
-  group('ProfileScreen (GAP-07): failures', () {
-    testWidgets('an error shows the error state with a retry', (tester) async {
+  group('ProfileScreen (PP1): actions', () {
+    testWidgets('the gear opens Settings', (tester) async {
+      await _open(tester);
+      await _tap(tester, _gear);
+      expect(location(tester), Routes.settings);
+    });
+
+    testWidgets('Edit profile opens its placeholder (GAP-72)', (tester) async {
+      await _open(tester);
+      await _tap(tester, find.text(ProfileScreen.editLabel));
+      expect(location(tester), Routes.editProfile);
+      expect(find.byType(ComingSoonScreen), findsOneWidget);
+    });
+
+    testWidgets('Share profile copies the invite and says so', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await _open(tester);
+      expect(find.text(ProfileScreen.sharedNote), findsNothing);
+
+      await _tap(tester, find.text(ProfileScreen.shareLabel));
+
+      expect(copied, 'Add me on ClassMeet: @bryan');
+      expect(find.text(ProfileScreen.sharedNote), findsOneWidget);
+    });
+
+    testWidgets('View all opens the badges placeholder (GAP-73)', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _tap(tester, find.text(ProfileScreen.viewAllLabel));
+      expect(location(tester), Routes.badges);
+      expect(find.byType(ComingSoonScreen), findsOneWidget);
+    });
+
+    testWidgets('My reviewers and quizzes opens Your quizzes', (tester) async {
+      await _open(tester);
+      await _tap(
+        tester,
+        find.widgetWithText(PlanRow, ProfileScreen.reviewersRowTitle),
+      );
+      expect(location(tester), Routes.studyQuizzes);
+    });
+
+    testWidgets('Wallet and credits opens the wallet', (tester) async {
+      await _open(tester);
+      await _tap(tester, _walletRow);
+      expect(location(tester), Routes.talonCredits);
+    });
+
+    testWidgets('the back button pops to Home', (tester) async {
+      await _open(tester);
+      await _tap(tester, _back);
+      expect(location(tester), Routes.home);
+    });
+  });
+
+  group('ProfileScreen (PP1): scenarios', () {
+    testWidgets('empty: zero tiles, an invitation and no badges', (
+      tester,
+    ) async {
+      await _open(tester, config: emptyConfig);
+
+      expect(_label('0 Friends'), findsOneWidget);
+      expect(_label('0 days Best streak'), findsOneWidget);
+      expect(find.text(ProfileScreen.noHelpTitle), findsOneWidget);
+      expect(find.text(ProfileScreen.noHelpLine), findsOneWidget);
+      expect(find.text(_helpful), findsNothing);
+      await tester.ensureVisible(_walletRow);
+      await tester.pumpAndSettle();
+      expect(find.text(ProfileScreen.noBadges), findsOneWidget);
+      expect(find.text(ProfileScreen.viewAllLabel), findsNothing);
+      expect(find.text(ProfileScreen.badgesNote), findsNothing);
+      expect(find.text('0 shared · 0 private'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('error: the error state with a retry', (tester) async {
       await _open(tester, config: errorConfig);
       expect(find.byType(ErrorState), findsOneWidget);
       expect(find.text(sampleUser.username), findsNothing);
@@ -167,7 +263,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Try again loads the profile once the repository recovers', (
+    testWidgets('Try again loads the page once the repository recovers', (
       tester,
     ) async {
       final profiles = _FlakyProfiles();
@@ -182,28 +278,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ErrorState), findsNothing);
-      expect(find.text(sampleUser.username), findsOneWidget);
+      expect(find.text(_helped), findsOneWidget);
     });
   });
 
-  group('ProfileScreen (GAP-07): layout', () {
+  group('ProfileScreen (PP1): layout', () {
     for (final size in const [Size(360, 640), Size(428, 926)]) {
       for (final scale in const [1.0, 1.3]) {
         testWidgets(
           'no overflow at ${size.width}x${size.height}, text $scale',
           (tester) async {
-            await _pumpAlone(
-              tester,
-              const ProfileScreen(),
-              size: size,
-              textScale: scale,
-            );
+            await _pumpAlone(tester, size: size, textScale: scale);
             expect(tester.takeException(), isNull);
-            expect(find.byType(AppAlert), findsOneWidget);
-            await _reveal(tester, _logOut);
+            await tester.scrollUntilVisible(
+              _walletRow,
+              120,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             expect(
-              tester.getRect(_logOut).bottom,
+              tester.getRect(_walletRow).bottom,
               lessThanOrEqualTo(size.height),
             );
           },

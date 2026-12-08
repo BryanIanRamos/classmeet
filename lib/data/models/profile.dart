@@ -89,3 +89,98 @@ final class PersonSummary {
     );
   }
 }
+
+/// What a badge on the profile stands for (PP1); picks its glyph.
+enum BadgeKind { comeback, helper, examReady, mistakeFixer }
+
+/// A badge on the profile (PP1 "Comeback · +20 on a retake"). Badges reward
+/// growth and helping, not time spent; one not [earned] yet shows greyed.
+final class ProfileBadge {
+  const ProfileBadge({
+    required this.id,
+    required this.title,
+    required this.caption,
+    required this.kind,
+    this.earned = true,
+  });
+
+  final String id;
+  final String title;
+
+  /// What earned it, or what earns it ("50 fixed").
+  final String caption;
+  final BadgeKind kind;
+  final bool earned;
+
+  ProfileBadge copyWith({
+    String? id,
+    String? title,
+    String? caption,
+    BadgeKind? kind,
+    bool? earned,
+  }) => ProfileBadge(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    caption: caption ?? this.caption,
+    kind: kind ?? this.kind,
+    earned: earned ?? this.earned,
+  );
+}
+
+/// The profile's numbers and badges (PP1): reviewers made, best streak, who
+/// the student's work helped, and the badges.
+final class ProfileSummary {
+  const ProfileSummary({
+    this.reviewersShared = 0,
+    this.reviewersPrivate = 0,
+    this.bestStreakDays = 0,
+    this.helpedClassmates = 0,
+    this.topReviewer,
+    this.topReviewerStudents = 0,
+    this.topReviewerHelped = 0,
+    this.helpfulMarks = 0,
+    this.badges = const [],
+  });
+
+  /// "14 shared · 3 private" (reviewers and quizzes).
+  final int reviewersShared;
+  final int reviewersPrivate;
+
+  /// "21 days · Best streak".
+  final int bestStreakDays;
+
+  /// "Your reviewers helped 86 classmates".
+  final int helpedClassmates;
+
+  /// The reviewer that helped most ("Number Systems Reviewer · 41 students
+  /// · 12 said it helped"); null before any.
+  final String? topReviewer;
+  final int topReviewerStudents;
+  final int topReviewerHelped;
+
+  /// "Your comments were marked helpful 58 times".
+  final int helpfulMarks;
+  final List<ProfileBadge> badges;
+
+  ProfileSummary copyWith({
+    int? reviewersShared,
+    int? reviewersPrivate,
+    int? bestStreakDays,
+    int? helpedClassmates,
+    String? topReviewer,
+    int? topReviewerStudents,
+    int? topReviewerHelped,
+    int? helpfulMarks,
+    List<ProfileBadge>? badges,
+  }) => ProfileSummary(
+    reviewersShared: reviewersShared ?? this.reviewersShared,
+    reviewersPrivate: reviewersPrivate ?? this.reviewersPrivate,
+    bestStreakDays: bestStreakDays ?? this.bestStreakDays,
+    helpedClassmates: helpedClassmates ?? this.helpedClassmates,
+    topReviewer: topReviewer ?? this.topReviewer,
+    topReviewerStudents: topReviewerStudents ?? this.topReviewerStudents,
+    topReviewerHelped: topReviewerHelped ?? this.topReviewerHelped,
+    helpfulMarks: helpfulMarks ?? this.helpfulMarks,
+    badges: badges ?? this.badges,
+  );
+}

@@ -1,38 +1,93 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/assets/app_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/display/app_list_row.dart';
-import '../../../../core/widgets/feedback/app_alert.dart';
+import '../../../../core/widgets/feedback/app_loader.dart';
+import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../../../data/device/study_reminders.dart';
+import '../../../../data/models/onboarding_prefs.dart';
+import '../../../../data/providers.dart';
+import '../../../auth/application/session_controller.dart';
+import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../../study/presentation/widgets/materials_format.dart';
+import '../../application/profile_providers.dart';
 
-/// Settings (`/profile/settings`, opened from Profile).
+/// The rows of the settings page (PP4), in order. [slug] names the page a
+/// row opens under `/profile/settings/`; downloads and log out have none.
+enum SettingsLink {
+  account('Account', AppIcons.circleUser, 'account'),
+  language('Language', AppIcons.languages, 'language'),
+  notifications('Notifications', AppIcons.bell, 'notifications'),
+  downloads('Downloads and storage', AppIcons.fileDown, null),
+  accessibility('Accessibility', AppIcons.accessibility, 'accessibility'),
+  privacy('Privacy and data', AppIcons.shieldCheck, 'privacy'),
+  help('Help and feedback', AppIcons.info, 'help'),
+  logOut('Log out', AppIcons.logOut, null);
+
+  const SettingsLink(this.title, this.icon, this.slug);
+
+  final String title;
+  final IconData icon;
+  final String? slug;
+
+  /// The title of the placeholder page for [slug] (GAP-74), "Settings" for a
+  /// slug no row has.
+  static String titleOf(String slug) {
+    for (final link in values) {
+      if (link.slug == slug) return link.title;
+    }
+    return SettingsScreen.title;
+  }
+}
+
+/// Settings (v2 PP4, `/profile/settings`), from the gear on Profile.
 ///
-/// Provisional (GAP-07): no design exists for settings, so the page is built
-/// from core widgets only. It shows a notice, links to Terms and Privacy
-/// Policy (both coming-soon pages) and a static version row.
+/// Eight rows in the planner's list style ([PlanRow]): Account, Language
+/// ("Explanations in Taglish", from the onboarding choice), Notifications
+/// ("Reminders at 7 PM", from the study routine), Downloads and storage
+/// ("120 MB used · Wi-Fi only", opens Downloads), Accessibility, Privacy and
+/// data, Help and feedback, and Log out ("Signed in as …"), which signs the
+/// student out at once. The other rows open placeholder pages (GAP-74).
 ///
-/// Back pops, or goes to Profile when nothing is under the screen (a deep
-/// link).
-class SettingsScreen extends StatelessWidget {
+/// Loading shows an [AppLoader]; a failed load shows an [ErrorState] whose
+/// retry loads again. Back pops, or goes to Profile on a deep link.
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static const title = 'Settings';
 
-  /// Copy. Provisional (GAP-07).
-  static const noticeTitle = "Settings aren't designed yet.";
-  static const termsLabel = 'Terms';
-  static const privacyLabel = 'Privacy Policy';
-  static const versionLabel = 'Version';
-  static const versionValue = '0.1 · sample data';
+  /// Fixed subtitles (PP4).
+  static const accountLine = 'Name, school, program, year level';
+  static const accessibilityLine =
+      'Text size, dark mode, dyslexia-friendly font';
+  static const privacyLine = 'Download or delete my data (RA 10173)';
+  static const helpLine = 'Report a wrong answer';
 
-  /// Space around the page and between its parts.
-  static const gap = AppSpacing.md;
+  /// "Explanations in Taglish"; English until the student picks one (99).
+  static String languageLineOf(LearningLanguage? language) =>
+      'Explanations in ${(language ?? LearningLanguage.english).label}';
 
-  /// Space between two rows.
-  static const rowGap = AppSpacing.xs;
+  /// "Reminders at 7 PM" for the evening routine, "Reminders off" when the
+  /// student chose no reminder time.
+  static String remindersLineOf(OnboardingPrefs prefs) {
+    final time = prefs.reminderTime;
+    if (time == null) return 'Reminders off';
+    final hour = ReminderPlan.of(StudyFrequency.everyDay, time).hour;
+    final shown = hour % 12 == 0 ? 12 : hour % 12;
+    return 'Reminders at $shown ${hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  /// "120 MB used · Wi-Fi only" (or "· Any network").
+  static String storageLineOf(int usedBytes, {required bool wifiOnly}) =>
+      '${sizeLabel(usedBytes)} used · ${wifiOnly ? 'Wi-Fi only' : 'Any network'}';
+
+  /// "Signed in as bryan@email.com".
+  static String signedInOf(String email) => 'Signed in as $email';
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -42,15 +97,76 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _logOut(WidgetRef ref) async {
+    // Read both before the await: the screen may be gone once the session
+    // changes and the router moves away.
+    final auth = ref.read(authRepositoryProvider);
+    final session = ref.read(sessionProvider.notifier);
+    await auth.logOut();
+    session.signOut();
+  }
+
+  void _open(BuildContext context, WidgetRef ref, SettingsLink link) {
+    switch (link) {
+      case SettingsLink.downloads:
+        context.push(Routes.downloads);
+      case SettingsLink.logOut:
+        _logOut(ref);
+      default:
+        context.push(Routes.settingsPage(link.slug!));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[
-      const _Row(label: termsLabel, route: Routes.terms),
-      const SizedBox(height: rowGap),
-      const _Row(label: privacyLabel, route: Routes.privacy),
-      const SizedBox(height: rowGap),
-      const AppListRow(title: versionLabel, trailingText: versionValue),
-    ];
+  Widget build(BuildContext context, WidgetRef ref) {
+    final view = ref.watch(settingsPageProvider);
+    final page = view.value;
+
+    final Widget body;
+    if (page != null) {
+      String lineOf(SettingsLink link) => switch (link) {
+        SettingsLink.account => accountLine,
+        SettingsLink.language => languageLineOf(page.prefs.language),
+        SettingsLink.notifications => remindersLineOf(page.prefs),
+        SettingsLink.downloads => storageLineOf(
+          page.storage.usedBytes,
+          wifiOnly: page.downloads.wifiOnly,
+        ),
+        SettingsLink.accessibility => accessibilityLine,
+        SettingsLink.privacy => privacyLine,
+        SettingsLink.help => helpLine,
+        SettingsLink.logOut => signedInOf(page.user.email),
+      };
+      body = ListView.separated(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        itemCount: SettingsLink.values.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xxs),
+        itemBuilder: (context, i) {
+          final link = SettingsLink.values[i];
+          return PlanRow(
+            icon: link.icon,
+            title: link.title,
+            subtitle: lineOf(link),
+            onTap: () => _open(context, ref, link),
+          );
+        },
+      );
+    } else if (view.hasError && !view.isLoading) {
+      body = Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: ErrorState(
+            onRetry: () => ref.invalidate(settingsPageProvider),
+          ),
+        ),
+      );
+    } else {
+      body = const Center(child: AppLoader());
+    }
+
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       body: SafeArea(
@@ -58,39 +174,10 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           children: [
             AppNavbarTop(title: title, onBack: () => _back(context)),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(gap, gap, gap, 0),
-              child: AppAlert(title: noticeTitle, tone: AppAlertTone.info),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(gap),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: rows,
-                ),
-              ),
-            ),
+            Expanded(child: body),
           ],
         ),
       ),
-    );
-  }
-}
-
-/// A placeholder row that opens [route].
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.route});
-
-  final String label;
-  final String route;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppListRow(
-      title: label,
-      showChevron: true,
-      onTap: () => context.push(route),
     );
   }
 }

@@ -211,6 +211,9 @@ class StubProfile implements ProfileRepository {
   }
 
   @override
+  Future<ProfileSummary> fetchProfileSummary() async => const ProfileSummary();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
