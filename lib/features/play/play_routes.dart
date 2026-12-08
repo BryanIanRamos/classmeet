@@ -10,6 +10,7 @@ import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
 import 'presentation/screens/quiz_results_screen.dart';
 import 'presentation/screens/quiz_setup_screen.dart';
+import 'presentation/screens/streak_run_screen.dart';
 
 /// The game mode of a `?mode=` value; Standard for none or an unknown one.
 GameMode _modeNamed(String? name) =>
@@ -80,6 +81,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               BattleLobbyScreen(lobbyId: state.pathParameters['lobbyId']!),
+        ),
+        GoRoute(
+          path: 'streak-run/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              StreakRunScreen(quizId: state.pathParameters['quizId']!),
         ),
         comingSoonRoute(
           'leaderboard',

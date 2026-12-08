@@ -159,6 +159,7 @@ final allPaths = [
   Routes.quizInsights('intro-computing'),
   Routes.editQuiz('intro-computing'),
   Routes.battleLobby('battle-ite13-midterms'),
+  Routes.streakRun('intro-computing'),
   Routes.profile,
   Routes.editProfile,
   Routes.badges,

@@ -203,6 +203,10 @@ abstract final class Routes {
 
   /// A quiz battle lobby (CF13), from CF8 "Challenge" and a group's battles.
   static String battleLobby(String lobbyId) => '/play/battle/$lobbyId';
+
+  /// A Streak Run on a quiz (PP6, results PP7), from its setup in the
+  /// Streak Run mode.
+  static String streakRun(String quizId) => '/play/streak-run/$quizId';
   static const leaderboard = '/play/leaderboard';
   static const myQuizzes = '/play/quizzes';
   static String quizSetup(String quizId, {String? mode}) =>

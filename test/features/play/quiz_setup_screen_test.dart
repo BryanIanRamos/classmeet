@@ -11,8 +11,10 @@ import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/streak_run_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/quiz_mode_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -67,6 +69,7 @@ Future<_Attempts> _open(
     size: size,
     overrides: <Override>[
       attemptRepositoryProvider.overrideWithValue(attempts),
+      streakRunClockProvider.overrideWithValue(false),
     ],
   );
   return attempts;
@@ -140,7 +143,7 @@ void main() {
       tester,
     ) async {
       final attempts = await _open(tester);
-      await tester.tap(find.text('Streak Run'));
+      await tester.tap(find.text('Reviewer Quest'));
       await tester.tap(find.byType(AppToggle).at(0));
       await tester.tap(find.byType(AppToggle).at(1));
       await tester.tap(find.byType(AppToggle).at(2));
@@ -149,7 +152,7 @@ void main() {
       await tester.pumpAndSettle();
       final start = attempts.starts.single;
       expect(start.quizId, 'intro-computing');
-      expect(start.mode, GameMode.streakRun);
+      expect(start.mode, GameMode.reviewerQuest);
       expect(start.settings.askBeforeReveal, isFalse);
       expect(start.settings.showComments, isFalse);
       expect(start.settings.timed, isTrue);
@@ -159,6 +162,19 @@ void main() {
       router(tester).pop();
       await tester.pumpAndSettle();
       expect(location(tester), Routes.home);
+    });
+
+    testWidgets('Streak Run opens the run itself, with no attempt', (
+      tester,
+    ) async {
+      final attempts = await _open(tester);
+      await tester.tap(find.text('Streak Run'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      expect(attempts.starts, isEmpty);
+      expect(location(tester), Routes.streakRun('intro-computing'));
+      expect(find.byType(StreakRunScreen), findsOneWidget);
     });
 
     testWidgets('a double tap starts one run', (tester) async {

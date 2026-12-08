@@ -176,6 +176,16 @@ class DevCatalog extends StatelessWidget {
       Routes.premium,
     ),
     (
+      'PP6',
+      'Streak Run (lives, combo, clock, power-ups; PP7 results at the end)',
+      Routes.streakRun('intro-computing'),
+    ),
+    (
+      'PP7',
+      'Streak Run results (lose 3 lives or answer all 20)',
+      Routes.streakRun('intro-computing'),
+    ),
+    (
       'PP4',
       'Settings (downloads → Downloads; log out; other rows soon)',
       Routes.settings,

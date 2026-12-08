@@ -87,6 +87,11 @@ class QuizSetupScreen extends ConsumerWidget {
       unawaited(context.push(Routes.quizBattle));
       return;
     }
+    // Streak Run plays the quiz's questions itself (PP6), with no attempt.
+    if (ref.read(provider).mode == GameMode.streakRun) {
+      context.pushReplacement(Routes.streakRun(args.quizId));
+      return;
+    }
     final attempt = await ref.read(provider.notifier).start();
     if (attempt == null || !context.mounted) return;
     context.pushReplacement(Routes.question(attempt.id));

@@ -17,6 +17,7 @@ import 'fakes/fake_create_repository.dart';
 import 'fakes/fake_download_repository.dart';
 import 'fakes/fake_flashcard_repository.dart';
 import 'fakes/fake_friends_repository.dart';
+import 'fakes/fake_game_repository.dart';
 import 'fakes/fake_group_repository.dart';
 import 'fakes/fake_leaderboard_repository.dart';
 import 'fakes/fake_material_repository.dart';
@@ -43,6 +44,7 @@ import 'repositories/create_repository.dart';
 import 'repositories/download_repository.dart';
 import 'repositories/flashcard_repository.dart';
 import 'repositories/friends_repository.dart';
+import 'repositories/game_repository.dart';
 import 'repositories/group_repository.dart';
 import 'repositories/leaderboard_repository.dart';
 import 'repositories/material_repository.dart';
@@ -201,6 +203,11 @@ final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
 );
 final mistakeRepositoryProvider = Provider<MistakeRepository>(
   (ref) => ref.watch(_fakeMistakes),
+);
+
+/// The Streak Run best score (PP6, PP7).
+final gameRepositoryProvider = Provider<GameRepository>(
+  (ref) => FakeGameRepository(_fakeConfig(ref)),
 );
 final createRepositoryProvider = Provider<CreateRepository>(
   (ref) => FakeCreateRepository(
