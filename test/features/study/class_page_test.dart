@@ -15,6 +15,7 @@ import 'package:classmeet/features/study/presentation/widgets/class_attachment_r
 import 'package:classmeet/features/study/presentation/widgets/class_due_card.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_materials_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_page_header.dart';
+import 'package:classmeet/features/study/presentation/widgets/class_people_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_post_card.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_quizzes_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_tab_bar.dart';
@@ -179,7 +180,7 @@ void main() {
 
       await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.people)));
       expect(location(router), Routes.classPage('ite13', tab: 'people'));
-      expect(find.text(ClassPageScreen.laterTitle), findsOneWidget);
+      expect(find.byType(ClassPeopleTab), findsOneWidget);
       await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.stream)));
       expect(location(router), _ite13);
       expect(find.byType(ClassDueCard), findsOneWidget);

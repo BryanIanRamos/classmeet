@@ -65,6 +65,11 @@ class DevCatalog extends StatelessWidget {
       Routes.classPage('ite13', tab: 'quizzes'),
     ),
     (
+      'CF6',
+      'Class people (Add friend → Requested)',
+      Routes.classPage('ite13', tab: 'people'),
+    ),
+    (
       'CF5',
       'Assigned quiz (Start quiz → AQ1)',
       Routes.classQuiz('ite13', 'ite13-quiz-4'),

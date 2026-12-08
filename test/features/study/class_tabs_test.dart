@@ -11,6 +11,8 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/study/application/class_page_providers.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_material_row.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_materials_tab.dart';
+import 'package:classmeet/features/study/presentation/widgets/class_member_row.dart';
+import 'package:classmeet/features/study/presentation/widgets/class_people_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_quiz_card.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_quizzes_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_tab_bar.dart';
@@ -24,6 +26,7 @@ import 'classes_test_helpers.dart';
 
 final _materials = Routes.classPage('ite13', tab: 'materials');
 final _quizzes = Routes.classPage('ite13', tab: 'quizzes');
+final _people = Routes.classPage('ite13', tab: 'people');
 
 Finder _button(String label) =>
     find.byWidgetPredicate((w) => w is AppButton && w.label == label);
@@ -33,6 +36,7 @@ AppButton _appButton(WidgetTester tester, String label) =>
 
 Finder _row(String id) => find.byKey(ValueKey('class-material-$id'));
 Finder _card(String id) => find.byKey(ValueKey('class-quiz-$id'));
+Finder _member(String id) => find.byKey(ValueKey('class-member-$id'));
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -391,8 +395,170 @@ void main() {
     });
   });
 
+  group('CF6 class people', () {
+    testWidgets('the teacher, classmates and the note as drawn', (
+      tester,
+    ) async {
+      await pumpClassPage(tester, open: _people);
+      for (final text in [
+        'Teacher',
+        'Prof. Rhea Santos',
+        'Teacher · CSU',
+        'Classmates (38)',
+        'Search',
+        'Ara Dela Cruz',
+        'Kim Navarro',
+        'Paolo Reyes',
+        'Jasmine Uy',
+        'Miguel Tan',
+        'Friends',
+        'Requested',
+        ClassPeopleTab.privacyNote,
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.text('BSIT 2A'), findsNWidgets(5));
+      expect(_button('Add friend'), findsNWidgets(3));
+      expect(find.textContaining('5.5b'), findsNothing);
+    });
+
+    testWidgets('geometry at 428: rows 36, 12 apart', (tester) async {
+      await pumpClassPage(tester, open: _people);
+      final tabs = tester.getRect(find.byType(ClassTabBar));
+      final teacher = tester.getRect(find.text('Teacher'));
+      expect(teacher.top, tabs.bottom + 12);
+      expect(teacher.left, 20);
+      final ara = tester.getRect(_member('ara-dela-cruz'));
+      final kim = tester.getRect(_member('kim-navarro'));
+      expect(kim.top, ara.bottom + 12);
+      expect((ara.left, ara.width), (20, 388));
+      expect(
+        tester.getSize(
+          find
+              .descendant(
+                of: _member('kim-navarro'),
+                matching: find.byType(Container),
+              )
+              .first,
+        ),
+        const Size.square(ClassMemberRow.avatarSize),
+      );
+      final add = tester.getRect(
+        find.descendant(
+          of: _member('kim-navarro'),
+          matching: _button('Add friend'),
+        ),
+      );
+      expect(add.right, 408);
+    });
+
+    testWidgets('Add friend sends a request and shows Requested', (
+      tester,
+    ) async {
+      await pumpClassPage(tester, open: _people);
+      final kim = find.descendant(
+        of: _member('kim-navarro'),
+        matching: _button('Add friend'),
+      );
+      await _tap(tester, kim);
+      expect(kim, findsNothing);
+      expect(
+        find.descendant(
+          of: _member('kim-navarro'),
+          matching: find.text('Requested'),
+        ),
+        findsOneWidget,
+      );
+      expect(_button('Add friend'), findsNWidgets(2));
+
+      // The request sticks: back on the tab after another, still Requested.
+      await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.stream)));
+      await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.people)));
+      expect(find.text('Requested'), findsNWidgets(2));
+    });
+
+    testWidgets('a failed request says so and keeps Add friend (GAP-63)', (
+      tester,
+    ) async {
+      await pumpClassPage(
+        tester,
+        open: _people,
+        overrides: [
+          classroomRepositoryProvider.overrideWithValue(_FailingFriends()),
+        ],
+      );
+      final kim = find.descendant(
+        of: _member('kim-navarro'),
+        matching: _button('Add friend'),
+      );
+      await _tap(tester, kim);
+      expect(find.text(ClassPeopleTab.failedTitle), findsOneWidget);
+      expect(kim, findsOneWidget);
+      expect(tester.widget<AppButton>(kim).onPressed, isNotNull);
+    });
+
+    testWidgets('Search keeps matching classmates; Cancel clears it', (
+      tester,
+    ) async {
+      await pumpClassPage(tester, open: _people);
+      await _tap(tester, find.text('Search'));
+      expect(find.byType(AppTextField), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), 'pa');
+      await tester.pumpAndSettle();
+      expect(_member('paolo-reyes'), findsOneWidget);
+      expect(_member('kim-navarro'), findsNothing);
+      // The teacher always shows.
+      expect(find.text('Prof. Rhea Santos'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text(ClassPeopleTab.noMatchTitle), findsOneWidget);
+
+      await _tap(tester, find.text('Cancel'));
+      expect(find.byType(AppTextField), findsNothing);
+      expect(_member('kim-navarro'), findsOneWidget);
+    });
+
+    testWidgets('empty: the teacher, no classmates (GAP-63)', (tester) async {
+      await pumpClassPage(tester, open: _people, config: emptyConfig);
+      expect(find.text('Prof. Rhea Santos'), findsOneWidget);
+      expect(find.text('Classmates (0)'), findsOneWidget);
+      expect(find.text(ClassPeopleTab.emptyTitle), findsOneWidget);
+      expect(find.text('Search'), findsNothing);
+    });
+
+    testWidgets('a class without designed people: its teacher (GAP-58)', (
+      tester,
+    ) async {
+      await pumpClassPage(
+        tester,
+        open: Routes.classPage('csc126', tab: 'people'),
+      );
+      expect(find.text('Prof. Joshua Bete'), findsOneWidget);
+      expect(find.text(ClassPeopleTab.emptyTitle), findsOneWidget);
+    });
+
+    testWidgets('error: the tab retries alone', (tester) async {
+      var fail = true;
+      await pumpClassPage(
+        tester,
+        open: _people,
+        overrides: [
+          classroomRepositoryProvider.overrideWithValue(
+            _FailingFriends(roster: () => fail),
+          ),
+        ],
+      );
+      expect(find.byType(ClassTabBar), findsOneWidget);
+      expect(find.byType(ErrorState), findsOneWidget);
+      fail = false;
+      await _tap(tester, find.text('Try again'));
+      expect(find.text('Classmates (38)'), findsOneWidget);
+    });
+  });
+
   group('fits', () {
-    for (final open in [_materials, _quizzes]) {
+    for (final open in [_materials, _quizzes, _people]) {
       for (final (size, scale) in [
         (const Size(360, 640), 1.0),
         (const Size(320, 640), 1.3),
@@ -479,4 +645,21 @@ class _FlakyMaterials extends ScriptedClassroom {
       quizzesToo && failing()
       ? Future.error(const RepositoryException('quizzes down'))
       : super.fetchQuizzes(classId);
+}
+
+/// A classroom whose friend requests fail, and whose roster fails while
+/// [roster] says so.
+class _FailingFriends extends ScriptedClassroom {
+  _FailingFriends({this.roster});
+
+  final bool Function()? roster;
+
+  @override
+  Future<ClassRoster> fetchRoster(String classId) => roster?.call() ?? false
+      ? Future.error(const RepositoryException('roster down'))
+      : super.fetchRoster(classId);
+
+  @override
+  Future<ClassMember> requestFriend(String classId, String memberId) =>
+      Future.error(const RepositoryException('request down'));
 }

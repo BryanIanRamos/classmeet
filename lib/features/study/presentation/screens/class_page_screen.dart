@@ -19,6 +19,7 @@ import '../../application/classes_providers.dart';
 import '../widgets/class_due_card.dart';
 import '../widgets/class_materials_tab.dart';
 import '../widgets/class_page_header.dart';
+import '../widgets/class_people_tab.dart';
 import '../widgets/class_post_card.dart';
 import '../widgets/class_quizzes_tab.dart';
 import '../widgets/class_tab_bar.dart';
@@ -33,7 +34,8 @@ import '../widgets/class_tab_bar.dart';
 /// tab survives a rebuild and the page under stays. Back returns to My
 /// Classes (or the page that opened it, such as Search).
 ///
-/// Materials (CF3) is [ClassMaterialsTab], Quizzes (CF4) [ClassQuizzesTab].
+/// Materials (CF3) is [ClassMaterialsTab], Quizzes (CF4) [ClassQuizzesTab],
+/// People (CF6) [ClassPeopleTab].
 ///
 /// Stream (CF2): the quiz due tonight ([ClassDueCard], "Start quiz" → its
 /// page, CF5), the teacher's posts ([ClassPostCard]: an attachment opens
@@ -55,9 +57,6 @@ class ClassPageScreen extends ConsumerWidget {
   static const emptyStreamTitle = 'No posts yet';
   static const emptyStreamMessage =
       "Your teacher's announcements show up here.";
-
-  /// The tab not built yet (People, 20.5).
-  static const laterTitle = 'Coming soon';
 
   static const _padding = EdgeInsets.symmetric(
     horizontal: AppSpacing.lg,
@@ -144,10 +143,7 @@ class ClassPageScreen extends ConsumerWidget {
       ]),
       ClassTab.materials => ClassMaterialsTab(classId: classId, top: tabBar),
       ClassTab.quizzes => ClassQuizzesTab(classId: classId, top: tabBar),
-      ClassTab.people => _list(context, [
-        tabBar,
-        const EmptyState(title: laterTitle),
-      ]),
+      ClassTab.people => ClassPeopleTab(classId: classId, top: tabBar),
     };
   }
 
