@@ -48,6 +48,7 @@ abstract final class AppIcons {
   static const coins = LucideIcons.coins;
   static const eye = LucideIcons.eye;
   static const eyeOff = LucideIcons.eyeOff;
+  static const fileDown = LucideIcons.fileDown;
   static const fileImage = LucideIcons.fileImage;
   static const filePen = LucideIcons.filePen;
   static const filePenLine = LucideIcons.filePenLine;
@@ -63,9 +64,11 @@ abstract final class AppIcons {
   static const layers = LucideIcons.layers;
   static const libraryBig = LucideIcons.libraryBig;
   static const lightbulb = LucideIcons.lightbulb;
+  static const link = LucideIcons.link;
   static const listFilter = LucideIcons.listFilter;
   static const lockKeyhole = LucideIcons.lockKeyhole;
   static const mail = LucideIcons.mail;
+  static const messageCircle = LucideIcons.messageCircle;
   static const minus = LucideIcons.minus;
   static const network = LucideIcons.network;
   static const notebookPen = LucideIcons.notebookPen;
@@ -77,6 +80,7 @@ abstract final class AppIcons {
   static const qrCode = LucideIcons.qrCode;
   static const search = LucideIcons.search;
   static const sendHorizontal = LucideIcons.sendHorizontal;
+  static const share2 = LucideIcons.share2;
   static const shieldCheck = LucideIcons.shieldCheck;
   static const shuffle = LucideIcons.shuffle;
   static const skipBack = LucideIcons.skipBack;
@@ -128,6 +132,7 @@ abstract final class AppIcons {
     'coins': coins,
     'eye': eye,
     'eye-off': eyeOff,
+    'file-down': fileDown,
     'file-image': fileImage,
     'file-pen': filePen,
     'file-pen-line': filePenLine,
@@ -144,7 +149,9 @@ abstract final class AppIcons {
     'layers-3': layers,
     'library-big': libraryBig,
     'lightbulb': lightbulb,
+    'link': link,
     'list-filter': listFilter,
+    'message-circle': messageCircle,
     'minus': minus,
     'network': network,
     'notebook-pen': notebookPen,
@@ -156,6 +163,7 @@ abstract final class AppIcons {
     'qr-code': qrCode,
     'search': search,
     'send-horizontal': sendHorizontal,
+    'share-2': share2,
     'shield-check': shieldCheck,
     'shuffle': shuffle,
     'skip-back': skipBack,

@@ -151,6 +151,8 @@ final allPaths = [
   Routes.friends,
   Routes.addFriend,
   Routes.friendRequests,
+  Routes.friendsTab('shared'),
+  Routes.sharedLink('7HX2'),
   Routes.battleLobby('battle-ite13-midterms'),
   Routes.profile,
   Routes.settings,

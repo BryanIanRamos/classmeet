@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/core/router/app_bottom_nav.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
+import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
+import 'package:classmeet/features/friends/presentation/widgets/share_quiz_sheet.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,24 +46,47 @@ class _InShell extends StatelessWidget {
   }
 }
 
-/// Friends and sharing v2 (Phase 22): the Friends tab (CF8) and Add friend
-/// (CF9), on a Thursday morning.
+/// Friends and sharing v2 (Phase 22): the Friends tab (CF8), Add friend
+/// (CF9), Shared with me (CF10), the share sheet over the quiz setup (CF14)
+/// and the shared link preview (CF15), on a Thursday morning.
 void main() {
   final thursday = DateTime(2026, 11, 26, 9, 41);
+  final overrides = [
+    fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+    clockProvider.overrideWithValue(() => thursday),
+  ];
   for (final (name, page) in <(String, Widget)>[
     ('bf-classes-friends/CF8_friends', const _InShell(FriendsScreen())),
     ('bf-classes-friends/CF9_add_friend', const AddFriendScreen()),
+    (
+      'bf-classes-friends/CF10_shared_with_me',
+      const _InShell(FriendsScreen(tab: FriendsScreen.sharedTab)),
+    ),
+    (
+      'bf-classes-friends/CF15_shared_link_preview',
+      const SharedLinkScreen(code: sampleShareCode),
+    ),
   ]) {
     testWidgets(name, (tester) async {
-      await renderScreen(
-        tester,
-        name,
-        page,
-        overrides: [
-          fakeConfigProvider.overrideWithValue(FakeConfig.instant),
-          clockProvider.overrideWithValue(() => thursday),
-        ],
-      );
+      await renderScreen(tester, name, page, overrides: overrides);
     });
   }
+
+  testWidgets('CF14 share options', (tester) async {
+    await renderScreen(
+      tester,
+      'bf-classes-friends/CF14_share_options',
+      const QuizSetupScreen(quizId: sampleQuizId),
+      overrides: overrides,
+      prepare: (tester) async {
+        unawaited(
+          showShareQuizSheet(
+            tester.element(find.byType(QuizSetupScreen)),
+            sampleQuizId,
+          ),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }

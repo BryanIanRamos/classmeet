@@ -16,10 +16,13 @@ import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../core/widgets/selection/app_toggle_row.dart';
 import '../../../../data/models/create.dart';
 import '../../../../data/models/quiz.dart';
+import '../../../friends/application/sharing_providers.dart';
+import '../../../friends/presentation/widgets/share_quiz_sheet.dart';
 import '../../application/play_providers.dart';
 import '../../application/quiz_setup_controller.dart';
 import '../widgets/quiz_mode_row.dart';
@@ -32,7 +35,8 @@ import '../widgets/quiz_pill.dart';
 /// question (124), so Back from the run goes to where the setup was opened.
 /// Quiz Battle has no run yet (GAP-15): it opens its coming-soon page. The
 /// note about chapters belongs to Reviewer Quest, so it shows with that mode
-/// only. A quiz that fails to load (or an unknown id) shows an [ErrorState];
+/// only. A quiz the student made has a share action in the bar ("Share
+/// quiz", CF14). A quiz that fails to load (or an unknown id) shows an [ErrorState];
 /// a failed start a notice above the button (provisional, GAP-21).
 ///
 /// The design titles the modes "Source material / Choose the material you
@@ -60,6 +64,8 @@ class QuizSetupScreen extends ConsumerWidget {
   static const modeSubheading = 'Choose how you want to play';
   static const questNote =
       'Complete chapters and earn progress toward a boss challenge.';
+  static const shareLabel = 'Share quiz';
+  static const shareKey = ValueKey('quiz-setup-share');
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -87,6 +93,8 @@ class QuizSetupScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final quiz = ref.watch(quizProvider(quizId));
+    // Only the student's own quizzes have share settings (CF14).
+    final canShare = ref.watch(shareSettingsProvider(quizId)).hasValue;
     final Widget body;
     if (quiz.hasError && !quiz.isLoading) {
       body = Center(
@@ -111,6 +119,15 @@ class QuizSetupScreen extends ConsumerWidget {
             AppNavbarTop(
               title: quiz.value?.title,
               onBack: () => _back(context),
+              trailing: [
+                if (canShare)
+                  AppNavbarItem.icon(
+                    key: shareKey,
+                    icon: AppIcons.share2,
+                    semanticLabel: shareLabel,
+                    onTap: () => showShareQuizSheet(context, quizId),
+                  ),
+              ],
             ),
             Expanded(child: body),
           ],

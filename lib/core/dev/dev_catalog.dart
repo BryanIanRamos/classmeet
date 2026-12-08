@@ -116,6 +116,21 @@ class DevCatalog extends StatelessWidget {
       Routes.addFriend,
     ),
     (
+      'CF10',
+      'Shared with me (kind chips; challenge → setup, reviewer → reader)',
+      Routes.friendsTab('shared'),
+    ),
+    (
+      'CF14',
+      'Share quiz sheet (the share action on this quiz setup)',
+      Routes.quizSetup('intro-computing'),
+    ),
+    (
+      'CF15',
+      'Shared link preview (Play now → setup; top players)',
+      Routes.sharedLink('7HX2'),
+    ),
+    (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
       Routes.quizShort,

@@ -10,6 +10,7 @@ import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
 import '../widgets/friends_tab.dart';
+import '../widgets/shared_tab.dart';
 
 /// Friends, the fourth tab (v2 CF8, CF10, CF11; GAP-06 closed): the
 /// "Friends" heading with an add-friend action (→ CF9; the frame's action
@@ -18,7 +19,7 @@ import '../widgets/friends_tab.dart';
 ///
 /// The URL names the list, as on Study: `/friends` is friends
 /// ([FriendsTab], CF8), `?tab=groups` the groups (CF11) and `?tab=shared`
-/// what was shared (CF10). A chip moves to its URL with `go`.
+/// what was shared ([SharedTab], CF10). A chip moves to its URL with `go`.
 ///
 /// Lo-fi kit → tokens (INC-95): heading H5 (drawn 26/700), chips
 /// `AppChip.choice` outline 8 apart, content padded 20 and 12 apart.
@@ -113,7 +114,7 @@ class FriendsScreen extends StatelessWidget {
             Expanded(
               child: switch (current) {
                 groupsTab => const _Soon(title: 'Groups'),
-                sharedTab => const _Soon(title: 'Shared with me'),
+                sharedTab => const SharedTab(),
                 _ => const FriendsTab(),
               },
             ),

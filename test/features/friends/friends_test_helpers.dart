@@ -1,4 +1,4 @@
-/// Shared helpers for the Friends tests (CF8–CF16): a router with the
+/// Shared helpers for the Friends and sharing tests (CF8–CF16): a router with the
 /// Friends routes and stubs for where they lead, a pinned clock and
 /// scriptable repositories.
 library;
@@ -9,13 +9,17 @@ import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_friends_repository.dart';
 import 'package:classmeet/data/fakes/fake_group_repository.dart';
+import 'package:classmeet/data/fakes/fake_sharing_repository.dart';
 import 'package:classmeet/data/models/friends.dart';
 import 'package:classmeet/data/models/groups.dart';
+import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friend_requests_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -83,6 +87,38 @@ class ScriptedGroups extends FakeGroupRepository {
       failChallenges ? Future.error(_down) : super.challenge(friendName);
 }
 
+/// Sharing whose shared list fails [failures] times and whose settings
+/// can fail to load or to save.
+class ScriptedSharing extends FakeSharingRepository {
+  ScriptedSharing({
+    FakeConfig config = FakeConfig.instant,
+    this.failures = 0,
+    this.failSettings = false,
+    this.failSaves = false,
+  }) : super(config, clock: () => friendsNow);
+
+  int failures;
+  bool failSettings;
+  bool failSaves;
+
+  @override
+  Future<List<SharedItem>> fetchSharedWithMe() {
+    if (failures > 0) {
+      failures--;
+      return Future.error(_down);
+    }
+    return super.fetchSharedWithMe();
+  }
+
+  @override
+  Future<ShareSettings> fetchShareSettings(String quizId) =>
+      failSettings ? Future.error(_down) : super.fetchShareSettings(quizId);
+
+  @override
+  Future<ShareSettings> saveShareSettings(ShareSettings settings) =>
+      failSaves ? Future.error(_down) : super.saveShareSettings(settings);
+}
+
 /// Opens [open] over a Home stub (or starts on it with [deepLink]).
 Future<GoRouter> pumpFriends(
   WidgetTester tester, {
@@ -90,6 +126,8 @@ Future<GoRouter> pumpFriends(
   bool deepLink = true,
   ScriptedFriends? friends,
   ScriptedGroups? groups,
+  ScriptedSharing? sharing,
+  bool realSetup = false,
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
   double textScale = 1,
@@ -116,6 +154,22 @@ Future<GoRouter> pumpFriends(
         builder: (_, _) => const FriendRequestsScreen(),
       ),
       GoRoute(
+        path: '/friends/link/:code',
+        builder: (_, state) =>
+            SharedLinkScreen(code: state.pathParameters['code']!),
+      ),
+      GoRoute(
+        path: '/play/setup/:quizId',
+        builder: (_, state) => realSetup
+            ? QuizSetupScreen(quizId: state.pathParameters['quizId']!)
+            : RouteStub('setup ${state.pathParameters['quizId']}'),
+      ),
+      GoRoute(
+        path: '/study/reader/:materialId',
+        builder: (_, state) =>
+            RouteStub('reader ${state.pathParameters['materialId']}'),
+      ),
+      GoRoute(
         path: '/play/battle/:lobbyId',
         builder: (_, state) =>
             RouteStub('battle ${state.pathParameters['lobbyId']}'),
@@ -134,6 +188,9 @@ Future<GoRouter> pumpFriends(
         ),
         groupRepositoryProvider.overrideWithValue(
           groups ?? ScriptedGroups(config: config),
+        ),
+        sharingRepositoryProvider.overrideWithValue(
+          sharing ?? ScriptedSharing(config: config),
         ),
         ...overrides,
       ],

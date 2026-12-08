@@ -232,6 +232,10 @@ abstract final class Routes {
   /// The friend requests waiting for an answer (not drawn, GAP-68), from
   /// CF8's "Friend requests (2)".
   static const friendRequests = '/friends/requests';
+
+  /// A shared quiz link's preview (CF15), by its code: what friends see
+  /// when they open the link (in the app only, INC-53).
+  static String sharedLink(String code) => '/friends/link/$code';
   static const profile = '/profile';
   static const settings = '/profile/settings';
 
