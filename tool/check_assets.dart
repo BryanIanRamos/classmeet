@@ -1,9 +1,10 @@
 // Asset check: `dart run tool/check_assets.dart` (exit code 1 on errors).
 //
-// - every AppImages entry exists, is a PNG, and is exactly 3x its logical
-//   size (provisional entries only warn)
+// - every AppImages entry exists, is a WebP (lossless, from
+//   `python tool/png_to_webp.py`), and is exactly 3x its logical size
+//   (provisional entries only warn)
 // - every image and icon file is registered in pubspec.yaml `flutter: assets:`
-// - no PNG under assets/images is missing from AppImages.all
+// - every file under assets/images is a WebP listed in AppImages.all
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -21,9 +22,11 @@ void main() {
       errors.add('${image.path}: file missing');
       continue;
     }
-    final size = _pngSize(file.readAsBytesSync());
+    final size = webpSize(file.readAsBytesSync());
     if (size == null) {
-      errors.add('${image.path}: not a PNG');
+      errors.add(
+        '${image.path}: not a WebP (convert with tool/png_to_webp.py)',
+      );
       continue;
     }
     final (w, h) = size;
@@ -41,7 +44,9 @@ void main() {
 
   final known = {for (final i in AppImages.all) i.path};
   for (final path in _filesUnder('assets/images')) {
-    if (path.endsWith('.png') && !known.contains(path)) {
+    if (path.endsWith('.png')) {
+      errors.add('$path: a PNG (convert with tool/png_to_webp.py)');
+    } else if (!known.contains(path)) {
       errors.add('$path: not listed in AppImages.all');
     }
   }
@@ -98,13 +103,23 @@ List<String> _filesUnder(String dir) {
   ]..sort();
 }
 
-/// Width and height from a PNG IHDR chunk, or null if not a PNG.
-(int, int)? _pngSize(Uint8List bytes) {
-  const signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-  if (bytes.length < 24) return null;
-  for (var i = 0; i < signature.length; i++) {
-    if (bytes[i] != signature[i]) return null;
-  }
+/// Width and height of a WebP (lossy `VP8 `, lossless `VP8L` or extended
+/// `VP8X`), or null if [bytes] is not one.
+(int, int)? webpSize(Uint8List bytes) {
+  String tag(int at) => String.fromCharCodes(bytes.sublist(at, at + 4));
+  if (bytes.length < 30 || tag(0) != 'RIFF' || tag(8) != 'WEBP') return null;
   final data = ByteData.sublistView(bytes);
-  return (data.getUint32(16), data.getUint32(20));
+  int uint24(int at) => bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16;
+  return switch (tag(12)) {
+    'VP8L' => (
+      (data.getUint16(21, Endian.little) & 0x3FFF) + 1,
+      ((data.getUint32(21, Endian.little) >> 14) & 0x3FFF) + 1,
+    ),
+    'VP8X' => (uint24(24) + 1, uint24(27) + 1),
+    'VP8 ' => (
+      data.getUint16(26, Endian.little) & 0x3FFF,
+      data.getUint16(28, Endian.little) & 0x3FFF,
+    ),
+    _ => null,
+  };
 }

@@ -71,7 +71,8 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Images are 3x PNGs listed in lib/core/assets/app_images.dart; icons are
+  # Images are 3x lossless WebPs listed in lib/core/assets/app_images.dart
+  # (convert exports with tool/png_to_webp.py); icons are
   # SVG fallbacks for AppIcons. Check with `dart run tool/check_assets.dart`.
   # Add each assets/images/<section>/ folder here once it has files.
   assets:

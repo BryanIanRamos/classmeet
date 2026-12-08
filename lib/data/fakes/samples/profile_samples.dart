@@ -4,7 +4,7 @@ import '../../models/profile.dart';
 
 /// The owl picture of frames 8 and 12 (`AppImages.avatar`; a test checks
 /// the path is registered).
-const sampleOwlAvatar = 'assets/images/common/avatar.png';
+const sampleOwlAvatar = 'assets/images/common/avatar.webp';
 
 /// The signed-in student (frames 8, 93), with the owl picture of frame 8.
 /// Email is a placeholder, never real.
