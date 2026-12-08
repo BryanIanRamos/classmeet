@@ -236,6 +236,13 @@ abstract final class Routes {
   /// A shared quiz link's preview (CF15), by its code: what friends see
   /// when they open the link (in the app only, INC-53).
   static String sharedLink(String code) => '/friends/link/$code';
+
+  /// A study group's room (CF12), from CF11 "Your groups".
+  static String groupRoom(String groupId) => '/friends/group/$groupId';
+
+  /// A thread in a group's room (not drawn, GAP-70).
+  static String groupThread(String groupId, String threadId) =>
+      '/friends/group/$groupId/thread/$threadId';
   static const profile = '/profile';
   static const settings = '/profile/settings';
 

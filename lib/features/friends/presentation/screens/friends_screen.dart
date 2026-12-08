@@ -6,10 +6,10 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
 import '../widgets/friends_tab.dart';
+import '../widgets/groups_tab.dart';
 import '../widgets/shared_tab.dart';
 
 /// Friends, the fourth tab (v2 CF8, CF10, CF11; GAP-06 closed): the
@@ -18,7 +18,7 @@ import '../widgets/shared_tab.dart';
 /// the chosen list.
 ///
 /// The URL names the list, as on Study: `/friends` is friends
-/// ([FriendsTab], CF8), `?tab=groups` the groups (CF11) and `?tab=shared`
+/// ([FriendsTab], CF8), `?tab=groups` the groups ([GroupsTab], CF11) and `?tab=shared`
 /// what was shared ([SharedTab], CF10). A chip moves to its URL with `go`.
 ///
 /// Lo-fi kit → tokens (INC-95): heading H5 (drawn 26/700), chips
@@ -113,7 +113,7 @@ class FriendsScreen extends StatelessWidget {
             ),
             Expanded(
               child: switch (current) {
-                groupsTab => const _Soon(title: 'Groups'),
+                groupsTab => const GroupsTab(),
                 sharedTab => const SharedTab(),
                 _ => const FriendsTab(),
               },
@@ -123,17 +123,4 @@ class FriendsScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A list built in a later step.
-class _Soon extends StatelessWidget {
-  const _Soon({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(AppSpacing.lg),
-    child: EmptyState(title: title, message: 'Coming soon.'),
-  );
 }

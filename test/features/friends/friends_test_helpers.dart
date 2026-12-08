@@ -18,6 +18,8 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friend_requests_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/group_thread_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
@@ -73,14 +75,48 @@ class ScriptedFriends extends FakeFriendsRepository {
       : super.answerRequest(requestId, accept: accept);
 }
 
-/// Groups whose challenges can fail.
+/// Groups whose list fails [failures] times and whose room fails
+/// [roomFailures] times, and whose challenges and replies can fail.
 class ScriptedGroups extends FakeGroupRepository {
   ScriptedGroups({
     FakeConfig config = FakeConfig.instant,
+    this.failures = 0,
+    this.roomFailures = 0,
     this.failChallenges = false,
+    this.failPosts = false,
   }) : super(config, clock: () => friendsNow);
 
+  int failures;
+  int roomFailures;
   bool failChallenges;
+  bool failPosts;
+
+  @override
+  Future<List<StudyGroup>> fetchGroups() {
+    if (failures > 0) {
+      failures--;
+      return Future.error(_down);
+    }
+    return super.fetchGroups();
+  }
+
+  @override
+  Future<GroupRoom> fetchRoom(String groupId) {
+    if (roomFailures > 0) {
+      roomFailures--;
+      return Future.error(_down);
+    }
+    return super.fetchRoom(groupId);
+  }
+
+  @override
+  Future<GroupMessage> postMessage(
+    String groupId,
+    String threadId,
+    String text,
+  ) => failPosts
+      ? Future.error(_down)
+      : super.postMessage(groupId, threadId, text);
 
   @override
   Future<BattleLobby> challenge(String friendName) =>
@@ -157,6 +193,18 @@ Future<GoRouter> pumpFriends(
         path: '/friends/link/:code',
         builder: (_, state) =>
             SharedLinkScreen(code: state.pathParameters['code']!),
+      ),
+      GoRoute(
+        path: '/friends/group/:groupId',
+        builder: (_, state) =>
+            GroupRoomScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/friends/group/:groupId/thread/:threadId',
+        builder: (_, state) => GroupThreadScreen(
+          groupId: state.pathParameters['groupId']!,
+          threadId: state.pathParameters['threadId']!,
+        ),
       ),
       GoRoute(
         path: '/play/setup/:quizId',

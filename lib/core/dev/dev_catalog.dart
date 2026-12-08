@@ -121,6 +121,16 @@ class DevCatalog extends StatelessWidget {
       Routes.friendsTab('shared'),
     ),
     (
+      'CF11',
+      'Groups (Create group / Join with code sheets; rows → CF12)',
+      Routes.friendsTab('groups'),
+    ),
+    (
+      'CF12',
+      'Group room (Threads / Files / Battles; thread page; New thread)',
+      Routes.groupRoom('ite13-review-squad'),
+    ),
+    (
       'CF14',
       'Share quiz sheet (the share action on this quiz setup)',
       Routes.quizSetup('intro-computing'),

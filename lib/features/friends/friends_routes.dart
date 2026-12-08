@@ -4,6 +4,8 @@ import '../../core/router/routes.dart';
 import 'presentation/screens/add_friend_screen.dart';
 import 'presentation/screens/friend_requests_screen.dart';
 import 'presentation/screens/friends_screen.dart';
+import 'presentation/screens/group_room_screen.dart';
+import 'presentation/screens/group_thread_screen.dart';
 import 'presentation/screens/shared_link_screen.dart';
 
 /// The Friends tab (v2 CF8–CF12, CF15): the tab root with its lists by `?tab=`,
@@ -30,6 +32,22 @@ final friendsBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               SharedLinkScreen(code: state.pathParameters['code']!),
+        ),
+        GoRoute(
+          path: 'group/:groupId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              GroupRoomScreen(groupId: state.pathParameters['groupId']!),
+          routes: [
+            GoRoute(
+              path: 'thread/:threadId',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => GroupThreadScreen(
+                groupId: state.pathParameters['groupId']!,
+                threadId: state.pathParameters['threadId']!,
+              ),
+            ),
+          ],
         ),
       ],
     ),

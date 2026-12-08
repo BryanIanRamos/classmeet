@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/core/router/app_bottom_nav.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/samples/group_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/share_quiz_sheet.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
@@ -47,7 +49,7 @@ class _InShell extends StatelessWidget {
 }
 
 /// Friends and sharing v2 (Phase 22): the Friends tab (CF8), Add friend
-/// (CF9), Shared with me (CF10), the share sheet over the quiz setup (CF14)
+/// (CF9), Shared with me (CF10), Groups (CF11), a group's room (CF12), the share sheet over the quiz setup (CF14)
 /// and the shared link preview (CF15), on a Thursday morning.
 void main() {
   final thursday = DateTime(2026, 11, 26, 9, 41);
@@ -61,6 +63,14 @@ void main() {
     (
       'bf-classes-friends/CF10_shared_with_me',
       const _InShell(FriendsScreen(tab: FriendsScreen.sharedTab)),
+    ),
+    (
+      'bf-classes-friends/CF11_groups',
+      const _InShell(FriendsScreen(tab: FriendsScreen.groupsTab)),
+    ),
+    (
+      'bf-classes-friends/CF12_group_room',
+      const GroupRoomScreen(groupId: ite13SquadId),
     ),
     (
       'bf-classes-friends/CF15_shared_link_preview',
