@@ -78,3 +78,66 @@ final classQuizProvider = FutureProvider.autoDispose
       ).wait;
       return (studyClass: studyClass, quiz: quiz);
     });
+
+/// The Materials tab of the class [classId] (CF3): newest week first.
+final classMaterialsProvider = FutureProvider.autoDispose
+    .family<List<ClassMaterial>, String>(
+      (ref, classId) =>
+          ref.watch(classroomRepositoryProvider).fetchMaterials(classId),
+    );
+
+/// The Quizzes tab of the class [classId] (CF4): to do soonest first, then
+/// done, then missed.
+final classQuizzesProvider = FutureProvider.autoDispose
+    .family<List<ClassQuiz>, String>(
+      (ref, classId) =>
+          ref.watch(classroomRepositoryProvider).fetchQuizzes(classId),
+    );
+
+/// One week of a class's materials (CF3): "Week 6 · Normalization".
+typedef ClassWeek = ({int week, String topic, List<ClassMaterial> materials});
+
+/// [materials] in weeks, in their order, keeping those whose title or week
+/// topic contains [query] (any case; blank keeps all). Weeks left empty
+/// are dropped.
+List<ClassWeek> classWeeksOf(
+  List<ClassMaterial> materials, {
+  String query = '',
+}) {
+  final needle = query.trim().toLowerCase();
+  final weeks = <ClassWeek>[];
+  for (final m in materials) {
+    if (needle.isNotEmpty &&
+        !m.title.toLowerCase().contains(needle) &&
+        !m.weekTopic.toLowerCase().contains(needle)) {
+      continue;
+    }
+    if (weeks.isEmpty || weeks.last.week != m.week) {
+      weeks.add((week: m.week, topic: m.weekTopic, materials: [m]));
+    } else {
+      weeks.last.materials.add(m);
+    }
+  }
+  return weeks;
+}
+
+/// "Download Weeks 5–6 for offline", "Download Week 6 for offline": the
+/// weeks [materials] span (CF3). Null without materials.
+String? downloadLabelOf(List<ClassMaterial> materials) {
+  if (materials.isEmpty) return null;
+  final weeks = [for (final m in materials) m.week]..sort();
+  final (first, last) = (weeks.first, weeks.last);
+  final span = first == last ? 'Week $first' : 'Weeks $first–$last';
+  return 'Download $span for offline';
+}
+
+/// The quizzes of [status], or all of them when null (CF4's chips).
+List<ClassQuiz> classQuizzesOf(
+  List<ClassQuiz> quizzes,
+  ClassQuizStatus? status,
+) => status == null
+    ? quizzes
+    : [
+        for (final q in quizzes)
+          if (q.status == status) q,
+      ];

@@ -55,6 +55,16 @@ class DevCatalog extends StatelessWidget {
     ),
     ('CF2', 'Class stream (tabs, Start quiz → CF5)', Routes.classPage('ite13')),
     (
+      'CF3',
+      'Class materials (search, Download → 90)',
+      Routes.classPage('ite13', tab: 'materials'),
+    ),
+    (
+      'CF4',
+      'Class quizzes (chips, View details → CF5)',
+      Routes.classPage('ite13', tab: 'quizzes'),
+    ),
+    (
       'CF5',
       'Assigned quiz (Start quiz → AQ1)',
       Routes.classQuiz('ite13', 'ite13-quiz-4'),

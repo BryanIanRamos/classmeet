@@ -17,19 +17,23 @@ import '../../../../data/models/study_class.dart';
 import '../../application/class_page_providers.dart';
 import '../../application/classes_providers.dart';
 import '../widgets/class_due_card.dart';
+import '../widgets/class_materials_tab.dart';
 import '../widgets/class_page_header.dart';
 import '../widgets/class_post_card.dart';
+import '../widgets/class_quizzes_tab.dart';
 import '../widgets/class_tab_bar.dart';
 
 /// A class's page (v2 CF2–CF6, `/study/class/:classId?tab=`): what a My
 /// Classes (93) row opens (D-27), and "You're in"'s "My Classes" row (CS3).
 ///
-/// The bar reads the class code; under it the class header
-/// ([ClassPageHeader]), the tab bar Stream · Materials · Quizzes · People
-/// ([ClassTabBar]) and the selected tab. Tapping a tab
-/// replaces the page's URL, so the tab survives a rebuild and the page under
-/// stays. Back returns to My Classes (or the page that opened it, such as
-/// Search).
+/// The bar reads the class code; under it the tab bar Stream · Materials ·
+/// Quizzes · People ([ClassTabBar]) and the selected tab; on Stream the
+/// class header ([ClassPageHeader]) comes first, as CF2 draws it (CF3, CF4
+/// and CF6 start at the tabs). Tapping a tab replaces the page's URL, so the
+/// tab survives a rebuild and the page under stays. Back returns to My
+/// Classes (or the page that opened it, such as Search).
+///
+/// Materials (CF3) is [ClassMaterialsTab], Quizzes (CF4) [ClassQuizzesTab].
 ///
 /// Stream (CF2): the quiz due tonight ([ClassDueCard], "Start quiz" → its
 /// page, CF5), the teacher's posts ([ClassPostCard]: an attachment opens
@@ -52,7 +56,7 @@ class ClassPageScreen extends ConsumerWidget {
   static const emptyStreamMessage =
       "Your teacher's announcements show up here.";
 
-  /// The tabs not built yet (20.4, 20.5).
+  /// The tab not built yet (People, 20.5).
   static const laterTitle = 'Coming soon';
 
   static const _padding = EdgeInsets.symmetric(
@@ -126,23 +130,37 @@ class ClassPageScreen extends ConsumerWidget {
 
   Widget _page(BuildContext context, WidgetRef ref, StudyClass studyClass) {
     final selected = ClassTab.of(tab);
+    final tabBar = ClassTabBar(
+      selected: selected,
+      onSelected: (t) {
+        if (t != selected) _select(context, t);
+      },
+    );
+    return switch (selected) {
+      ClassTab.stream => _list(context, [
+        ClassPageHeader(studyClass: studyClass),
+        tabBar,
+        ..._stream(context, ref),
+      ]),
+      ClassTab.materials => ClassMaterialsTab(classId: classId, top: tabBar),
+      ClassTab.quizzes => ClassQuizzesTab(classId: classId, top: tabBar),
+      ClassTab.people => _list(context, [
+        tabBar,
+        const EmptyState(title: laterTitle),
+      ]),
+    };
+  }
+
+  /// [blocks] in a scrolling column, padded 20/16, 12 apart.
+  Widget _list(BuildContext context, List<Widget> blocks) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return ListView(
       padding: _padding.copyWith(bottom: _padding.bottom + bottomInset),
       children: [
-        ClassPageHeader(studyClass: studyClass),
-        const SizedBox(height: _gap),
-        ClassTabBar(
-          selected: selected,
-          onSelected: (t) {
-            if (t != selected) _select(context, t);
-          },
-        ),
-        const SizedBox(height: _gap),
-        ...switch (selected) {
-          ClassTab.stream => _stream(context, ref),
-          _ => const [EmptyState(title: laterTitle)],
-        },
+        for (final (i, block) in blocks.indexed) ...[
+          if (i > 0) const SizedBox(height: _gap),
+          block,
+        ],
       ],
     );
   }
@@ -193,11 +211,6 @@ class ClassPageScreen extends ConsumerWidget {
         style: AppTypography.c1.copyWith(color: colors.textSecondary),
       ),
     ];
-    return [
-      for (final (i, block) in blocks.indexed) ...[
-        if (i > 0) const SizedBox(height: _gap),
-        block,
-      ],
-    ];
+    return blocks;
   }
 }

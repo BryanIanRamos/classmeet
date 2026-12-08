@@ -12,7 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'render_harness.dart';
 
 /// The join flow v2 (20.2): scan (CS1, CS2), preview (CF1), joined (CS3);
-/// the class page (20.3): stream (CF2) and an assigned quiz (CF5).
+/// the class page (20.3, 20.4): stream (CF2), materials (CF3), quizzes (CF4)
+/// and an assigned quiz (CF5).
 void main() {
   for (final (name, page) in <(String, Widget)>[
     (
@@ -35,6 +36,14 @@ void main() {
     (
       'bf-classes-friends/CF2_class_stream',
       const ClassPageScreen(classId: 'ite13'),
+    ),
+    (
+      'bf-classes-friends/CF3_class_materials',
+      const ClassPageScreen(classId: 'ite13', tab: 'materials'),
+    ),
+    (
+      'bf-classes-friends/CF4_class_quizzes',
+      const ClassPageScreen(classId: 'ite13', tab: 'quizzes'),
     ),
     (
       'bf-classes-friends/CF5_assigned_quiz',

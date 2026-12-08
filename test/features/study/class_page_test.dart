@@ -1,141 +1,33 @@
 import 'package:classmeet/core/assets/app_icons.dart';
-import 'package:classmeet/core/clock.dart';
 import 'package:classmeet/core/router/routes.dart';
-import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
-import 'package:classmeet/data/fakes/fake_classroom_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/samples/class_samples.dart';
 import 'package:classmeet/data/fakes/samples/classroom_samples.dart';
 import 'package:classmeet/data/models/classroom.dart';
 import 'package:classmeet/data/providers.dart';
-import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/study/application/class_page_providers.dart';
 import 'package:classmeet/features/study/presentation/screens/class_page_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_attachment_row.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_due_card.dart';
+import 'package:classmeet/features/study/presentation/widgets/class_materials_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_page_header.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_post_card.dart';
+import 'package:classmeet/features/study/presentation/widgets/class_quizzes_tab.dart';
 import 'package:classmeet/features/study/presentation/widgets/class_tab_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../helpers/app_fonts.dart';
+import 'class_page_test_helpers.dart';
 import 'classes_test_helpers.dart';
-
-/// A Tuesday afternoon: the recap quiz is due tonight.
-final _now = DateTime(2026, 12, 8, 15, 30);
 
 final _ite13 = Routes.classPage('ite13');
 
-/// A classroom whose posts fail [failures] times, and whose materials can be
-/// replaced.
-class _ScriptedClassroom extends FakeClassroomRepository {
-  _ScriptedClassroom({this.failures = 0, this.materials})
-    : super(FakeConfig.instant, clock: () => _now);
-
-  int failures;
-  final List<ClassMaterial>? materials;
-  int postCalls = 0;
-
-  @override
-  Future<List<ClassPost>> fetchPosts(String classId) {
-    postCalls++;
-    if (failures > 0) {
-      failures--;
-      return Future.error(const RepositoryException('posts down'));
-    }
-    return super.fetchPosts(classId);
-  }
-
-  @override
-  Future<List<ClassMaterial>> fetchMaterials(String classId) =>
-      materials == null
-      ? super.fetchMaterials(classId)
-      : Future.value(materials);
-}
-
-/// Opens [open] over [under] ("/" stands for a page that is not Study, such
-/// as Search), or, with [deepLink], starts the app on it.
-Future<GoRouter> _pump(
-  WidgetTester tester, {
-  String open = '/study/class/ite13',
-  String under = '/',
-  bool deepLink = false,
-  FakeConfig config = FakeConfig.instant,
-  Size size = const Size(428, 926),
-  double textScale = 1,
-  List<Override> overrides = const [],
-  bool settle = true,
-}) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  final router = GoRouter(
-    initialLocation: deepLink ? open : under,
-    routes: [
-      GoRoute(path: '/', builder: (_, _) => const RouteStub('search')),
-      GoRoute(path: Routes.study, builder: (_, _) => const RouteStub('study')),
-      GoRoute(
-        path: '/study/class/:classId',
-        builder: (_, state) => ClassPageScreen(
-          classId: state.pathParameters['classId']!,
-          tab: state.uri.queryParameters['tab'],
-        ),
-      ),
-      GoRoute(
-        path: '/study/class/:classId/quiz/:classQuizId',
-        builder: (_, state) =>
-            RouteStub('class quiz ${state.pathParameters['classQuizId']}'),
-      ),
-      GoRoute(
-        path: '/study/reader/:materialId',
-        builder: (_, state) =>
-            RouteStub('reader ${state.pathParameters['materialId']}'),
-      ),
-      GoRoute(
-        path: Routes.mistakeBank,
-        builder: (_, _) => const RouteStub('mistakes'),
-      ),
-    ],
-  );
-  addTearDown(router.dispose);
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        fakeConfigProvider.overrideWithValue(config),
-        clockProvider.overrideWithValue(() => _now),
-        ...overrides,
-      ],
-      retry: (_, _) => null,
-      child: MaterialApp.router(
-        theme: AppTheme.light,
-        routerConfig: router,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        ),
-      ),
-    ),
-  );
-  if (!deepLink) {
-    await tester.pumpAndSettle();
-    router.push<void>(open).ignore();
-  }
-  if (settle) {
-    await tester.pumpAndSettle();
-  } else {
-    await tester.pump();
-  }
-  return router;
-}
+const _pump = pumpClassPage;
 
 Finder _button(String label) =>
     find.byWidgetPredicate((w) => w is AppButton && w.label == label);
@@ -274,7 +166,9 @@ void main() {
       final router = await _pump(tester);
       await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.materials)));
       expect(location(router), Routes.classPage('ite13', tab: 'materials'));
-      expect(find.text(ClassPageScreen.laterTitle), findsOneWidget);
+      expect(find.byType(ClassMaterialsTab), findsOneWidget);
+      // Only Stream shows the class header (CF3, CF4, CF6 start at the tabs).
+      expect(find.byType(ClassPageHeader), findsNothing);
       expect(find.byType(ClassDueCard), findsNothing);
       expect(
         tester
@@ -285,6 +179,7 @@ void main() {
 
       await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.people)));
       expect(location(router), Routes.classPage('ite13', tab: 'people'));
+      expect(find.text(ClassPageScreen.laterTitle), findsOneWidget);
       await _tap(tester, find.byKey(ClassTabBar.keyOf(ClassTab.stream)));
       expect(location(router), _ite13);
       expect(find.byType(ClassDueCard), findsOneWidget);
@@ -297,7 +192,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, open: Routes.classPage('ite13', tab: 'quizzes'));
-      expect(find.text(ClassPageScreen.laterTitle), findsOneWidget);
+      expect(find.byType(ClassQuizzesTab), findsOneWidget);
       expect(
         tester
             .getSize(find.byKey(ClassTabBar.lineKeyOf(ClassTab.quizzes)))
@@ -343,7 +238,7 @@ void main() {
         tester,
         overrides: [
           classroomRepositoryProvider.overrideWithValue(
-            _ScriptedClassroom(materials: materials),
+            ScriptedClassroom(materials: materials),
           ),
         ],
       );
@@ -405,7 +300,7 @@ void main() {
     testWidgets('a failing stream keeps the header and retries alone', (
       tester,
     ) async {
-      final classroom = _ScriptedClassroom(failures: 1);
+      final classroom = ScriptedClassroom(failures: 1);
       await _pump(
         tester,
         overrides: [classroomRepositoryProvider.overrideWithValue(classroom)],
@@ -472,8 +367,8 @@ void main() {
     });
 
     test('the quiz due tonight: to do, due later today', () {
-      final quizzes = ite13Quizzes(_now);
-      expect(dueTonightOf(quizzes, _now)?.id, ite13RecapQuizId);
+      final quizzes = ite13Quizzes(classNow);
+      expect(dueTonightOf(quizzes, classNow)?.id, ite13RecapQuizId);
 
       final late = DateTime(2026, 12, 8, 23, 59, 30);
       expect(dueTonightOf(ite13Quizzes(late), late), isNull);
@@ -481,9 +376,9 @@ void main() {
       final done = [
         for (final q in quizzes) q.copyWith(status: ClassQuizStatus.done),
       ];
-      expect(dueTonightOf(done, _now), isNull);
+      expect(dueTonightOf(done, classNow), isNull);
       // Quiz 4 is due on Friday, not tonight.
-      expect(dueTonightOf(quizzes.skip(1).toList(), _now), isNull);
+      expect(dueTonightOf(quizzes.skip(1).toList(), classNow), isNull);
     });
 
     test('attachment captions per kind', () {
