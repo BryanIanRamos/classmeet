@@ -14,6 +14,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/data/repositories/study_plan_repository.dart';
 import 'package:classmeet/features/planner/presentation/screens/add_exam_screen.dart';
+import 'package:classmeet/features/planner/presentation/screens/exam_plan_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/study_planner_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,10 +82,12 @@ class ScriptedPlan extends FakeStudyPlanRepository {
 }
 
 /// Opens [open] over a Home stub, or, with [deepLink], starts the app on it.
+/// The exam plan (AP8) is a stub unless [realPlan].
 Future<GoRouter> pumpPlanner(
   WidgetTester tester, {
   String open = Routes.studyPlan,
   bool deepLink = false,
+  bool realPlan = false,
   StudyPlanRepository? repo,
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
@@ -105,8 +108,9 @@ Future<GoRouter> pumpPlanner(
       GoRoute(path: Routes.addExam, builder: (_, _) => const AddExamScreen()),
       GoRoute(
         path: '/home/study-plan/exam/:examId',
-        builder: (_, state) =>
-            RouteStub('plan ${state.pathParameters['examId']}'),
+        builder: (_, state) => realPlan
+            ? ExamPlanScreen(examId: state.pathParameters['examId']!)
+            : RouteStub('plan ${state.pathParameters['examId']}'),
       ),
       GoRoute(
         path: '/study/flashcards/:deckId',

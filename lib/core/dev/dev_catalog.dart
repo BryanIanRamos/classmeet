@@ -81,6 +81,11 @@ class DevCatalog extends StatelessWidget {
     ),
     ('AP7', 'Add exam or quiz (Save and build my plan → AP8)', Routes.addExam),
     (
+      'AP8',
+      "Plan and reminders (DS midterm; Start today's session → 92)",
+      Routes.examPlan('exam-ds-midterm'),
+    ),
+    (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
       Routes.quizShort,

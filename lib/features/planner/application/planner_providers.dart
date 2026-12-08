@@ -21,6 +21,23 @@ final planSubjectsProvider = FutureProvider.autoDispose<List<PlanSubject>>(
   (ref) => ref.watch(studyPlanRepositoryProvider).fetchSubjects(),
 );
 
+/// One exam's plan with its subject, for "your Data Structures midterm"
+/// (AP8).
+final examPlanProvider = FutureProvider.autoDispose
+    .family<({ExamPlan plan, PlanSubject? subject}), String>((
+      ref,
+      examId,
+    ) async {
+      final repo = ref.watch(studyPlanRepositoryProvider);
+      final plan = await repo.fetchExamPlan(examId);
+      final subjects = await repo.fetchSubjects();
+      PlanSubject? subject;
+      for (final s in subjects) {
+        if (s.id == plan.exam.subjectId) subject = s;
+      }
+      return (plan: plan, subject: subject);
+    });
+
 /// Midnight of the Monday of the week holding [day].
 DateTime mondayOf(DateTime day) =>
     DateTime(day.year, day.month, day.day - day.weekday + 1);
