@@ -16,6 +16,8 @@ import 'fakes/fake_config.dart';
 import 'fakes/fake_create_repository.dart';
 import 'fakes/fake_download_repository.dart';
 import 'fakes/fake_flashcard_repository.dart';
+import 'fakes/fake_friends_repository.dart';
+import 'fakes/fake_group_repository.dart';
 import 'fakes/fake_leaderboard_repository.dart';
 import 'fakes/fake_material_repository.dart';
 import 'fakes/fake_mistake_repository.dart';
@@ -25,6 +27,7 @@ import 'fakes/fake_quest_repository.dart';
 import 'fakes/fake_quiz_repository.dart';
 import 'fakes/fake_reader_repository.dart';
 import 'fakes/fake_search_repository.dart';
+import 'fakes/fake_sharing_repository.dart';
 import 'fakes/fake_study_plan_repository.dart';
 import 'fakes/fake_wallet_repository.dart';
 import 'fakes/samples/class_samples.dart' show joinableClassCode;
@@ -39,6 +42,8 @@ import 'repositories/comment_repository.dart';
 import 'repositories/create_repository.dart';
 import 'repositories/download_repository.dart';
 import 'repositories/flashcard_repository.dart';
+import 'repositories/friends_repository.dart';
+import 'repositories/group_repository.dart';
 import 'repositories/leaderboard_repository.dart';
 import 'repositories/material_repository.dart';
 import 'repositories/mistake_repository.dart';
@@ -48,6 +53,7 @@ import 'repositories/quest_repository.dart';
 import 'repositories/quiz_repository.dart';
 import 'repositories/reader_repository.dart';
 import 'repositories/search_repository.dart';
+import 'repositories/sharing_repository.dart';
 import 'repositories/study_plan_repository.dart';
 import 'repositories/wallet_repository.dart';
 
@@ -123,6 +129,17 @@ final classroomRepositoryProvider = Provider<ClassroomRepository>(
 final sampleClassCodeProvider = Provider<String>((ref) => joinableClassCode);
 final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
   (ref) => FakeStudyPlanRepository(_fakeConfig(ref), clock: _clock(ref)),
+);
+
+// Friends and sharing (v2 CF8–CF16).
+final friendsRepositoryProvider = Provider<FriendsRepository>(
+  (ref) => FakeFriendsRepository(_fakeConfig(ref)),
+);
+final groupRepositoryProvider = Provider<GroupRepository>(
+  (ref) => FakeGroupRepository(_fakeConfig(ref), clock: _clock(ref)),
+);
+final sharingRepositoryProvider = Provider<SharingRepository>(
+  (ref) => FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 
 // Study. The AI fake spends talons from the shared wallet.
