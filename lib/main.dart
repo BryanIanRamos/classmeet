@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/app_retry.dart';
+import 'data/device/camera_code_scanner.dart';
 import 'data/device/device_note_picker.dart';
 import 'data/device/local_study_reminders.dart';
 import 'data/device/tts_speech_engine.dart';
@@ -15,9 +16,10 @@ Future<void> main() async {
   // Settings and flags load before the first frame, so the router knows
   // where the last session stopped (D-22).
   final prefs = await SharedDevicePrefs.loadOrMemory();
-  // The phone reads Listen aloud (10.5), takes photos of notes (10.3) and
-  // schedules study reminders (10.6); desktop builds have none of these, so
-  // they stay silent, choose image files and schedule nothing.
+  // The phone reads Listen aloud (10.5), takes photos of notes (10.3),
+  // schedules study reminders (10.6) and scans class QR codes (10.4);
+  // desktop builds have none of these, so they stay silent, choose image
+  // files, schedule nothing and show the drawn viewfinder.
   final isPhone =
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
@@ -29,6 +31,8 @@ Future<void> main() async {
         if (isPhone) speechEngineProvider.overrideWithValue(TtsSpeechEngine()),
         if (isPhone)
           studyRemindersProvider.overrideWithValue(LocalStudyReminders()),
+        if (isPhone)
+          codeScannerProvider.overrideWithValue(const CameraCodeScanner()),
         notePickerProvider.overrideWith(
           (ref) => DeviceNotePicker(hasCamera: isPhone),
         ),

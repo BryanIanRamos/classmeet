@@ -19,6 +19,22 @@ class ScanClassController extends Notifier<ScanClassState> {
   @override
   ScanClassState build() => const ScanClassState();
 
+  static const _linkSchemes = {'http', 'https', 'classmeet'};
+
+  /// The class code in a scanned QR's [text]: the text itself, trimmed, or,
+  /// for a link (`https://…/join/ITE16-2026`, `classmeet://join?code=…`), its
+  /// `code` parameter or else its last path segment. What a class QR holds
+  /// is the backend's to decide (INC-102).
+  static String codeOf(String text) {
+    final trimmed = text.trim();
+    final link = Uri.tryParse(trimmed);
+    if (link == null || !_linkSchemes.contains(link.scheme)) return trimmed;
+    final code = link.queryParameters['code']?.trim();
+    if (code != null && code.isNotEmpty) return code;
+    final segments = link.pathSegments.where((s) => s.trim().isNotEmpty);
+    return segments.isEmpty ? trimmed : segments.last.trim();
+  }
+
   Future<bool> scanned(String code) async {
     if (state.checking) return false;
     state = const ScanClassState(checking: true);

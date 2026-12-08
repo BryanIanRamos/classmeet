@@ -7,8 +7,11 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 
 /// The viewfinder panel on Scan class QR (CS1): the scan-QR glyph at 144
-/// over "VIEWFINDER" and "Ready to scan", centred on a dark panel. The
-/// camera preview takes its place in task 10.4.
+/// over "VIEWFINDER" and "Ready to scan", centred on a dark panel.
+///
+/// On a phone the [camera] preview takes the glyph's place (10.4): the full
+/// width of the panel by 144, radius 12, so the panel keeps its size and
+/// lines (INC-102).
 ///
 /// The panel is drawn #0E3F47 with #D6F0EB text, neither in the palette
 /// (INC-58): Plume-500 and Sage-100 stand in. Padding 14/12, 3 between the
@@ -18,13 +21,17 @@ import '../../../../core/theme/app_typography.dart';
 /// strokes), which an icon font cannot do (Lucide's scan-qr-code at 144 has
 /// a 12 stroke): [ScanQrGlyph] paints it (INC-84).
 class ScanViewfinder extends StatelessWidget {
-  const ScanViewfinder({super.key, this.status = readyLabel});
+  const ScanViewfinder({super.key, this.status = readyLabel, this.camera});
 
   /// The line under "VIEWFINDER".
   final String status;
 
+  /// The live camera preview, in place of the glyph; null draws the glyph.
+  final Widget? camera;
+
   static const title = 'VIEWFINDER';
   static const readyLabel = 'Ready to scan';
+  static const cameraLabel = 'Camera viewfinder';
   static const glyphSize = 144.0;
   static const _gap = 3.0;
   static const _padding = EdgeInsets.symmetric(
@@ -43,7 +50,21 @@ class ScanViewfinder extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const ScanQrGlyph(size: glyphSize, color: AppColors.sage100),
+          if (camera case final camera?)
+            SizedBox(
+              width: double.infinity,
+              height: glyphSize,
+              child: Semantics(
+                label: cameraLabel,
+                image: true,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                  child: camera,
+                ),
+              ),
+            )
+          else
+            const ScanQrGlyph(size: glyphSize, color: AppColors.sage100),
           const SizedBox(height: _gap),
           Text(
             title,

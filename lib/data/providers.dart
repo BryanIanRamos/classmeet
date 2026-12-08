@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
 import '../core/env.dart';
+import 'device/code_scanner.dart';
 import 'device/note_picker.dart';
 import 'device/speech_engine.dart';
 import 'device/study_reminders.dart';
@@ -87,6 +88,13 @@ final speechEngineProvider = Provider<SpeechEngine>(
 /// that watches it, so the sample names restart on each visit.
 final notePickerProvider = Provider.autoDispose<NotePicker>(
   (ref) => SampleNotePicker(),
+);
+
+/// The QR camera of Scan class QR (CS1, task 10.4). `main` overrides it with
+/// the phone's camera on Android and iOS; the default has none, so tests,
+/// renders and desktop builds show the drawn viewfinder.
+final codeScannerProvider = Provider<CodeScanner>(
+  (ref) => const NoCodeScanner(),
 );
 
 /// The weekly study reminders of the routine (99, task 10.6). `main`

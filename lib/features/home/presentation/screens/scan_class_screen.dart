@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,11 +18,17 @@ import '../widgets/scan_viewfinder.dart';
 ///
 /// CS1 is a status page: a Sage card ("JOIN A CLASS", "Scan your class
 /// code", the scan-QR glyph), the viewfinder panel, then "Try sample code"
-/// over "Enter code instead". The camera arrives in task 10.4; until then
-/// "Try sample code" opens the preview (CF1) of the sample class, as the
-/// prototype does, and a `?code=` link ([scannedCode]) stands in for a scan:
-/// a known code opens its preview, an unknown one (or a failed check) turns
-/// the page into CS2.
+/// over "Enter code instead". "Try sample code" opens the preview (CF1) of
+/// the sample class, as the prototype does.
+///
+/// On a phone the viewfinder shows the camera (10.4, `codeScannerProvider`)
+/// while the page is on top, and a code it reads is checked
+/// ([ScanClassController.codeOf]): a known code opens its preview, an
+/// unknown one (or a failed check) turns the page into CS2. Reads wait while
+/// a code is being checked or opened, and the code of a preview just closed
+/// waits 2 seconds more (INC-102). A camera that cannot start brings the
+/// glyph back over "Camera unavailable". Elsewhere a `?code=` link
+/// ([scannedCode]) stands in for a scan.
 ///
 /// CS2: a Talon card ("CODE NOT RECOGNIZED", "Try another class code", the
 /// warning triangle), "Scan again" (→ CS1) over "Enter code instead". Back,
@@ -38,6 +46,7 @@ class ScanClassScreen extends ConsumerStatefulWidget {
   static const scanBody =
       'Center the QR code shared by your instructor in the viewfinder.';
   static const checkingLabel = 'Checking the code…';
+  static const cameraOffLabel = 'Camera unavailable';
   static const sampleLabel = 'Try sample code';
   static const enterCodeLabel = 'Enter code instead';
   static const unknownEyebrow = 'CODE NOT RECOGNIZED';
@@ -52,6 +61,25 @@ class ScanClassScreen extends ConsumerStatefulWidget {
 }
 
 class _ScanClassScreenState extends ConsumerState<ScanClassScreen> {
+  /// The camera could not start: the drawn viewfinder stays.
+  bool _cameraOff = false;
+
+  /// A found class's preview is opening or open: reads wait.
+  bool _opening = false;
+
+  /// The code whose preview was just closed, ignored for [_rescanDelay] so
+  /// a code still in view does not open it again at once.
+  String? _closed;
+  Timer? _rescan;
+
+  static const _rescanDelay = Duration(seconds: 2);
+
+  @override
+  void dispose() {
+    _rescan?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -63,13 +91,28 @@ class _ScanClassScreenState extends ConsumerState<ScanClassScreen> {
     }
   }
 
-  Future<void> _scanned(String code) async {
+  Future<void> _scanned(String text) async {
+    final code = ScanClassController.codeOf(text);
     final found = await ref
         .read(scanClassControllerProvider.notifier)
         .scanned(code);
-    if (found && mounted) {
-      context.push(Routes.joinClassPreview(code.trim())).ignore();
-    }
+    if (!found || !mounted) return;
+    _opening = true;
+    await context.push(Routes.joinClassPreview(code));
+    _opening = false;
+    _closed = code;
+    _rescan?.cancel();
+    _rescan = Timer(_rescanDelay, () => _closed = null);
+  }
+
+  void _read(String text) {
+    if (_opening || ModalRoute.isCurrentOf(context) != true) return;
+    if (ScanClassController.codeOf(text) == _closed) return;
+    _scanned(text).ignore();
+  }
+
+  void _cameraUnavailable() {
+    if (mounted && !_cameraOff) setState(() => _cameraOff = true);
   }
 
   void _trySample() =>
@@ -105,14 +148,31 @@ class _ScanClassScreenState extends ConsumerState<ScanClassScreen> {
     onPrimary: checking ? null : _trySample,
     secondaryLabel: ScanClassScreen.enterCodeLabel,
     onSecondary: _enterCode,
-    children: [
-      ScanViewfinder(
+    children: [_viewfinder(checking)],
+  );
+
+  Widget _viewfinder(bool checking) {
+    final scanner = ref.watch(codeScannerProvider);
+    if (!scanner.hasCamera || _cameraOff) {
+      return ScanViewfinder(
         status: checking
             ? ScanClassScreen.checkingLabel
+            : _cameraOff
+            ? ScanClassScreen.cameraOffLabel
             : ScanViewfinder.readyLabel,
-      ),
-    ],
-  );
+      );
+    }
+    // The camera runs only while this page is on top.
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    return ScanViewfinder(
+      status: checking
+          ? ScanClassScreen.checkingLabel
+          : ScanViewfinder.readyLabel,
+      camera: onTop
+          ? scanner.preview(onCode: _read, onUnavailable: _cameraUnavailable)
+          : const SizedBox.expand(),
+    );
+  }
 
   Widget _notRecognized() => StatusScaffold(
     title: ScanClassScreen.title,
