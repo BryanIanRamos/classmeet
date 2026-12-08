@@ -29,4 +29,20 @@ void main() {
     expect(agoOf(DateTime(2026, 11, 30), now), 'Nov 30');
     expect(daysBefore(DateTime(2026, 12, 10), now), -2);
   });
+
+  test('long dates and weekdays', () {
+    expect(weekdayShort(DateTime(2026, 12, 8)), 'Tue');
+    expect(weekdayMonthDayYear(DateTime(2026, 10, 14)), 'Wed, Oct 14, 2026');
+    expect(fullWeekdayMonthDay(DateTime(2026, 10, 10)), 'Saturday, October 10');
+    expect(fullWeekdayMonthDay(DateTime(2026, 12, 7)), 'Monday, December 7');
+  });
+
+  test('how far ahead', () {
+    final now = DateTime(2026, 12, 8, 15, 30);
+    expect(daysUntil(DateTime(2026, 12, 17, 8), now), 9);
+    expect(inDaysOf(DateTime(2026, 12, 17, 8), now), 'in 9 days');
+    expect(inDaysOf(DateTime(2026, 12, 9), now), 'tomorrow');
+    expect(inDaysOf(DateTime(2026, 12, 8, 23), now), 'today');
+    expect(inDaysOf(DateTime(2026, 12, 2), now), 'today');
+  });
 }

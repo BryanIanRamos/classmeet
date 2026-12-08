@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
+import '../planner/planner_routes.dart';
 import 'presentation/screens/daily_quiz_screen.dart';
 import 'presentation/screens/home_dashboard_screen.dart';
 import 'presentation/screens/join_class_preview_screen.dart';
@@ -90,12 +90,7 @@ final homeBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const StudyStreakScreen(),
         ),
-        comingSoonRoute(
-          'study-plan',
-          title: 'Study plan',
-          gapId: 'GAP-09',
-          parentNavigatorKey: rootNavigatorKey,
-        ),
+        ...plannerRoutes,
       ],
     ),
   ],

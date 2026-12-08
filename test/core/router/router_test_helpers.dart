@@ -96,6 +96,7 @@ final allPaths = [
   Routes.weeklySurvey,
   Routes.streak,
   Routes.studyPlan,
+  Routes.addExam,
   Routes.study,
   Routes.studyClasses,
   Routes.addReviewer,

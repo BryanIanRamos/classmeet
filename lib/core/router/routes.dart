@@ -77,7 +77,15 @@ abstract final class Routes {
   static const dailyQuiz = '/home/daily-quiz';
   static const weeklySurvey = '/home/survey';
   static const streak = '/home/streak';
+
+  /// AP6 Study planner (Home's "View study plan").
   static const studyPlan = '/home/study-plan';
+
+  /// AP7 Add exam or quiz.
+  static const addExam = '/home/study-plan/add';
+
+  /// AP8 Plan and reminders for one exam.
+  static String examPlan(String examId) => '/home/study-plan/exam/$examId';
 
   // Study tab.
   static const study = '/study';

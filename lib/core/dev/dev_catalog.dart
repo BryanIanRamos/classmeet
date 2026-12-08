@@ -75,6 +75,12 @@ class DevCatalog extends StatelessWidget {
       Routes.classQuiz('ite13', 'ite13-quiz-4'),
     ),
     (
+      'AP6',
+      'Study planner (week strip, today, + Add exam → AP7)',
+      Routes.studyPlan,
+    ),
+    ('AP7', 'Add exam or quiz (Save and build my plan → AP8)', Routes.addExam),
+    (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
       Routes.quizShort,
@@ -90,7 +96,6 @@ class DevCatalog extends StatelessWidget {
   static final gapPaths = <String>[
     Routes.terms,
     Routes.privacy,
-    Routes.studyPlan,
     Routes.addReviewerMore,
     Routes.studyTool('all'),
     Routes.readerNotes('week-1'),

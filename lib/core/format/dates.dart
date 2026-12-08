@@ -19,6 +19,31 @@ const _months = [
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+const _fullMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const _fullWeekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
 /// "11:59 PM", "9:05 AM", "12:00 PM" (noon).
 String clockTime(DateTime t) {
   final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
@@ -32,6 +57,16 @@ String monthDay(DateTime t) => '${_months[t.month - 1]} ${t.day}';
 /// "Fri, Oct 10".
 String weekdayMonthDay(DateTime t) =>
     '${_weekdays[t.weekday - 1]}, ${monthDay(t)}';
+
+/// "Fri".
+String weekdayShort(DateTime t) => _weekdays[t.weekday - 1];
+
+/// "Tue, Oct 14, 2026".
+String weekdayMonthDayYear(DateTime t) => '${weekdayMonthDay(t)}, ${t.year}';
+
+/// "Friday, October 10".
+String fullWeekdayMonthDay(DateTime t) =>
+    '${_fullWeekdays[t.weekday - 1]}, ${_fullMonths[t.month - 1]} ${t.day}';
 
 /// Whether [a] and [b] fall on the same calendar day.
 bool sameDay(DateTime a, DateTime b) =>
@@ -59,4 +94,16 @@ String agoOf(DateTime at, DateTime now) {
   if (days == 1) return 'Yesterday';
   if (days < 7) return '$days days ago';
   return monthDay(at);
+}
+
+/// Calendar days from [now] to [at]: 0 today, 1 tomorrow; negative before.
+int daysUntil(DateTime at, DateTime now) => -daysBefore(at, now);
+
+/// How far ahead [at] is: "today", "tomorrow", "in 9 days" (AP6). A day
+/// already gone reads "today" too.
+String inDaysOf(DateTime at, DateTime now) {
+  final days = daysUntil(at, now);
+  if (days <= 0) return 'today';
+  if (days == 1) return 'tomorrow';
+  return 'in $days days';
 }
