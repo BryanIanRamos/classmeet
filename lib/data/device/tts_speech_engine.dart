@@ -7,8 +7,9 @@ import 'speech_engine.dart';
 /// Only `main` creates it, on Android and iOS. Each [speak] waits for the
 /// end of its text (`awaitSpeakCompletion`). flutter_tts takes rates from 0
 /// to 1 with the voice's normal pace at 0.5, so a rate factor maps to half
-/// of it ([platformRate]: 1.5x is 0.75); assumed from the plugin's docs,
-/// to check on the emulator. The device's own voice and language are used.
+/// of it ([platformRate]: 1.5x is 0.75). On Android the plugin doubles it
+/// for `TextToSpeech.setSpeechRate`, where 1 is normal (flutter_tts 4.2.5,
+/// `FlutterTtsPlugin.kt`). The device's own voice and language are used.
 final class TtsSpeechEngine implements SpeechEngine {
   TtsSpeechEngine([FlutterTts? tts]) : _tts = tts ?? FlutterTts();
 
