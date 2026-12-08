@@ -47,26 +47,6 @@ abstract final class AppImages {
     height: 512,
     provisional: true,
   );
-  static const coin = AppImage(
-    'assets/images/common/coin.webp',
-    width: 217,
-    height: 217,
-    provisional: true,
-  );
-
-  // home
-  static const owl = AppImage(
-    'assets/images/home/owl.webp',
-    width: 446.5,
-    height: 471,
-    provisional: true,
-  );
-  static const owlBooks = AppImage(
-    'assets/images/home/owl_books.webp',
-    width: 443.5,
-    height: 139,
-    provisional: true,
-  );
 
   // home card art (1.8): text-free, Flutter draws the copy on top
   /// hero card: Ollie on books in clouds (Figma 5438:7300, frame 8).
@@ -294,9 +274,6 @@ abstract final class AppImages {
   static const all = [
     avatar,
     bgPattern,
-    coin,
-    owl,
-    owlBooks,
     homeHeroProgress,
     homeCardStreak,
     homeCardTalons,
