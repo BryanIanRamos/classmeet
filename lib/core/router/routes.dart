@@ -200,6 +200,9 @@ abstract final class Routes {
   static String mistakeQuestion(String questionId) =>
       '/play/mistakes/question/$questionId';
   static const quizBattle = '/play/battle';
+
+  /// A quiz battle lobby (CF13), from CF8 "Challenge" and a group's battles.
+  static String battleLobby(String lobbyId) => '/play/battle/$lobbyId';
   static const leaderboard = '/play/leaderboard';
   static const myQuizzes = '/play/quizzes';
   static String quizSetup(String quizId, {String? mode}) =>
@@ -217,6 +220,18 @@ abstract final class Routes {
 
   // Friends tab and profile.
   static const friends = '/friends';
+
+  /// A Friends tab by its `tab` value: friends (CF8, the default), groups
+  /// (CF11) or shared (CF10).
+  static String friendsTab(String tab) =>
+      Uri(path: friends, queryParameters: {'tab': tab}).toString();
+
+  /// Add friend (CF9), from the Friends header action.
+  static const addFriend = '/friends/add';
+
+  /// The friend requests waiting for an answer (not drawn, GAP-68), from
+  /// CF8's "Friend requests (2)".
+  static const friendRequests = '/friends/requests';
   static const profile = '/profile';
   static const settings = '/profile/settings';
 

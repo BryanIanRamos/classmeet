@@ -106,6 +106,16 @@ class DevCatalog extends StatelessWidget {
       Routes.deadlines,
     ),
     (
+      'CF8',
+      'Friends tab (requests, studying now, Challenge / Cheer, invite)',
+      Routes.friends,
+    ),
+    (
+      'CF9',
+      'Add friend (code, scan sheet, search, from your class)',
+      Routes.addFriend,
+    ),
+    (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
       Routes.quizShort,
@@ -129,7 +139,6 @@ class DevCatalog extends StatelessWidget {
     Routes.myQuizzes,
     Routes.mistakeQuestion('sample'),
     Routes.reportComment('comment-1'),
-    Routes.friends,
     Routes.profile,
     Routes.settings,
   ];

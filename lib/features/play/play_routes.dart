@@ -75,6 +75,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
         ),
         comingSoonRoute(
+          'battle/:lobbyId',
+          title: 'Quiz battle',
+          gapId: 'GAP-15',
+          parentNavigatorKey: rootNavigatorKey,
+        ),
+        comingSoonRoute(
           'leaderboard',
           title: 'Class leaderboard',
           gapId: 'GAP-19',

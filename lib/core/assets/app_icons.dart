@@ -74,6 +74,7 @@ abstract final class AppIcons {
   static const reply = LucideIcons.reply;
   static const scanLine = LucideIcons.scanLine;
   static const scanQrCode = LucideIcons.scanQrCode;
+  static const qrCode = LucideIcons.qrCode;
   static const search = LucideIcons.search;
   static const sendHorizontal = LucideIcons.sendHorizontal;
   static const shieldCheck = LucideIcons.shieldCheck;
@@ -93,6 +94,7 @@ abstract final class AppIcons {
   static const trophy = LucideIcons.trophy;
   static const upload = LucideIcons.upload;
   static const user = LucideIcons.user;
+  static const userPlus = LucideIcons.userPlus;
   static const users = LucideIcons.users;
   static const venetianMask = LucideIcons.venetianMask;
   static const wandSparkles = LucideIcons.wandSparkles;
@@ -151,6 +153,7 @@ abstract final class AppIcons {
     'reply': reply,
     'scan-line': scanLine,
     'scan-qr-code': scanQrCode,
+    'qr-code': qrCode,
     'search': search,
     'send-horizontal': sendHorizontal,
     'shield-check': shieldCheck,
@@ -170,6 +173,7 @@ abstract final class AppIcons {
     'trophy': trophy,
     'upload': upload,
     'user': user,
+    'user-plus': userPlus,
     'users': users,
     'venetian-mask': venetianMask,
     'wand-sparkles': wandSparkles,

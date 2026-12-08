@@ -149,6 +149,9 @@ final allPaths = [
   Routes.quizResults('attempt-1'),
   Routes.reportComment('comment-1'),
   Routes.friends,
+  Routes.addFriend,
+  Routes.friendRequests,
+  Routes.battleLobby('battle-ite13-midterms'),
   Routes.profile,
   Routes.settings,
 ];
