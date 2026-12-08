@@ -28,12 +28,13 @@ import '../widgets/person_row.dart';
 /// Add friend (v2 CF9, `/friends/add`), from the Friends header action.
 ///
 /// The student's code card (a QR glyph on a Sage-100 square: no QR is
-/// drawn yet, GAP-68), "Scan a friend's QR" (a friend-code sheet until the
-/// camera, [showFriendCodeSheet]), "Search by username" (results replace
-/// the class list while there is text), "From your class (ITE 13)" with
-/// "Add" (→ "Requested", sticky), and "Allow friend requests from anyone"
-/// with its note. A person found by code shows at the top. A failed
-/// request keeps "Add" under an error alert; a failed setting flips back.
+/// drawn yet, GAP-68), "Scan a friend's QR" (a friend-code sheet with the
+/// camera on a phone, [showFriendCodeSheet]), "Search by username"
+/// (results replace the class list while there is text), "From your class
+/// (ITE 13)" with "Add" (→ "Requested", sticky), and "Allow friend requests
+/// from anyone" with its note. A person found by code shows at the top. A
+/// failed request keeps "Add" under an error alert; a failed setting flips
+/// back.
 ///
 /// Lo-fi kit → tokens (INC-95): code card a Grey-50 AppCard, the square 180
 /// r12 Sage-100 with a QR glyph (drawn an image placeholder), the code S2;

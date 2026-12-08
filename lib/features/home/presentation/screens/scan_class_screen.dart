@@ -9,6 +9,7 @@ import '../../../../core/router/page_stack.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/display/app_status_card.dart';
 import '../../../../core/widgets/layout/status_scaffold.dart';
+import '../../../../data/device/code_scanner.dart';
 import '../../../../data/providers.dart';
 import '../../application/scan_class_controller.dart';
 import '../widgets/scan_viewfinder.dart';
@@ -23,7 +24,7 @@ import '../widgets/scan_viewfinder.dart';
 ///
 /// On a phone the viewfinder shows the camera (10.4, `codeScannerProvider`)
 /// while the page is on top, and a code it reads is checked
-/// ([ScanClassController.codeOf]): a known code opens its preview, an
+/// ([CodeScanner.codeIn]): a known code opens its preview, an
 /// unknown one (or a failed check) turns the page into CS2. Reads wait while
 /// a code is being checked or opened, and the code of a preview just closed
 /// waits 2 seconds more (INC-102). A camera that cannot start brings the
@@ -92,7 +93,7 @@ class _ScanClassScreenState extends ConsumerState<ScanClassScreen> {
   }
 
   Future<void> _scanned(String text) async {
-    final code = ScanClassController.codeOf(text);
+    final code = CodeScanner.codeIn(text);
     final found = await ref
         .read(scanClassControllerProvider.notifier)
         .scanned(code);
@@ -107,7 +108,7 @@ class _ScanClassScreenState extends ConsumerState<ScanClassScreen> {
 
   void _read(String text) {
     if (_opening || ModalRoute.isCurrentOf(context) != true) return;
-    if (ScanClassController.codeOf(text) == _closed) return;
+    if (CodeScanner.codeIn(text) == _closed) return;
     _scanned(text).ignore();
   }
 

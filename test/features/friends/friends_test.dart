@@ -6,6 +6,8 @@ import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/selection/app_chip.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/models/friends.dart';
+import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friend_requests_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
@@ -15,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fake_code_scanner.dart';
 import 'friends_test_helpers.dart';
 
 const _empty = FakeConfig(scenario: FakeScenario.empty, latency: Duration.zero);
@@ -285,6 +288,98 @@ void main() {
       expect(find.text('Carla Mendoza'), findsOneWidget);
     });
 
+    group('the code sheet with a camera', () {
+      Future<FakeCodeScanner> openSheet(
+        WidgetTester tester, {
+        ScriptedFriends? friends,
+        Size size = const Size(428, 926),
+        double textScale = 1,
+      }) async {
+        final camera = FakeCodeScanner();
+        await pumpFriends(
+          tester,
+          open: Routes.addFriend,
+          friends: friends,
+          size: size,
+          textScale: textScale,
+          overrides: [codeScannerProvider.overrideWithValue(camera)],
+        );
+        await tester.tap(find.text(AddFriendScreen.scanLabel));
+        await tester.pumpAndSettle();
+        return camera;
+      }
+
+      testWidgets('the camera sits above the field', (tester) async {
+        await openSheet(tester);
+        expect(fakePreview, findsOneWidget);
+        final camera = tester.getRect(fakePreview);
+        final field = tester.getRect(
+          find.descendant(
+            of: find.byType(FriendCodeSheet),
+            matching: find.byType(TextField),
+          ),
+        );
+        expect(camera.height, FriendCodeSheet.cameraHeight);
+        expect(camera.bottom, lessThan(field.top));
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == 'Camera viewfinder',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('fits at 360 with large text', (tester) async {
+        await openSheet(tester, size: const Size(360, 640), textScale: 1.3);
+        expect(fakePreview, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a read code finds the friend', (tester) async {
+        final camera = await openSheet(tester);
+        camera.read('classmeet://add?code=@carla.m');
+        await tester.pumpAndSettle();
+        expect(find.byType(FriendCodeSheet), findsNothing);
+        expect(find.text(AddFriendScreen.foundTitle), findsOneWidget);
+        expect(find.text('Carla Mendoza'), findsOneWidget);
+      });
+
+      testWidgets('an unknown code is looked up once while it stays in view', (
+        tester,
+      ) async {
+        final friends = _CountingFriends();
+        final camera = await openSheet(tester, friends: friends);
+        camera.read('@nobody');
+        await tester.pumpAndSettle();
+        camera.read('@nobody');
+        await tester.pumpAndSettle();
+        expect(friends.codes, ['@nobody']);
+        expect(find.text(FriendCodeSheet.unknownCode), findsOneWidget);
+        expect(find.text('@nobody'), findsOneWidget);
+
+        camera.read('@carla.m');
+        await tester.pumpAndSettle();
+        expect(friends.codes, ['@nobody', '@carla.m']);
+        expect(find.text('Carla Mendoza'), findsOneWidget);
+      });
+
+      testWidgets('a camera that cannot start leaves the field', (
+        tester,
+      ) async {
+        final camera = await openSheet(tester);
+        camera.fail();
+        await tester.pump();
+        expect(fakePreview, findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(FriendCodeSheet),
+            matching: find.byType(TextField),
+          ),
+          findsOneWidget,
+        );
+      });
+    });
+
     testWidgets('the toggle saves', (tester) async {
       final friends = ScriptedFriends();
       await pumpFriends(tester, open: Routes.addFriend, friends: friends);
@@ -311,4 +406,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+/// Records the codes looked up.
+class _CountingFriends extends ScriptedFriends {
+  final codes = <String>[];
+
+  @override
+  Future<PersonSuggestion> findByCode(String code) {
+    codes.add(code);
+    return super.findByCode(code);
+  }
 }

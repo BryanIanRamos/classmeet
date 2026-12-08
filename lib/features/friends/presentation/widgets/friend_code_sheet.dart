@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
+import '../../../../data/device/code_scanner.dart';
 import '../../../../data/models/friends.dart';
 import '../../../../data/providers.dart';
 import '../../../../data/repositories/repository_exception.dart';
 
-/// "Scan a friend's QR" (CF9) until the camera arrives (10.4, GAP-68): a
-/// sheet to type the code a friend's QR holds, with "Try sample code" as
-/// on Scan class QR (CS1). "Find" looks the code up and pops with the
-/// student; an unknown code stays with an error under the field.
+/// "Scan a friend's QR" (CF9, GAP-68): a sheet to type the code a friend's
+/// QR holds, with "Try sample code" as on Scan class QR (CS1). "Find" looks
+/// the code up and pops with the student; an unknown code stays with an
+/// error under the field.
+///
+/// On a phone the camera shows above the field (10.4, INC-102), the panel
+/// width by 144, radius 12: a code it reads ([CodeScanner.codeIn]) fills the
+/// field and is looked up at once. Reads wait while a code is looked up,
+/// and an unknown code is not looked up again until another one is read. A
+/// camera that cannot start leaves the field alone.
 Future<PersonSuggestion?> showFriendCodeSheet(BuildContext context) =>
     showAppSheet<PersonSuggestion>(
       context,
@@ -32,6 +41,9 @@ class FriendCodeSheet extends ConsumerStatefulWidget {
   /// The code "Try sample code" fills in.
   static const sampleCode = '@carla.m';
 
+  static const cameraLabel = 'Camera viewfinder';
+  static const cameraHeight = 144.0;
+
   @override
   ConsumerState<FriendCodeSheet> createState() => _FriendCodeSheetState();
 }
@@ -40,6 +52,10 @@ class _FriendCodeSheetState extends ConsumerState<FriendCodeSheet> {
   final _controller = TextEditingController();
   var _finding = false;
   var _unknown = false;
+  var _cameraOff = false;
+
+  /// The last code the camera read, not looked up again while in view.
+  String? _lastRead;
 
   @override
   void dispose() {
@@ -70,8 +86,21 @@ class _FriendCodeSheetState extends ConsumerState<FriendCodeSheet> {
     }
   }
 
+  void _read(String text) {
+    final code = CodeScanner.codeIn(text);
+    if (_finding || code == _lastRead) return;
+    _lastRead = code;
+    _controller.text = code;
+    _find();
+  }
+
+  void _cameraUnavailable() {
+    if (mounted && !_cameraOff) setState(() => _cameraOff = true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scanner = ref.watch(codeScannerProvider);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: AppSheet(
@@ -102,21 +131,47 @@ class _FriendCodeSheetState extends ConsumerState<FriendCodeSheet> {
         ),
         child: Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-          child: AppTextField(
-            controller: _controller,
-            label: FriendCodeSheet.label,
-            placeholder: FriendCodeSheet.placeholder,
-            errorText: _unknown ? FriendCodeSheet.unknownCode : null,
-            status: _unknown
-                ? AppTextFieldStatus.error
-                : AppTextFieldStatus.none,
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.search,
-            onChanged: (_) {
-              if (_unknown) setState(() => _unknown = false);
-            },
-            onSubmitted: (_) => _find(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (scanner.hasCamera && !_cameraOff) ...[
+                SizedBox(
+                  height: FriendCodeSheet.cameraHeight,
+                  child: Semantics(
+                    label: FriendCodeSheet.cameraLabel,
+                    image: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.sm),
+                      child: ColoredBox(
+                        color: AppColors.plume500,
+                        child: scanner.preview(
+                          onCode: _read,
+                          onUnavailable: _cameraUnavailable,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              AppTextField(
+                controller: _controller,
+                label: FriendCodeSheet.label,
+                placeholder: FriendCodeSheet.placeholder,
+                errorText: _unknown ? FriendCodeSheet.unknownCode : null,
+                status: _unknown
+                    ? AppTextFieldStatus.error
+                    : AppTextFieldStatus.none,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) {
+                  if (_unknown) setState(() => _unknown = false);
+                },
+                onSubmitted: (_) => _find(),
+              ),
+            ],
           ),
         ),
       ),
