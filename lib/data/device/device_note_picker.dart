@@ -37,10 +37,25 @@ final class DeviceNotePicker implements NotePicker {
     final photo = await _camera.pickImage(source: ImageSource.camera);
     if (photo == null) return null;
     return PickedNote(
-      name: photo.name,
+      name: photoName(DateTime.now(), photo.name),
       sizeBytes: await photo.length(),
       path: photo.path,
     );
+  }
+
+  /// A photo's name as a phone's camera app gives it, from when it was taken
+  /// (`IMG_20261208_125830.jpg`), like the design's `IMG_2042.jpg`.
+  /// image_picker returns a temporary file with a random name
+  /// (`83ad8b72-5db4-….jpg`), which means nothing in the uploads list; its
+  /// extension is kept.
+  static String photoName(DateTime takenAt, String fileName) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    final dot = fileName.lastIndexOf('.');
+    final extension = dot <= 0 ? '.jpg' : fileName.substring(dot).toLowerCase();
+    final date = '${takenAt.year}${two(takenAt.month)}${two(takenAt.day)}';
+    final time =
+        '${two(takenAt.hour)}${two(takenAt.minute)}${two(takenAt.second)}';
+    return 'IMG_${date}_$time$extension';
   }
 
   @override
