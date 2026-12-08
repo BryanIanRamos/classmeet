@@ -237,6 +237,14 @@ abstract final class Routes {
   /// when they open the link (in the app only, INC-53).
   static String sharedLink(String code) => '/friends/link/$code';
 
+  /// How a quiz the student made is doing (CF16 "Quiz insights"), from the
+  /// insights action on its setup page.
+  static String quizInsights(String quizId) => '/friends/insights/$quizId';
+
+  /// Editing a quiz's questions (CF16 "Edit quiz"): not designed yet
+  /// (GAP-57, ComingSoon).
+  static String editQuiz(String quizId) => '/friends/insights/$quizId/edit';
+
   /// A study group's room (CF12), from CF11 "Your groups".
   static String groupRoom(String groupId) => '/friends/group/$groupId';
 

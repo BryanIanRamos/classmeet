@@ -16,11 +16,13 @@ import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/creator_stats_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friend_requests_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_thread_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/battle_lobby_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,18 +78,30 @@ class ScriptedFriends extends FakeFriendsRepository {
 }
 
 /// Groups whose list fails [failures] times and whose room fails
-/// [roomFailures] times, and whose challenges and replies can fail.
+/// [roomFailures] times, whose lobby fails [lobbyFailures] times, and whose challenges and replies can fail.
 class ScriptedGroups extends FakeGroupRepository {
   ScriptedGroups({
     FakeConfig config = FakeConfig.instant,
     this.failures = 0,
     this.roomFailures = 0,
+    this.lobbyFailures = 0,
     this.failChallenges = false,
     this.failPosts = false,
   }) : super(config, clock: () => friendsNow);
 
   int failures;
   int roomFailures;
+  int lobbyFailures;
+
+  @override
+  Future<BattleLobby> fetchBattleLobby(String lobbyId) {
+    if (lobbyFailures > 0) {
+      lobbyFailures--;
+      return Future.error(_down);
+    }
+    return super.fetchBattleLobby(lobbyId);
+  }
+
   bool failChallenges;
   bool failPosts;
 
@@ -131,11 +145,19 @@ class ScriptedSharing extends FakeSharingRepository {
     this.failures = 0,
     this.failSettings = false,
     this.failSaves = false,
+    this.failRanking = false,
   }) : super(config, clock: () => friendsNow);
 
   int failures;
   bool failSettings;
   bool failSaves;
+  bool failRanking;
+
+  @override
+  Future<CreatorStats> setShowRanking(String quizId, {required bool show}) =>
+      failRanking
+      ? Future.error(_down)
+      : super.setShowRanking(quizId, show: show);
 
   @override
   Future<List<SharedItem>> fetchSharedWithMe() {
@@ -164,6 +186,7 @@ Future<GoRouter> pumpFriends(
   ScriptedGroups? groups,
   ScriptedSharing? sharing,
   bool realSetup = false,
+  bool realLobby = false,
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
   double textScale = 1,
@@ -218,9 +241,29 @@ Future<GoRouter> pumpFriends(
             RouteStub('reader ${state.pathParameters['materialId']}'),
       ),
       GoRoute(
+        path: '/play/battle',
+        builder: (_, _) => const RouteStub('live battle'),
+      ),
+      GoRoute(
         path: '/play/battle/:lobbyId',
+        builder: (_, state) => realLobby
+            ? BattleLobbyScreen(lobbyId: state.pathParameters['lobbyId']!)
+            : RouteStub('battle ${state.pathParameters['lobbyId']}'),
+      ),
+      GoRoute(
+        path: '/play/report/:commentId',
         builder: (_, state) =>
-            RouteStub('battle ${state.pathParameters['lobbyId']}'),
+            RouteStub('report ${state.pathParameters['commentId']}'),
+      ),
+      GoRoute(
+        path: '/friends/insights/:quizId',
+        builder: (_, state) =>
+            CreatorStatsScreen(quizId: state.pathParameters['quizId']!),
+      ),
+      GoRoute(
+        path: '/friends/insights/:quizId/edit',
+        builder: (_, state) =>
+            RouteStub('edit ${state.pathParameters['quizId']}'),
       ),
       ...extraRoutes,
     ],

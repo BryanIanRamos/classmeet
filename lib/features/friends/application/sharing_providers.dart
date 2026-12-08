@@ -25,6 +25,13 @@ final linkPreviewProvider = FutureProvider.autoDispose
           ref.watch(sharingRepositoryProvider).fetchLinkPreview(code),
     );
 
+/// How the student's quiz is doing (CF16).
+final creatorStatsProvider = FutureProvider.autoDispose
+    .family<CreatorStats, String>(
+      (ref, quizId) =>
+          ref.watch(sharingRepositoryProvider).fetchCreatorStats(quizId),
+    );
+
 /// A shared row's title: a challenge reads "Challenge: beat 18/20".
 String sharedTitleOf(SharedItem item) => switch (item.challenge) {
   final c? => 'Challenge: beat ${c.correct}/${c.total}',

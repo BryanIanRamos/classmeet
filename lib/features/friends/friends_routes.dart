@@ -1,15 +1,18 @@
 import 'package:go_router/go_router.dart';
 
+import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import 'presentation/screens/add_friend_screen.dart';
+import 'presentation/screens/creator_stats_screen.dart';
 import 'presentation/screens/friend_requests_screen.dart';
 import 'presentation/screens/friends_screen.dart';
 import 'presentation/screens/group_room_screen.dart';
 import 'presentation/screens/group_thread_screen.dart';
 import 'presentation/screens/shared_link_screen.dart';
 
-/// The Friends tab (v2 CF8–CF12, CF15): the tab root with its lists by `?tab=`,
-/// and the full-screen flows on the root navigator (no bottom nav).
+/// The Friends tab (v2 CF8–CF12, CF15, CF16): the tab root with its lists
+/// by `?tab=`, and the full-screen flows on the root navigator (no bottom
+/// nav).
 final friendsBranch = StatefulShellBranch(
   routes: [
     GoRoute(
@@ -32,6 +35,20 @@ final friendsBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               SharedLinkScreen(code: state.pathParameters['code']!),
+        ),
+        GoRoute(
+          path: 'insights/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              CreatorStatsScreen(quizId: state.pathParameters['quizId']!),
+          routes: [
+            comingSoonRoute(
+              'edit',
+              title: CreatorStatsScreen.editLabel,
+              gapId: 'GAP-57',
+              parentNavigatorKey: rootNavigatorKey,
+            ),
+          ],
         ),
         GoRoute(
           path: 'group/:groupId',

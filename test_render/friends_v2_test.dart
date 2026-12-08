@@ -8,10 +8,12 @@ import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/creator_stats_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/share_quiz_sheet.dart';
+import 'package:classmeet/features/play/presentation/screens/battle_lobby_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +52,8 @@ class _InShell extends StatelessWidget {
 
 /// Friends and sharing v2 (Phase 22): the Friends tab (CF8), Add friend
 /// (CF9), Shared with me (CF10), Groups (CF11), a group's room (CF12), the share sheet over the quiz setup (CF14)
-/// and the shared link preview (CF15), on a Thursday morning.
+/// the shared link preview (CF15), the battle lobby (CF13) and quiz
+/// insights (CF16), on a Thursday morning.
 void main() {
   final thursday = DateTime(2026, 11, 26, 9, 41);
   final overrides = [
@@ -71,6 +74,14 @@ void main() {
     (
       'bf-classes-friends/CF12_group_room',
       const GroupRoomScreen(groupId: ite13SquadId),
+    ),
+    (
+      'bf-classes-friends/CF13_quiz_battle_lobby',
+      const BattleLobbyScreen(lobbyId: sampleBattleLobbyId),
+    ),
+    (
+      'bf-classes-friends/CF16_creator_stats',
+      const CreatorStatsScreen(quizId: sampleQuizId),
     ),
     (
       'bf-classes-friends/CF15_shared_link_preview',

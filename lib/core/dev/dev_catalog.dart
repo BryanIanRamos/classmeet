@@ -131,6 +131,11 @@ class DevCatalog extends StatelessWidget {
       Routes.groupRoom('ite13-review-squad'),
     ),
     (
+      'CF13',
+      'Quiz battle lobby (Start → live battle coming soon; invite copies)',
+      Routes.battleLobby('battle-ite13-midterms'),
+    ),
+    (
       'CF14',
       'Share quiz sheet (the share action on this quiz setup)',
       Routes.quizSetup('intro-computing'),
@@ -139,6 +144,11 @@ class DevCatalog extends StatelessWidget {
       'CF15',
       'Shared link preview (Play now → setup; top players)',
       Routes.sharedLink('7HX2'),
+    ),
+    (
+      'CF16',
+      'Quiz insights (hardest → discussion; ranking toggle; Edit soon)',
+      Routes.quizInsights('intro-computing'),
     ),
     (
       'CP11',
@@ -164,6 +174,7 @@ class DevCatalog extends StatelessWidget {
     Routes.myQuizzes,
     Routes.mistakeQuestion('sample'),
     Routes.reportComment('comment-1'),
+    Routes.editQuiz('intro-computing'),
     Routes.profile,
     Routes.settings,
   ];

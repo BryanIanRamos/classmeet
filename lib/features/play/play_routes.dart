@@ -4,6 +4,7 @@ import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
 import 'presentation/screens/assigned_quiz_start_screen.dart';
+import 'presentation/screens/battle_lobby_screen.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
@@ -74,11 +75,11 @@ final playBranch = StatefulShellBranch(
           gapId: 'GAP-15',
           parentNavigatorKey: rootNavigatorKey,
         ),
-        comingSoonRoute(
-          'battle/:lobbyId',
-          title: 'Quiz battle',
-          gapId: 'GAP-15',
+        GoRoute(
+          path: 'battle/:lobbyId',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              BattleLobbyScreen(lobbyId: state.pathParameters['lobbyId']!),
         ),
         comingSoonRoute(
           'leaderboard',

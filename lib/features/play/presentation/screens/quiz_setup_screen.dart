@@ -35,8 +35,8 @@ import '../widgets/quiz_pill.dart';
 /// question (124), so Back from the run goes to where the setup was opened.
 /// Quiz Battle has no run yet (GAP-15): it opens its coming-soon page. The
 /// note about chapters belongs to Reviewer Quest, so it shows with that mode
-/// only. A quiz the student made has a share action in the bar ("Share
-/// quiz", CF14). A quiz that fails to load (or an unknown id) shows an [ErrorState];
+/// only. A quiz the student made has insights and share actions in the
+/// bar ("Quiz insights", CF16; "Share quiz", CF14). A quiz that fails to load (or an unknown id) shows an [ErrorState];
 /// a failed start a notice above the button (provisional, GAP-21).
 ///
 /// The design titles the modes "Source material / Choose the material you
@@ -66,6 +66,8 @@ class QuizSetupScreen extends ConsumerWidget {
       'Complete chapters and earn progress toward a boss challenge.';
   static const shareLabel = 'Share quiz';
   static const shareKey = ValueKey('quiz-setup-share');
+  static const insightsLabel = 'Quiz insights';
+  static const insightsKey = ValueKey('quiz-setup-insights');
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -120,6 +122,13 @@ class QuizSetupScreen extends ConsumerWidget {
               title: quiz.value?.title,
               onBack: () => _back(context),
               trailing: [
+                if (canShare)
+                  AppNavbarItem.icon(
+                    key: insightsKey,
+                    icon: AppIcons.chartNoAxesColumnIncreasing,
+                    semanticLabel: insightsLabel,
+                    onTap: () => context.push(Routes.quizInsights(quizId)),
+                  ),
                 if (canShare)
                   AppNavbarItem.icon(
                     key: shareKey,
