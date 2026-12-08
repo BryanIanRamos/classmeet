@@ -74,6 +74,14 @@ String dayRangeOf(DateTime start, DateTime end) =>
     ? '${monthDay(start)}–${end.day}'
     : '${monthDay(start)} – ${monthDay(end)}';
 
+/// "3h 40m", "2h", "45m" (AP11 study time).
+String hoursMinutesOf(int minutes) {
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '${m}m';
+  return m == 0 ? '${h}h' : '${h}h ${m}m';
+}
+
 /// Whether [a] and [b] fall on the same calendar day.
 bool sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

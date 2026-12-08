@@ -96,6 +96,16 @@ class DevCatalog extends StatelessWidget {
       Routes.topicMastery('ite13'),
     ),
     (
+      'AP11',
+      'Weekly recap (Plan my week → AP6; Share copies)',
+      Routes.weeklyRecap,
+    ),
+    (
+      'AP12',
+      'Deadlines and projects (tick tasks; Add deadline → AP7)',
+      Routes.deadlines,
+    ),
+    (
       'CP11',
       'Not enough Talons (CP10 shows when a run fails)',
       Routes.quizShort,

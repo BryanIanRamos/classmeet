@@ -8,9 +8,11 @@ import 'package:classmeet/data/fakes/samples/study_plan_samples.dart';
 import 'package:classmeet/data/models/learning_progress.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/planner/application/planner_providers.dart';
+import 'package:classmeet/features/planner/presentation/screens/deadlines_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/learning_progress_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/study_planner_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/topic_mastery_screen.dart';
+import 'package:classmeet/features/planner/presentation/screens/weekly_recap_screen.dart';
 import 'package:classmeet/features/planner/presentation/widgets/mastery_trend_chart.dart';
 import 'package:classmeet/features/planner/presentation/widgets/topic_mastery_bar.dart';
 import 'package:flutter/material.dart';
@@ -122,12 +124,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Weekly recap · Nov 20–26'));
       await tester.pumpAndSettle();
-      expect(stubOf('recap'), findsOneWidget);
+      expect(find.text(WeeklyRecapScreen.heading), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text(LearningProgressScreen.deadlinesTitle));
       await tester.pumpAndSettle();
-      expect(stubOf('deadlines'), findsOneWidget);
+      expect(find.text(DeadlinesScreen.addLabel), findsOneWidget);
     });
 
     testWidgets('the planner bar action opens it', (tester) async {

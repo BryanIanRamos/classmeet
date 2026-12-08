@@ -14,10 +14,12 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/data/repositories/study_plan_repository.dart';
 import 'package:classmeet/features/planner/presentation/screens/add_exam_screen.dart';
+import 'package:classmeet/features/planner/presentation/screens/deadlines_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/exam_plan_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/learning_progress_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/study_planner_screen.dart';
 import 'package:classmeet/features/planner/presentation/screens/topic_mastery_screen.dart';
+import 'package:classmeet/features/planner/presentation/screens/weekly_recap_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -30,9 +32,9 @@ import '../study/classes_test_helpers.dart';
 /// next Tuesday).
 final plannerNow = DateTime(2026, 11, 26, 9, 41);
 
-/// A planner whose items fail [failures] times, whose saves can fail, whose
-/// subjects can be replaced, and whose today can be all done. It records
-/// the last draft it was sent.
+/// A planner whose items fail [failures] times, whose saves and ticks can
+/// fail, whose subjects can be replaced, and whose today can be all done.
+/// It records the last draft it was sent.
 class ScriptedPlan extends FakeStudyPlanRepository {
   ScriptedPlan({
     FakeConfig config = FakeConfig.instant,
@@ -40,12 +42,14 @@ class ScriptedPlan extends FakeStudyPlanRepository {
     this.failSaves = false,
     this.subjects,
     this.allDoneToday = false,
+    this.failTicks = false,
   }) : super(config, clock: () => plannerNow);
 
   int failures;
   bool failSaves;
   final List<PlanSubject>? subjects;
   final bool allDoneToday;
+  bool failTicks;
   ExamDraft? lastDraft;
 
   @override
@@ -66,6 +70,22 @@ class ScriptedPlan extends FakeStudyPlanRepository {
     lastDraft = draft;
     if (failSaves) return Future.error(const RepositoryException('save down'));
     return super.addExam(draft);
+  }
+
+  @override
+  Future<PlannedTask> setTaskDone(String taskId, {required bool done}) {
+    if (failTicks) return Future.error(const RepositoryException('tick down'));
+    return super.setTaskDone(taskId, done: done);
+  }
+
+  @override
+  Future<PlannedProject> setProjectTaskDone(
+    String projectId,
+    String taskId, {
+    required bool done,
+  }) {
+    if (failTicks) return Future.error(const RepositoryException('tick down'));
+    return super.setProjectTaskDone(projectId, taskId, done: done);
   }
 
   @override
@@ -125,11 +145,11 @@ Future<GoRouter> pumpPlanner(
       ),
       GoRoute(
         path: Routes.weeklyRecap,
-        builder: (_, _) => const RouteStub('recap'),
+        builder: (_, _) => const WeeklyRecapScreen(),
       ),
       GoRoute(
         path: Routes.deadlines,
-        builder: (_, _) => const RouteStub('deadlines'),
+        builder: (_, _) => const DeadlinesScreen(),
       ),
       GoRoute(
         path: '/study/flashcards/:deckId',

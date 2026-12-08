@@ -45,6 +45,13 @@ void main() {
     );
   });
 
+  test('hours and minutes', () {
+    expect(hoursMinutesOf(220), '3h 40m');
+    expect(hoursMinutesOf(120), '2h');
+    expect(hoursMinutesOf(45), '45m');
+    expect(hoursMinutesOf(0), '0m');
+  });
+
   test('how far ahead', () {
     final now = DateTime(2026, 12, 8, 15, 30);
     expect(daysUntil(DateTime(2026, 12, 17, 8), now), 9);

@@ -97,3 +97,9 @@ List<PlannerItem> dueThisWeekOf(List<PlannerItem> items, DateTime now) {
       if (!item.dueAt.isBefore(now) && item.dueAt.isBefore(end)) item,
   ];
 }
+
+/// AP11 "Next week": the exam to get ready for among those due this week
+/// ([dueThisWeekOf]), a midterm, finals or board exam first ([focusExamOf]);
+/// null when none is.
+PlannedExam? nextWeekExamOf(List<PlannerItem> items, DateTime now) =>
+    focusExamOf(dueThisWeekOf(items, now), now);
