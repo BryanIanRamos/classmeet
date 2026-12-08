@@ -5,6 +5,7 @@ import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
 import 'presentation/screens/class_page_screen.dart';
+import 'presentation/screens/class_quiz_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
 import 'presentation/screens/flashcards_screen.dart';
@@ -50,6 +51,16 @@ final studyBranch = StatefulShellBranch(
             classId: state.pathParameters['classId']!,
             tab: state.uri.queryParameters['tab'],
           ),
+          routes: [
+            GoRoute(
+              path: 'quiz/:classQuizId',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ClassQuizScreen(
+                classId: state.pathParameters['classId']!,
+                classQuizId: state.pathParameters['classQuizId']!,
+              ),
+            ),
+          ],
         ),
         GoRoute(
           path: 'course/:courseId',

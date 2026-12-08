@@ -77,6 +77,7 @@ abstract final class AppIcons {
   static const search = LucideIcons.search;
   static const sendHorizontal = LucideIcons.sendHorizontal;
   static const shieldCheck = LucideIcons.shieldCheck;
+  static const shuffle = LucideIcons.shuffle;
   static const skipBack = LucideIcons.skipBack;
   static const skipForward = LucideIcons.skipForward;
   static const smile = LucideIcons.smile;
@@ -85,6 +86,7 @@ abstract final class AppIcons {
   static const squarePen = LucideIcons.squarePen;
   static const star = LucideIcons.star;
   static const swords = LucideIcons.swords;
+  static const timer = LucideIcons.timer;
   static const trash2 = LucideIcons.trash2;
   static const trendingUp = LucideIcons.trendingUp;
   static const triangleAlert = LucideIcons.triangleAlert;
@@ -152,6 +154,7 @@ abstract final class AppIcons {
     'search': search,
     'send-horizontal': sendHorizontal,
     'shield-check': shieldCheck,
+    'shuffle': shuffle,
     'skip-back': skipBack,
     'skip-forward': skipForward,
     'smile': smile,
@@ -160,6 +163,7 @@ abstract final class AppIcons {
     'square-pen': squarePen,
     'star': star,
     'swords': swords,
+    'timer': timer,
     'trash-2': trash2,
     'trending-up': trendingUp,
     'triangle-alert': triangleAlert,

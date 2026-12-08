@@ -5,13 +5,14 @@ import 'package:classmeet/features/home/presentation/screens/join_class_preview_
 import 'package:classmeet/features/home/presentation/screens/joined_class_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/scan_class_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/class_page_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/class_quiz_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'render_harness.dart';
 
 /// The join flow v2 (20.2): scan (CS1, CS2), preview (CF1), joined (CS3);
-/// the class page (20.3): stream (CF2).
+/// the class page (20.3): stream (CF2) and an assigned quiz (CF5).
 void main() {
   for (final (name, page) in <(String, Widget)>[
     (
@@ -34,6 +35,10 @@ void main() {
     (
       'bf-classes-friends/CF2_class_stream',
       const ClassPageScreen(classId: 'ite13'),
+    ),
+    (
+      'bf-classes-friends/CF5_assigned_quiz',
+      const ClassQuizScreen(classId: 'ite13', classQuizId: 'ite13-quiz-4'),
     ),
   ]) {
     testWidgets(name, (tester) async {
