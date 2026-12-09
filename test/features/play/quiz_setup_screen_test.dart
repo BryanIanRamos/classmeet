@@ -12,6 +12,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
+import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_run_screen.dart';
@@ -175,6 +176,23 @@ void main() {
       expect(attempts.starts, isEmpty);
       expect(location(tester), Routes.streakRun('intro-computing'));
       expect(find.byType(StreakRunScreen), findsOneWidget);
+    });
+
+    testWidgets('Boss Fight opens the fight itself, with no attempt', (
+      tester,
+    ) async {
+      final attempts = await _open(tester);
+      final row = find.byKey(const ValueKey('mode-bossFight'));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(_selected(tester), [GameMode.bossFight]);
+      expect(find.text(QuizSetupScreen.bossNote), findsOneWidget);
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      expect(attempts.starts, isEmpty);
+      expect(location(tester), Routes.bossFight('intro-computing'));
+      expect(find.byType(BossFightScreen), findsOneWidget);
     });
 
     testWidgets('a double tap starts one run', (tester) async {

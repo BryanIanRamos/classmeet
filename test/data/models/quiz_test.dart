@@ -58,20 +58,29 @@ void main() {
       'Streak Run',
       'Reviewer Quest',
       'Quiz Battle',
+      'Boss Fight',
     ]);
     expect(GameMode.values.map((e) => e.caption), [
       'Learn at your pace',
       'Keep the combo alive',
       'Adventure mode',
       'Challenge friends',
+      'Answer to attack',
     ]);
     expect(GameMode.values.map((e) => e.longCaption), [
       'Practice with explanations after every answer',
       'Earn bonus points for consecutive correct answers',
       'Clear challenges and reach the chapter boss',
       'Practice and challenge with friends',
+      'Right answers hit the boss, and it changes the question type',
     ]);
-    expect(GameMode.values.map((e) => e.isDesigned), [true, true, true, false]);
+    expect(GameMode.values.map((e) => e.isDesigned), [
+      true,
+      true,
+      true,
+      false,
+      true,
+    ]);
   });
 
   test('GameSettings', () {

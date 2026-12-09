@@ -5,6 +5,7 @@ import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/display/app_illustration.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/features/play/presentation/widgets/play_hub_mode_card.dart';
+import 'package:classmeet/features/play/presentation/widgets/play_hub_mode_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -92,7 +93,7 @@ void main() {
         GameMode.reviewerQuest: AppIcons.swords,
         GameMode.quizBattle: AppIcons.gamepad2,
       };
-      for (final mode in GameMode.values) {
+      for (final mode in PlayHubModeGrid.modes) {
         await _pump(tester, mode);
         expect(find.byIcon(icons[mode]!), findsOneWidget, reason: mode.name);
         expect(find.text(mode.label), findsOneWidget, reason: mode.name);

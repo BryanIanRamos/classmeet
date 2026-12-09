@@ -10,12 +10,13 @@ import '../../../../core/widgets/selection/app_radio.dart';
 import '../../../../data/models/quiz.dart';
 
 /// The icon of a game mode: book-open, flame, swords and gamepad-2 (122,
-/// 123, 124).
+/// 123, 124), and zap for Boss Fight (D-31).
 IconData gameModeIcon(GameMode mode) => switch (mode) {
   GameMode.standard => AppIcons.bookOpen,
   GameMode.streakRun => AppIcons.flame,
   GameMode.reviewerQuest => AppIcons.swords,
   GameMode.quizBattle => AppIcons.gamepad2,
+  GameMode.bossFight => AppIcons.zap,
 };
 
 /// A game mode on the quiz setup (frame 123, "Frame 28"): its icon (24,

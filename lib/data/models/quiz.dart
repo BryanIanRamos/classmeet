@@ -106,7 +106,8 @@ final class Question {
   );
 }
 
-/// Game mode cards and rows (122, 123). Quiz Battle is not designed (GAP-15).
+/// Game mode cards and rows (122, 123). Quiz Battle is not designed (GAP-15);
+/// Boss Fight is ClassMeet's own (D-31).
 enum GameMode {
   standard(
     'Standard',
@@ -131,6 +132,15 @@ enum GameMode {
     'Challenge friends',
     'Practice and challenge with friends',
     false,
+  ),
+
+  /// ClassMeet's own mode, with no Figma frame (D-31): it is playable, so
+  /// it counts as designed.
+  bossFight(
+    'Boss Fight',
+    'Answer to attack',
+    'Right answers hit the boss, and it changes the question type',
+    true,
   );
 
   const GameMode(this.label, this.caption, this.longCaption, this.isDesigned);

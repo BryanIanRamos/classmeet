@@ -5,6 +5,7 @@ import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
 import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/battle_lobby_screen.dart';
+import 'presentation/screens/boss_fight_screen.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
@@ -87,6 +88,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               StreakRunScreen(quizId: state.pathParameters['quizId']!),
+        ),
+        GoRoute(
+          path: 'boss-fight/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              BossFightScreen(quizId: state.pathParameters['quizId']!),
         ),
         comingSoonRoute(
           'leaderboard',

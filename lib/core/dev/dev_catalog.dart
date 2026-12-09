@@ -267,6 +267,14 @@ class DevCatalog extends StatelessWidget {
     ),
   ];
 
+  /// ClassMeet's own pages, with no Figma frame, as (title, location).
+  static final extras = <(String, String)>[
+    (
+      'Boss Fight (D-31: answer to attack; each hit changes the mode)',
+      Routes.bossFight('intro-computing'),
+    ),
+  ];
+
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
   static final gapPaths = <String>[
     Routes.terms,
@@ -331,6 +339,13 @@ class DevCatalog extends StatelessWidget {
                   ),
                   for (final (frames, title, location) in v2RunStates)
                     _Link(title: '$frames  $title', location: location),
+                  const SizedBox(height: AppSpacing.md),
+                  const SectionHeader(
+                    title: 'Extras',
+                    subtitle: 'ClassMeet pages with no Figma frame.',
+                  ),
+                  for (final (title, location) in extras)
+                    _Link(title: title, location: location),
                   const SizedBox(height: AppSpacing.md),
                   const SectionHeader(
                     title: 'Gaps',

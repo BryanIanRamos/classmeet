@@ -162,6 +162,7 @@ final allPaths = [
   Routes.editQuiz('intro-computing'),
   Routes.battleLobby('battle-ite13-midterms'),
   Routes.streakRun('intro-computing'),
+  Routes.bossFight('intro-computing'),
   Routes.classPage('ite13'),
   Routes.classPage('ite13', tab: 'materials'),
   Routes.classPage('ite13', tab: 'quizzes'),

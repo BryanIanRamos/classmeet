@@ -50,7 +50,7 @@ void main() {
       await _pump(tester);
 
       final tops = [
-        for (final mode in GameMode.values)
+        for (final mode in PlayHubModeGrid.modes)
           tester.getTopLeft(find.text(mode.label)),
       ];
       // Standard, Streak Run / Reviewer Quest, Quiz Battle: left to right,
@@ -60,7 +60,7 @@ void main() {
       expect(tops[0].dx, lessThan(tops[1].dx));
       expect(tops[2].dx, lessThan(tops[3].dx));
       expect(tops[2].dy, greaterThan(tops[0].dy));
-      expect(GameMode.values, [
+      expect(PlayHubModeGrid.modes, [
         GameMode.standard,
         GameMode.streakRun,
         GameMode.reviewerQuest,
@@ -74,16 +74,16 @@ void main() {
       final picked = <GameMode>[];
       await _pump(tester, onSelect: picked.add);
 
-      for (final mode in GameMode.values) {
+      for (final mode in PlayHubModeGrid.modes) {
         await tester.tap(_card(mode));
       }
-      expect(picked, GameMode.values);
+      expect(picked, PlayHubModeGrid.modes);
     });
 
     testWidgets('without a callback every card is static', (tester) async {
       await _pump(tester);
 
-      for (final mode in GameMode.values) {
+      for (final mode in PlayHubModeGrid.modes) {
         expect(
           find.descendant(
             of: _card(mode),

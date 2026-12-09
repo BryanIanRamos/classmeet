@@ -6,8 +6,9 @@ import '../../../../data/models/quiz.dart';
 import 'play_hub_mode_card.dart';
 
 /// The four game modes of the Play hub (frame 122, "Frame 1193"): two rows of
-/// two [PlayHubModeCard]s, in the order of [GameMode.values] (Standard and
-/// Streak Run, then Reviewer Quest and Quiz Battle).
+/// two [PlayHubModeCard]s, in the order of [modes] (Standard and Streak Run,
+/// then Reviewer Quest and Quiz Battle). Boss Fight (D-31) is not in the
+/// frame; it is picked on the quiz setup.
 ///
 /// 394×218 on the 428 frame: the cards of a row share the width, 8 apart, and
 /// the rows are 16 apart. Both cards of a row take the height of the taller
@@ -32,6 +33,14 @@ class PlayHubModeGrid extends StatelessWidget {
     GameMode.quizBattle: AppImages.playModeQuizBattle,
   };
 
+  /// The modes of frame 122, in its order.
+  static const modes = [
+    GameMode.standard,
+    GameMode.streakRun,
+    GameMode.reviewerQuest,
+    GameMode.quizBattle,
+  ];
+
   final ValueChanged<GameMode>? onSelect;
 
   /// Card art by mode; a mode without an entry shows the plain card.
@@ -51,7 +60,6 @@ class PlayHubModeGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const modes = GameMode.values;
     final select = onSelect;
     Widget cell(GameMode mode) => Expanded(
       child: PlayHubModeCard(

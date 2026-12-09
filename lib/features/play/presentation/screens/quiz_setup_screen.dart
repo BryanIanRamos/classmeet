@@ -64,6 +64,9 @@ class QuizSetupScreen extends ConsumerWidget {
   static const modeSubheading = 'Choose how you want to play';
   static const questNote =
       'Complete chapters and earn progress toward a boss challenge.';
+  static const bossNote =
+      'Answer right to attack the boss. After every hit it changes the '
+      'question type, so be ready for anything.';
   static const shareLabel = 'Share quiz';
   static const shareKey = ValueKey('quiz-setup-share');
   static const insightsLabel = 'Quiz insights';
@@ -90,6 +93,11 @@ class QuizSetupScreen extends ConsumerWidget {
     // Streak Run plays the quiz's questions itself (PP6), with no attempt.
     if (ref.read(provider).mode == GameMode.streakRun) {
       context.pushReplacement(Routes.streakRun(args.quizId));
+      return;
+    }
+    // So does Boss Fight (D-31).
+    if (ref.read(provider).mode == GameMode.bossFight) {
+      context.pushReplacement(Routes.bossFight(args.quizId));
       return;
     }
     final attempt = await ref.read(provider.notifier).start();
@@ -234,6 +242,10 @@ class QuizSetupScreen extends ConsumerWidget {
                 if (setup.mode == GameMode.reviewerQuest) ...[
                   const SizedBox(height: gap),
                   const _Note(text: questNote),
+                ],
+                if (setup.mode == GameMode.bossFight) ...[
+                  const SizedBox(height: gap),
+                  const _Note(text: bossNote),
                 ],
                 if (setup.failed) ...[
                   const SizedBox(height: gap),

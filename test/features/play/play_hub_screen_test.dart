@@ -92,7 +92,7 @@ void main() {
       // The four modes, with their captions.
       expect(find.text('Choose your game mode'), findsOneWidget);
       expect(find.text('4 modes'), findsOneWidget);
-      for (final mode in GameMode.values) {
+      for (final mode in PlayHubModeGrid.modes) {
         expect(
           find.descendant(of: _mode(mode), matching: find.text(mode.label)),
           findsOneWidget,
@@ -234,7 +234,7 @@ void main() {
       expect(find.text("Let's play!"), findsOneWidget);
       expect(find.text('Study points'), findsOneWidget);
       expect(find.text('Talon credits'), findsOneWidget);
-      for (final mode in GameMode.values) {
+      for (final mode in PlayHubModeGrid.modes) {
         expect(_mode(mode), findsOneWidget, reason: mode.name);
       }
       // No week, no quiz to continue, no quizzes.
@@ -363,7 +363,7 @@ void main() {
   });
 
   group('PlayHubScreen (122): where it goes', () {
-    for (final mode in GameMode.values.where((m) => m.isDesigned)) {
+    for (final mode in PlayHubModeGrid.modes.where((m) => m.isDesigned)) {
       testWidgets('${mode.label} opens the setup of the quiz in that mode', (
         tester,
       ) async {

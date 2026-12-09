@@ -311,7 +311,7 @@ class _Sections extends StatelessWidget {
         const SizedBox(height: PlayHubScreen.sectionGap),
         PlayHubSectionHeader(
           title: PlayHubScreen.modesTitle,
-          trailing: countNoun(GameMode.values.length, 'mode'),
+          trailing: countNoun(PlayHubModeGrid.modes.length, 'mode'),
         ),
         const SizedBox(height: PlayHubScreen.sectionGap),
         PlayHubModeGrid(onSelect: (mode) => onOpen(modeRoute(mode, target))),

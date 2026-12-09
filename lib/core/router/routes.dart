@@ -219,6 +219,10 @@ abstract final class Routes {
   /// A Streak Run on a quiz (PP6, results PP7), from its setup in the
   /// Streak Run mode.
   static String streakRun(String quizId) => '/play/streak-run/$quizId';
+
+  /// A Boss Fight on a quiz (D-31, no Figma frame), from its setup in the
+  /// Boss Fight mode.
+  static String bossFight(String quizId) => '/play/boss-fight/$quizId';
   static const leaderboard = '/play/leaderboard';
   static String quizSetup(String quizId, {String? mode}) =>
       '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';
