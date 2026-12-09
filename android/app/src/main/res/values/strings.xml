@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The "Study streak" home-screen widget (13.7, AP5). -->
+    <string name="widget_streak_label">Study streak</string>
+    <string name="widget_streak_description">Your study streak and this week\'s study days.</string>
+    <!-- Before the app has opened once. -->
+    <string name="widget_streak_title_empty">Study streak</string>
+    <string name="widget_streak_today_empty">Open ClassMeet to start</string>
+</resources>

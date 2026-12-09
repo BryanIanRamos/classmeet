@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A day of the "Study streak" widget's week, and the gap after it. -->
+    <dimen name="widget_day_size">22dp</dimen>
+    <dimen name="widget_day_gap">4dp</dimen>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Study streak" widget's card (AP5): Sage-100, radius 24. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_sage100" />
+    <corners android:radius="24dp" />
+</shape>
