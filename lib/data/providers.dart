@@ -28,6 +28,7 @@ import 'fakes/fake_profile_repository.dart';
 import 'fakes/fake_quest_repository.dart';
 import 'fakes/fake_quiz_repository.dart';
 import 'fakes/fake_reader_repository.dart';
+import 'fakes/fake_review_center_repository.dart';
 import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_sharing_repository.dart';
 import 'fakes/fake_study_plan_repository.dart';
@@ -55,6 +56,7 @@ import 'repositories/profile_repository.dart';
 import 'repositories/quest_repository.dart';
 import 'repositories/quiz_repository.dart';
 import 'repositories/reader_repository.dart';
+import 'repositories/review_center_repository.dart';
 import 'repositories/search_repository.dart';
 import 'repositories/sharing_repository.dart';
 import 'repositories/study_plan_repository.dart';
@@ -137,6 +139,11 @@ final classroomRepositoryProvider = Provider<ClassroomRepository>(
 /// The class code "Try sample code" on Scan class QR (CS1) uses, standing in
 /// for a scan until the camera arrives (10.4).
 final sampleClassCodeProvider = Provider<String>((ref) => joinableClassCode);
+
+/// The review centers the student is in (CF7).
+final reviewCenterRepositoryProvider = Provider<ReviewCenterRepository>(
+  (ref) => FakeReviewCenterRepository(_fakeConfig(ref), clock: _clock(ref)),
+);
 final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
   (ref) => FakeStudyPlanRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
