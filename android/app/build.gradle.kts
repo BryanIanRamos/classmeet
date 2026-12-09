@@ -18,7 +18,7 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.classmeet"
+    namespace = "app.classmeet"
     // flutter_local_notifications 23 (study reminders) needs 37; Flutter's
     // default is 36.
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
@@ -33,7 +33,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.classmeet"
+        applicationId = "app.classmeet"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

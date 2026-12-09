@@ -1,4 +1,4 @@
-package com.example.classmeet
+package app.classmeet
 
 import io.flutter.embedding.android.FlutterActivity
 

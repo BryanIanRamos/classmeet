@@ -82,5 +82,5 @@ diff: drop a launcher-icons change to `ios/Runner.xcodeproj/project.pbxproj`
 4. For APKs to install directly, one per processor type:
    `flutter build apk --release --split-per-abi`.
 
-The application id is still `com.example.classmeet`. Google Play rejects
-`com.example` ids, so it has to change before the first upload.
+The application id is `app.classmeet` (iOS and macOS bundle id too). It
+cannot change once the app is on Google Play.

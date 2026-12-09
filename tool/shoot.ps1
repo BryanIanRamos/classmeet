@@ -43,7 +43,7 @@ try {
   & $adb -s $Device shell wm density $density | Out-Null
   # Stop any running instance first, so the capture can't show the previous
   # route (the first shots of a session came out stale without this).
-  & $adb -s $Device shell am force-stop com.example.classmeet | Out-Null
+  & $adb -s $Device shell am force-stop app.classmeet | Out-Null
 
   $runArgs = @(
     'run', '-d', $Device,
