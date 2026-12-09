@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/app_retry.dart';
+import 'data/device/android_home_screen_widgets.dart';
 import 'data/device/camera_code_scanner.dart';
 import 'data/device/device_note_picker.dart';
 import 'data/device/local_study_reminders.dart';
@@ -19,7 +20,8 @@ Future<void> main() async {
   // The phone reads Listen aloud (10.5), takes photos of notes (10.3),
   // schedules study reminders (10.6) and scans class QR codes (10.4);
   // desktop builds have none of these, so they stay silent, choose image
-  // files, schedule nothing and show the drawn viewfinder.
+  // files, schedule nothing and show the drawn viewfinder. Android also
+  // keeps the "Study streak" home-screen widget up to date (13.7).
   final isPhone =
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
@@ -33,6 +35,10 @@ Future<void> main() async {
           studyRemindersProvider.overrideWithValue(LocalStudyReminders()),
         if (isPhone)
           codeScannerProvider.overrideWithValue(const CameraCodeScanner()),
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+          homeScreenWidgetsProvider.overrideWithValue(
+            const AndroidHomeScreenWidgets(),
+          ),
         notePickerProvider.overrideWith(
           (ref) => DeviceNotePicker(hasCamera: isPhone),
         ),

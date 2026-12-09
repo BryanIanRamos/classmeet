@@ -9,6 +9,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/layout/status_scaffold.dart';
 import '../../application/home_providers.dart';
+import '../../application/streak_widget_sync.dart';
 import '../widgets/streak_freeze_card.dart';
 import '../widgets/streak_hero_card.dart';
 import '../widgets/streak_week_card.dart';
@@ -37,6 +38,8 @@ class StudyStreakScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final streak = ref.watch(streakProvider);
     final today = ref.watch(clockProvider)();
+    // The home-screen widget opens this page; keep it in step (13.7).
+    ref.watch(streakWidgetSyncProvider);
 
     final Widget card;
     final List<Widget> children;

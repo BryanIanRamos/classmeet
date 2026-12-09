@@ -15,6 +15,7 @@ import '../../../../data/models/quest.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/widgets/profile_header.dart';
 import '../../application/home_providers.dart';
+import '../../application/streak_widget_sync.dart';
 import '../widgets/daily_progress_card.dart';
 import '../widgets/home_goal_card.dart';
 import '../widgets/home_material_card.dart';
@@ -89,6 +90,8 @@ class HomeDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
     final summary = ref.watch(homeSummaryProvider);
+    // From here on the home-screen widget follows the streak (13.7).
+    ref.watch(streakWidgetSyncProvider);
     final goals = ref.watch(upcomingGoalsProvider).value ?? const [];
     // Also the "Continue studying" target.
     final materials = ref.watch(inProgressMaterialsProvider).value ?? const [];

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/clock.dart';
 import '../core/env.dart';
 import 'device/code_scanner.dart';
+import 'device/home_screen_widgets.dart';
 import 'device/note_picker.dart';
 import 'device/speech_engine.dart';
 import 'device/study_reminders.dart';
@@ -105,6 +106,13 @@ final codeScannerProvider = Provider<CodeScanner>(
 /// schedule), fresh per container.
 final studyRemindersProvider = Provider<StudyReminders>(
   (ref) => SilentStudyReminders(),
+);
+
+/// The home-screen widgets (13.7). Android's are chosen in `main`; this
+/// default shows nothing (tests, renders, desktop and iOS builds), fresh per
+/// container.
+final homeScreenWidgetsProvider = Provider<HomeScreenWidgets>(
+  (ref) => SilentHomeScreenWidgets(),
 );
 
 // Home, profile and onboarding.
