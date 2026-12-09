@@ -94,6 +94,11 @@ Future<GoRouter> pumpStudy(
             RouteStub('class ${state.pathParameters['classId']}'),
       ),
       GoRoute(
+        path: '/study/review-center/:centerId',
+        builder: (_, state) =>
+            RouteStub('review center ${state.pathParameters['centerId']}'),
+      ),
+      GoRoute(
         path: '/study/course/:courseId',
         builder: (_, state) =>
             CourseOverviewScreen(courseId: state.pathParameters['courseId']!),

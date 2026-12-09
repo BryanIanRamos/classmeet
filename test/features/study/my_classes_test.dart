@@ -4,6 +4,7 @@ import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/data/fakes/fake_review_center_repository.dart';
 import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/study/application/classes_providers.dart';
@@ -11,6 +12,7 @@ import 'package:classmeet/features/study/presentation/widgets/classes_filter_bar
 import 'package:classmeet/features/study/presentation/widgets/classes_header.dart';
 import 'package:classmeet/features/study/presentation/widgets/classes_row.dart';
 import 'package:classmeet/features/study/presentation/widgets/my_classes_tab.dart';
+import 'package:classmeet/features/study/presentation/widgets/review_center_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -389,6 +391,87 @@ void main() {
       expect(find.byType(MyClassesTab), findsNothing);
       await tester.pump(const Duration(seconds: 2)); // the answer lands
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('review centers (INC-50)', () {
+    final centerRow = find.byType(ReviewCenterRow);
+
+    Future<void> showCenters(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        centerRow,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('lists CPA Review Butuan under the classes', (tester) async {
+      await pumpStudy(tester);
+      await showCenters(tester);
+      expect(find.text('Review centers'), findsOneWidget);
+      expect(find.text('CPA Review Butuan'), findsOneWidget);
+      expect(
+        find.text('Organization · Batch 2027 · May board exam'),
+        findsOneWidget,
+      );
+      expect(find.text('214 days to the board exam'), findsOneWidget);
+      // Below the last class, in a row as tall as a class row.
+      expect(
+        tester.getTopLeft(centerRow).dy,
+        greaterThan(tester.getBottomLeft(_row('it111')).dy),
+      );
+      expect(tester.getSize(centerRow).height, 100);
+    });
+
+    testWidgets('a row opens the review center (CF7)', (tester) async {
+      final router = await pumpStudy(tester);
+      await showCenters(tester);
+      await tester.tap(centerRow);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('stub: review center cpa-review-butuan'),
+        findsOneWidget,
+      );
+      expect(location(router), Routes.reviewCenter('cpa-review-butuan'));
+    });
+
+    testWidgets('"New updates" hides them', (tester) async {
+      await pumpStudy(tester);
+      await tester.tap(_chipUpdates);
+      await tester.pumpAndSettle();
+      expect(find.text('Review centers'), findsNothing);
+      expect(centerRow, findsNothing);
+    });
+
+    testWidgets('hidden when they fail to load; the classes still show', (
+      tester,
+    ) async {
+      await pumpStudy(
+        tester,
+        overrides: [
+          reviewCenterRepositoryProvider.overrideWithValue(
+            FakeReviewCenterRepository(errorConfig),
+          ),
+        ],
+      );
+      expect(_listedIds(tester), ['ite13', 'csc126', 'it111']);
+      expect(find.text('Review centers'), findsNothing);
+      expect(centerRow, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hidden when there are none', (tester) async {
+      await pumpStudy(
+        tester,
+        overrides: [
+          reviewCenterRepositoryProvider.overrideWithValue(
+            FakeReviewCenterRepository(emptyConfig),
+          ),
+        ],
+      );
+      expect(_listedIds(tester), isNotEmpty);
+      expect(find.text('Review centers'), findsNothing);
     });
   });
 
