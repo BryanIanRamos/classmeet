@@ -130,6 +130,8 @@ class ClassPageScreen extends ConsumerWidget {
   Widget _page(BuildContext context, WidgetRef ref, StudyClass studyClass) {
     final selected = ClassTab.of(tab);
     final tabBar = ClassTabBar(
+      tabs: ClassTab.values,
+      labelOf: (t) => t.label,
       selected: selected,
       onSelected: (t) {
         if (t != selected) _select(context, t);

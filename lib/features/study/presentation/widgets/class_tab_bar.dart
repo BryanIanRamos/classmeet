@@ -5,37 +5,41 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/layout/app_tap_target.dart';
-import '../../application/class_page_providers.dart';
 
-/// The tab bar of a class page (CF2–CF6): Stream · Materials · Quizzes ·
-/// People in equal quarters, each label over a line: the selected one 3
-/// Sage-500, the others 1 Grey-50.
+/// The lo-fi tab bar of a class page (CF2–CF6: Stream · Materials ·
+/// Quizzes · People) and of a review center (CF7: Programs · Schedule · Mock
+/// exams · News): [tabs] in equal parts, each label over a line: the
+/// selected one 3 Sage-500, the others 1 Grey-50.
 ///
 /// Not [AppTabs]: its underline tabs (screens 92, 93) set 16 pt labels 12
 /// in from each side, so "Materials" does not fit a quarter of the page,
 /// even at 428. Drawn 13/700 Grey-900 selected and 13/500 Grey-500 (lo-fi,
 /// INC-86), the labels map to B3 bold and B4; 8 between label and line,
 /// lines radius 2, top-aligned. Long labels end in an ellipsis.
-class ClassTabBar extends StatelessWidget {
+class ClassTabBar<T extends Enum> extends StatelessWidget {
   const ClassTabBar({
     super.key,
+    required this.tabs,
+    required this.labelOf,
     required this.selected,
     required this.onSelected,
   });
 
-  final ClassTab selected;
-  final ValueChanged<ClassTab> onSelected;
+  final List<T> tabs;
+  final String Function(T tab) labelOf;
+  final T selected;
+  final ValueChanged<T> onSelected;
 
   static const selectedLineHeight = 3.0;
   static const lineHeight = 1.0;
   static const _lineRadius = Radius.circular(2);
 
   /// The tab box for [tab].
-  static ValueKey<String> keyOf(ClassTab tab) =>
+  static ValueKey<String> keyOf(Enum tab) =>
       ValueKey<String>('class-tab-${tab.name}');
 
   /// The line under [tab].
-  static ValueKey<String> lineKeyOf(ClassTab tab) =>
+  static ValueKey<String> lineKeyOf(Enum tab) =>
       ValueKey<String>('class-tab-line-${tab.name}');
 
   @override
@@ -44,7 +48,7 @@ class ClassTabBar extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final tab in ClassTab.values)
+        for (final tab in tabs)
           Expanded(
             // 29 tall; the touch target and node grow to 48 (13.3).
             child: AppTapTarget(
@@ -59,7 +63,7 @@ class ClassTabBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        tab.label,
+                        labelOf(tab),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

@@ -115,7 +115,7 @@ void main() {
       final subtitle = tester.getRect(find.text('Prof. Rhea Santos · BSIT 2A'));
       expect(subtitle.top, title.bottom + 2);
 
-      final tabs = tester.getRect(find.byType(ClassTabBar));
+      final tabs = tester.getRect(find.byType(ClassTabBar<ClassTab>));
       expect(tabs.top, subtitle.bottom + 12);
       for (final tab in ClassTab.values) {
         final box = tester.getRect(find.byKey(ClassTabBar.keyOf(tab)));
@@ -310,7 +310,7 @@ void main() {
     testWidgets('error: the page retries as a whole', (tester) async {
       await _pump(tester, config: errorConfig);
       expect(find.byType(ErrorState), findsOneWidget);
-      expect(find.byType(ClassTabBar), findsNothing);
+      expect(find.byType(ClassTabBar<ClassTab>), findsNothing);
     });
 
     testWidgets('a failing stream keeps the header and retries alone', (
@@ -322,7 +322,7 @@ void main() {
         overrides: [classroomRepositoryProvider.overrideWithValue(classroom)],
       );
       expect(find.text('ITE13 · Introduction to Computing'), findsOneWidget);
-      expect(find.byType(ClassTabBar), findsOneWidget);
+      expect(find.byType(ClassTabBar<ClassTab>), findsOneWidget);
       expect(find.byType(ErrorState), findsOneWidget);
       expect(find.byType(ClassPostCard), findsNothing);
 

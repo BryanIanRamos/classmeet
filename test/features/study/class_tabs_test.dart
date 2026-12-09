@@ -99,7 +99,7 @@ void main() {
       tester,
     ) async {
       await pumpClassPage(tester, open: _materials);
-      final tabs = tester.getRect(find.byType(ClassTabBar));
+      final tabs = tester.getRect(find.byType(ClassTabBar<ClassTab>));
       final search = tester.getRect(find.byType(AppTextField));
       expect(search.top, tabs.bottom + 12);
       expect((search.left, search.width), (20, 388));
@@ -247,7 +247,7 @@ void main() {
         overrides: [classroomRepositoryProvider.overrideWithValue(classroom)],
       );
       expect(find.byType(ErrorState), findsOneWidget);
-      expect(find.byType(ClassTabBar), findsOneWidget);
+      expect(find.byType(ClassTabBar<ClassTab>), findsOneWidget);
       fail = false;
       await _tap(tester, find.text('Try again'));
       expect(find.byType(ErrorState), findsNothing);
@@ -298,7 +298,7 @@ void main() {
       );
       expect(toDo.left, all.right + 8);
       expect(all.height, 36);
-      final tabs = tester.getRect(find.byType(ClassTabBar));
+      final tabs = tester.getRect(find.byType(ClassTabBar<ClassTab>));
       expect(all.top, tabs.bottom + 12);
       final recap = tester.getRect(_card(ite13RecapQuizId));
       expect(recap.top, all.bottom + 12);
@@ -389,7 +389,7 @@ void main() {
           ),
         ],
       );
-      expect(find.byType(ClassTabBar), findsOneWidget);
+      expect(find.byType(ClassTabBar<ClassTab>), findsOneWidget);
       expect(find.byType(ErrorState), findsOneWidget);
       expect(find.byType(EmptyState), findsNothing);
     });
@@ -424,7 +424,7 @@ void main() {
 
     testWidgets('geometry at 428: rows 36, 12 apart', (tester) async {
       await pumpClassPage(tester, open: _people);
-      final tabs = tester.getRect(find.byType(ClassTabBar));
+      final tabs = tester.getRect(find.byType(ClassTabBar<ClassTab>));
       final teacher = tester.getRect(find.text('Teacher'));
       expect(teacher.top, tabs.bottom + 12);
       expect(teacher.left, 20);
@@ -549,7 +549,7 @@ void main() {
           ),
         ],
       );
-      expect(find.byType(ClassTabBar), findsOneWidget);
+      expect(find.byType(ClassTabBar<ClassTab>), findsOneWidget);
       expect(find.byType(ErrorState), findsOneWidget);
       fail = false;
       await _tap(tester, find.text('Try again'));
