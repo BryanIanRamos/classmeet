@@ -118,6 +118,18 @@ abstract final class Routes {
   /// An assigned class quiz before it starts (CF5).
   static String classQuiz(String classId, String classQuizId) =>
       '/study/class/$classId/quiz/$classQuizId';
+
+  /// A board-exam review center (CF7), from My Classes' "Review centers".
+  static String reviewCenter(String centerId) =>
+      '/study/review-center/$centerId';
+
+  /// What a review center's next mock exam covers ("View coverage", GAP-77).
+  static String reviewCenterCoverage(String centerId) =>
+      '${reviewCenter(centerId)}/coverage';
+
+  /// One program of a review center (a Programs row, GAP-77).
+  static String reviewProgram(String centerId, String programId) =>
+      '${reviewCenter(centerId)}/program/$programId';
   static String reader(String materialId, {String? tab}) =>
       '/study/reader/$materialId${tab == null ? '' : '?tab=$tab'}';
   static String studyTool(String tool) => '/study/tool/$tool';

@@ -81,6 +81,7 @@ abstract final class AppIcons {
   static const scanLine = LucideIcons.scanLine;
   static const scanQrCode = LucideIcons.scanQrCode;
   static const qrCode = LucideIcons.qrCode;
+  static const school = LucideIcons.school;
   static const search = LucideIcons.search;
   static const sendHorizontal = LucideIcons.sendHorizontal;
   static const settings = LucideIcons.settings;

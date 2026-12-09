@@ -13,6 +13,7 @@ import 'presentation/screens/mind_map_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/reader_summary_screen.dart';
+import 'presentation/screens/review_center_screen.dart';
 import 'presentation/screens/study_screen.dart';
 import 'presentation/screens/worked_example_screen.dart';
 import 'presentation/screens/your_materials_screen.dart';
@@ -59,6 +60,27 @@ final studyBranch = StatefulShellBranch(
                 classId: state.pathParameters['classId']!,
                 classQuizId: state.pathParameters['classQuizId']!,
               ),
+            ),
+          ],
+        ),
+        // CF7: a board-exam review center (INC-50).
+        GoRoute(
+          path: 'review-center/:centerId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              ReviewCenterScreen(centerId: state.pathParameters['centerId']!),
+          routes: [
+            comingSoonRoute(
+              'coverage',
+              title: 'Exam coverage',
+              gapId: 'GAP-77',
+              parentNavigatorKey: rootNavigatorKey,
+            ),
+            comingSoonRoute(
+              'program/:programId',
+              title: 'Review program',
+              gapId: 'GAP-77',
+              parentNavigatorKey: rootNavigatorKey,
             ),
           ],
         ),

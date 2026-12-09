@@ -75,6 +75,11 @@ class DevCatalog extends StatelessWidget {
       Routes.classQuiz('ite13', 'ite13-quiz-4'),
     ),
     (
+      'CF7',
+      'Review center (Set reminder ↔ Reminder set; from My Classes)',
+      Routes.reviewCenter('cpa-review-butuan'),
+    ),
+    (
       'AP6',
       'Study planner (week strip, today, + Add exam → AP7)',
       Routes.studyPlan,
