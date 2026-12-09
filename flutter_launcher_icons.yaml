@@ -1,0 +1,12 @@
+# App icon. Sources come from `python tool/brand_icons.py` (logo from Figma
+# 5251:13977, "2. APP ICON" in the branding guidelines: the logo on a white
+# tile). Regenerate with `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/branding/app_icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/branding/app_icon_foreground.png"
+  # The foreground already fits the 66 dp safe circle; no extra padding.
+  adaptive_icon_foreground_inset: 0

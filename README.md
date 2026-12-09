@@ -38,6 +38,15 @@ Regenerate them on each OS with `flutter test --update-goldens test/goldens`.
 Illustrations are stored as lossless WebP at 3× their size in the app.
 Convert an exported PNG with `python tool/png_to_webp.py <file.png>`.
 
+The app icon and launch screen come from the icon logo in
+`assets/branding/logo_icon.png` (not bundled into the app). After changing it,
+run `python tool/brand_icons.py`, then `dart run flutter_launcher_icons` and
+`dart run flutter_native_splash:create` (settings in
+`flutter_launcher_icons.yaml` and `flutter_native_splash.yaml`). Check the
+diff: drop a launcher-icons change to `ios/Runner.xcodeproj/project.pbxproj`
+(it rewrites the wrong setting) and the splash tool's whole-file rewrite of
+`ios/Runner/Info.plist`.
+
 ## Release build
 
 1. Create an upload keystore, once. Keep it and its passwords outside the
