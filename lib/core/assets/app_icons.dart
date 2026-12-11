@@ -124,6 +124,14 @@ abstract final class AppIcons {
   static const tent = LucideIcons.tent;
   static const volumeX = LucideIcons.volumeX;
 
+  // Semester Rush's own glyphs (D-34: no Figma frame): the dice, the
+  // Canteen, the Shortcut and the awards.
+  static const award = LucideIcons.award;
+  static const dices = LucideIcons.dices;
+  static const footprints = LucideIcons.footprints;
+  static const medal = LucideIcons.medal;
+  static const store = LucideIcons.store;
+
   /// Figma layer name (without the `li:` prefix) → glyph.
   static const Map<String, IconData> byFigmaName = {
     'accessibility': accessibility,
