@@ -130,7 +130,7 @@ class RushChoosePanel extends StatelessWidget {
             AppListRow(
               key: difficultyKey(d),
               title: d.label,
-              subtitle: RushCopy.difficultyLine(d),
+              subtitleWidget: _Wrapping(RushCopy.difficultyLine(d)),
               leadingIcon: AppIcons.dices,
               showChevron: true,
               onTap: () => onChoose(d),
@@ -165,11 +165,13 @@ class RushPickPanel extends StatelessWidget {
           AppListRow(
             key: playerKey(p.id),
             title: p.name,
-            subtitle: [
-              RushCopy.scoreOf(p),
-              if (p.level case final level?) level.label,
-              if (m.bountyHolder == p.id) 'Bounty',
-            ].join(' · '),
+            subtitleWidget: _Wrapping(
+              [
+                RushCopy.scoreOf(p),
+                if (p.level case final level?) level.label,
+                if (m.bountyHolder == p.id) 'Bounty',
+              ].join(' · '),
+            ),
             leading: RushToken(id: p.id, size: RushToken.tokenSize * 2),
             showChevron: true,
             onTap: () => onPick(p.id),
@@ -238,9 +240,10 @@ class RushShopPanel extends StatelessWidget {
       children: [
         AppListRow(
           title: RushCopy.creditTitle,
-          subtitle:
-              '${RushCopy.priceOf(RushRules.creditPrice)} · '
-              '${RushCopy.creditLine}',
+          subtitleWidget: _Wrapping(
+            '${RushCopy.priceOf(RushRules.creditPrice)} · '
+            '${RushCopy.creditLine}',
+          ),
           leadingIcon: AppIcons.graduationCap,
           trailing: AppButton(
             key: creditKey,
@@ -253,7 +256,9 @@ class RushShopPanel extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           AppListRow(
             title: item.label,
-            subtitle: '${RushCopy.priceOf(item.price)} · ${item.description}',
+            subtitleWidget: _Wrapping(
+              '${RushCopy.priceOf(item.price)} · ${item.description}',
+            ),
             leadingIcon: RushLook.iconOfItem(item),
             trailing: AppButton(
               key: buyKey(item),
@@ -373,4 +378,18 @@ class RushItemsLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A list row's subtitle that wraps instead of cutting off: the rows here
+/// carry prices and rules worth reading whole.
+class _Wrapping extends StatelessWidget {
+  const _Wrapping(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: AppTypography.c1.copyWith(color: context.colors.textSecondary),
+  );
 }

@@ -36,6 +36,9 @@ class RushResultsView extends StatelessWidget {
 
   static const _heroIconSize = 48.0;
 
+  /// Room for "2nd" at large text sizes too.
+  static const _placeWidth = 44.0;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -76,7 +79,7 @@ class RushResultsView extends StatelessWidget {
                   child: Row(
                     children: [
                       SizedBox(
-                        width: AppSpacing.xl,
+                        width: _placeWidth,
                         child: Text(
                           RushCopy.placeOf(m.rankOf(p.id)),
                           style: AppTypography.b3.copyWith(
