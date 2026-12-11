@@ -22,13 +22,14 @@ DateTime endOfSunday(DateTime now) => DateTime(
   59,
 );
 
-/// Frame 14. Rewards follow INC-5: +5 for the quiz and the survey.
+/// Frame 14. Rewards follow INC-5 (+5 for the quiz and the survey), paid in
+/// study points at 5 × since Talons are paid only (D-33): +25 each.
 List<Quest> questSamples(DateTime now) => [
   Quest(
     id: dailyQuizQuestId,
     title: 'Daily General Knowledge Quiz',
     kind: QuestKind.daily,
-    rewardTalons: 5,
+    rewardStudyPoints: 25,
     done: 6,
     total: 7,
     status: QuestStatus.claimed,
@@ -38,7 +39,7 @@ List<Quest> questSamples(DateTime now) => [
     id: streakQuestId,
     title: 'Study Streak Milestone I',
     kind: QuestKind.milestone,
-    rewardTalons: 5,
+    rewardStudyPoints: 25,
     done: 3,
     total: 7,
     status: QuestStatus.locked,
@@ -47,7 +48,7 @@ List<Quest> questSamples(DateTime now) => [
     id: surveyQuestId,
     title: 'Weekly Survey',
     kind: QuestKind.survey,
-    rewardTalons: 5,
+    rewardStudyPoints: 25,
     total: 1,
     availableUntil: endOfSunday(now),
     durationMinutes: 1,
@@ -128,7 +129,7 @@ const dailyQuizQuestions = [
 const weeklySurvey = Survey(
   id: weeklySurveyId,
   title: "How's your study week going?",
-  rewardTalons: 5,
+  rewardStudyPoints: 25,
   questions: [
     SurveyQuestion(
       id: 'when',

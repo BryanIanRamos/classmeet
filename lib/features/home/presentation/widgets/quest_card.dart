@@ -239,7 +239,7 @@ class QuestCard extends StatelessWidget {
 
   Widget _header(QuestCardLook look, AppSemanticColors colors) {
     final subtitle = _subtitle(colors);
-    final reward = quest.rewardTalons;
+    final reward = quest.rewardStudyPoints;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -270,7 +270,8 @@ class QuestCard extends StatelessWidget {
         const SizedBox(width: _chipGap),
         TalonChip(
           label: '+$reward',
-          semanticLabel: '+${countNoun(reward, 'talon')}',
+          tone: TalonChipTone.points,
+          semanticLabel: '+${countNoun(reward, 'study point')}',
         ),
       ],
     );

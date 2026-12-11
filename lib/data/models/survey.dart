@@ -35,25 +35,25 @@ final class Survey {
   const Survey({
     required this.id,
     required this.title,
-    required this.rewardTalons,
+    required this.rewardStudyPoints,
     this.questions = const [],
   });
 
   final String id;
   final String title;
-  final int rewardTalons;
+  final int rewardStudyPoints;
   final List<SurveyQuestion> questions;
 
   Survey copyWith({
     String? id,
     String? title,
-    int? rewardTalons,
+    int? rewardStudyPoints,
     List<SurveyQuestion>? questions,
   }) {
     return Survey(
       id: id ?? this.id,
       title: title ?? this.title,
-      rewardTalons: rewardTalons ?? this.rewardTalons,
+      rewardStudyPoints: rewardStudyPoints ?? this.rewardStudyPoints,
       questions: questions ?? this.questions,
     );
   }

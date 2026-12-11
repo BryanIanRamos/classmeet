@@ -111,7 +111,7 @@ class _WeeklySurveyScreenState extends ConsumerState<WeeklySurveyScreen> {
                 AppNavbarTop(title: 'Weekly Survey', onBack: leave),
                 if (quest != null)
                   SurveyRewardRow(
-                    rewardTalons: quest.rewardTalons,
+                    rewardStudyPoints: quest.rewardStudyPoints,
                     availability: until == null
                         ? null
                         : availableUntilLabel(until),
@@ -155,7 +155,8 @@ class _WeeklySurveyScreenState extends ConsumerState<WeeklySurveyScreen> {
     return _SurveyBody(
       state: state,
       // The quest's reward when it is known, else the survey's own.
-      rewardTalons: quest?.rewardTalons ?? state.survey.rewardTalons,
+      rewardStudyPoints:
+          quest?.rewardStudyPoints ?? state.survey.rewardStudyPoints,
       footerKey: _footerKey,
       onSelect: controller.select,
       onSubmit: _submit,
@@ -167,14 +168,14 @@ class _WeeklySurveyScreenState extends ConsumerState<WeeklySurveyScreen> {
 class _SurveyBody extends StatelessWidget {
   const _SurveyBody({
     required this.state,
-    required this.rewardTalons,
+    required this.rewardStudyPoints,
     required this.footerKey,
     required this.onSelect,
     required this.onSubmit,
   });
 
   final WeeklySurveyState state;
-  final int rewardTalons;
+  final int rewardStudyPoints;
   final Key footerKey;
 
   /// Called with a question's id and the index of the option picked for it.
@@ -214,7 +215,7 @@ class _SurveyBody extends StatelessWidget {
           ),
           SurveyFooter(
             key: footerKey,
-            rewardTalons: rewardTalons,
+            rewardStudyPoints: rewardStudyPoints,
             onSubmit: state.isOpen ? onSubmit : null,
             onSkip: () => Navigator.maybePop(context),
             failed: state.submitFailed,

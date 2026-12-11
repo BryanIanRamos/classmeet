@@ -182,7 +182,7 @@ class _Content extends StatelessWidget {
         const SizedBox(height: TalonCreditsScreen._sectionGap),
         const SectionHeader(
           title: 'Your daily quests',
-          subtitle: 'Complete activities to earn more Talons.',
+          subtitle: 'Complete activities to earn study points.',
         ),
         const SizedBox(height: TalonCreditsScreen._cardGap),
         if (claims.failed) ...[
@@ -198,7 +198,7 @@ class _Content extends StatelessWidget {
         if (quests.isEmpty)
           const EmptyState(
             title: 'No quests right now',
-            message: 'Check back tomorrow for new ways to earn talons.',
+            message: 'Check back tomorrow for new ways to earn study points.',
           )
         else
           for (var i = 0; i < quests.length; i++) ...[

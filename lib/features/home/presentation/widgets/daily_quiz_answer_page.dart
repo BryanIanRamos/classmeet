@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/widgets/display/app_info_row.dart';
 import '../../../../core/widgets/display/app_status_card.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
@@ -19,8 +20,9 @@ import 'daily_quiz_question_view.dart';
 /// moves on ([onContinue]).
 ///
 /// The last question's page also reports the recorded quiz: while it is
-/// saved "Back to quests" waits; then a row gives the score and the talons
-/// ("Quiz complete · 4 of 5 right" over "+5 Talons added to your rewards",
+/// saved "Back to quests" waits; then a row gives the score and the study
+/// points ("Quiz complete · 4 of 5 right" over "+25 study points added to
+/// your rewards"; the design's Talons became study points, D-33,
 /// or that today's were already earned; provisional, GAP-49), and "Back to
 /// quests" leaves ([onDone]). A failed save shows an error notice and "Try
 /// again" ([onRetry]).
@@ -51,8 +53,8 @@ class DailyQuizAnswerPage extends StatelessWidget {
   /// The heading when a question has neither a topic nor a category.
   static const fallbackHeading = 'The answer';
 
-  /// Caption of the result row when today's talons were taken before.
-  static const alreadyEarned = 'Today’s Talons were already earned';
+  /// Caption of the result row when today's study points were taken before.
+  static const alreadyEarned = 'Today’s study points were already earned';
 
   /// "QUESTION 2 OF 5".
   static String eyebrowOf(int number, int total) =>
@@ -65,9 +67,11 @@ class DailyQuizAnswerPage extends StatelessWidget {
   static String resultTitleOf(DailyQuizResult result) =>
       'Quiz complete · ${result.correct} of ${result.total} right';
 
-  /// "+5 Talons added to your rewards", or [alreadyEarned].
-  static String resultCaptionOf(DailyQuizResult result) => result.earnedTalons
-      ? '+${result.talonsEarned} Talons added to your rewards'
+  /// "+25 study points added to your rewards", or [alreadyEarned].
+  static String resultCaptionOf(DailyQuizResult result) =>
+      result.earnedStudyPoints
+      ? '+${countNoun(result.studyPointsEarned, 'study point')} added to your '
+            'rewards'
       : alreadyEarned;
 
   @override

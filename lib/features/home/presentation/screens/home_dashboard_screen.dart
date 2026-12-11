@@ -165,9 +165,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                       ],
                       if (showQuests) ...[
                         const SizedBox(height: _sectionGap),
-                        _inset(
-                          const SectionHeader(title: 'Earn more talon credits'),
-                        ),
+                        _inset(const SectionHeader(title: 'Earn study points')),
                         for (final quest in quests) ...[
                           const SizedBox(height: _sectionGap),
                           HomeQuestCard(
@@ -238,7 +236,7 @@ class _StatCards extends StatelessWidget {
             value: '$talons',
             unit: nounFor(talons, 'talon'),
             title: 'Talon credits',
-            caption: 'Earn by studying',
+            caption: 'For AI features',
             linkLabel: 'View credits',
             onTap: onTalonsTap,
           ),

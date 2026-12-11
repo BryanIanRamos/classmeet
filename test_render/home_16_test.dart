@@ -18,7 +18,7 @@ const _claimedQuest = Quest(
   id: surveyQuestId,
   title: 'Weekly Survey',
   kind: QuestKind.survey,
-  rewardTalons: 5,
+  rewardStudyPoints: 5,
   total: 1,
   status: QuestStatus.claimed,
 );

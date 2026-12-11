@@ -14,7 +14,7 @@ const _openQuest = Quest(
   id: dailyQuizQuestId,
   title: 'Daily General Knowledge Quiz',
   kind: QuestKind.daily,
-  rewardTalons: 5,
+  rewardStudyPoints: 5,
   done: 5,
   total: 7,
 );

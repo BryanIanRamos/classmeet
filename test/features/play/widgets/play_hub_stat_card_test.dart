@@ -82,7 +82,7 @@ void main() {
       expect(find.byIcon(AppIcons.trophy), findsNothing);
       expect(find.text('Talon credits'), findsOneWidget);
       expect(find.text('24'), findsOneWidget);
-      expect(find.text('Earn more by studying'), findsOneWidget);
+      expect(find.text('For AI features'), findsOneWidget);
       expect(tester.getSize(_card), const Size(_slot, 106));
     });
 
@@ -170,7 +170,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(tester.getSize(_card).height, greaterThan(106));
-      final caption = tester.getRect(find.text('Earn more by studying'));
+      final caption = tester.getRect(find.text('For AI features'));
       expect(
         caption.bottom,
         lessThanOrEqualTo(tester.getRect(_card).bottom - 14 + 0.5),

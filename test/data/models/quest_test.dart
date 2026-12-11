@@ -8,7 +8,7 @@ void main() {
     id: 'q1',
     title: 'Daily General Knowledge Quiz',
     kind: QuestKind.daily,
-    rewardTalons: 5,
+    rewardStudyPoints: 5,
     done: 6,
     total: 7,
     status: QuestStatus.claimed,
@@ -22,7 +22,7 @@ void main() {
       id: 'a',
       title: 't',
       kind: QuestKind.survey,
-      rewardTalons: 2,
+      rewardStudyPoints: 2,
     );
     expect(c.status, QuestStatus.available);
     expect(c.fraction, 0);
@@ -34,7 +34,7 @@ void main() {
     expect(c.id, 'q1');
     expect(c.title, 'Daily General Knowledge Quiz');
     expect(c.kind, QuestKind.daily);
-    expect(c.rewardTalons, 5);
+    expect(c.rewardStudyPoints, 5);
     expect(c.done, 6);
     expect(c.total, 7);
     expect(c.status, QuestStatus.claimed);

@@ -39,7 +39,7 @@ void main() {
     const s = Survey(
       id: 's1',
       title: 'Weekly Survey',
-      rewardTalons: 5,
+      rewardStudyPoints: 5,
       questions: [
         SurveyQuestion(id: 'q', prompt: 'p', style: SurveyQuestionStyle.chips),
       ],
@@ -49,19 +49,19 @@ void main() {
       final c = s.copyWith();
       expect(c.id, 's1');
       expect(c.title, 'Weekly Survey');
-      expect(c.rewardTalons, 5);
+      expect(c.rewardStudyPoints, 5);
       expect(c.questions, hasLength(1));
     });
 
     test('copyWith changes only the given field', () {
-      final c = s.copyWith(rewardTalons: 2);
-      expect(c.rewardTalons, 2);
+      final c = s.copyWith(rewardStudyPoints: 2);
+      expect(c.rewardStudyPoints, 2);
       expect(c.title, 'Weekly Survey');
       expect(c.questions, hasLength(1));
     });
 
     test('questions default to empty', () {
-      const e = Survey(id: 'e', title: 't', rewardTalons: 0);
+      const e = Survey(id: 'e', title: 't', rewardStudyPoints: 0);
       expect(e.questions, isEmpty);
     });
   });

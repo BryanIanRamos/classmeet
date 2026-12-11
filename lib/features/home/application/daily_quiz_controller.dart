@@ -10,19 +10,19 @@ final class DailyQuizResult {
   const DailyQuizResult({
     required this.correct,
     required this.total,
-    required this.talonsEarned,
+    required this.studyPointsEarned,
   });
 
   /// Questions answered right.
   final int correct;
   final int total;
 
-  /// Talons this run added to the wallet. 0 when today's reward was already
-  /// taken: the talons are for finishing the quiz once a day, not for the
-  /// score.
-  final int talonsEarned;
+  /// Study points this run added to the wallet. 0 when today's reward was
+  /// already taken: they are for finishing the quiz once a day, not for the
+  /// score. Never Talons: those are paid only (D-33).
+  final int studyPointsEarned;
 
-  bool get earnedTalons => talonsEarned > 0;
+  bool get earnedStudyPoints => studyPointsEarned > 0;
 }
 
 /// Where the quiz stands: the questions, the one shown, the picked option,
@@ -112,9 +112,9 @@ final class DailyQuizState {
 /// Drives the Daily General Knowledge Quiz (15): pick an option, check it,
 /// go to the next question, and after the last one record the quiz.
 ///
-/// Recording is the talon quest of the day (14): [finish] marks the quiz done
-/// and, when that earned today's reward, claims the quest and adds the talons
-/// to the wallet. The talons are for finishing, not for the score. The fakes
+/// Recording is the quest of the day (14): [finish] marks the quiz done and,
+/// when that earned today's reward, claims the quest and adds its study
+/// points to the wallet. They are for finishing, not for the score. The fakes
 /// keep the quest and the wallet apart, so claiming and earning are two
 /// calls; a backend would do both at once.
 ///
@@ -122,16 +122,15 @@ final class DailyQuizState {
 /// over. Late answers are dropped after the provider is gone (`ref.mounted`),
 /// except for [finish]: it keeps the provider alive until every step has
 /// run, so leaving at the wrong moment cannot claim the quest without paying
-/// the talons.
+/// its study points.
 class DailyQuizController extends AsyncNotifier<DailyQuizState> {
-  /// Talons of a quest that was claimed but not yet added to the wallet,
-  /// because adding them failed, with the quest's title for the talon
-  /// history (AH4). The next [finish] pays them instead of
+  /// Study points of a quest that was claimed but not yet added to the
+  /// wallet, because adding them failed. The next [finish] pays them instead of
   /// asking the repository again, where the quest now reads as claimed and
   /// would pay nothing. It lives as long as the provider, so a student who
   /// leaves after the failure is not paid; the fakes cannot fail this way
   /// and a backend would pay on claim.
-  ({int talons, String reason})? _unpaid;
+  int? _unpaid;
 
   @override
   Future<DailyQuizState> build() async {
@@ -188,17 +187,17 @@ class DailyQuizController extends AsyncNotifier<DailyQuizState> {
         if (quest.status == QuestStatus.completed) {
           await quests.claimQuest(quest.id);
           if (!ref.mounted) return null;
-          _unpaid = (talons: quest.rewardTalons, reason: quest.title);
+          _unpaid = quest.rewardStudyPoints;
         }
       }
 
       var earned = 0;
       final unpaid = _unpaid;
       if (unpaid != null) {
-        await wallet.earn(talons: unpaid.talons, reason: unpaid.reason);
+        await wallet.earn(studyPoints: unpaid);
         if (!ref.mounted) return null;
         _unpaid = null;
-        earned = unpaid.talons;
+        earned = unpaid;
         ref
           ..invalidate(questsProvider)
           ..invalidate(walletProvider);
@@ -207,7 +206,7 @@ class DailyQuizController extends AsyncNotifier<DailyQuizState> {
       final result = DailyQuizResult(
         correct: working.correctCount,
         total: working.questions.length,
-        talonsEarned: earned,
+        studyPointsEarned: earned,
       );
       state = AsyncData(working.copyWith(finishing: false, result: result));
       return result;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/format/count_noun.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -12,16 +13,17 @@ import '../../../../core/theme/app_typography.dart';
 /// the doodle pattern starts under it. The left text ([availability], "Available
 /// until Sunday") is C1 grey. The design repeats "Resets at midnight" from the
 /// daily quiz, but the survey closes on Sunday, as Home and Talon credits say.
-/// The reward is C1 Bold in the warning (Talon-500) colour. Without
+/// The reward is C1 Bold in Sky-900, the study points colour (the design's
+/// Talon-500 went with the Talons, D-33). Without
 /// [availability] the reward stays on the right.
 class SurveyRewardRow extends StatelessWidget {
   const SurveyRewardRow({
     super.key,
-    required this.rewardTalons,
+    required this.rewardStudyPoints,
     this.availability,
   });
 
-  final int rewardTalons;
+  final int rewardStudyPoints;
 
   /// "Available until Sunday"; null leaves the left side empty.
   final String? availability;
@@ -52,9 +54,9 @@ class SurveyRewardRow extends StatelessWidget {
             ),
             const SizedBox(width: gap),
             Text(
-              '+${countNoun(rewardTalons, 'talon')}',
+              '+${countNoun(rewardStudyPoints, 'study point')}',
               maxLines: 1,
-              style: AppTypography.c1Bold.copyWith(color: colors.textWarning),
+              style: AppTypography.c1Bold.copyWith(color: AppColors.sky900),
             ),
           ],
         ),

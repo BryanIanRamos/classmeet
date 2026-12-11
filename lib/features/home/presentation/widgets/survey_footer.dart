@@ -20,14 +20,15 @@ import '../../../../core/widgets/feedback/app_alert.dart';
 class SurveyFooter extends StatelessWidget {
   const SurveyFooter({
     super.key,
-    required this.rewardTalons,
+    required this.rewardStudyPoints,
     required this.onSubmit,
     required this.onSkip,
     this.failed = false,
   });
 
-  /// The talons the survey earns, for the button: "Earn 5 Talons".
-  final int rewardTalons;
+  /// The study points the survey earns, for the button: "Earn 25 study
+  /// points".
+  final int rewardStudyPoints;
 
   /// Sends the survey; null while it is being sent.
   final VoidCallback? onSubmit;
@@ -40,12 +41,13 @@ class SurveyFooter extends StatelessWidget {
 
   static const skipLabel = 'Skip survey';
 
-  /// "Submit survey · Earn 5 Talons". The design says 2; the quest rewards
+  /// "Submit survey · Earn 25 study points". The design says 2 Talons; the
+  /// quest rewards (and Talons are paid only, D-33)
   /// are +5 (INC-5), so the number comes from the data. A survey that pays
   /// nothing just says "Submit survey".
-  static String submitLabel(int rewardTalons) => rewardTalons > 0
-      ? 'Submit survey · Earn $rewardTalons '
-            '${nounFor(rewardTalons, 'Talon')}'
+  static String submitLabel(int rewardStudyPoints) => rewardStudyPoints > 0
+      ? 'Submit survey · Earn $rewardStudyPoints '
+            '${nounFor(rewardStudyPoints, 'study point')}'
       : 'Submit survey';
 
   @override
@@ -74,7 +76,7 @@ class SurveyFooter extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
               ],
               AppButton(
-                label: submitLabel(rewardTalons),
+                label: submitLabel(rewardStudyPoints),
                 onPressed: onSubmit,
                 expand: true,
               ),

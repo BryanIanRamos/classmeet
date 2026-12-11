@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -10,8 +12,9 @@ import '../../../../data/models/quest.dart';
 import '../home_format.dart';
 import 'home_meta_line.dart';
 
-/// The "Earn more talon credits" card (frame 8): the daily quiz or the
-/// weekly survey, its reward and when it resets or closes.
+/// A quest card under "Earn study points" (frame 8's "Earn more talon
+/// credits"; quests give study points, not Talons, D-33): the daily quiz or
+/// the weekly survey, its reward and when it resets or closes.
 ///
 /// Built on [AppCard] rather than `AppListRow`: these rows (spec 8,
 /// "Frame 1181"/"Frame 1182", 402×82) put the icon in a 48 slot and centre
@@ -20,9 +23,9 @@ import 'home_meta_line.dart';
 /// quest titles are the longer frame-14 ones.
 ///
 /// Frame 8 only shows unclaimed quests. A claimed one shows [claimedLabel]
-/// in Sprout instead of "+5 talons" (GAP-27, the user's choice; the copy is
-/// 14's button, the colour is provisional), still with when it resets, and
-/// still opens its quiz or survey.
+/// in Sprout instead of "+25 study points" (GAP-27, the user's choice; the
+/// copy is 14's button, the colour is provisional), still with when it
+/// resets, and still opens its quiz or survey.
 class HomeQuestCard extends StatelessWidget {
   const HomeQuestCard({super.key, required this.quest, required this.onTap});
 
@@ -106,9 +109,10 @@ class HomeQuestCard extends StatelessWidget {
                         )
                       else
                         TextSpan(
-                          text: '+${quest.rewardTalons} talons',
+                          text:
+                              '+${countNoun(quest.rewardStudyPoints, 'study point')}',
                           style: AppTypography.c1Bold.copyWith(
-                            color: colors.textWarning,
+                            color: AppColors.sky900,
                           ),
                         ),
                       if (note != null) TextSpan(text: note),

@@ -20,7 +20,7 @@ import '../../helpers/app_fonts.dart';
 import '../home/home_test_helpers.dart';
 import '../play/mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
-/// The wallet (PP2) and Premium (PP3): balances, quests that earn Talons,
+/// The wallet (PP2) and Premium (PP3): balances, quests that earn study points,
 /// packs and plans, with no payments yet.
 
 final _back = find.bySemanticsLabel('Back');
@@ -99,7 +99,7 @@ Quest _quest(QuestKind kind, {int done = 0, int total = 1}) => Quest(
   id: kind.name,
   title: kind.name,
   kind: kind,
-  rewardTalons: 5,
+  rewardStudyPoints: 25,
   done: done,
   total: total,
 );
@@ -120,11 +120,14 @@ void main() {
       );
       expect(_label('Talons: 24. For AI features'), findsOneWidget);
       expect(find.text(WalletScreen.earnTitle), findsOneWidget);
-      expect(find.text('+5 Talons · resets at midnight'), findsOneWidget);
+      expect(
+        find.text('+25 study points · resets at midnight'),
+        findsOneWidget,
+      );
       expect(_row('7-day streak'), findsOneWidget);
-      expect(find.text('+5 Talons · 4 days to go'), findsOneWidget);
+      expect(find.text('+25 study points · 4 days to go'), findsOneWidget);
       expect(_row('Answer a short survey'), findsOneWidget);
-      expect(find.text('+10 Talons when they join'), findsOneWidget);
+      expect(find.text('+50 study points when they join'), findsOneWidget);
       await tester.ensureVisible(_premiumButton);
       await tester.pumpAndSettle();
       expect(find.text(WalletScreen.buyTitle), findsOneWidget);
@@ -140,16 +143,19 @@ void main() {
         WalletScreen.questLineOf(
           _quest(QuestKind.milestone, done: 6, total: 7),
         ),
-        '+5 Talons · 1 day to go',
+        '+25 study points · 1 day to go',
       );
       expect(
         WalletScreen.questLineOf(
           _quest(QuestKind.milestone, done: 7, total: 7),
         ),
-        '+5 Talons · reached',
+        '+25 study points · reached',
       );
-      expect(WalletScreen.questLineOf(_quest(QuestKind.survey)), '+5 Talons');
-      expect(WalletScreen.rewardOf(1), '+1 Talon');
+      expect(
+        WalletScreen.questLineOf(_quest(QuestKind.survey)),
+        '+25 study points',
+      );
+      expect(WalletScreen.rewardOf(1), '+1 study point');
       expect(
         PremiumScreen.priceOf(
           const PremiumPlan(id: 'p', label: 'P', pricePhp: 99, months: 1),

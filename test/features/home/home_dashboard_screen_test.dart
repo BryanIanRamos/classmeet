@@ -44,7 +44,7 @@ void main() {
     expect(streak.linkLabel, 'View streak');
     final talons = tester.widget<HomeStatCard>(statCard('Talon credits'));
     expect((talons.value, talons.unit), ('24', 'talons'));
-    expect(talons.caption, 'Earn by studying');
+    expect(talons.caption, 'For AI features');
     expect(talons.linkLabel, 'View credits');
     expect(find.text('24'), findsOneWidget);
     expect(find.text('View credits'), findsOneWidget);
@@ -136,13 +136,16 @@ void main() {
     expect(find.text('Data Structure Reviewer'), findsOneWidget);
     expect(richLine('1 module left · 40% read'), findsOneWidget);
     expect(find.text('40%'), findsOneWidget);
-    expect(find.text('Earn more talon credits'), findsOneWidget);
+    expect(find.text('Earn study points'), findsOneWidget);
     expect(find.text('General Knowledge Quiz'), findsOneWidget);
     expect(find.text('Weekly Survey'), findsOneWidget);
     // The sample quiz reward is already claimed (frame 14's data, GAP-27).
     expect(richLine('Reward claimed · Resets at midnight'), findsOneWidget);
     // The survey closes at the end of Sunday 2026-11-29.
-    expect(richLine('+5 talons · Available until Sunday'), findsOneWidget);
+    expect(
+      richLine('+25 study points · Available until Sunday'),
+      findsOneWidget,
+    );
   });
 
   group('quests after a claim (GAP-27)', () {
@@ -169,15 +172,18 @@ void main() {
 
     testWidgets('unclaimed quests show their reward', (tester) async {
       await pumpWith(tester, [QuestStatus.available, QuestStatus.completed]);
-      expect(find.text('Earn more talon credits'), findsOneWidget);
-      expect(richLine('+5 talons · Resets at midnight'), findsOneWidget);
-      expect(richLine('+5 talons · Available until Sunday'), findsOneWidget);
+      expect(find.text('Earn study points'), findsOneWidget);
+      expect(richLine('+25 study points · Resets at midnight'), findsOneWidget);
+      expect(
+        richLine('+25 study points · Available until Sunday'),
+        findsOneWidget,
+      );
       expect(find.textContaining(HomeQuestCard.claimedLabel), findsNothing);
     });
 
     testWidgets('a claimed quest says so and still opens', (tester) async {
       await pumpWith(tester, [QuestStatus.available, QuestStatus.claimed]);
-      expect(richLine('+5 talons · Resets at midnight'), findsOneWidget);
+      expect(richLine('+25 study points · Resets at midnight'), findsOneWidget);
       expect(
         richLine('Reward claimed · Available until Sunday'),
         findsOneWidget,
@@ -192,7 +198,7 @@ void main() {
     ) async {
       await pumpWith(tester, [QuestStatus.claimed, QuestStatus.claimed]);
       expect(find.text('Pick up where you left off'), findsOneWidget);
-      expect(find.text('Earn more talon credits'), findsNothing);
+      expect(find.text('Earn study points'), findsNothing);
       expect(find.byType(HomeQuestCard), findsNothing);
     });
   });
@@ -221,13 +227,13 @@ void main() {
     await pumpHome(tester, config: emptyConfig, size: const Size(428, 2000));
     expect(find.text('Coming up next'), findsNothing);
     expect(find.text('Pick up where you left off'), findsNothing);
-    expect(find.text('Earn more talon credits'), findsNothing);
+    expect(find.text('Earn study points'), findsNothing);
   });
 
   testWidgets('no overflow at 360 dp', (tester) async {
     await pumpHome(tester, size: const Size(360, 800));
     expect(tester.takeException(), isNull);
-    expect(find.text('Earn by studying'), findsOneWidget);
+    expect(find.text('For AI features'), findsOneWidget);
     await reveal(tester, find.text('Weekly Survey'));
     expect(tester.takeException(), isNull);
   });

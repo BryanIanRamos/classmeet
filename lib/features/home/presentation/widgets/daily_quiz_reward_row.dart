@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/format/count_noun.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -10,16 +11,17 @@ import '../../../../core/theme/app_typography.dart';
 ///
 /// 48 tall: one C1 line with 16 around it. It is white like the bar above, so
 /// the doodle pattern starts under it. "Resets at midnight" is C1 grey; the
-/// reward is C1 Bold in the warning (Talon-500) colour. Without [resets] the
+/// reward is C1 Bold in Sky-900, the study points colour (the design's
+/// Talon-500 went with the Talons, D-33). Without [resets] the
 /// reward stays on the right.
 class DailyQuizRewardRow extends StatelessWidget {
   const DailyQuizRewardRow({
     super.key,
-    required this.rewardTalons,
+    required this.rewardStudyPoints,
     this.resets = true,
   });
 
-  final int rewardTalons;
+  final int rewardStudyPoints;
 
   /// Shows "Resets at midnight".
   final bool resets;
@@ -50,9 +52,9 @@ class DailyQuizRewardRow extends StatelessWidget {
             ),
             const SizedBox(width: gap),
             Text(
-              '+${countNoun(rewardTalons, 'talon')}',
+              '+${countNoun(rewardStudyPoints, 'study point')}',
               maxLines: 1,
-              style: AppTypography.c1Bold.copyWith(color: colors.textWarning),
+              style: AppTypography.c1Bold.copyWith(color: AppColors.sky900),
             ),
           ],
         ),

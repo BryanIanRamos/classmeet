@@ -9,7 +9,12 @@ enum TalonChipTone {
   next(fill: AppColors.talon500, label: AppColors.grey900),
 
   /// "+5" on a quest card: Talon-300 fill, Talon-900 label.
-  reward(fill: AppColors.talon300, label: AppColors.talon900);
+  reward(fill: AppColors.talon300, label: AppColors.talon900),
+
+  /// "+25" on a quest card since quests give study points, not Talons
+  /// (D-33): Sky-300 fill, Sky-900 label, the Study points card's colours on
+  /// the Play hub.
+  points(fill: AppColors.sky300, label: AppColors.sky900);
 
   const TalonChipTone({required this.fill, required this.label});
 

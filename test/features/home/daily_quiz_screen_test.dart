@@ -44,7 +44,7 @@ const _openQuest = Quest(
   id: dailyQuizQuestId,
   title: 'Daily General Knowledge Quiz',
   kind: QuestKind.daily,
-  rewardTalons: 5,
+  rewardStudyPoints: 25,
   done: 5,
   total: 7,
 );
@@ -181,9 +181,10 @@ bool _enabled(WidgetTester tester, String label) =>
 AppProgressBar _bar(WidgetTester tester) =>
     tester.widget<AppProgressBar>(find.byType(AppProgressBar));
 
-/// The wallet's talons, after any pending reload.
-Future<int> _talons(WidgetTester tester) async =>
-    (await container(tester).read(walletProvider.future)).talons;
+/// The wallet's study points, after any pending reload. Quests pay these,
+/// never Talons (D-33).
+Future<int> _points(WidgetTester tester) async =>
+    (await container(tester).read(walletProvider.future)).studyPoints;
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -291,7 +292,7 @@ void main() {
       for (final text in [
         'Daily General Knowledge Quiz',
         'Resets at midnight',
-        '+5 talons',
+        '+25 study points',
         'Question 1 of 5',
         first.category!,
         first.prompt,
@@ -463,7 +464,7 @@ void main() {
     testWidgets('already rewarded today: the last page says so, nothing is '
         'paid', (tester) async {
       await _openQuiz(tester);
-      expect(await _talons(tester), 24);
+      expect(await _points(tester), 300);
 
       await _playToTheEnd(tester, [0, 1, 0, 2, 0]); // 3 of 5 right
       expect(_rows(tester), [
@@ -471,7 +472,7 @@ void main() {
         ('Your answer', 'A. Cebuano'),
         ('Quiz complete · 3 of 5 right', DailyQuizAnswerPage.alreadyEarned),
       ]);
-      expect(await _talons(tester), 24);
+      expect(await _points(tester), 300);
       final quests = await container(tester).read(questsProvider.future);
       expect(
         (quests.first.status, quests.first.done),
@@ -489,15 +490,15 @@ void main() {
       final quests = _Quests(quests: [_openQuest]);
       await _openQuiz(tester, quests: quests);
       // The open quest has no reset time, so the strip shows only the reward.
-      expect(find.text('+5 talons'), findsOneWidget);
+      expect(find.text('+25 study points'), findsOneWidget);
       expect(find.text('Resets at midnight'), findsNothing);
 
       await _playToTheEnd(tester, [1, 1, 1, 0, 0]); // every pick wrong
       expect(_rows(tester).last, (
         'Quiz complete · 0 of 5 right',
-        '+5 Talons added to your rewards',
+        '+25 study points added to your rewards',
       ));
-      expect(await _talons(tester), 29);
+      expect(await _points(tester), 325);
       final quest = (await container(
         tester,
       ).read(questsProvider.future)).single;
@@ -505,14 +506,15 @@ void main() {
 
       await _press(tester, DailyQuizAnswerPage.doneLabel);
       expect(location(tester), Routes.home);
-      expect(find.text('29'), findsOneWidget); // Home shows the new balance
+      // Home's Talon card stays: quests give study points (D-33).
+      expect(find.text('24'), findsOneWidget);
 
       // The same day again: finished, and nothing more is paid.
       unawaited(router(tester).push(Routes.dailyQuiz));
       await tester.pumpAndSettle();
       await _playToTheEnd(tester, _right);
       expect(_rows(tester).last.$2, DailyQuizAnswerPage.alreadyEarned);
-      expect(await _talons(tester), 29);
+      expect(await _points(tester), 325);
       expect((quests.finishCalls, quests.claimCalls), (2, 1));
     });
 
@@ -539,7 +541,7 @@ void main() {
       expect(find.text(DailyQuizAnswerPage.failureTitle), findsOneWidget);
       expect(find.text(DailyQuizAnswerPage.doneLabel), findsNothing);
       expect(_rows(tester), hasLength(1));
-      expect(await _talons(tester), 24);
+      expect(await _points(tester), 300);
 
       await tester.tap(_button(DailyQuizAnswerPage.retryLabel));
       await tester.pump();
@@ -547,13 +549,13 @@ void main() {
       expect(_enabled(tester, DailyQuizAnswerPage.doneLabel), isFalse);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
-      expect(_rows(tester).last.$2, '+5 Talons added to your rewards');
-      expect((quests.finishCalls, await _talons(tester)), (2, 29));
+      expect(_rows(tester).last.$2, '+25 study points added to your rewards');
+      expect((quests.finishCalls, await _points(tester)), (2, 325));
       expect(_enabled(tester, DailyQuizAnswerPage.doneLabel), isTrue);
     });
 
     testWidgets('leaving while the quiz is saved does not throw, and the '
-        'talons still arrive', (tester) async {
+        'study points still arrive', (tester) async {
       final quests = _Quests(
         quests: [_openQuest],
         finishDelay: const Duration(seconds: 2),
@@ -582,7 +584,7 @@ void main() {
         tester.element(find.text('open')),
       );
       expect(quests.claimCalls, 1);
-      expect((await scope.read(walletProvider.future)).talons, 29);
+      expect((await scope.read(walletProvider.future)).studyPoints, 325);
     });
   });
 
@@ -736,7 +738,7 @@ void main() {
       final strip = rect(find.byType(DailyQuizRewardRow));
       expect((strip.top, strip.height), (48, 48));
       expect(rect(find.text('Resets at midnight')).left, 16);
-      expect(rect(find.text('+5 talons')).right, 428 - 16);
+      expect(rect(find.text('+25 study points')).right, 428 - 16);
 
       // Counter: 64 tall; the bar from 28 to 400, five 6-tall pills 6 apart.
       expect(rect(find.byType(DailyQuizCounter)).height, 64);
@@ -791,7 +793,7 @@ void main() {
       final first = dailyQuizQuestions.first;
       expectStyle('Resets at midnight', AppTypography.c1, AppColors.grey500);
       // The one Bold override of the frame.
-      expectStyle('+5 talons', AppTypography.c1Bold, AppColors.talon500);
+      expectStyle('+25 study points', AppTypography.c1Bold, AppColors.sky900);
       expectStyle('Question 1 of 5', AppTypography.c1, AppColors.grey500);
       expectStyle(first.category!, AppTypography.c1, AppColors.sage500);
       expectStyle(first.prompt, AppTypography.s1, AppColors.grey900);
@@ -924,17 +926,20 @@ void main() {
       controller.next();
       await playAll(container, [1, 0, 2, 0]); // wrong, right, right, wrong
       final result = (await controller.finish())!;
-      expect((result.correct, result.total, result.talonsEarned), (3, 5, 5));
+      expect(
+        (result.correct, result.total, result.studyPointsEarned),
+        (3, 5, 25),
+      );
       expect(stateOf(container).result, same(result));
-      expect((await container.read(walletProvider.future)).talons, 29);
+      expect((await container.read(walletProvider.future)).studyPoints, 325);
       expect((await quests.fetchQuests()).single.status, QuestStatus.claimed);
       expect(await controller.finish(), isNull); // finished
 
       // A fresh run the same day: nothing more is paid.
       container.invalidate(dailyQuizControllerProvider);
       final again = (await (await playAll(container, _right)).finish())!;
-      expect((again.correct, again.talonsEarned), (5, 0));
-      expect((await container.read(walletProvider.future)).talons, 29);
+      expect((again.correct, again.studyPointsEarned), (5, 0));
+      expect((await container.read(walletProvider.future)).studyPoints, 325);
       expect(quests.claimCalls, 1);
     });
 
@@ -944,19 +949,20 @@ void main() {
       );
       final container = makeContainer(quests: quests);
       final result = (await (await playAll(container, _right)).finish())!;
-      expect(result.talonsEarned, 5);
-      expect((await container.read(walletProvider.future)).talons, 29);
+      expect(result.studyPointsEarned, 25);
+      expect((await container.read(walletProvider.future)).studyPoints, 325);
     });
 
     test(
-      'a failed finish can be retried; unpaid talons are paid next',
+      'a failed finish can be retried; unpaid study points are paid next',
       () async {
         final quests = _Quests(quests: [_openQuest], failFinishes: 1);
         final wallet = _FlakyWallet();
         final container = makeContainer(quests: quests, wallet: wallet);
         final controller = await playAll(container, _right);
+        final history = (await wallet.fetchTalonHistory()).length;
 
-        // 1: recording fails. 2: the quest is claimed, adding the talons fails.
+        // 1: recording fails. 2: the quest is claimed, adding the points fails.
         expect(await controller.finish(), isNull);
         final failed = stateOf(container);
         expect(
@@ -965,16 +971,16 @@ void main() {
         );
         expect(await controller.finish(), isNull);
         expect((await quests.fetchQuests()).single.status, QuestStatus.claimed);
-        expect((await wallet.fetchWallet()).talons, 24);
+        expect((await wallet.fetchWallet()).studyPoints, 300);
 
         // 3: asking the quest again would say "claimed" and pay nothing, so the
-        // owed talons are paid instead.
+        // owed study points are paid instead.
         final result = (await controller.finish())!;
-        expect(result.talonsEarned, 5);
-        expect((await wallet.fetchWallet()).talons, 29);
-        // The retried payment still names the quest in the talon history.
-        final paid = (await wallet.fetchTalonHistory()).first;
-        expect((paid.amount, paid.source), (5, 'Daily General Knowledge Quiz'));
+        expect(result.studyPointsEarned, 25);
+        expect((await wallet.fetchWallet()).studyPoints, 325);
+        // No Talons: the balance and its history stay as they were (D-33).
+        expect((await wallet.fetchWallet()).talons, 24);
+        expect(await wallet.fetchTalonHistory(), hasLength(history));
         expect(
           (quests.finishCalls, quests.claimCalls, wallet.earnCalls),
           (2, 1, 2),
@@ -994,7 +1000,7 @@ void main() {
       final first = controller.finish();
       expect(stateOf(container).finishing, isTrue);
       expect(await controller.finish(), isNull);
-      expect((await first)!.talonsEarned, 5);
+      expect((await first)!.studyPointsEarned, 25);
       expect((quests.finishCalls, quests.claimCalls), (1, 1));
     });
 

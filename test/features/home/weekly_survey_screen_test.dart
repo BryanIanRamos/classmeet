@@ -1,5 +1,5 @@
 /// Weekly Survey (frame 16): the copy, picking answers, submitting (what is
-/// sent, the talons, double taps, failures, leaving mid-send), the way out, the
+/// sent, the study points, double taps, failures, leaving mid-send), the way out, the
 /// loading, empty and error states, the controller, and the layout. The last
 /// group loads the real fonts for the designed sizes; the others run in the
 /// wide test font, which wraps text earlier and so is the stricter overflow
@@ -56,7 +56,7 @@ final _claimedQuest = Quest(
   id: surveyQuestId,
   title: 'Weekly Survey',
   kind: QuestKind.survey,
-  rewardTalons: 5,
+  rewardStudyPoints: 25,
   total: 1,
   status: QuestStatus.claimed,
   availableUntil: DateTime(2026, 11, 29, 23, 59, 59),
@@ -164,7 +164,7 @@ class _FlakyWallet extends FakeWalletRepository {
   }
 }
 
-final _submitLabel = SurveyFooter.submitLabel(5);
+final _submitLabel = SurveyFooter.submitLabel(25);
 
 /// The text of option [option] of the [question]-th question of [survey] (the
 /// sample survey by default): 'After class' is question 0, option 1.
@@ -203,9 +203,10 @@ List<int?> _picks(WidgetTester tester) => [
   for (final q in weeklySurvey.questions) _pickedIn(tester, q),
 ];
 
-/// The wallet's talons, after any pending reload.
-Future<int> _talons(WidgetTester tester) async =>
-    (await container(tester).read(walletProvider.future)).talons;
+/// The wallet's study points, after any pending reload. The survey pays
+/// these, never Talons (D-33).
+Future<int> _points(WidgetTester tester) async =>
+    (await container(tester).read(walletProvider.future)).studyPoints;
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -283,7 +284,7 @@ void main() {
       for (final text in [
         'Weekly Survey',
         'Available until Sunday',
-        '+5 talons',
+        '+25 study points',
         "How's your study week going?",
         SurveyIntro.intro,
         '1.',
@@ -295,7 +296,7 @@ void main() {
         for (final q in weeklySurvey.questions) ...q.options,
         SurveyInfoCard.title,
         SurveyInfoCard.body,
-        'Submit survey · Earn 5 Talons',
+        'Submit survey · Earn 25 study points',
         'Skip survey',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
@@ -343,7 +344,7 @@ void main() {
       expect(find.text("How's your study week going?"), findsOneWidget);
       expect(find.byType(SurveyRewardRow), findsNothing);
       // The button falls back on the survey's own reward.
-      expect(find.text('Submit survey · Earn 5 Talons'), findsOneWidget);
+      expect(find.text('Submit survey · Earn 25 study points'), findsOneWidget);
     });
   });
 
@@ -362,56 +363,57 @@ void main() {
       expect(quests.submits.single.keys, ['when', 'hours']);
     });
 
-    testWidgets('with nothing picked it sends nothing and earns the talons', (
-      tester,
-    ) async {
-      final quests = _Quests();
-      await _openSurvey(tester, quests: quests);
-      expect(await _talons(tester), 24);
-      await _submit(tester);
+    testWidgets(
+      'with nothing picked it sends nothing and earns the study points',
+      (tester) async {
+        final quests = _Quests();
+        await _openSurvey(tester, quests: quests);
+        expect(await _points(tester), 300);
+        await _submit(tester);
 
-      expect(quests.submits, [<String, int>{}]);
-      // The done page (AH8) takes the survey's place.
-      expect(location(tester), Routes.weeklySurvey);
-      expect(find.byType(SurveyDonePage), findsOneWidget);
-      expect(find.text(SurveyDonePage.title), findsOneWidget);
-      final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
-      expect(
-        (card.eyebrow, card.title, card.body, card.icon, card.tone),
-        (
-          'SURVEY SUBMITTED',
-          'Thanks for checking in',
-          'Your feedback helps improve ClassMeet. You earned 5 Talons for '
-              'completing this survey.',
-          AppIcons.trophy,
-          AppStatusTone.talon,
-        ),
-      );
-      expect(_rows(tester), [('+5 Talons', 'Added to your rewards')]);
-      expect(await _talons(tester), 29);
-      expect(quests.claimCalls, 1);
-      final quest = (await container(tester).read(
-        questsProvider.future,
-      )).firstWhere((q) => q.kind == QuestKind.survey);
-      expect(quest.status, QuestStatus.claimed);
+        expect(quests.submits, [<String, int>{}]);
+        // The done page (AH8) takes the survey's place.
+        expect(location(tester), Routes.weeklySurvey);
+        expect(find.byType(SurveyDonePage), findsOneWidget);
+        expect(find.text(SurveyDonePage.title), findsOneWidget);
+        final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
+        expect(
+          (card.eyebrow, card.title, card.body, card.icon, card.tone),
+          (
+            'SURVEY SUBMITTED',
+            'Thanks for checking in',
+            'Your feedback helps improve ClassMeet. You earned 25 study points '
+                'for completing this survey.',
+            AppIcons.trophy,
+            AppStatusTone.talon,
+          ),
+        );
+        expect(_rows(tester), [('+25 study points', 'Added to your rewards')]);
+        expect(await _points(tester), 325);
+        expect(quests.claimCalls, 1);
+        final quest = (await container(tester).read(
+          questsProvider.future,
+        )).firstWhere((q) => q.kind == QuestKind.survey);
+        expect(quest.status, QuestStatus.claimed);
 
-      // "Back to quests" goes back to where the survey was opened: Home shows
-      // the new balance, and Talon credits the claimed reward.
-      await _tap(tester, _button(SurveyDonePage.doneLabel));
-      expect(location(tester), Routes.home);
-      expect(find.text('29'), findsOneWidget);
-      unawaited(router(tester).push(Routes.talonCredits));
-      await tester.pumpAndSettle();
-      final quest2 = find.byWidgetPredicate(
-        (w) => w is QuestCard && w.quest.id == surveyQuestId,
-      );
-      await reveal(tester, quest2); // the list builds its cards as they come
-      expect(
-        find.descendant(of: quest2, matching: find.text('Reward claimed')),
-        findsOneWidget,
-      );
-      expect(find.text('Answer survey'), findsNothing);
-    });
+        // "Back to quests" goes back to where the survey was opened: Home's
+        // Talons stay (D-33), and Talon credits shows the claimed reward.
+        await _tap(tester, _button(SurveyDonePage.doneLabel));
+        expect(location(tester), Routes.home);
+        expect(find.text('24'), findsOneWidget);
+        unawaited(router(tester).push(Routes.talonCredits));
+        await tester.pumpAndSettle();
+        final quest2 = find.byWidgetPredicate(
+          (w) => w is QuestCard && w.quest.id == surveyQuestId,
+        );
+        await reveal(tester, quest2); // the list builds its cards as they come
+        expect(
+          find.descendant(of: quest2, matching: find.text('Reward claimed')),
+          findsOneWidget,
+        );
+        expect(find.text('Answer survey'), findsNothing);
+      },
+    );
 
     testWidgets('a reward already taken pays nothing again', (tester) async {
       final quests = _Quests(quests: [_claimedQuest]);
@@ -423,7 +425,7 @@ void main() {
       expect(
         find.text(
           'Your feedback helps improve ClassMeet. You already earned this '
-          'week’s Talons.',
+          'week’s study points.',
         ),
         findsOneWidget,
       );
@@ -433,7 +435,7 @@ void main() {
       expect(quests.submits, [
         {'challenge': 1},
       ]); // the answers still count
-      expect((quests.claimCalls, await _talons(tester)), (0, 24));
+      expect((quests.claimCalls, await _points(tester)), (0, 300));
     });
 
     testWidgets('a double tap sends once', (tester) async {
@@ -449,8 +451,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect((quests.submits.length, quests.claimCalls), (1, 1));
-      expect(find.text('+5 Talons'), findsOneWidget);
-      expect(await _talons(tester), 29);
+      expect(find.text('+25 study points'), findsOneWidget);
+      expect(await _points(tester), 325);
     });
 
     testWidgets('a failed submit shows a notice and can be tried again', (
@@ -465,7 +467,7 @@ void main() {
       expect(find.byType(SurveyDonePage), findsNothing);
       expect(_enabled(tester, _submitLabel), isTrue);
       expect(_picks(tester), [0, null, null]); // the pick is kept
-      expect(await _talons(tester), 24);
+      expect(await _points(tester), 300);
       // The notice pushed the button down; the page brought both back in view.
       expect(
         tester.getRect(find.byType(AppAlert)).top,
@@ -478,12 +480,12 @@ void main() {
 
       await _submit(tester);
       expect(find.text('Could not submit the survey'), findsNothing);
-      expect(find.text('+5 Talons'), findsOneWidget);
+      expect(find.text('+25 study points'), findsOneWidget);
       expect(quests.submits, [
         {'when': 0},
         {'when': 0},
       ]);
-      expect(await _talons(tester), 29);
+      expect(await _points(tester), 325);
     });
 
     testWidgets('back on the done page leaves the survey', (tester) async {
@@ -498,7 +500,7 @@ void main() {
     });
 
     testWidgets('leaving while the survey is sent does not throw, and the '
-        'talons still arrive', (tester) async {
+        'study points still arrive', (tester) async {
       final quests = _Quests(submitDelay: const Duration(seconds: 2));
       await _openPlain(tester, [
         fakeConfigProvider.overrideWithValue(FakeConfig.instant),
@@ -524,7 +526,7 @@ void main() {
         tester.element(find.text('open')),
       );
       expect(quests.claimCalls, 1);
-      expect((await scope.read(walletProvider.future)).talons, 29);
+      expect((await scope.read(walletProvider.future)).studyPoints, 325);
     });
   });
 
@@ -544,7 +546,7 @@ void main() {
         expect(location(tester), Routes.home);
         expect(find.byType(WeeklySurveyScreen), findsNothing);
         expect(quests.submits, isEmpty);
-        expect(await _talons(tester), 24);
+        expect(await _points(tester), 300);
 
         // Opened again it starts over.
         unawaited(router(tester).push(Routes.weeklySurvey));
@@ -678,7 +680,7 @@ void main() {
       expect(stateOf(container).answers, {'when': 0});
 
       final result = (await sending)!;
-      expect(result.talonsEarned, 5);
+      expect(result.studyPointsEarned, 25);
       expect(stateOf(container).result, same(result));
       controller.select('hours', 1);
       expect(stateOf(container).answers, {'when': 0});
@@ -686,38 +688,43 @@ void main() {
       expect(quests.submits, hasLength(1));
     });
 
-    test('talons claimed but not yet paid are paid on the retry', () async {
-      final quests = _Quests();
-      final wallet = _FlakyWallet();
-      final container = makeContainer(quests: quests, wallet: wallet);
-      final controller = await ready(container);
+    test(
+      'study points claimed but not yet paid are paid on the retry',
+      () async {
+        final quests = _Quests();
+        final wallet = _FlakyWallet();
+        final container = makeContainer(quests: quests, wallet: wallet);
+        final controller = await ready(container);
+        final history = (await wallet.fetchTalonHistory()).length;
 
-      // 1: the quest is claimed, adding the talons fails.
-      expect(await controller.submit(), isNull);
-      final failed = stateOf(container);
-      expect(
-        (failed.submitFailed, failed.submitting, failed.isOpen),
-        (true, false, true),
-      );
-      final quest = (await quests.fetchQuests()).firstWhere(
-        (q) => q.kind == QuestKind.survey,
-      );
-      expect(quest.status, QuestStatus.claimed);
-      expect((await wallet.fetchWallet()).talons, 24);
+        // 1: the quest is claimed, adding the points fails.
+        expect(await controller.submit(), isNull);
+        final failed = stateOf(container);
+        expect(
+          (failed.submitFailed, failed.submitting, failed.isOpen),
+          (true, false, true),
+        );
+        final quest = (await quests.fetchQuests()).firstWhere(
+          (q) => q.kind == QuestKind.survey,
+        );
+        expect(quest.status, QuestStatus.claimed);
+        expect((await wallet.fetchWallet()).studyPoints, 300);
 
-      // 2: asking the quest again would say "claimed" and pay nothing, so the
-      // owed talons are paid instead, without sending the answers twice.
-      final result = (await controller.submit())!;
-      expect(result.talonsEarned, 5);
-      expect((await wallet.fetchWallet()).talons, 29);
-      final paid = (await wallet.fetchTalonHistory()).first;
-      expect((paid.amount, paid.source), (5, 'Weekly Survey'));
-      expect(
-        (quests.submits.length, quests.claimCalls, wallet.earnCalls),
-        (1, 1, 2),
-      );
-      expect(stateOf(container).submitFailed, isFalse);
-    });
+        // 2: asking the quest again would say "claimed" and pay nothing, so the
+        // owed study points are paid instead, without sending the answers twice.
+        final result = (await controller.submit())!;
+        expect(result.studyPointsEarned, 25);
+        expect((await wallet.fetchWallet()).studyPoints, 325);
+        // No Talons: the balance and its history stay as they were (D-33).
+        expect((await wallet.fetchWallet()).talons, 24);
+        expect(await wallet.fetchTalonHistory(), hasLength(history));
+        expect(
+          (quests.submits.length, quests.claimCalls, wallet.earnCalls),
+          (1, 1, 2),
+        );
+        expect(stateOf(container).submitFailed, isFalse);
+      },
+    );
 
     test('no survey this week leaves nothing to answer', () async {
       final container = makeContainer(config: emptyConfig);
@@ -777,7 +784,7 @@ void main() {
       final strip = rect(find.byType(SurveyRewardRow));
       expect((strip.top, strip.height), (48, 48));
       expect(rect(find.text('Available until Sunday')).left, 16);
-      expect(rect(find.text('+5 talons')).right, 428 - 16);
+      expect(rect(find.text('+25 study points')).right, 428 - 16);
 
       // Heading: 12 of page and 12 of its own; the line 4 under the title.
       final heading = rect(find.byType(SurveyIntro));
@@ -900,7 +907,7 @@ void main() {
         AppColors.grey500,
       );
       // The one Bold override of the frame.
-      expectStyle('+5 talons', AppTypography.c1Bold, AppColors.talon500);
+      expectStyle('+25 study points', AppTypography.c1Bold, AppColors.sky900);
       expectStyle(
         "How's your study week going?",
         AppTypography.s1,

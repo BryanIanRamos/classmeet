@@ -9,10 +9,11 @@ import '../../application/weekly_survey_controller.dart';
 
 /// The sent weekly survey (v2 AH8; replaces the provisional result sheet of
 /// GAP-26): a Talon card ("SURVEY SUBMITTED", "Thanks for checking in", the
-/// trophy glyph) saying what the survey earned, a "+5 Talons" / "Added to
-/// your rewards" row, and "Back to quests" ([onDone]).
+/// trophy glyph) saying what the survey earned, a "+25 study points" /
+/// "Added to your rewards" row, and "Back to quests" ([onDone]).
 ///
-/// The talons come from the [result], not the design's 2 (INC-5). When this
+/// The study points come from the [result], not the design's 2 Talons (INC-5;
+/// Talons are paid only, D-33). When this
 /// week's were already taken, the body says so and the row reads "No new
 /// Talons" (provisional, GAP-49).
 class SurveyDonePage extends StatelessWidget {
@@ -33,18 +34,18 @@ class SurveyDonePage extends StatelessWidget {
   static const doneLabel = 'Back to quests';
   static const addedCaption = 'Added to your rewards';
 
-  /// The row when this week's talons were taken before. Provisional.
-  static const noTalonsTitle = 'No new Talons';
+  /// The row when this week's study points were taken before. Provisional.
+  static const noTalonsTitle = 'No new study points';
   static const alreadyCaption = 'This week’s were already added';
 
   static const _thanks = 'Your feedback helps improve ClassMeet.';
 
-  /// "… You earned 2 Talons for completing this survey.", or that this
+  /// "… You earned 25 study points for completing this survey.", or that this
   /// week's were already earned.
-  static String bodyOf(WeeklySurveyResult result) => result.earnedTalons
-      ? '$_thanks You earned ${countNoun(result.talonsEarned, 'Talon')} '
+  static String bodyOf(WeeklySurveyResult result) => result.earnedStudyPoints
+      ? '$_thanks You earned ${countNoun(result.studyPointsEarned, 'study point')} '
             'for completing this survey.'
-      : '$_thanks You already earned this week’s Talons.';
+      : '$_thanks You already earned this week’s study points.';
 
   @override
   Widget build(BuildContext context) {
@@ -61,9 +62,9 @@ class SurveyDonePage extends StatelessWidget {
       primaryLabel: doneLabel,
       onPrimary: onDone,
       children: [
-        if (result.earnedTalons)
+        if (result.earnedStudyPoints)
           AppInfoRow(
-            title: '+${countNoun(result.talonsEarned, 'Talon')}',
+            title: '+${countNoun(result.studyPointsEarned, 'study point')}',
             caption: addedCaption,
           )
         else

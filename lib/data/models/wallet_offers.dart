@@ -51,27 +51,28 @@ final class PremiumPlan {
 }
 
 /// What the wallet (PP2) and Premium (PP3) offer besides the quests: the
-/// Talons for inviting a classmate, the packs on sale and the Premium plans.
+/// study points for inviting a classmate (never Talons: those are paid only,
+/// D-33), the packs on sale and the Premium plans.
 /// Sample data only: nothing is paid in the app yet.
 final class WalletOffers {
   const WalletOffers({
-    this.inviteTalons = 0,
+    this.inviteStudyPoints = 0,
     this.packs = const [],
     this.plans = const [],
   });
 
-  /// "+10 credits when they join"; 0 when inviting earns nothing.
-  final int inviteTalons;
+  /// "+50 study points when they join"; 0 when inviting earns nothing.
+  final int inviteStudyPoints;
   final List<TalonPack> packs;
   final List<PremiumPlan> plans;
 
   WalletOffers copyWith({
-    int? inviteTalons,
+    int? inviteStudyPoints,
     List<TalonPack>? packs,
     List<PremiumPlan>? plans,
   }) {
     return WalletOffers(
-      inviteTalons: inviteTalons ?? this.inviteTalons,
+      inviteStudyPoints: inviteStudyPoints ?? this.inviteStudyPoints,
       packs: packs ?? this.packs,
       plans: plans ?? this.plans,
     );

@@ -24,7 +24,8 @@ import '../../application/profile_providers.dart';
 /// The wallet (v2 PP2, `/profile/wallet`), from Profile's "Wallet and
 /// credits".
 ///
-/// Study points and Talons side by side, "Earn free Talons" (one row per
+/// Study points and Talons side by side, "Earn study points" (the design's
+/// "Earn free Talons": Talons are paid only, D-33; one row per
 /// quest: the daily quiz, the streak milestone and the weekly survey, each
 /// opening its page, then "Invite a classmate" → Add friend), "Buy Talons"
 /// (three packs) and "Go Premium" (PP3). The design's "AI credits" are
@@ -41,7 +42,7 @@ class WalletScreen extends ConsumerStatefulWidget {
   static const pointsCaption = 'For game items and badges';
   static const talonsLabel = 'Talons';
   static const talonsCaption = 'For AI features';
-  static const earnTitle = 'Earn free Talons';
+  static const earnTitle = 'Earn study points';
   static const buyTitle = 'Buy Talons';
   static const payNote = 'Pay with GCash or Maya';
   static const buyLaterNote =
@@ -58,13 +59,14 @@ class WalletScreen extends ConsumerStatefulWidget {
     QuestKind.survey => 'Answer a short survey',
   };
 
-  /// "+5 Talons".
-  static String rewardOf(int talons) => '+${countNoun(talons, 'Talon')}';
+  /// "+25 study points". Quests and invites never give Talons: those are
+  /// paid only (D-33).
+  static String rewardOf(int points) => '+${countNoun(points, 'study point')}';
 
-  /// "+5 Talons · resets at midnight", "+5 Talons · 4 days to go", "+5
-  /// Talons".
+  /// "+25 study points · resets at midnight", "+25 study points · 4 days to
+  /// go", "+25 study points".
   static String questLineOf(Quest quest) {
-    final reward = rewardOf(quest.rewardTalons);
+    final reward = rewardOf(quest.rewardStudyPoints);
     return switch (quest.kind) {
       QuestKind.daily => '$reward · resets at midnight',
       QuestKind.milestone =>
@@ -75,9 +77,9 @@ class WalletScreen extends ConsumerStatefulWidget {
     };
   }
 
-  /// "+10 Talons when they join".
-  static String inviteLineOf(int talons) =>
-      '${rewardOf(talons)} when they join';
+  /// "+50 study points when they join".
+  static String inviteLineOf(int points) =>
+      '${rewardOf(points)} when they join';
 
   /// "20 Talons".
   static String packTalonsOf(TalonPack pack) => countNoun(pack.talons, 'Talon');
@@ -178,7 +180,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         children: [
           const SectionHeader(title: WalletScreen.earnTitle),
           const SizedBox(height: AppSpacing.xs),
-          if (page.quests.isEmpty && offers.inviteTalons == 0)
+          if (page.quests.isEmpty && offers.inviteStudyPoints == 0)
             Text(WalletScreen.noQuests, style: note),
           for (final quest in page.quests)
             PlanRow(
@@ -187,11 +189,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               subtitle: WalletScreen.questLineOf(quest),
               onTap: () => context.push(WalletScreen.routeOf(quest)),
             ),
-          if (offers.inviteTalons > 0)
+          if (offers.inviteStudyPoints > 0)
             PlanRow(
               icon: AppIcons.userPlus,
               title: WalletScreen.inviteTitle,
-              subtitle: WalletScreen.inviteLineOf(offers.inviteTalons),
+              subtitle: WalletScreen.inviteLineOf(offers.inviteStudyPoints),
               onTap: () => context.push(Routes.addFriend),
             ),
         ],

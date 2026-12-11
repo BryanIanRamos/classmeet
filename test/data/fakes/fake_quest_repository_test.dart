@@ -22,14 +22,14 @@ void main() {
       'Weekly Survey',
     ]);
     final quiz = quests[0];
-    expect((quiz.done, quiz.total, quiz.rewardTalons), (6, 7, 5));
+    expect((quiz.done, quiz.total, quiz.rewardStudyPoints), (6, 7, 25));
     expect(quiz.status, QuestStatus.claimed);
     expect(quiz.resetsAt, DateTime(2026, 11, 25));
     final streak = quests[1];
     expect((streak.done, streak.total), (3, 7));
     expect(streak.status, QuestStatus.locked);
     final survey = quests[2];
-    expect(survey.rewardTalons, 5);
+    expect(survey.rewardStudyPoints, 25);
     expect(survey.durationMinutes, 1);
     expect(survey.availableUntil, DateTime(2026, 11, 29, 23, 59, 59));
   });
@@ -48,7 +48,7 @@ void main() {
           id: 'daily-gk-quiz',
           title: 'Daily General Knowledge Quiz',
           kind: QuestKind.daily,
-          rewardTalons: 5,
+          rewardStudyPoints: 5,
           done: 5,
           total: 7,
         ),

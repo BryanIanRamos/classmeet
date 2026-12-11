@@ -56,7 +56,7 @@ Streak sampleStreakAt(DateTime now) {
 /// monthly plan; the exam season pass is assumed at PHP 249 for 3 months
 /// (INC-100). // sample
 const sampleWalletOffers = WalletOffers(
-  inviteTalons: 10,
+  inviteStudyPoints: 50,
   packs: [
     TalonPack(id: 'pack-20', talons: 20, pricePhp: 49),
     TalonPack(id: 'pack-50', talons: 50, pricePhp: 99),

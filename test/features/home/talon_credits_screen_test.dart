@@ -60,19 +60,19 @@ Quest _daily({
   id: dailyQuizQuestId,
   title: 'Daily General Knowledge Quiz',
   kind: QuestKind.daily,
-  rewardTalons: 5,
+  rewardStudyPoints: 25,
   done: done,
   total: 7,
   status: status,
   resetsAt: resets ? DateTime(2026, 11, 25) : null,
 );
 
-Quest _milestone({QuestStatus status = QuestStatus.locked, int reward = 5}) =>
+Quest _milestone({QuestStatus status = QuestStatus.locked, int reward = 25}) =>
     Quest(
       id: streakQuestId,
       title: 'Study Streak Milestone I',
       kind: QuestKind.milestone,
-      rewardTalons: reward,
+      rewardStudyPoints: reward,
       done: 3,
       total: 7,
       status: status,
@@ -86,7 +86,7 @@ Quest _survey({
   id: surveyQuestId,
   title: 'Weekly Survey',
   kind: QuestKind.survey,
-  rewardTalons: 5,
+  rewardStudyPoints: 25,
   total: 1,
   status: status,
   availableUntil: until,
@@ -212,9 +212,10 @@ IllustratedCard shellOf(WidgetTester tester, Finder owner) =>
 TextStyle styleOf(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!;
 
-Future<int> walletTalons(WidgetTester tester) async => (await container(
+/// The wallet's study points: quests pay these, never Talons (D-33).
+Future<int> walletPoints(WidgetTester tester) async => (await container(
   tester,
-).read(walletRepositoryProvider).fetchWallet()).talons;
+).read(walletRepositoryProvider).fetchWallet()).studyPoints;
 
 /// Finishes the survey in the repository and reloads the quest list, as the
 /// survey screen does.
@@ -245,7 +246,7 @@ void main() {
         'View rewards history',
         // The section and its cards, in the data's order.
         'Your daily quests',
-        'Complete activities to earn more Talons.',
+        'Complete activities to earn study points.',
         'Daily General Knowledge Quiz',
         '6 of 7 days completed',
         'Completed today',
@@ -342,12 +343,13 @@ void main() {
         expect(styleOf(tester, title).fontSize, 18, reason: id); // S1
       }
 
-      // Chips: "+16 talons" Talon-500 on Grey-900, each "+5" Talon-300 on
-      // Talon-900, 24 tall; a bare "+5" says its unit to screen readers.
+      // Chips: "+16 talons" Talon-500 on Grey-900, each "+25" Sky-300 on
+      // Sky-900 (study points, D-33), 24 tall; a bare "+25" says its unit to
+      // screen readers.
       expect(find.byType(TalonChip), findsNWidgets(4));
       for (final (label, fill, ink) in [
         ('+16 talons', AppColors.talon500, AppColors.grey900),
-        ('+5', AppColors.talon300, AppColors.talon900),
+        ('+25', AppColors.sky300, AppColors.sky900),
       ]) {
         final chip = find.widgetWithText(TalonChip, label).first;
         final box = find.descendant(of: chip, matching: find.byType(Container));
@@ -360,7 +362,12 @@ void main() {
       final labels = tester
           .widgetList<TalonChip>(find.byType(TalonChip))
           .map((chip) => chip.semanticLabel);
-      expect(labels, [null, '+5 talons', '+5 talons', '+5 talons']);
+      expect(labels, [
+        null,
+        '+25 study points',
+        '+25 study points',
+        '+25 study points',
+      ]);
 
       // Bars follow the data, each in its own colours; the survey has none.
       final bars = tester
@@ -405,7 +412,7 @@ void main() {
                 id: 'one-day',
                 title: 'One day wonder',
                 kind: QuestKind.milestone,
-                rewardTalons: 1,
+                rewardStudyPoints: 1,
                 total: 1,
                 status: QuestStatus.locked,
               ),
@@ -595,12 +602,12 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(location(tester), Routes.talonCredits);
-      expect(await walletTalons(tester), 24);
+      expect(await walletPoints(tester), 300);
     });
   });
 
   group('claiming', () {
-    testWidgets('a claim credits the talons once, and Home follows', (
+    testWidgets('a claim credits the study points once; the Talons stay', (
       tester,
     ) async {
       await pumpHome(tester, location: Routes.talonCredits, size: _tall);
@@ -616,26 +623,27 @@ void main() {
       await tester.tap(claim, warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      // Both cards read "Reward claimed", and the balance is 24 + 5, once.
+      // Both cards read "Reward claimed", the study points are 300 + 25,
+      // once, and the Talon balance stays 24 (D-33).
       expect(find.text('Claim reward'), findsNothing);
       expect(find.text('Reward claimed'), findsNWidgets(2));
-      expect(find.text('29'), findsOneWidget);
+      expect(find.text('24'), findsOneWidget);
       final claimed = buttonIn(tester, surveyQuestId);
       expect(claimed.onPressed, isNull);
       expect(claimed.disabledLook, AppButtonDisabledLook.toned);
-      expect(await walletTalons(tester), 29);
+      expect(await walletPoints(tester), 325);
       expect(find.byType(AppAlert), findsNothing);
 
       // A late tap on the old card changes nothing.
       stale();
       await tester.pumpAndSettle();
-      expect(await walletTalons(tester), 29);
+      expect(await walletPoints(tester), 325);
 
-      // Back on Home the talon card shows the new balance.
+      // Back on Home the Talon card keeps its balance.
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.home);
-      expect(find.text('29'), findsOneWidget);
+      expect(find.text('24'), findsOneWidget);
       expect(find.text('View credits'), findsOneWidget);
     });
 
@@ -668,7 +676,7 @@ void main() {
       }
       await tester.pump();
       expect(find.text('Reward claimed'), findsOneWidget);
-      expect(find.text('29'), findsOneWidget);
+      expect(find.text('24'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -757,7 +765,7 @@ void main() {
       final wallet = c.read(walletRepositoryProvider).fetchWallet();
       final quests = c.read(questRepositoryProvider).fetchQuests();
       await tester.pump(const Duration(seconds: 3));
-      expect((await wallet).talons, 29);
+      expect((await wallet).studyPoints, 325);
       expect((await quests).single.status, QuestStatus.claimed);
     });
   });
@@ -791,7 +799,7 @@ void main() {
         '171/300',
         'Your daily quests',
         'No quests right now',
-        'Check back tomorrow for new ways to earn talons.',
+        'Check back tomorrow for new ways to earn study points.',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
@@ -957,8 +965,9 @@ void main() {
       addTearDown(container.dispose);
     }
 
-    Future<int> talons() async =>
-        (await container.read(walletRepositoryProvider).fetchWallet()).talons;
+    Future<int> points() async =>
+        (await container.read(walletRepositoryProvider).fetchWallet())
+            .studyPoints;
 
     TalonCreditsController controller() =>
         container.read(talonCreditsControllerProvider.notifier);
@@ -975,23 +984,26 @@ void main() {
         makeContainer([
           questsOf([completed(milestone), _daily()]),
         ]);
-        expect((await container.read(walletProvider.future)).talons, 24);
+        expect((await container.read(walletProvider.future)).studyPoints, 300);
+        final history =
+            (await container.read(walletRepositoryProvider).fetchTalonHistory())
+                .length;
 
         for (final status in [QuestStatus.available, QuestStatus.locked]) {
           await controller().claim(milestone.copyWith(status: status));
         }
         await controller().claim(_daily()); // claimed already
-        expect(await talons(), 24);
+        expect(await points(), 300);
 
         await controller().claim(completed(milestone));
-        expect(await talons(), 34);
-        final paid =
-            (await container.read(walletRepositoryProvider).fetchTalonHistory())
-                .first;
-        expect((paid.amount, paid.source), (10, 'Study Streak Milestone I'));
+        expect(await points(), 310);
+        // No Talons, so nothing in their history (D-33).
+        final wallet = container.read(walletRepositoryProvider);
+        expect((await wallet.fetchWallet()).talons, 24);
+        expect(await wallet.fetchTalonHistory(), hasLength(history));
         final quests = await container.read(questsProvider.future);
         expect(quests.first.status, QuestStatus.claimed);
-        expect((await container.read(walletProvider.future)).talons, 34);
+        expect((await container.read(walletProvider.future)).studyPoints, 310);
         expect(state().claiming, isEmpty);
         expect(state().failed, isFalse);
       },
@@ -1014,11 +1026,11 @@ void main() {
       expect(state().claiming, {surveyQuestId, dailyQuizQuestId});
       gate.complete();
       await Future.wait([first, second, other]);
-      expect((repo.claims, await talons()), (2, 34));
+      expect((repo.claims, await points()), (2, 350));
 
       // Later, on an out-of-date card: still turned away.
       await controller().claim(completed());
-      expect((repo.claims, await talons()), (2, 34));
+      expect((repo.claims, await points()), (2, 350));
       expect(state().claiming, isEmpty);
     });
 
@@ -1033,7 +1045,7 @@ void main() {
       await controller().claim(completed());
       expect(state().failed, isTrue);
       expect(state().claiming, isEmpty);
-      expect(await talons(), 24);
+      expect(await points(), 300);
       controller().dismissError();
       expect(state().failed, isFalse);
 
@@ -1062,7 +1074,7 @@ void main() {
       await Future.wait([failing, other]);
       expect(state().failed, isTrue);
       expect(state().claiming, isEmpty);
-      expect(await talons(), 29); // only the daily quiz was credited
+      expect(await points(), 325); // only the daily quiz was credited
     });
 
     test('a quest claimed but not credited is not claimed again', () async {
@@ -1075,7 +1087,7 @@ void main() {
       ]);
       await controller().claim(completed());
       await controller().claim(completed());
-      expect((repo.claims, state().failed, await talons()), (1, true, 24));
+      expect((repo.claims, state().failed, await points()), (1, true, 300));
       final quests = await container.read(questsProvider.future);
       expect(quests.single.status, QuestStatus.claimed);
     });
@@ -1098,7 +1110,7 @@ void main() {
       await claim;
       await container.pump();
 
-      expect(await talons(), 29);
+      expect(await points(), 325);
       final quests = await container.read(questsProvider.future);
       expect(quests.single.status, QuestStatus.claimed);
     });

@@ -10,7 +10,7 @@ final class Quest {
     required this.id,
     required this.title,
     required this.kind,
-    required this.rewardTalons,
+    required this.rewardStudyPoints,
     this.done = 0,
     this.total = 0,
     this.status = QuestStatus.available,
@@ -22,7 +22,7 @@ final class Quest {
   final String id;
   final String title;
   final QuestKind kind;
-  final int rewardTalons;
+  final int rewardStudyPoints;
 
   /// "6 of 7 days completed" is done 6, total 7.
   final int done;
@@ -48,7 +48,7 @@ final class Quest {
     String? id,
     String? title,
     QuestKind? kind,
-    int? rewardTalons,
+    int? rewardStudyPoints,
     int? done,
     int? total,
     QuestStatus? status,
@@ -60,7 +60,7 @@ final class Quest {
       id: id ?? this.id,
       title: title ?? this.title,
       kind: kind ?? this.kind,
-      rewardTalons: rewardTalons ?? this.rewardTalons,
+      rewardStudyPoints: rewardStudyPoints ?? this.rewardStudyPoints,
       done: done ?? this.done,
       total: total ?? this.total,
       status: status ?? this.status,

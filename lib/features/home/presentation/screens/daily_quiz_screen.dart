@@ -81,7 +81,7 @@ class DailyQuizScreen extends ConsumerWidget {
                 ),
                 if (daily != null)
                   DailyQuizRewardRow(
-                    rewardTalons: daily.rewardTalons,
+                    rewardStudyPoints: daily.rewardStudyPoints,
                     resets: daily.resetsAt != null,
                   ),
               ],

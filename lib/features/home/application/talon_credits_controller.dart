@@ -27,9 +27,10 @@ final class TalonClaimState {
 
 /// Claims quest rewards for the Talon credits screen (14).
 ///
-/// [claim] marks the quest claimed on the quest repository, credits its
-/// talons to the wallet, then reloads the quests and the wallet, so this
-/// screen's cards and Home's talon card follow. A claim never runs twice: not
+/// [claim] marks the quest claimed on the quest repository, credits its study
+/// points to the wallet (never Talons: those are paid only, D-33), then
+/// reloads the quests and the wallet, so this screen's cards and the balances
+/// follow. A claim never runs twice: not
 /// on a double tap (the quest is busy from the first tap), and not on a late
 /// tap on a card that still shows "Claim reward" while the list reloads.
 ///
@@ -63,7 +64,7 @@ class TalonCreditsController extends Notifier<TalonClaimState> {
         await quests.claimQuest(quest.id);
         if (!ref.mounted) return;
         _claimed.add(quest.id);
-        await wallet.earn(talons: quest.rewardTalons, reason: quest.title);
+        await wallet.earn(studyPoints: quest.rewardStudyPoints);
       } on Object {
         failed = true;
       }

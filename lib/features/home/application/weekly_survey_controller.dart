@@ -7,13 +7,14 @@ import 'home_providers.dart';
 
 /// How a sent survey ended: what its done page reports (AH8).
 final class WeeklySurveyResult {
-  const WeeklySurveyResult({required this.talonsEarned});
+  const WeeklySurveyResult({required this.studyPointsEarned});
 
-  /// Talons this submission added to the wallet. 0 when this week's reward
-  /// was already taken: the talons are for sending the survey once a week.
-  final int talonsEarned;
+  /// Study points this submission added to the wallet. 0 when this week's
+  /// reward was already taken: they are for sending the survey once a week.
+  /// Never Talons: those are paid only (D-33).
+  final int studyPointsEarned;
 
-  bool get earnedTalons => talonsEarned > 0;
+  bool get earnedStudyPoints => studyPointsEarned > 0;
 }
 
 /// Where the survey stands: the questions with the option picked for each,
@@ -72,25 +73,24 @@ final class WeeklySurveyState {
 /// Drives the Weekly Survey (16): pick an answer per question, any of them or
 /// none ("you can skip any question"), then send what was picked.
 ///
-/// Sending is the weekly talon quest (14): [submit] records the answers and,
-/// when that completed the quest, claims it and adds its talons to the wallet.
-/// The talons are for sending the survey, not for any particular answer. The
+/// Sending is the weekly quest (14): [submit] records the answers and, when
+/// that completed the quest, claims it and adds its study points to the
+/// wallet. They are for sending the survey, not for any particular answer. The
 /// fakes keep the quest and the wallet apart, so claiming and earning are two
 /// calls; a backend would do both at once.
 ///
 /// The provider is auto-disposed with the screen, so leaving drops the picks.
 /// [submit] keeps it alive until every step has run, so leaving at the wrong
-/// moment cannot claim the quest without paying the talons. Answers that
+/// moment cannot claim the quest without paying its study points. Answers that
 /// arrive after the whole provider scope is gone are dropped (`ref.mounted`).
 class WeeklySurveyController extends AsyncNotifier<WeeklySurveyState> {
-  /// Talons of a quest that was claimed but not yet added to the wallet,
-  /// because adding them failed, with the quest's title for the talon
-  /// history (AH4). The next [submit] pays them instead of
+  /// Study points of a quest that was claimed but not yet added to the
+  /// wallet, because adding them failed. The next [submit] pays them instead of
   /// asking the repository again, where the quest now reads as claimed and
   /// would pay nothing. It lives as long as the provider, so a student who
   /// leaves after the failure is not paid; the fakes cannot fail this way
   /// and a backend would pay on claim.
-  ({int talons, String reason})? _unpaid;
+  int? _unpaid;
 
   @override
   Future<WeeklySurveyState> build() async {
@@ -145,23 +145,23 @@ class WeeklySurveyController extends AsyncNotifier<WeeklySurveyState> {
         if (quest != null && quest.status == QuestStatus.completed) {
           await quests.claimQuest(quest.id);
           if (!ref.mounted) return null;
-          _unpaid = (talons: quest.rewardTalons, reason: quest.title);
+          _unpaid = quest.rewardStudyPoints;
         }
       }
 
       var earned = 0;
       final unpaid = _unpaid;
       if (unpaid != null) {
-        await wallet.earn(talons: unpaid.talons, reason: unpaid.reason);
+        await wallet.earn(studyPoints: unpaid);
         if (!ref.mounted) return null;
         _unpaid = null;
-        earned = unpaid.talons;
+        earned = unpaid;
         ref
           ..invalidate(questsProvider)
           ..invalidate(walletProvider);
       }
 
-      final result = WeeklySurveyResult(talonsEarned: earned);
+      final result = WeeklySurveyResult(studyPointsEarned: earned);
       state = AsyncData(working.copyWith(submitting: false, result: result));
       return result;
     } on Object {
