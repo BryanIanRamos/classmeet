@@ -281,6 +281,21 @@ class DevCatalog extends StatelessWidget {
       'Boss Fight: 2 questions, Fib Sprite skipped, fewest hearts',
       Routes.bossFight('ite13-quiz-4'),
     ),
+    (
+      'Semester Rush (D-34): quick match, 3 Sophomores',
+      Routes.semesterRush('intro-computing'),
+    ),
+    (
+      'Semester Rush: full match, 5 classmates of each level',
+      Routes.semesterRush('intro-computing', const {
+        'length': 'full',
+        'classmates': 'freshman,sophomore,senior,sophomore,senior',
+      }),
+    ),
+    (
+      'Semester Rush: a quiz too small to play',
+      Routes.semesterRush('ite13-quiz-4'),
+    ),
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.

@@ -5,9 +5,13 @@ import 'package:classmeet/core/dev/token_gallery.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:classmeet/features/play/application/semester_rush_rules.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_map.dart';
+import 'package:classmeet/features/play/presentation/widgets/rush_board.dart';
+import 'package:classmeet/features/play/presentation/widgets/rush_question_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,6 +114,38 @@ void main() {
     expect(find.byKey(BossFightMap.stopKey(2)), findsOneWidget);
     expect(find.byKey(BossFightMap.stopKey(3)), findsNothing);
     expect(find.text('Fib Sprite'), findsNothing);
+  });
+
+  testWidgets('a Semester Rush extra opens a full match of 6', (tester) async {
+    await pumpCatalog(tester);
+    final row = find.text(
+      'Semester Rush: full match, 5 classmates of each level',
+    );
+    await tester.scrollUntilVisible(
+      row,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    final screen = tester.widget<SemesterRushScreen>(
+      find.byType(SemesterRushScreen),
+    );
+    expect(screen.setup.length, RushLength.full);
+    expect(screen.setup.classmates, [
+      RushLevel.freshman,
+      RushLevel.sophomore,
+      RushLevel.senior,
+      RushLevel.sophomore,
+      RushLevel.senior,
+    ]);
+    // The board, or a classmate's first question to answer along.
+    expect(
+      find.byType(RushBoardView).evaluate().length +
+          find.byType(RushQuestionView).evaluate().length,
+      1,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a frame row pushes its host screen', (tester) async {
