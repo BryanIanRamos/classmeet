@@ -5,7 +5,9 @@ import 'package:classmeet/core/dev/token_gallery.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/boss_fight_map.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,9 @@ void main() {
       for (final (frames, title, _) in DevCatalog.v2RunStates) {
         expect(find.text('$frames  $title'), findsOneWidget, reason: frames);
       }
+      for (final (title, _) in DevCatalog.extras) {
+        expect(find.text(title), findsOneWidget, reason: title);
+      }
       for (final path in DevCatalog.gapPaths) {
         expect(find.text(path), findsOneWidget, reason: path);
       }
@@ -85,6 +90,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(QuestionScreen), findsOneWidget);
     expect(find.text('Sample question 1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('a Boss Fight extra opens its path: 2 questions, 3 stops', (
+    tester,
+  ) async {
+    await pumpCatalog(tester);
+    final row = find.text(
+      'Boss Fight: 2 questions, Fib Sprite skipped, fewest hearts',
+    );
+    await tester.scrollUntilVisible(
+      row,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(BossFightScreen), findsOneWidget);
+    expect(find.byKey(BossFightMap.stopKey(2)), findsOneWidget);
+    expect(find.byKey(BossFightMap.stopKey(3)), findsNothing);
+    expect(find.text('Fib Sprite'), findsNothing);
   });
 
   testWidgets('a frame row pushes its host screen', (tester) async {

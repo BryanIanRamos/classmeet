@@ -270,8 +270,16 @@ class DevCatalog extends StatelessWidget {
   /// ClassMeet's own pages, with no Figma frame, as (title, location).
   static final extras = <(String, String)>[
     (
-      'Boss Fight (D-31: answer to attack; each hit changes the mode)',
+      'Boss Fight (D-32): the full path, 20 questions, hearts 3/4/5/8',
       Routes.bossFight('intro-computing'),
+    ),
+    (
+      'Boss Fight: 10 questions, fewer hearts (2/2/2/4)',
+      Routes.bossFight('number-systems'),
+    ),
+    (
+      'Boss Fight: 2 questions, Fib Sprite skipped, fewest hearts',
+      Routes.bossFight('ite13-quiz-4'),
     ),
   ];
 
