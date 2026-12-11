@@ -18,6 +18,10 @@ abstract final class BossFightRules {
   /// at most this long and has at most [maxTypedWords] words.
   static const maxTypedLength = 40;
   static const maxTypedWords = 4;
+
+  /// Wrong options a Hint takes away on a multiple choice round, at most;
+  /// one wrong option always stays.
+  static const hintRemoves = 2;
 }
 
 /// A question as the boss asks it in a mode ([QuestionType]): the same
@@ -38,6 +42,8 @@ final class BossFightRound {
     this.correctIndex = 0,
     this.claim,
     this.pattern,
+    this.removed = const {},
+    this.hinted = false,
   });
 
   final Question question;
@@ -52,8 +58,15 @@ final class BossFightRound {
   /// is not a true or false statement.
   final String? claim;
 
-  /// The answer with hidden letters, on a fill-in round ("K_y_o_r_").
+  /// The answer with hidden letters: on a fill-in round ("K_y_o_r_"), and
+  /// on an identification round after a Hint.
   final String? pattern;
+
+  /// Options a Hint took away (wrong ones only).
+  final Set<int> removed;
+
+  /// A Hint was cast on this round.
+  final bool hinted;
 
   /// The round is answered by typing, not by picking.
   bool get isTyped =>
@@ -65,6 +78,55 @@ final class BossFightRound {
 
   /// The right answer as the player should read it after a miss.
   String get correctText => isTyped ? answer : options[correctIndex];
+
+  /// A Hint would make this round easier: not twice, not on true or false,
+  /// not on two options, not on a fill-in pattern with nothing left to fill.
+  bool get canHint {
+    if (hinted) return false;
+    return switch (mode) {
+      QuestionType.trueOrFalse => false,
+      QuestionType.multipleChoice => options.length > 2,
+      QuestionType.identification => true,
+      QuestionType.fillInTheBlanks =>
+        BossFightRounds.hintedPatternOf(answer) != pattern,
+    };
+  }
+
+  /// This round one step easier (D-32): multiple choice loses up to
+  /// [BossFightRules.hintRemoves] wrong options, identification shows the
+  /// letter pattern of a fill-in round, fill in the blanks fills half the
+  /// blanks of each word. [random] picks the options to take away.
+  BossFightRound withHint(Random random) {
+    if (!canHint) return this;
+    switch (mode) {
+      case QuestionType.multipleChoice:
+        final wrong = [
+          for (var i = 0; i < options.length; i++)
+            if (i != correctIndex) i,
+        ]..shuffle(random);
+        final take = min(BossFightRules.hintRemoves, wrong.length - 1);
+        return _hinted(removed: wrong.take(take).toSet());
+      case QuestionType.identification:
+        return _hinted(pattern: BossFightRounds.patternOf(answer));
+      case QuestionType.fillInTheBlanks:
+        return _hinted(pattern: BossFightRounds.hintedPatternOf(answer));
+      case QuestionType.trueOrFalse:
+        return this;
+    }
+  }
+
+  BossFightRound _hinted({Set<int>? removed, String? pattern}) =>
+      BossFightRound(
+        question: question,
+        mode: mode,
+        answer: answer,
+        options: options,
+        correctIndex: correctIndex,
+        claim: claim,
+        pattern: pattern ?? this.pattern,
+        removed: removed ?? this.removed,
+        hinted: true,
+      );
 }
 
 /// Turns quiz questions into [BossFightRound]s of any mode.
@@ -193,15 +255,33 @@ final class BossFightRounds {
   /// [answer] with every second character of each word hidden, so
   /// "Keyboard" reads "K_y_o_r_". Words of one or two characters are hidden
   /// whole; spaces and punctuation stay.
-  static String patternOf(String answer) {
+  static String patternOf(String answer) => _masked(answer, reveal: 0);
+
+  /// [patternOf] after a Hint: the first half of each word's blanks
+  /// (rounded down) filled in, so "K_y_o_r_" reads "Keybo_r_". A word with
+  /// one blank keeps it.
+  static String hintedPatternOf(String answer) => _masked(answer, reveal: 0.5);
+
+  /// [answer] with [patternOf]'s characters hidden, but the first [reveal]
+  /// share of them in each word (rounded down) shown.
+  static String _masked(String answer, {required double reveal}) {
     final out = StringBuffer();
     for (final word in answer.trim().split(RegExp(r'\s+'))) {
       if (out.isNotEmpty) out.write(' ');
       final chars = word.runes.map(String.fromCharCode).toList();
       final short = chars.length <= 2;
+      final hidden = [
+        for (var i = 0; i < chars.length; i++)
+          _letterOrDigit.hasMatch(chars[i]) && (short || i.isOdd),
+      ];
+      var shown = (hidden.where((h) => h).length * reveal).floor();
       for (var i = 0; i < chars.length; i++) {
-        final hidden = _letterOrDigit.hasMatch(chars[i]) && (short || i.isOdd);
-        out.write(hidden ? blank : chars[i]);
+        if (hidden[i] && shown > 0) {
+          shown--;
+          out.write(chars[i]);
+        } else {
+          out.write(hidden[i] ? blank : chars[i]);
+        }
       }
     }
     return out.toString();

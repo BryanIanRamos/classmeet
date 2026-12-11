@@ -149,5 +149,69 @@ void main() {
       expect(BossFightRounds.patternOf('Wi-Fi'), 'W_-_i');
       expect(BossFightRounds.patternOf('Binary  code'), 'B_n_r_ c_d_');
     });
+
+    test('a hint fills the first half of each word’s blanks', () {
+      expect(BossFightRounds.hintedPatternOf('Keyboard'), 'Keybo_r_');
+      expect(
+        BossFightRounds.hintedPatternOf('Random Access Memory'),
+        'Ran_o_ Acc_s_ Mem_r_',
+      );
+      expect(BossFightRounds.hintedPatternOf('Wi-Fi'), 'Wi-_i');
+      // One blank stays one blank.
+      expect(BossFightRounds.hintedPatternOf('CPU'), 'C_U');
+    });
+  });
+
+  group('hints (D-32)', () {
+    BossFightRound roundOf(Question q, QuestionType mode) =>
+        rounds.roundOf(q, mode, Random(3));
+
+    test('multiple choice loses two wrong options, never the answer', () {
+      final round = roundOf(_mc, QuestionType.multipleChoice);
+      expect(round.canHint, isTrue);
+      final hinted = round.withHint(Random(1));
+      expect(hinted.hinted, isTrue);
+      expect(hinted.removed, hasLength(BossFightRules.hintRemoves));
+      expect(hinted.removed, isNot(contains(hinted.correctIndex)));
+      expect(hinted.canHint, isFalse);
+      expect(identical(hinted.withHint(Random(1)), hinted), isTrue);
+    });
+
+    test('three options lose one, so a wrong one stays', () {
+      const three = Question(
+        id: 'three',
+        prompt: 'Which one stores data?',
+        options: ['Disk', 'Mouse', 'Speaker'],
+        correctIndex: 0,
+      );
+      final hinted = BossFightRounds(const [three])
+          .roundOf(three, QuestionType.multipleChoice, Random(1))
+          .withHint(Random(1));
+      expect(hinted.removed, hasLength(1));
+      expect(hinted.removed, isNot(contains(0)));
+    });
+
+    test('true or false and two options cannot be hinted', () {
+      expect(roundOf(_tf, QuestionType.trueOrFalse).canHint, isFalse);
+      expect(roundOf(_mc, QuestionType.trueOrFalse).canHint, isFalse);
+      expect(roundOf(_long, QuestionType.multipleChoice).canHint, isFalse);
+    });
+
+    test('identification shows the letter pattern', () {
+      final round = roundOf(_mc, QuestionType.identification);
+      expect(round.pattern, isNull);
+      final hinted = round.withHint(Random(1));
+      expect(hinted.pattern, 'K_y_o_r_');
+      expect(hinted.isTyped, isTrue);
+      expect(hinted.accepts('keyboard'), isTrue);
+    });
+
+    test('fill in the blanks fills half the blanks', () {
+      final round = roundOf(_mc, QuestionType.fillInTheBlanks);
+      expect(round.pattern, 'K_y_o_r_');
+      expect(round.withHint(Random(1)).pattern, 'Keybo_r_');
+      // "CPU" has one blank: nothing to fill.
+      expect(roundOf(_typed, QuestionType.fillInTheBlanks).canHint, isFalse);
+    });
   });
 }
