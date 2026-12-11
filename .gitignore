@@ -18,10 +18,9 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# The .vscode folder holds each developer's own VS Code settings (such as
+# the CMake extension's); none are shared, so it stays out of git.
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
