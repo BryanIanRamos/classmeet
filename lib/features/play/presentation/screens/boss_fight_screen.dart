@@ -29,6 +29,7 @@ import '../widgets/boss_fight_spell_bar.dart';
 import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
+import '../widgets/round_prompt.dart';
 
 /// Boss Fight (`/play/boss-fight/:quizId`), ClassMeet's own game mode
 /// (D-31, D-32; no Figma frame), from the quiz setup in the Boss Fight mode:
@@ -70,7 +71,7 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const campLabel = 'Go to camp';
   static const resultsLabel = 'See results';
   static const pickHint = 'Pick the right answer to attack.';
-  static const claimHeading = 'Is this the answer?';
+  static const claimHeading = RoundPrompt.claimHeading;
   static const effectKey = ValueKey('boss-fight-effect');
   static const armorKey = ValueKey('boss-fight-armor');
   static const intentLineKey = ValueKey('boss-fight-intent-line');
@@ -693,7 +694,7 @@ class _Fight extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        _Prompt(round: round),
+        RoundPrompt(round: round),
         const SizedBox(height: AppSpacing.md),
         if (round.isTyped)
           QuestionTypedAnswer(
@@ -776,81 +777,6 @@ class _SpellLine extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The question: its prompt, and on a true or false round the answer to
-/// judge, on a fill-in round (or a hinted identification) the answer with
-/// hidden letters.
-class _Prompt extends StatelessWidget {
-  const _Prompt({required this.round});
-
-  final BossFightRound round;
-
-  /// Space between the letters of a fill-in pattern, so each blank reads
-  /// as one.
-  static const _patternSpacing = 3.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final claim = round.claim;
-    final pattern = round.pattern;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.grey300),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              round.question.prompt,
-              style: AppTypography.s1.copyWith(color: colors.textPrimary),
-            ),
-          ),
-          if (claim != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              BossFightScreen.claimHeading,
-              style: AppTypography.c1.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: AppColors.sage50,
-                borderRadius: BorderRadius.circular(AppRadii.sm),
-              ),
-              child: Text(
-                claim,
-                style: AppTypography.b1.copyWith(color: AppColors.sage900),
-              ),
-            ),
-          ],
-          if (pattern != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Semantics(
-              label:
-                  'Hint: ${pattern.length} characters, '
-                  '${pattern.replaceAll(BossFightRounds.blank, ' blank ')}',
-              excludeSemantics: true,
-              child: Text(
-                pattern,
-                style: AppTypography.h5.copyWith(
-                  color: AppColors.sage700,
-                  letterSpacing: _patternSpacing,
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
