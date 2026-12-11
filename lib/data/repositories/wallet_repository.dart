@@ -3,12 +3,12 @@ import '../models/wallet.dart';
 import '../models/wallet_offers.dart';
 
 /// Talons, study points, XP and the streak (8, 14, 122). AI actions spend
-/// talons through [spendTalons] (91, 116); every talon earned or used is in
-/// [fetchTalonHistory] (AH4).
+/// talons through [spendTalons] (91, 116); every talon added or used is in
+/// [fetchTalonHistory] (AH4). Talons are paid only (D-33): a pack or Premium
+/// adds them, never a game or a quest. The design's "Your next reward"
+/// progress toward free talons (14) is gone with them.
 abstract interface class WalletRepository {
   Future<Wallet> fetchWallet();
-
-  Future<RewardProgress> fetchRewardProgress();
 
   Future<Streak> fetchStreak();
 

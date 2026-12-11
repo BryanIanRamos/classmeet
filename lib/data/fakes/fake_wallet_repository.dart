@@ -28,10 +28,6 @@ class FakeWalletRepository implements WalletRepository {
   Future<Wallet> fetchWallet() => _config.answer('fetchWallet', () => _wallet);
 
   @override
-  Future<RewardProgress> fetchRewardProgress() =>
-      _config.answer('fetchRewardProgress', () => sampleRewardProgress);
-
-  @override
   Future<Streak> fetchStreak() =>
       _config.answer('fetchStreak', () => sampleStreakAt(_clock()));
 

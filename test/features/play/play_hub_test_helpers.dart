@@ -226,9 +226,6 @@ class StubWallet implements WalletRepository {
   }
 
   @override
-  Future<RewardProgress> fetchRewardProgress() => _fake.fetchRewardProgress();
-
-  @override
   Future<Streak> fetchStreak() => _fake.fetchStreak();
 
   @override

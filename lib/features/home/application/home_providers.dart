@@ -12,11 +12,6 @@ import '../../profile/application/profile_providers.dart';
 
 export '../../profile/application/profile_providers.dart' show walletProvider;
 
-/// Progress toward the next talon reward: "+16 talons", 171/300 (14).
-final rewardProgressProvider = FutureProvider<RewardProgress>(
-  (ref) => ref.watch(walletRepositoryProvider).fetchRewardProgress(),
-);
-
 /// The study streak card (8).
 final streakProvider = FutureProvider<Streak>(
   (ref) => ref.watch(walletRepositoryProvider).fetchStreak(),

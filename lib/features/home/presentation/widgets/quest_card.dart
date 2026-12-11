@@ -13,7 +13,7 @@ import '../../../../core/widgets/display/illustrated_card.dart';
 import '../../../../data/models/quest.dart';
 import '../home_format.dart';
 import 'home_meta_line.dart';
-import 'talon_chip.dart';
+import 'reward_chip.dart';
 import 'talon_progress_bar.dart';
 
 /// Colours, icon and copy of a quest card, by quest kind (frame 14).
@@ -268,9 +268,8 @@ class QuestCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: _chipGap),
-        TalonChip(
+        RewardChip(
           label: '+$reward',
-          tone: TalonChipTone.points,
           semanticLabel: '+${countNoun(reward, 'study point')}',
         ),
       ],

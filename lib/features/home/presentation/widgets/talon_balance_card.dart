@@ -7,39 +7,45 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/illustrated_card.dart';
-import '../../../../data/models/wallet.dart';
-import 'talon_chip.dart';
-import 'talon_progress_bar.dart';
 
 /// The balance card of Talon credits (frame 14, "Frame 1191"): the talon
-/// balance over a divider, then "Your next reward" with its chip and
-/// progress, an encouragement and "View rewards history".
+/// balance over a divider, then where to get more ("Need more Talons?", "Get
+/// more Talons") and "View Talon history".
+///
+/// Talons are paid only (D-33), so the design's "Your next reward" block
+/// (free talons at 171/300, its chip, bar and encouragement) became a short
+/// line about packs and Premium with a link to the wallet, in the same
+/// colours and padding; "View rewards history" became "View Talon history".
 ///
 /// Talon-100 fill, Talon-700 border, radius 16, 396×283 (Figma: a 394×281
 /// box with its 1 dp stroke outside). The two inner frames sit 16 inside that
 /// box, so 17 from the card's edge, 362 wide: the balance row (115, with a
 /// 1 dp bottom divider that is part of its height) and the next-reward block
-/// (130); the box ends 20 after them. The card art (Ollie on the coins,
-/// `home_talon_balance`, with the cloud glows) arrives with the manual exports
-/// (1.8): pass it as [art]; until then the card is plain Talon-100.
-///
-/// The progress bar is Talon-700 on Talon-500, 8 tall, with its label. The
-/// design's bar shows a fixed 24 % (a resized Figma instance); this one
-/// follows [progress].
+/// (130 in the design; shorter now); the box ends 20 after them. The card art
+/// (Ollie on the coins, `home_talon_balance`, with the cloud glows) arrives
+/// with the manual exports (1.8): pass it as [art]; until then the card is
+/// plain Talon-100.
 class TalonBalanceCard extends StatelessWidget {
   const TalonBalanceCard({
     super.key,
     required this.talons,
-    required this.progress,
+    required this.onGetMore,
     required this.onViewHistory,
     this.art,
   });
 
   final int talons;
-  final RewardProgress progress;
 
-  /// "View rewards history".
+  /// "Get more Talons": the wallet's packs and Premium.
+  final VoidCallback onGetMore;
+
+  /// "View Talon history".
   final VoidCallback onViewHistory;
+
+  static const needMoreTitle = 'Need more Talons?';
+  static const needMoreLine = 'Buy a pack, or go Premium for unlimited AI.';
+  static const getMoreLabel = 'Get more Talons';
+  static const historyLabel = 'View Talon history';
 
   /// Text-free card art (manual export 1.8); null shows the plain fill.
   final AppImage? art;
@@ -49,7 +55,7 @@ class TalonBalanceCard extends StatelessWidget {
   /// that sits outside the Figma box is added to the padding.
   static const _inset = IllustratedCard.borderWidth + AppSpacing.md;
 
-  /// The box ends 20 after the next-reward block.
+  /// The box ends 20 after the get-more block.
   static const _bottomInset = IllustratedCard.borderWidth + AppSpacing.lg;
 
   static const _padding = EdgeInsets.fromLTRB(
@@ -65,10 +71,13 @@ class TalonBalanceCard extends StatelessWidget {
   /// Key of the divider, for tests.
   static const dividerKey = ValueKey('talon-balance-divider');
 
-  /// The history link is 16 tall in the design; 8 of padding above and below
-  /// it make the tap target 32 tall. The gap above and the block's bottom
-  /// padding give up the same 8, so the layout is unchanged.
-  static const _linkPadding = AppSpacing.xs;
+  /// The links are 16 tall in the design; 16 of padding above and below make
+  /// each tap target 48 tall (13.3). The gap above and the block's bottom
+  /// padding give up the same 16, so the text sits where the design has it.
+  static const _linkPadding = AppSpacing.md;
+
+  /// Between the two links when they share a line.
+  static const _linkGap = AppSpacing.md;
 
   static const _chevronSize = 16.0;
 
@@ -98,9 +107,16 @@ class TalonBalanceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _NextReward(progress: progress),
+                const _GetMore(),
                 const SizedBox(height: AppSpacing.md - _linkPadding),
-                _HistoryLink(onTap: onViewHistory),
+                // Side by side when they fit, else one under the other.
+                Wrap(
+                  spacing: _linkGap,
+                  children: [
+                    _Link(label: getMoreLabel, onTap: onGetMore),
+                    _Link(label: historyLabel, onTap: onViewHistory),
+                  ],
+                ),
               ],
             ),
           ),
@@ -144,50 +160,23 @@ class _Balance extends StatelessWidget {
   }
 }
 
-/// "Your next reward" with its chip, the progress bar and the encouragement
-/// (spec 14, "Frame 1192": 66 tall).
-class _NextReward extends StatelessWidget {
-  const _NextReward({required this.progress});
-
-  final RewardProgress progress;
-
-  /// Space above and below the bar (spec 14, "Frame 1147": padding 4/0).
-  static const _barPadding = AppSpacing.xxs;
+/// "Need more Talons?" and where they come from, in the design's "Your next
+/// reward" colours: B3 Talon-900 over C1 Talon-700, 4 apart.
+class _GetMore extends StatelessWidget {
+  const _GetMore();
 
   @override
   Widget build(BuildContext context) {
-    final reward = progress.nextRewardTalons;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Your next reward',
-                style: AppTypography.b3.copyWith(color: AppColors.talon900),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            TalonChip(
-              label: '+${countNoun(reward, 'talon')}',
-              tone: TalonChipTone.next,
-            ),
-          ],
+        Text(
+          TalonBalanceCard.needMoreTitle,
+          style: AppTypography.b3.copyWith(color: AppColors.talon900),
         ),
         const SizedBox(height: AppSpacing.xxs),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: _barPadding),
-          child: TalonProgressBar(
-            value: progress.fraction,
-            color: AppColors.talon700,
-            trackColor: AppColors.talon500,
-            labelColor: AppColors.talon900,
-            label: '${progress.done}/${progress.total}',
-          ),
-        ),
         Text(
-          "Keep going—you're making progress!",
+          TalonBalanceCard.needMoreLine,
           style: AppTypography.c1.copyWith(color: AppColors.talon700),
         ),
       ],
@@ -195,43 +184,41 @@ class _NextReward extends StatelessWidget {
   }
 }
 
-/// "View rewards history ›" (spec 14, "Frame 1156": 138×16, 4 between the
-/// text and the 16 chevron).
-class _HistoryLink extends StatelessWidget {
-  const _HistoryLink({required this.onTap});
+/// A link with a chevron, "Get more Talons ›" or "View Talon history ›"
+/// (spec 14, "Frame 1156": 16 tall, 4 between the text and the 16 chevron).
+class _Link extends StatelessWidget {
+  const _Link({required this.label, required this.onTap});
 
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: TalonBalanceCard._linkPadding,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    'View rewards history',
-                    style: AppTypography.c2.copyWith(color: AppColors.talon900),
-                  ),
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: TalonBalanceCard._linkPadding,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTypography.c2.copyWith(color: AppColors.talon900),
                 ),
-                const SizedBox(width: AppSpacing.xxs),
-                const Icon(
-                  AppIcons.chevronRight,
-                  size: TalonBalanceCard._chevronSize,
-                  color: AppColors.talon900,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              const Icon(
+                AppIcons.chevronRight,
+                size: TalonBalanceCard._chevronSize,
+                color: AppColors.talon900,
+              ),
+            ],
           ),
         ),
       ),

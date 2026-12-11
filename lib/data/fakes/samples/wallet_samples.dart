@@ -6,32 +6,26 @@ import '../../models/wallet_offers.dart';
 /// XP is not designed. // sample
 const sampleWallet = Wallet(talons: 24, studyPoints: 300, xp: 120);
 
-/// "Your next reward" on frame 14: +16 talons at 171/300.
-const sampleRewardProgress = RewardProgress(
-  nextRewardTalons: 16,
-  done: 171,
-  total: 300,
-);
-
-/// AH4's talon history, dated from [now]: two entries today, one yesterday,
-/// one three days ago. // sample
+/// AH4's talon history, dated from [now]: a pack and an AI quiz today, an AI
+/// explanation yesterday, a smaller pack three days ago. Talons are paid only
+/// (D-33), so every entry is a purchase or an AI use. // sample
 List<TalonEntry> sampleTalonHistory(DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   return [
-    TalonEntry(amount: 5, source: 'Daily General Knowledge Quiz', at: today),
+    TalonEntry(amount: 50, source: 'Talon pack · 50 Talons', at: today),
     TalonEntry(
       amount: -2,
       source: 'AI quiz · Week 2: Number Systems',
       at: today,
     ),
     TalonEntry(
-      amount: 5,
-      source: 'Study streak reward',
+      amount: -1,
+      source: 'AI explanation · Binary numbers',
       at: today.subtract(const Duration(hours: 12)),
     ),
     TalonEntry(
-      amount: 2,
-      source: 'Weekly survey',
+      amount: 20,
+      source: 'Talon pack · 20 Talons',
       at: today.subtract(const Duration(days: 3)),
     ),
   ];

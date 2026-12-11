@@ -34,8 +34,8 @@ import 'package:classmeet/features/home/application/talon_credits_controller.dar
 import 'package:classmeet/features/home/presentation/screens/talon_credits_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/talon_history_screen.dart';
 import 'package:classmeet/features/home/presentation/widgets/quest_card.dart';
+import 'package:classmeet/features/home/presentation/widgets/reward_chip.dart';
 import 'package:classmeet/features/home/presentation/widgets/talon_balance_card.dart';
-import 'package:classmeet/features/home/presentation/widgets/talon_chip.dart';
 import 'package:classmeet/features/home/presentation/widgets/talon_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -235,15 +235,15 @@ void main() {
       expect(find.byType(TalonCreditsScreen), findsOneWidget);
       for (final text in [
         'Talon credits',
-        // The balance card: 24 talons (INC-5), the next reward, 171/300.
+        // The balance card: 24 talons (INC-5), then where to get more:
+        // Talons are paid only (D-33), so no "Your next reward".
         'YOUR TALON BALANCE',
         '24',
         'talons',
-        'Your next reward',
-        '+16 talons',
-        '171/300',
-        "Keep going—you're making progress!",
-        'View rewards history',
+        TalonBalanceCard.needMoreTitle,
+        TalonBalanceCard.needMoreLine,
+        TalonBalanceCard.getMoreLabel,
+        TalonBalanceCard.historyLabel,
         // The section and its cards, in the data's order.
         'Your daily quests',
         'Complete activities to earn study points.',
@@ -285,9 +285,10 @@ void main() {
         ('YOUR TALON BALANCE', AppColors.talon700),
         ('24', AppColors.talon900),
         ('talons', AppColors.talon700),
-        ('Your next reward', AppColors.talon900),
-        ("Keep going—you're making progress!", AppColors.talon700),
-        ('View rewards history', AppColors.talon900),
+        (TalonBalanceCard.needMoreTitle, AppColors.talon900),
+        (TalonBalanceCard.needMoreLine, AppColors.talon700),
+        (TalonBalanceCard.getMoreLabel, AppColors.talon900),
+        (TalonBalanceCard.historyLabel, AppColors.talon900),
         ('6 of 7 days completed', AppColors.grey500),
         ('Completed today', AppColors.sage500),
         ('Resets tomorrow', AppColors.sage500),
@@ -343,47 +344,34 @@ void main() {
         expect(styleOf(tester, title).fontSize, 18, reason: id); // S1
       }
 
-      // Chips: "+16 talons" Talon-500 on Grey-900, each "+25" Sky-300 on
-      // Sky-900 (study points, D-33), 24 tall; a bare "+25" says its unit to
-      // screen readers.
-      expect(find.byType(TalonChip), findsNWidgets(4));
-      for (final (label, fill, ink) in [
-        ('+16 talons', AppColors.talon500, AppColors.grey900),
-        ('+25', AppColors.sky300, AppColors.sky900),
-      ]) {
-        final chip = find.widgetWithText(TalonChip, label).first;
-        final box = find.descendant(of: chip, matching: find.byType(Container));
-        final text = find.descendant(of: chip, matching: find.byType(Text));
-        final decoration = tester.widget<Container>(box).decoration;
-        expect((decoration! as BoxDecoration).color, fill, reason: label);
-        expect(tester.widget<Text>(text).style!.color, ink, reason: label);
-        expect(tester.getSize(chip).height, 24, reason: label);
-      }
+      // Chips: each "+25" Sky-300 on Sky-900 (study points, D-33), 24 tall;
+      // a bare "+25" says its unit to screen readers.
+      expect(find.byType(RewardChip), findsNWidgets(3));
+      final chip = find.widgetWithText(RewardChip, '+25').first;
+      final box = find.descendant(of: chip, matching: find.byType(Container));
+      final text = find.descendant(of: chip, matching: find.byType(Text));
+      final decoration = tester.widget<Container>(box).decoration;
+      expect((decoration! as BoxDecoration).color, AppColors.sky300);
+      expect(tester.widget<Text>(text).style!.color, AppColors.sky900);
+      expect(tester.getSize(chip).height, 24);
       final labels = tester
-          .widgetList<TalonChip>(find.byType(TalonChip))
+          .widgetList<RewardChip>(find.byType(RewardChip))
           .map((chip) => chip.semanticLabel);
-      expect(labels, [
-        null,
-        '+25 study points',
-        '+25 study points',
-        '+25 study points',
-      ]);
+      expect(labels, everyElement('+25 study points'));
 
-      // Bars follow the data, each in its own colours; the survey has none.
+      // Bars follow the data, each in its own colours; the survey has none,
+      // and the balance card no longer has one.
       final bars = tester
           .widgetList<TalonProgressBar>(find.byType(TalonProgressBar))
           .toList();
-      expect(bars, hasLength(3));
+      expect(bars, hasLength(2));
       for (final (bar, value, color, track) in [
-        (bars[0], 171 / 300, AppColors.talon700, AppColors.talon500),
-        (bars[1], 6 / 7, AppColors.sage700, AppColors.sage300),
-        (bars[2], 3 / 7, AppColors.plume500, AppColors.plume300),
+        (bars[0], 6 / 7, AppColors.sage700, AppColors.sage300),
+        (bars[1], 3 / 7, AppColors.plume500, AppColors.plume300),
       ]) {
         expect(bar.value, closeTo(value, 1e-9));
         expect((bar.color, bar.trackColor), (color, track));
       }
-      expect(bars[0].label, '171/300');
-      expect(bars[0].labelColor, AppColors.talon900);
       expect(
         inCard(surveyQuestId, find.byType(TalonProgressBar)),
         findsNothing,
@@ -397,15 +385,11 @@ void main() {
       expect(top(dailyQuizQuestId), lessThan(top(streakQuestId)));
     });
 
-    testWidgets('singular nouns: 1 talon, +1 talon, 1 day', (tester) async {
+    testWidgets('singular nouns: 1 talon, 1 day', (tester) async {
       await pumpTalon(
         tester,
         overrides: [
           walletProvider.overrideWith((ref) async => const Wallet(talons: 1)),
-          rewardProgressProvider.overrideWith(
-            (ref) async =>
-                const RewardProgress(nextRewardTalons: 1, done: 0, total: 300),
-          ),
           questsProvider.overrideWith(
             (ref) async => [
               const Quest(
@@ -422,8 +406,6 @@ void main() {
       );
       for (final text in [
         'talon',
-        '+1 talon',
-        '0/300',
         '0 of 1 day completed',
         'Complete 1 day to unlock',
         '+1',
@@ -543,11 +525,16 @@ void main() {
       expect(find.byType(TalonCreditsScreen), findsNothing);
     });
 
-    testWidgets('View rewards history opens Talon history (AH4)', (
-      tester,
-    ) async {
+    testWidgets('Get more Talons opens the wallet (PP2)', (tester) async {
       await pumpHome(tester, location: Routes.talonCredits);
-      await tester.tap(find.text('View rewards history'));
+      await tester.tap(find.text(TalonBalanceCard.getMoreLabel));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.wallet);
+    });
+
+    testWidgets('View Talon history opens Talon history (AH4)', (tester) async {
+      await pumpHome(tester, location: Routes.talonCredits);
+      await tester.tap(find.text(TalonBalanceCard.historyLabel));
       await tester.pumpAndSettle();
       expect(location(tester), '/home/talons/history');
       expect(location(tester), Routes.rewardsHistory);
@@ -556,7 +543,7 @@ void main() {
       // The chevron is part of the link.
       router(tester).pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(AppIcons.chevronRight));
+      await tester.tap(find.byIcon(AppIcons.chevronRight).last);
       await tester.pumpAndSettle();
       expect(location(tester), Routes.rewardsHistory);
     });
@@ -796,7 +783,6 @@ void main() {
       for (final text in [
         'YOUR TALON BALANCE',
         '24',
-        '171/300',
         'Your daily quests',
         'No quests right now',
         'Check back tomorrow for new ways to earn study points.',
@@ -807,7 +793,7 @@ void main() {
       expect(find.byType(EmptyState), findsOneWidget);
       expect(find.byType(ErrorState), findsNothing);
 
-      await tester.tap(find.text('View rewards history'));
+      await tester.tap(find.text(TalonBalanceCard.historyLabel));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.rewardsHistory);
       expect(tester.takeException(), isNull);
@@ -840,8 +826,8 @@ void main() {
     testWidgets('any one provider failing shows the error; retry reloads all', (
       tester,
     ) async {
-      for (final failing in ['wallet', 'progress', 'quests']) {
-        final loads = {'wallet': 0, 'progress': 0, 'quests': 0};
+      for (final failing in ['wallet', 'quests']) {
+        final loads = {'wallet': 0, 'quests': 0};
         T load<T>(String name, T value) {
           final count = loads[name] = loads[name]! + 1;
           if (count == 1 && name == failing) throw RepositoryException(name);
@@ -853,16 +839,6 @@ void main() {
           overrides: [
             walletProvider.overrideWith(
               (ref) async => load('wallet', const Wallet(talons: 7)),
-            ),
-            rewardProgressProvider.overrideWith(
-              (ref) async => load(
-                'progress',
-                const RewardProgress(
-                  nextRewardTalons: 16,
-                  done: 171,
-                  total: 300,
-                ),
-              ),
             ),
             questsProvider.overrideWith(
               (ref) async => load('quests', [_survey()]),
@@ -1150,14 +1126,16 @@ void main() {
 
       // 396 wide: the 428 frame less the 16 beside it (Figma's 394 sits in
       // its own 1 dp frame stroke). Heights 198, 198, 162; the balance card
-      // is a 281 box with a 1 dp stroke outside it (spec 14).
-      expect(tester.getSize(balance), const Size(396, 283));
+      // was a 281 box with a 1 dp stroke outside it (spec 14) and is 257 now
+      // that "Get more Talons" replaced the next reward (D-33), its two
+      // 48-tall links side by side.
+      expect(tester.getSize(balance), const Size(396, 257));
       expect(tester.getSize(daily), const Size(396, 198));
       expect(tester.getSize(milestone), const Size(396, 198));
       expect(tester.getSize(survey), const Size(396, 162));
       for (final id in [dailyQuizQuestId, streakQuestId, surveyQuestId]) {
         expect(tester.getSize(inCard(id, find.byType(AppButton))).height, 40);
-        expect(tester.getSize(inCard(id, find.byType(TalonChip))).height, 24);
+        expect(tester.getSize(inCard(id, find.byType(RewardChip))).height, 24);
       }
 
       // Vertical rhythm: 16 under the bar, 23 (24 less the stroke) to the
@@ -1170,13 +1148,14 @@ void main() {
       expect(topOf(survey).dy - bottomOf(milestone).dy, 16);
 
       // Inside the balance card: 1 + 16 to the frame, 16 to the label; the
-      // divider ends the 115 tall balance row; the next reward follows it.
+      // divider ends the 115 tall balance row; "Need more Talons?" follows it
+      // where the next reward was, 16 under the divider.
       final label = topOf(find.text('YOUR TALON BALANCE'));
       expect(label - topOf(balance), const Offset(17 + 16, 17 + 16));
       final divider = topOf(find.byKey(TalonBalanceCard.dividerKey));
       expect(divider.dy - topOf(balance).dy, 17 + 114);
-      final next = topOf(find.text('Your next reward')).dy;
-      expect(next - divider.dy, 1 + 16 + 2); // divider, padding, 24 tall row
+      final more = topOf(find.text(TalonBalanceCard.needMoreTitle)).dy;
+      expect(more - divider.dy, 1 + 16); // the divider, the padding
 
       // Inside a quest card: a 48 icon slot 17 in, the title 10 after it, the
       // 8 tall bar 12 below the header; the daily quiz is 13 in, not 17.

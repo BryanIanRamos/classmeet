@@ -20,30 +20,4 @@ void main() {
       expect([c.talons, c.studyPoints, c.xp], [129, 300, 50]);
     });
   });
-
-  group('RewardProgress', () {
-    const r = RewardProgress(nextRewardTalons: 10, done: 171, total: 300);
-
-    test('fraction is partial', () {
-      expect(r.fraction, closeTo(0.57, 1e-9));
-    });
-
-    test('fraction is 0 when total is 0', () {
-      expect(r.copyWith(total: 0).fraction, 0);
-    });
-
-    test('fraction is clamped when over total', () {
-      expect(r.copyWith(done: 400).fraction, 1);
-    });
-
-    test('copyWith() keeps every field', () {
-      final c = r.copyWith();
-      expect([c.nextRewardTalons, c.done, c.total], [10, 171, 300]);
-    });
-
-    test('copyWith changes only the given field', () {
-      final c = r.copyWith(done: 5);
-      expect([c.nextRewardTalons, c.done, c.total], [10, 5, 300]);
-    });
-  });
 }

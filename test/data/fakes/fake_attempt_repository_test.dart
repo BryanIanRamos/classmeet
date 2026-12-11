@@ -41,9 +41,6 @@ class _WalletDouble implements WalletRepository {
   Future<Wallet> fetchWallet() async => wallet;
 
   @override
-  Future<RewardProgress> fetchRewardProgress() => throw UnimplementedError();
-
-  @override
   Future<Streak> fetchStreak() => throw UnimplementedError();
 
   @override

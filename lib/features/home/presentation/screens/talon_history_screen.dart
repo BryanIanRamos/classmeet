@@ -16,10 +16,10 @@ import '../../../../data/models/wallet.dart';
 import '../../application/home_providers.dart';
 
 /// Talon history (v2 AH4, `/home/talons/history`, replaces GAP-10): the
-/// status page behind "View rewards history" on Talon credits (14).
+/// status page behind "View Talon history" on Talon credits (14).
 ///
-/// A Talon card ("REWARDS ACTIVITY", "Talon history", the trophy glyph), one
-/// row per change of the balance, newest first ("Today · Earned +5" over
+/// A Talon card ("TALON ACTIVITY", "Talon history", the trophy glyph), one
+/// row per change of the balance, newest first ("Today · Added +50" over
 /// "Daily General Knowledge Quiz", "Today · Used −2" over what the talons
 /// paid for), and "Back to Talon credits" pinned at the bottom.
 ///
@@ -31,15 +31,14 @@ class TalonHistoryScreen extends ConsumerWidget {
   const TalonHistoryScreen({super.key});
 
   static const title = 'Talon history';
-  static const eyebrow = 'REWARDS ACTIVITY';
+  static const eyebrow = 'TALON ACTIVITY';
   static const heading = 'Talon history';
-  static const body = 'See what earned or used your credits.';
+  static const body = 'See what added or used your Talons.';
   static const backLabel = 'Back to Talon credits';
 
   /// Copy of the empty history. Provisional (GAP-48).
   static const emptyTitle = 'No talons yet';
-  static const emptyMessage =
-      'Talons you earn from quests or use on AI tools show up here.';
+  static const emptyMessage = 'Talons you buy or use on AI tools show up here.';
 
   /// "Today", "Yesterday", "This week" (2 to 6 days back) or "Earlier", by
   /// calendar day. A time after [now] counts as today.
@@ -56,10 +55,11 @@ class TalonHistoryScreen extends ConsumerWidget {
     };
   }
 
-  /// "Today · Earned +5" or "Yesterday · Used −2" (a true minus sign).
+  /// "Today · Added +50" or "Yesterday · Used −2" (a true minus sign). Talons
+  /// are paid only (D-33): they are added (a pack, a refund), never earned.
   static String titleOf(TalonEntry entry, DateTime now) {
     final change = entry.earned
-        ? 'Earned +${entry.amount}'
+        ? 'Added +${entry.amount}'
         : 'Used −${-entry.amount}';
     return '${whenOf(entry.at, now)} · $change';
   }

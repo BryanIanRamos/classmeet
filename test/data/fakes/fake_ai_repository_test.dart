@@ -40,9 +40,6 @@ final class _Wallet implements WalletRepository {
   Future<Wallet> fetchWallet() async => Wallet(talons: talons);
 
   @override
-  Future<RewardProgress> fetchRewardProgress() => throw UnimplementedError();
-
-  @override
   Future<Streak> fetchStreak() => throw UnimplementedError();
 
   @override

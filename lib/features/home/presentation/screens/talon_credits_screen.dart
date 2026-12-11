@@ -17,32 +17,35 @@ import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/layout/screen_background.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/quest.dart';
-import '../../../../data/models/wallet.dart';
 import '../../application/home_providers.dart';
 import '../../application/talon_credits_controller.dart';
 import '../widgets/quest_card.dart';
 import '../widgets/talon_balance_card.dart';
 
-/// Talon credits (frame 14): the talon balance with the next reward, then the
-/// daily quests that earn more.
+/// Talon credits (frame 14): the talon balance with where to get more, then
+/// the daily quests that earn study points.
 ///
-/// A back bar, then on the doodle background: the balance card ("Your next
-/// reward" 171/300, "View rewards history") and "Your daily quests" with one
-/// card per quest, in the data's order (the claimed daily quiz, the locked
-/// streak milestone and the weekly survey in the design). The wallet, the
-/// reward progress and the quests load together: until then a loader shows,
-/// and if any of them fails an [ErrorState] whose retry reloads all three.
-/// With no quests the section holds an [EmptyState] (provisional copy).
+/// A back bar, then on the doodle background: the balance card ("Get more
+/// Talons", "View Talon history") and "Your daily quests" with one card per
+/// quest, in the data's order (the claimed daily quiz, the locked streak
+/// milestone and the weekly survey in the design). The wallet and the quests
+/// load together: until then a loader shows, and if either fails an
+/// [ErrorState] whose retry reloads both. With no quests the section holds an
+/// [EmptyState] (provisional copy).
 ///
-/// Navigation: back pops, "View rewards history" opens the rewards history
-/// (GAP-10, a placeholder), "Answer survey" the weekly survey (16) and "Take
-/// today's quiz" the daily quiz (15). The quests reload when the user comes
-/// back from one, since finishing it can complete the quest.
+/// Talons are paid only (D-33): the design's "Your next reward" (free talons
+/// at 300 points) became "Get more Talons", which opens the wallet's packs
+/// and Premium, and the quests pay study points.
+///
+/// Navigation: back pops, "Get more Talons" opens the wallet (PP2), "View
+/// Talon history" the history (AH4), "Answer survey" the weekly survey (16)
+/// and "Take today's quiz" the daily quiz (15). The quests reload when the
+/// user comes back from one, since finishing it can complete the quest.
 ///
 /// "Claim reward" on a completed quest runs [TalonCreditsController.claim]:
-/// the quest is marked claimed, its talons are credited, and the cards and
-/// Home's talon card follow. A failed claim shows an alert above the cards
-/// (provisional copy).
+/// the quest is marked claimed, its study points are credited, and the cards
+/// follow. A failed claim shows an alert above the cards (provisional
+/// copy).
 ///
 /// Sizes: the cards are 16 from the sides and 16 apart; the section starts 23
 /// under the balance card (Figma's 24, less that card's stroke). The card art
@@ -69,7 +72,6 @@ class TalonCreditsScreen extends ConsumerWidget {
   void _retry(WidgetRef ref) {
     ref
       ..invalidate(walletProvider)
-      ..invalidate(rewardProgressProvider)
       ..invalidate(questsProvider);
   }
 
@@ -88,12 +90,11 @@ class TalonCreditsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wallet = ref.watch(walletProvider);
-    final progress = ref.watch(rewardProgressProvider);
     final quests = ref.watch(questsProvider);
     final claims = ref.watch(talonCreditsControllerProvider);
     final controller = ref.read(talonCreditsControllerProvider.notifier);
 
-    final states = <AsyncValue<Object>>[wallet, progress, quests];
+    final states = <AsyncValue<Object>>[wallet, quests];
     final Widget body;
     if (states.any((state) => state.hasError && !state.isLoading)) {
       body = Center(
@@ -107,9 +108,9 @@ class TalonCreditsScreen extends ConsumerWidget {
       // quests and the wallet) instead of flashing the loader.
       body = _Content(
         talons: wallet.requireValue.talons,
-        progress: progress.requireValue,
         quests: quests.requireValue,
         claims: claims,
+        onGetMore: () => context.push(Routes.wallet),
         onViewHistory: () => context.push(Routes.rewardsHistory),
         onOpen: (quest) => _open(
           context,
@@ -145,9 +146,9 @@ class TalonCreditsScreen extends ConsumerWidget {
 class _Content extends StatelessWidget {
   const _Content({
     required this.talons,
-    required this.progress,
     required this.quests,
     required this.claims,
+    required this.onGetMore,
     required this.onViewHistory,
     required this.onOpen,
     required this.onClaim,
@@ -155,9 +156,9 @@ class _Content extends StatelessWidget {
   });
 
   final int talons;
-  final RewardProgress progress;
   final List<Quest> quests;
   final TalonClaimState claims;
+  final VoidCallback onGetMore;
   final VoidCallback onViewHistory;
   final void Function(Quest quest) onOpen;
   final Future<void> Function(Quest quest) onClaim;
@@ -176,7 +177,7 @@ class _Content extends StatelessWidget {
       children: [
         TalonBalanceCard(
           talons: talons,
-          progress: progress,
+          onGetMore: onGetMore,
           onViewHistory: onViewHistory,
         ),
         const SizedBox(height: TalonCreditsScreen._sectionGap),

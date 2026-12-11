@@ -70,7 +70,7 @@ void main() {
           TalonEntry(amount: 5, source: 'x', at: DateTime(2026, 11, 24)),
           now,
         ),
-        'Today · Earned +5',
+        'Today · Added +5',
       );
       expect(
         TalonHistoryScreen.titleOf(
@@ -81,11 +81,11 @@ void main() {
       );
     });
 
-    testWidgets('View rewards history opens it; Back returns to 14', (
+    testWidgets('View Talon history opens it; Back returns to 14', (
       tester,
     ) async {
       await pumpHome(tester, location: Routes.talonCredits);
-      await _tap(tester, 'View rewards history');
+      await _tap(tester, 'View Talon history');
       expect(location(tester), Routes.rewardsHistory);
       expect(find.byType(TalonHistoryScreen), findsOneWidget);
       expect(find.text('Talon history'), findsNWidgets(2)); // bar and card
@@ -94,18 +94,18 @@ void main() {
       expect(
         (card.eyebrow, card.title, card.body, card.icon, card.tone),
         (
-          'REWARDS ACTIVITY',
+          'TALON ACTIVITY',
           'Talon history',
-          'See what earned or used your credits.',
+          'See what added or used your Talons.',
           AppIcons.trophy,
           AppStatusTone.talon,
         ),
       );
       expect(_rows(tester), [
-        ('Today · Earned +5', 'Daily General Knowledge Quiz'),
+        ('Today · Added +50', 'Talon pack · 50 Talons'),
         ('Today · Used −2', 'AI quiz · Week 2: Number Systems'),
-        ('Yesterday · Earned +5', 'Study streak reward'),
-        ('This week · Earned +2', 'Weekly survey'),
+        ('Yesterday · Used −1', 'AI explanation · Binary numbers'),
+        ('This week · Added +20', 'Talon pack · 20 Talons'),
       ]);
       // The rows are records, not links.
       for (final row in tester.widgetList<AppInfoRow>(
@@ -120,7 +120,7 @@ void main() {
       expect(find.byType(TalonCreditsScreen), findsOneWidget);
 
       // The bar's back does the same.
-      await _tap(tester, 'View rewards history');
+      await _tap(tester, 'View Talon history');
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.talonCredits);

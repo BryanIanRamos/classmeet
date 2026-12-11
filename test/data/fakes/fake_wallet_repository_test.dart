@@ -11,12 +11,10 @@ void main() {
   late FakeWalletRepository repo;
   setUp(() => repo = FakeWalletRepository(FakeConfig.instant));
 
-  test('sample wallet, reward progress and streak match the design', () async {
+  test('sample wallet and streak match the design', () async {
     final w = await repo.fetchWallet();
     expect(w.talons, 24);
     expect(w.studyPoints, 300);
-    final p = await repo.fetchRewardProgress();
-    expect((p.nextRewardTalons, p.done, p.total), (16, 171, 300));
     final s = await repo.fetchStreak();
     expect((s.days, s.freezesLeft), (6, 1));
   });
@@ -73,10 +71,10 @@ void main() {
     test('the sample entries, newest first, dated from today', () async {
       final today = DateTime(2026, 12, 6);
       expect((await dated.fetchTalonHistory()).map(row), [
-        (5, 'Daily General Knowledge Quiz', today),
+        (50, 'Talon pack · 50 Talons', today),
         (-2, 'AI quiz · Week 2: Number Systems', today),
-        (5, 'Study streak reward', DateTime(2026, 12, 5, 12)),
-        (2, 'Weekly survey', DateTime(2026, 12, 3)),
+        (-1, 'AI explanation · Binary numbers', DateTime(2026, 12, 5, 12)),
+        (20, 'Talon pack · 20 Talons', DateTime(2026, 12, 3)),
       ]);
     });
 
@@ -119,7 +117,6 @@ void main() {
   test('error scenario throws', () {
     final r = FakeWalletRepository(_error);
     expect(r.fetchWallet(), throwsA(isA<RepositoryException>()));
-    expect(r.fetchRewardProgress(), throwsA(isA<RepositoryException>()));
     expect(r.fetchStreak(), throwsA(isA<RepositoryException>()));
     expect(r.spendTalons(1, reason: 'x'), throwsA(isA<RepositoryException>()));
     expect(r.earn(talons: 1), throwsA(isA<RepositoryException>()));
