@@ -23,6 +23,7 @@ import '../../application/boss_fight_round.dart';
 import '../widgets/boss_fight_arena.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
+import '../widgets/boss_fight_spell_bar.dart';
 import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
@@ -68,6 +69,9 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const resultsLabel = 'See results';
   static const pickHint = 'Pick the right answer to attack.';
   static const claimHeading = 'Is this the answer?';
+  static const effectKey = ValueKey('boss-fight-effect');
+  static const armorKey = ValueKey('boss-fight-armor');
+  static const intentLineKey = ValueKey('boss-fight-intent-line');
 
   // The results.
   static const wonTitle = 'Adventure complete!';
@@ -184,6 +188,30 @@ class BossFightScreen extends ConsumerStatefulWidget {
       parts.add('The type stays ${fight.mode.label}.');
     }
     return parts.join(' ');
+  }
+
+  /// The line under the arena for the spell the enemy casts next.
+  static String intentOf(BossFightState fight, EnemySpell spell) =>
+      'Next, ${fight.enemy.label} casts ${spell.label}. ${spell.warning}';
+
+  /// The Hourglass's seconds left: "14 s".
+  static String secondsOf(int seconds) => '$seconds s';
+
+  /// How a spell's chip looks now.
+  static BossFightSpellState spellStateOf(
+    BossFightState fight,
+    PlayerSpell spell,
+  ) {
+    final on = switch (spell) {
+      PlayerSpell.shield => fight.shield,
+      PlayerSpell.powerStrike => fight.powerStrike,
+      PlayerSpell.anchor => fight.anchor,
+      PlayerSpell.hint || PlayerSpell.heal => false,
+    };
+    if (on) return BossFightSpellState.on;
+    return fight.canCast(spell)
+        ? BossFightSpellState.ready
+        : BossFightSpellState.off;
   }
 
   /// The results' title when the player falls: who stopped them.
@@ -547,6 +575,9 @@ class _Arena extends StatelessWidget {
       enemyMax: fight.current.hearts,
       strikes: fight.strikes,
       attacker: _attackerOf(fight),
+      intent: fight.intent?.glyph,
+      armored: fight.armor,
+      shielded: fight.shield,
     );
   }
 }
@@ -561,26 +592,67 @@ class _Fight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final round = fight.round!;
+    final effect = fight.effect;
+    final intent = fight.intent;
+    final seconds = fight.secondsLeft;
     return _Page(
       bottom: fight.answered
           ? _Outcome(fight: fight, onContinue: controller.next)
-          : round.isTyped
-          ? AppButton(
-              key: BossFightScreen.attackKey,
-              label: BossFightScreen.attackLabel,
-              leadingIcon: AppIcons.swords,
-              expand: true,
-              onPressed: fight.canSubmit ? controller.submit : null,
-            )
-          : Text(
-              BossFightScreen.pickHint,
-              textAlign: TextAlign.center,
-              style: AppTypography.c1.copyWith(
-                color: context.colors.textSecondary,
-              ),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BossFightSpellBar(
+                  charge: fight.charge,
+                  maxCharge: BossFightRules.maxCharge,
+                  spells: fight.known,
+                  silenced: fight.silenced,
+                  stateOf: (spell) =>
+                      BossFightScreen.spellStateOf(fight, spell),
+                  onCast: controller.cast,
+                ),
+                if (round.isTyped) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppButton(
+                    key: BossFightScreen.attackKey,
+                    label: BossFightScreen.attackLabel,
+                    leadingIcon: AppIcons.swords,
+                    expand: true,
+                    onPressed: fight.canSubmit ? controller.submit : null,
+                  ),
+                ],
+              ],
             ),
       children: [
         _Arena(fight: fight),
+        if (fight.armor) ...[
+          const SizedBox(height: AppSpacing.xs),
+          _SpellLine(
+            key: BossFightScreen.armorKey,
+            glyph: EnemySpell.armor.glyph,
+            text: EnemySpell.armor.active,
+          ),
+        ],
+        if (effect != null && effect != EnemySpell.armor) ...[
+          const SizedBox(height: AppSpacing.xs),
+          _SpellLine(
+            key: BossFightScreen.effectKey,
+            glyph: effect.glyph,
+            text: effect.active,
+            trailing: seconds == null
+                ? null
+                : BossFightScreen.secondsOf(seconds),
+          ),
+        ],
+        if (intent != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          _SpellLine(
+            key: BossFightScreen.intentLineKey,
+            glyph: intent.glyph,
+            text: BossFightScreen.intentOf(fight, intent),
+            upcoming: true,
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         Align(
           alignment: Alignment.centerLeft,
@@ -601,9 +673,80 @@ class _Fight extends StatelessWidget {
             onChanged: controller.type,
             onSubmitted: controller.submit,
           )
-        else
+        else ...[
           _Options(fight: fight, onAnswer: controller.answer),
+          if (fight.canAnswer) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              BossFightScreen.pickHint,
+              textAlign: TextAlign.center,
+              style: AppTypography.c1.copyWith(
+                color: context.colors.textSecondary,
+              ),
+            ),
+          ],
+        ],
       ],
+    );
+  }
+}
+
+/// An enemy spell under the arena: one on the round on screen (Plume-50),
+/// or the one it casts next (white with a Plume line).
+class _SpellLine extends StatelessWidget {
+  const _SpellLine({
+    super.key,
+    required this.glyph,
+    required this.text,
+    this.trailing,
+    this.upcoming = false,
+  });
+
+  final IconData glyph;
+  final String text;
+
+  /// The Hourglass's seconds, at the end of the line.
+  final String? trailing;
+  final bool upcoming;
+
+  static const glyphSize = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: upcoming ? AppColors.white : AppColors.plume50,
+          border: Border.all(
+            color: upcoming ? AppColors.plume100 : AppColors.plume50,
+          ),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+        ),
+        child: Row(
+          children: [
+            Icon(glyph, size: glyphSize, color: AppColors.plume500),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                text,
+                style: AppTypography.c1.copyWith(color: AppColors.grey900),
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                trailing,
+                style: AppTypography.c1Bold.copyWith(color: AppColors.plume500),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

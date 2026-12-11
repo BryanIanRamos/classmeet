@@ -16,6 +16,7 @@ import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.d
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_arena.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_fighters.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_map.dart';
+import 'package:classmeet/features/play/presentation/widgets/boss_fight_spell_bar.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -331,6 +332,213 @@ void main() {
       await tester.tap(find.byTooltip(BossFightScreen.closeLabel));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.home);
+    });
+  });
+
+  group('BossFightScreen: spells', () {
+    BossFightSpellState chip(WidgetTester tester, PlayerSpell spell) =>
+        BossFightScreen.spellStateOf(_fight(tester), spell);
+
+    testWidgets('the spell bar shows the charge and the known spells', (
+      tester,
+    ) async {
+      await _start(tester);
+      expect(find.byType(BossFightSpellBar), findsOneWidget);
+      expect(find.text(BossFightSpellBar.chargeLabel), findsOneWidget);
+      for (final spell in PlayerSpell.starting) {
+        expect(find.byKey(BossFightSpellBar.spellKey(spell)), findsOneWidget);
+        expect(chip(tester, spell), BossFightSpellState.off);
+      }
+      expect(
+        find.byKey(BossFightSpellBar.spellKey(PlayerSpell.heal)),
+        findsNothing,
+      );
+      // No spells while an outcome is on screen.
+      await _answer(tester, right: true);
+      expect(find.byType(BossFightSpellBar), findsNothing);
+    });
+
+    testWidgets('Shield: two right answers charge it, a tap turns it on', (
+      tester,
+    ) async {
+      await _start(tester);
+      for (var i = 0; i < 2; i++) {
+        await _answer(tester, right: true);
+        await _continue(tester);
+      }
+      expect(chip(tester, PlayerSpell.shield), BossFightSpellState.ready);
+      final shield = find.byKey(BossFightSpellBar.spellKey(PlayerSpell.shield));
+      await tester.tap(shield);
+      await tester.pumpAndSettle();
+      expect(_fight(tester).shield, isTrue);
+      expect(_fight(tester).charge, 0);
+      expect(chip(tester, PlayerSpell.shield), BossFightSpellState.on);
+      final arena = tester.widget<BossFightArena>(find.byType(BossFightArena));
+      expect(arena.shielded, isTrue);
+
+      await _answer(tester, right: false);
+      expect(find.text('Your shield held!'), findsOneWidget);
+      expect(_playerHearts(tester), '5/5');
+    });
+
+    testWidgets('a grey chip does nothing', (tester) async {
+      await _start(tester);
+      await tester.tap(
+        find.byKey(BossFightSpellBar.spellKey(PlayerSpell.shield)),
+      );
+      await tester.pumpAndSettle();
+      expect(_fight(tester).shield, isFalse);
+    });
+
+    testWidgets('Hint takes two wrong choices away', (tester) async {
+      await _start(tester);
+      await _clear(tester);
+      _ctl(tester).rest();
+      await tester.pumpAndSettle();
+      final round = _fight(tester).round!;
+      expect(round.options, hasLength(4));
+      await tester.tap(
+        find.byKey(BossFightSpellBar.spellKey(PlayerSpell.hint)),
+      );
+      await tester.pumpAndSettle();
+      final hinted = _fight(tester).round!;
+      for (var i = 0; i < hinted.options.length; i++) {
+        expect(
+          find.byKey(BossFightScreen.optionKey(i)),
+          hinted.removed.contains(i) ? findsNothing : findsOneWidget,
+        );
+      }
+      expect(hinted.removed, hasLength(2));
+      expect(chip(tester, PlayerSpell.hint), BossFightSpellState.off);
+    });
+
+    testWidgets('a long press tells what a spell does', (tester) async {
+      await _start(tester);
+      await tester.longPress(
+        find.byKey(BossFightSpellBar.spellKey(PlayerSpell.shield)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(PlayerSpell.shield.description), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+  });
+
+  group('BossFightScreen: enemy spells', () {
+    testWidgets('the enemy shows its next spell, then casts it', (
+      tester,
+    ) async {
+      await _start(tester);
+      expect(find.byKey(BossFightScreen.intentLineKey), findsNothing);
+      expect(find.byKey(BossFightArena.intentKey), findsNothing);
+      await _answer(tester, right: false);
+      await _continue(tester);
+      // Round 2: Armor comes next.
+      expect(
+        find.text('Next, Fib Sprite casts Armor. ${EnemySpell.armor.warning}'),
+        findsOneWidget,
+      );
+      expect(find.byKey(BossFightArena.intentKey), findsOneWidget);
+      await _answer(tester, right: false);
+      await _continue(tester);
+      // Round 3: Armor is up.
+      expect(find.byKey(BossFightScreen.intentLineKey), findsNothing);
+      expect(find.byKey(BossFightScreen.armorKey), findsOneWidget);
+      expect(find.text(EnemySpell.armor.active), findsOneWidget);
+      expect(
+        tester.widget<BossFightArena>(find.byType(BossFightArena)).armored,
+        isTrue,
+      );
+      await _answer(tester, right: true);
+      expect(find.text('Armor broken!'), findsOneWidget);
+      expect(
+        find.text('Your answer broke its armor. The next one hits. +1 charge.'),
+        findsOneWidget,
+      );
+      expect(_enemyHearts('3/3'), findsOneWidget);
+    });
+
+    testWidgets('Silence greys every spell', (tester) async {
+      await _start(tester);
+      await _clear(tester);
+      _ctl(tester).rest();
+      await _clear(tester);
+      _ctl(tester).rest();
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        await _answer(tester, right: false);
+        await _continue(tester);
+      }
+      expect(_fight(tester).silenced, isTrue);
+      expect(find.text(BossFightSpellBar.silencedLabel), findsOneWidget);
+      expect(find.text(EnemySpell.silence.active), findsOneWidget);
+      for (final spell in _fight(tester).known) {
+        expect(
+          BossFightScreen.spellStateOf(_fight(tester), spell),
+          BossFightSpellState.off,
+        );
+      }
+    });
+
+    testWidgets('the Hourglass counts down to a miss', (tester) async {
+      await _start(tester);
+      for (var i = 0; i < 3; i++) {
+        await _clear(tester);
+        _ctl(tester).rest();
+      }
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await _answer(tester, right: false);
+        await _continue(tester);
+      }
+      expect(_fight(tester).effect, EnemySpell.hourglass);
+      final line = find.byKey(BossFightScreen.effectKey);
+      expect(
+        find.descendant(of: line, matching: find.text('20 s')),
+        findsOneWidget,
+      );
+      _ctl(tester).tick();
+      await tester.pump();
+      expect(
+        find.descendant(of: line, matching: find.text('19 s')),
+        findsOneWidget,
+      );
+      for (var i = 0; i < 19; i++) {
+        _ctl(tester).tick();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text("Time's up!"), findsOneWidget);
+    });
+
+    testWidgets('the Hourglass ticks by itself', (tester) async {
+      useSize(tester, const Size(428, 926));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpHome(
+        tester,
+        location: _route,
+        overrides: [bossFightRandomProvider.overrideWithValue(Random(7))],
+      );
+      _ctl(tester).start();
+      for (var i = 0; i < 3; i++) {
+        await _clear(tester);
+        _ctl(tester).rest();
+      }
+      for (var i = 0; i < 3; i++) {
+        final round = _fight(tester).round!;
+        if (round.isTyped) {
+          _ctl(tester)
+            ..type('nope')
+            ..submit();
+        } else {
+          _ctl(tester).answer(round.correctIndex == 0 ? 1 : 0);
+        }
+        _ctl(tester).next();
+      }
+      await tester.pump();
+      expect(_fight(tester).secondsLeft, BossFightRules.hourglassSeconds);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_fight(tester).secondsLeft, BossFightRules.hourglassSeconds - 1);
+      // Leave, so the clock stops with the screen.
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   });
 

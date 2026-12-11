@@ -34,6 +34,9 @@ class BossFightArena extends StatefulWidget {
     required this.enemyMax,
     required this.strikes,
     required this.attacker,
+    this.intent,
+    this.armored = false,
+    this.shielded = false,
   });
 
   final int playerHearts;
@@ -44,6 +47,15 @@ class BossFightArena extends StatefulWidget {
   final int enemyMax;
   final int strikes;
   final BossFightAttacker? attacker;
+
+  /// The glyph of the spell the enemy casts next, in a bubble over it.
+  final IconData? intent;
+
+  /// The enemy's Armor is up: a Sky ring around it.
+  final bool armored;
+
+  /// The player's Shield is on: a Sage ring around the fighter.
+  final bool shielded;
 
   static const height = 220.0;
 
@@ -69,6 +81,15 @@ class BossFightArena extends StatefulWidget {
 
   static const playerKey = ValueKey('boss-fight-player');
   static const enemyKey = ValueKey('boss-fight-enemy');
+  static const intentKey = ValueKey('boss-fight-intent');
+
+  /// The bubble over the enemy with its next spell, and its glyph.
+  static const intentSize = 28.0;
+  static const intentGlyphSize = 16.0;
+
+  /// A guard ring: how far it stands out from the fighter, and its width.
+  static const guardOutset = 4.0;
+  static const guardWidth = 2.0;
 
   @override
   State<BossFightArena> createState() => _BossFightArenaState();
@@ -206,6 +227,7 @@ class _BossFightArenaState extends State<BossFightArena>
                                   : null,
                               fallen: widget.playerHearts <= 0,
                               fallDuration: fallDuration,
+                              guard: widget.shielded ? AppColors.sage300 : null,
                               child: BossFightHero(punch: byPlayer ? lunge : 0),
                             ),
                             const Spacer(),
@@ -220,6 +242,8 @@ class _BossFightArenaState extends State<BossFightArena>
                                   : null,
                               fallen: widget.enemyHearts <= 0,
                               fallDuration: fallDuration,
+                              guard: widget.armored ? AppColors.sky500 : null,
+                              intent: widget.intent,
                               child: BossFightBoss(punch: byPlayer ? 0 : lunge),
                             ),
                           ],
@@ -337,6 +361,8 @@ class _Fighter extends StatelessWidget {
     required this.fallen,
     required this.fallDuration,
     required this.child,
+    this.guard,
+    this.intent,
   });
 
   final double dx;
@@ -345,6 +371,12 @@ class _Fighter extends StatelessWidget {
   final bool fallen;
   final Duration fallDuration;
   final Widget child;
+
+  /// The colour of a guard ring around the fighter; null for none.
+  final Color? guard;
+
+  /// A spell glyph in a bubble over the fighter; null for none.
+  final IconData? intent;
 
   /// The fighter's opacity while it flashes, and once it has fallen.
   static const _flashOpacity = 0.4;
@@ -381,6 +413,43 @@ class _Fighter extends StatelessWidget {
             ),
             child: Opacity(opacity: flash ? _flashOpacity : 1, child: child),
           ),
+          if (guard case final guard?)
+            Positioned(
+              left: -BossFightArena.guardOutset,
+              right: -BossFightArena.guardOutset,
+              top: -BossFightArena.guardOutset,
+              bottom: -BossFightArena.guardOutset,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: guard,
+                      width: BossFightArena.guardWidth,
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadii.sm),
+                  ),
+                ),
+              ),
+            ),
+          if (intent case final intent?)
+            Positioned(
+              top: -BossFightArena.intentSize - AppSpacing.xs,
+              child: Container(
+                key: BossFightArena.intentKey,
+                width: BossFightArena.intentSize,
+                height: BossFightArena.intentSize,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.plume300),
+                ),
+                child: Icon(
+                  intent,
+                  size: BossFightArena.intentGlyphSize,
+                  color: AppColors.plume500,
+                ),
+              ),
+            ),
           if (damage != null && damage > 0 && damage < 1)
             Positioned(
               top: -BossFightArena.damageRise * damage,
