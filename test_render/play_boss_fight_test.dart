@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:classmeet/data/fakes/fake_config.dart';
-import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_round.dart';
@@ -35,117 +34,110 @@ void _answer(WidgetTester tester, {required bool right}) {
   }
 }
 
-/// Hits the boss until a round comes in [mode] (at most four hits).
-void _reach(WidgetTester tester, bool Function(BossFightState) done) {
-  for (var i = 0; i < 4 && !done(_fight(tester)); i++) {
-    _answer(tester, right: true);
-    _ctl(tester).next();
+/// Answers and moves on.
+void _play(WidgetTester tester, {required bool right}) {
+  _answer(tester, right: right);
+  _ctl(tester).next();
+}
+
+/// Right answers until the enemy in progress is down.
+void _clear(WidgetTester tester) {
+  final stage = _fight(tester).stage;
+  while (_fight(tester).phase == BossFightPhase.answering &&
+      _fight(tester).stage == stage) {
+    _play(tester, right: true);
   }
 }
 
-/// Boss Fight (D-31, no Figma frame): the states to look at by eye.
+/// From the map to fight [stage], resting at each camp.
+void _toStage(WidgetTester tester, int stage) {
+  _ctl(tester).start();
+  while (_fight(tester).stage < stage) {
+    _clear(tester);
+    _ctl(tester).rest();
+  }
+}
+
+/// Boss Fight (D-31, D-32, no Figma frame): the states to look at by eye.
 void main() {
   final overrides = [
     fakeConfigProvider.overrideWithValue(FakeConfig.instant),
     // A new die per pump, so both sizes play the same fight.
     bossFightRandomProvider.overrideWith((_) => Random(3)),
+    bossFightClockProvider.overrideWithValue(false),
   ];
   const screen = BossFightScreen(quizId: _quiz);
 
-  testWidgets('boss fight: first round', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/01_first_round',
-      screen,
-      overrides: overrides,
-    );
+  Future<void> render(
+    WidgetTester tester,
+    String name,
+    void Function(WidgetTester tester)? prepare, {
+    bool fullPage = false,
+  }) => renderScreen(
+    tester,
+    'boss-fight/$name',
+    screen,
+    overrides: overrides,
+    fullPage: fullPage,
+    prepare: prepare == null ? null : (tester) async => prepare(tester),
+  );
+
+  testWidgets('boss fight: the map', (tester) async {
+    await render(tester, '01_map', null, fullPage: true);
+  });
+
+  testWidgets('boss fight: the first round', (tester) async {
+    await render(tester, '02_first_round', (t) => _ctl(t).start());
   });
 
   testWidgets('boss fight: a hit', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/02_hit',
-      screen,
-      overrides: overrides,
-      prepare: (tester) async => _answer(tester, right: true),
-    );
+    await render(tester, '03_hit', (t) {
+      _ctl(t).start();
+      _answer(t, right: true);
+    });
   });
 
-  testWidgets('boss fight: the boss hits back', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/03_boss_hits',
-      screen,
-      overrides: overrides,
-      prepare: (tester) async => _answer(tester, right: false),
-    );
+  testWidgets('boss fight: the enemy hits back', (tester) async {
+    await render(tester, '04_enemy_hits', (t) {
+      _ctl(t).start();
+      _answer(t, right: false);
+    });
   });
 
-  testWidgets('boss fight: a fill-in round', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/04_fill_in',
-      screen,
-      overrides: overrides,
-      prepare: (tester) async =>
-          _reach(tester, (f) => f.round!.mode == QuestionType.fillInTheBlanks),
-    );
+  testWidgets('boss fight: camp', (tester) async {
+    await render(tester, '05_camp', (t) {
+      _ctl(t).start();
+      _play(t, right: false);
+      _play(t, right: false);
+      _clear(t);
+    }, fullPage: true);
   });
 
-  testWidgets('boss fight: an identification round', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/05_identification',
-      screen,
-      overrides: overrides,
-      prepare: (tester) async =>
-          _reach(tester, (f) => f.round!.mode == QuestionType.identification),
-    );
+  testWidgets('boss fight: Muddle Imp, multiple choice', (tester) async {
+    await render(tester, '06_multiple_choice', (t) => _toStage(t, 1));
   });
 
-  testWidgets('boss fight: a true or false round', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/06_true_false',
-      screen,
-      overrides: overrides,
-      prepare: (tester) async =>
-          _reach(tester, (f) => f.round!.mode == QuestionType.trueOrFalse),
-    );
+  testWidgets('boss fight: Blank Golem, fill in the blanks', (tester) async {
+    await render(tester, '07_fill_in', (t) => _toStage(t, 2));
+  });
+
+  testWidgets('boss fight: the boss, identification', (tester) async {
+    await render(tester, '08_boss', (t) => _toStage(t, 3));
   });
 
   testWidgets('boss fight: won', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/07_won',
-      screen,
-      overrides: overrides,
-      prepare: (tester) async {
-        _answer(tester, right: false);
-        _ctl(tester).next();
-        for (var i = 0; i < BossFightRules.bossHearts; i++) {
-          _answer(tester, right: true);
-          _ctl(tester).next();
-        }
-      },
-    );
+    await render(tester, '09_won', (t) {
+      _toStage(t, 3);
+      _clear(t);
+    });
   });
 
   testWidgets('boss fight: lost', (tester) async {
-    await renderScreen(
-      tester,
-      'boss-fight/08_lost',
-      screen,
-      overrides: overrides,
-      fullPage: true,
-      prepare: (tester) async {
-        _answer(tester, right: true);
-        _ctl(tester).next();
-        for (var i = 0; i < BossFightRules.playerHearts; i++) {
-          _answer(tester, right: false);
-          _ctl(tester).next();
-        }
-      },
-    );
+    await render(tester, '10_lost', (t) {
+      _toStage(t, 1);
+      for (var i = 0; i < BossFightRules.playerHearts; i++) {
+        _play(t, right: false);
+      }
+    }, fullPage: true);
   });
 }

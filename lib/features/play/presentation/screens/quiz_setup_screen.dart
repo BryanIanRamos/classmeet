@@ -65,8 +65,9 @@ class QuizSetupScreen extends ConsumerWidget {
   static const questNote =
       'Complete chapters and earn progress toward a boss challenge.';
   static const bossNote =
-      'Answer right to attack the boss. After every hit it changes the '
-      'question type, so be ready for anything.';
+      'An adventure through this quiz: beat an enemy for each question '
+      'type, then the boss. Their hearts follow the number of questions, '
+      'and right answers charge your spells.';
   static const shareLabel = 'Share quiz';
   static const shareKey = ValueKey('quiz-setup-share');
   static const insightsLabel = 'Quiz insights';

@@ -9,11 +9,13 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_round.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_arena.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_fighters.dart';
+import 'package:classmeet/features/play/presentation/widgets/boss_fight_map.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +25,7 @@ import '../../helpers/app_fonts.dart';
 import '../home/home_test_helpers.dart';
 import 'mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
-/// Boss Fight (D-31): the arena, a round in each mode, hits both ways, the
+/// Boss Fight (D-31, D-32): the map, fights against each enemy, camp, the
 /// results, and the empty and error scenarios.
 
 const _quiz = 'intro-computing';
@@ -41,20 +43,40 @@ Future<void> _open(
     tester,
     config: config,
     location: _route,
-    overrides: [bossFightRandomProvider.overrideWithValue(Random(seed))],
+    overrides: [
+      bossFightRandomProvider.overrideWithValue(Random(seed)),
+      bossFightClockProvider.overrideWithValue(false),
+    ],
   );
 }
 
 BossFightState _fight(WidgetTester tester) =>
     container(tester).read(_provider).requireValue;
 
-/// The hearts of the player (first) and the boss (second).
-List<String> _hearts(WidgetTester tester) => [
-  for (final h in tester.widgetList<QuestionHearts>(
-    find.byType(QuestionHearts),
-  ))
-    '${h.left}/${h.max}',
-];
+BossFightController _ctl(WidgetTester tester) =>
+    container(tester).read(_provider.notifier);
+
+/// The player's hearts, as "left/max".
+String _playerHearts(WidgetTester tester) {
+  final h = tester.widget<QuestionHearts>(
+    find.descendant(
+      of: find.byType(BossFightArena),
+      matching: find.byType(QuestionHearts),
+    ),
+  );
+  return '${h.left}/${h.max}';
+}
+
+/// The enemy's hearts as the arena writes them, "3/4".
+Finder _enemyHearts(String text) =>
+    find.descendant(of: find.byType(BossFightArena), matching: find.text(text));
+
+/// Opens the map and starts the first fight through the UI.
+Future<void> _start(WidgetTester tester, {int seed = 7}) async {
+  await _open(tester, seed: seed);
+  await tester.tap(find.byKey(BossFightScreen.startKey));
+  await tester.pumpAndSettle();
+}
 
 /// Answers the round on screen through the UI, right or wrong; leaves the
 /// outcome on screen.
@@ -66,7 +88,9 @@ Future<void> _answer(WidgetTester tester, {required bool right}) async {
       right ? round.answer : '${round.answer} nope',
     );
     await tester.pump();
-    await tester.tap(find.byKey(BossFightScreen.attackKey));
+    final attack = find.byKey(BossFightScreen.attackKey);
+    await tester.ensureVisible(attack);
+    await tester.tap(attack);
   } else {
     final wrong = round.correctIndex == 0 ? 1 : 0;
     final option = find.byKey(
@@ -83,7 +107,26 @@ Future<void> _continue(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Pumps the fight alone at [size] and [textScale].
+/// Right answers through the controller until the enemy in progress is
+/// down, then to camp (or the results).
+Future<void> _clear(WidgetTester tester) async {
+  final ctl = _ctl(tester);
+  final stage = _fight(tester).stage;
+  while (_fight(tester).phase == BossFightPhase.answering &&
+      _fight(tester).stage == stage) {
+    final round = _fight(tester).round!;
+    if (round.isTyped) {
+      ctl.type(round.answer);
+      ctl.submit();
+    } else {
+      ctl.answer(round.correctIndex);
+    }
+    ctl.next();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Pumps the screen alone at [size] and [textScale].
 Future<ProviderContainer> _pumpAlone(
   WidgetTester tester, {
   required Size size,
@@ -97,6 +140,7 @@ Future<ProviderContainer> _pumpAlone(
       fakeConfigProvider.overrideWithValue(FakeConfig.instant),
       initialSessionStatusProvider.overrideWithValue(SessionStatus.ready),
       bossFightRandomProvider.overrideWithValue(Random(7)),
+      bossFightClockProvider.overrideWithValue(false),
     ],
     retry: (_, _) => null,
   );
@@ -117,72 +161,126 @@ Future<ProviderContainer> _pumpAlone(
 void main() {
   setUpAll(loadAppFonts);
 
-  group('BossFightScreen: the fight', () {
-    testWidgets('shows the arena, both hearts, the mode and the question', (
+  group('BossFightScreen: the map', () {
+    testWidgets('shows the path with hearts by quiz size, and the kit', (
       tester,
     ) async {
       await _open(tester);
       expect(find.text(BossFightScreen.title), findsOneWidget);
+      expect(find.text(BossFightScreen.mapTitle), findsOneWidget);
+      final fight = _fight(tester);
+      expect(find.text(BossFightScreen.mapMessageOf(fight)), findsOneWidget);
+      expect(
+        BossFightScreen.mapMessageOf(fight),
+        'Beat 3 enemies, then the boss. '
+        'Their hearts follow this quiz’s 20 questions.',
+      );
+      expect(find.byType(BossFightMap), findsOneWidget);
+      for (final (i, stage) in fight.stages.indexed) {
+        final stop = find.byKey(BossFightMap.stopKey(i));
+        expect(
+          find.descendant(of: stop, matching: find.text(stage.enemy.label)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: stop, matching: find.text('${stage.hearts}')),
+          findsOneWidget,
+        );
+      }
+      expect(find.text(BossFightMap.bossTag), findsOneWidget);
+      expect(find.text(BossFightScreen.kitOf(fight)), findsOneWidget);
+      expect(find.byType(BossFightArena), findsNothing);
+    });
+
+    testWidgets('a stop reads its enemy, type, spells, hearts and status', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _open(tester);
+      expect(
+        find.bySemanticsLabel(
+          'Fib Sprite, True or false · casts Armor, 3 hearts, next',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Exam Warden, Starts in Identification, then switches · casts '
+          'Blind, Hourglass, Armor, 8 hearts, ahead',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('Start adventure opens the first fight', (tester) async {
+      await _start(tester);
+      expect(_fight(tester).phase, BossFightPhase.answering);
+      expect(find.byType(BossFightMap), findsNothing);
       expect(find.byType(BossFightArena), findsOneWidget);
+    });
+  });
+
+  group('BossFightScreen: a fight', () {
+    testWidgets('shows the arena, both sides, the type and the question', (
+      tester,
+    ) async {
+      await _start(tester);
       expect(find.byKey(BossFightArena.playerKey), findsOneWidget);
-      expect(find.byKey(BossFightArena.bossKey), findsOneWidget);
-      expect(_hearts(tester), ['3/3', '5/5']);
+      expect(find.byKey(BossFightArena.enemyKey), findsOneWidget);
+      expect(find.text(BossFightArena.playerLabel), findsOneWidget);
+      expect(find.text('Fib Sprite'), findsOneWidget);
+      expect(_playerHearts(tester), '5/5');
+      expect(_enemyHearts('3/3'), findsOneWidget);
       final round = _fight(tester).round!;
-      expect(round.mode, QuestionType.multipleChoice);
       expect(
         find.descendant(
           of: find.byKey(BossFightScreen.modeKey),
-          matching: find.text('Multiple choice'),
+          matching: find.text('True or false'),
         ),
         findsOneWidget,
       );
       expect(find.text(round.question.prompt), findsOneWidget);
-      for (final option in round.options) {
-        expect(find.text(option), findsOneWidget);
+      expect(find.text(BossFightRounds.trueLabel), findsOneWidget);
+      expect(find.text(BossFightRounds.falseLabel), findsOneWidget);
+      if (round.claim != null) {
+        expect(find.text(BossFightScreen.claimHeading), findsOneWidget);
+        expect(find.text(round.claim!), findsOneWidget);
       }
       expect(find.text(BossFightScreen.pickHint), findsOneWidget);
     });
 
-    testWidgets('a right answer hits the boss and the mode changes', (
-      tester,
-    ) async {
-      await _open(tester);
+    testWidgets('a right answer hits the enemy', (tester) async {
+      await _start(tester);
       await _answer(tester, right: true);
-      expect(find.text(BossFightScreen.hitTitle), findsOneWidget);
       final fight = _fight(tester);
+      expect(find.text('Direct hit!'), findsOneWidget);
       expect(find.text(BossFightScreen.hitMessageOf(fight)), findsOneWidget);
-      expect(_hearts(tester), ['3/3', '4/5']);
+      expect(BossFightScreen.hitMessageOf(fight), '+1 charge.');
+      expect(_enemyHearts('2/3'), findsOneWidget);
+      expect(_playerHearts(tester), '5/5');
       await _continue(tester);
-      expect(
-        find.descendant(
-          of: find.byKey(BossFightScreen.modeKey),
-          matching: find.text(fight.mode.label),
-        ),
-        findsOneWidget,
-      );
-      expect(_fight(tester).round!.mode, isNot(QuestionType.multipleChoice));
+      expect(_fight(tester).phase, BossFightPhase.answering);
     });
 
-    testWidgets('a wrong answer: the boss hits back and shows the answer', (
+    testWidgets('a wrong answer: the enemy hits back, shows the answer', (
       tester,
     ) async {
-      await _open(tester);
+      await _start(tester);
       final round = _fight(tester).round!;
       await _answer(tester, right: false);
-      expect(find.text(BossFightScreen.missTitle), findsOneWidget);
+      expect(find.text('Fib Sprite hits back!'), findsOneWidget);
       expect(
-        find.textContaining('Correct answer: ${round.correctText}.'),
+        find.text('Correct answer: ${round.correctText}.'),
         findsOneWidget,
       );
-      expect(_hearts(tester), ['2/3', '5/5']);
-      await _continue(tester);
-      expect(_fight(tester).round!.mode, QuestionType.multipleChoice);
+      expect(_playerHearts(tester), '4/5');
+      expect(_enemyHearts('3/3'), findsOneWidget);
     });
 
     testWidgets('the attack plays, then settles', (tester) async {
-      await _open(tester);
+      await _start(tester);
       final round = _fight(tester).round!;
-      final boss = find.byKey(BossFightArena.bossKey);
       // The key is on the moving transform: measure the fighter inside.
       final player = find.descendant(
         of: find.byKey(BossFightArena.playerKey),
@@ -199,104 +297,194 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(player), start);
       expect(find.text(BossFightArena.damageText), findsNothing);
-      expect(boss, findsOneWidget);
     });
 
     testWidgets('a typed round: Attack waits for an answer', (tester) async {
-      // A seed whose first shuffle lands on a typed mode.
-      for (var seed = 0; seed < 40; seed++) {
-        await _open(tester, seed: seed);
-        await _answer(tester, right: true);
-        await _continue(tester);
-        final round = _fight(tester).round!;
-        if (!round.isTyped) continue;
-        expect(find.byType(AppAnswerField), findsOneWidget);
-        if (round.pattern != null) {
-          expect(find.text(round.pattern!), findsOneWidget);
-        }
-        final attack = find.byKey(BossFightScreen.attackKey);
-        await tester.tap(attack);
-        await tester.pump();
-        expect(_fight(tester).phase, BossFightPhase.answering);
-        await tester.enterText(find.byType(EditableText), round.answer);
-        await tester.pump();
-        await tester.tap(attack);
-        await tester.pumpAndSettle();
-        expect(find.text(BossFightScreen.hitTitle), findsOneWidget);
-        return;
-      }
-      fail('no seed reached a typed round');
-    });
-
-    testWidgets('a true or false round asks about an answer', (tester) async {
-      for (var seed = 0; seed < 40; seed++) {
-        await _open(tester, seed: seed);
-        await _answer(tester, right: true);
-        await _continue(tester);
-        final round = _fight(tester).round!;
-        if (round.mode != QuestionType.trueOrFalse || round.claim == null) {
-          continue;
-        }
-        expect(find.text(BossFightScreen.claimHeading), findsOneWidget);
-        expect(find.text(round.claim!), findsOneWidget);
-        expect(find.text(BossFightRounds.trueLabel), findsOneWidget);
-        expect(find.text(BossFightRounds.falseLabel), findsOneWidget);
-        return;
-      }
-      fail('no seed reached a true or false round');
+      await _start(tester);
+      await _clear(tester);
+      _ctl(tester).rest();
+      await _clear(tester);
+      _ctl(tester).rest();
+      await tester.pumpAndSettle();
+      // Blank Golem asks in fill in the blanks.
+      final round = _fight(tester).round!;
+      expect(round.mode, QuestionType.fillInTheBlanks);
+      expect(find.byType(AppAnswerField), findsOneWidget);
+      expect(find.text(round.pattern!), findsOneWidget);
+      final attack = find.byKey(BossFightScreen.attackKey);
+      await tester.tap(attack);
+      await tester.pump();
+      expect(_fight(tester).phase, BossFightPhase.answering);
+      await tester.enterText(find.byType(EditableText), round.answer);
+      await tester.pump();
+      await tester.tap(attack);
+      await tester.pumpAndSettle();
+      expect(_fight(tester).phase, BossFightPhase.playerHit);
+      expect(
+        find.text(BossFightScreen.hitMessageOf(_fight(tester))),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the close button leaves the fight', (tester) async {
-      await _open(tester);
+      await _start(tester);
       await tester.tap(find.byTooltip(BossFightScreen.closeLabel));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.home);
     });
   });
 
-  group('BossFightScreen: results', () {
-    testWidgets('five hits defeat the boss', (tester) async {
-      await _open(tester);
-      for (var i = 0; i < BossFightRules.bossHearts; i++) {
+  group('BossFightScreen: camp', () {
+    testWidgets('the last blow on an enemy leads to camp', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _start(tester);
+      await _answer(tester, right: false);
+      await _continue(tester);
+      // Three hits and Fib Sprite's armor.
+      while (_fight(tester).enemyHearts > 1 || _fight(tester).armor) {
         await _answer(tester, right: true);
-        if (i == BossFightRules.bossHearts - 1) {
-          expect(find.text(BossFightScreen.resultsLabel), findsOneWidget);
-        }
         await _continue(tester);
       }
-      expect(find.text(BossFightScreen.wonTitle), findsOneWidget);
-      expect(find.text(BossFightScreen.rightsLabel), findsOneWidget);
-      expect(find.text(BossFightScreen.missedHeading), findsNothing);
-      expect(_hearts(tester), ['3/3', '0/5']);
+      await _answer(tester, right: true);
+      expect(find.text('Fib Sprite is down. +1 charge.'), findsOneWidget);
+      expect(find.text(BossFightScreen.campLabel), findsOneWidget);
+      await _continue(tester);
+
+      final fight = _fight(tester);
+      expect(fight.phase, BossFightPhase.camp);
+      expect(find.text('Fib Sprite defeated!'), findsOneWidget);
+      expect(
+        find.text('You rest at camp and get 1 heart back.'),
+        findsOneWidget,
+      );
+      expect(find.text(BossFightScreen.rewardHeading), findsOneWidget);
+      expect(find.text('Learn Heal'), findsOneWidget);
+      expect(find.text('Learn Power strike'), findsOneWidget);
+      expect(find.text(BossFightScreen.restLabel), findsOneWidget);
+      expect(find.text(BossFightScreen.restFullDetail), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Fib Sprite, True or false · casts Armor, 3 hearts, defeated',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Muddle Imp, Multiple choice · casts Regenerate, 4 hearts, next',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
     });
 
-    testWidgets('three misses lose, and the misses are listed', (tester) async {
-      await _open(tester);
+    testWidgets('learning a spell goes on to the next enemy', (tester) async {
+      await _start(tester);
+      await _clear(tester);
+      final learn = find.byKey(BossFightScreen.learnKey(PlayerSpell.heal));
+      await tester.ensureVisible(learn);
+      await tester.tap(learn);
+      await tester.pumpAndSettle();
+      final fight = _fight(tester);
+      expect(fight.known, contains(PlayerSpell.heal));
+      expect(fight.enemy, BossFightEnemy.muddleImp);
+      expect(find.text('Muddle Imp'), findsOneWidget);
+      expect(_enemyHearts('4/4'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(BossFightScreen.modeKey),
+          matching: find.text('Multiple choice'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('resting gives a heart back and goes on', (tester) async {
+      await _start(tester);
+      await _answer(tester, right: false);
+      await _continue(tester);
+      await _answer(tester, right: false);
+      await _continue(tester);
+      await _clear(tester);
+      expect(find.text(BossFightScreen.restDetail), findsOneWidget);
+      final rest = find.byKey(BossFightScreen.restKey);
+      await tester.ensureVisible(rest);
+      await tester.tap(rest);
+      await tester.pumpAndSettle();
+      expect(_fight(tester).stage, 1);
+      expect(_playerHearts(tester), '5/5');
+    });
+  });
+
+  group('BossFightScreen: results', () {
+    testWidgets('the boss down completes the adventure', (tester) async {
+      await _start(tester);
+      for (var i = 0; i < 3; i++) {
+        await _clear(tester);
+        _ctl(tester).rest();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Exam Warden'), findsOneWidget);
+      expect(_enemyHearts('8/8'), findsOneWidget);
+      // All but the last blow through the controller, the last on screen.
+      final ctl = _ctl(tester);
+      while (_fight(tester).enemyHearts > 1 || _fight(tester).armor) {
+        final round = _fight(tester).round!;
+        if (round.isTyped) {
+          ctl.type(round.answer);
+          ctl.submit();
+        } else {
+          ctl.answer(round.correctIndex);
+        }
+        ctl.next();
+      }
+      await tester.pumpAndSettle();
+      await _answer(tester, right: true);
+      final message = BossFightScreen.hitMessageOf(_fight(tester));
+      expect(message, startsWith('That was the final blow.'));
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(BossFightScreen.resultsLabel), findsOneWidget);
+      await _continue(tester);
+      expect(find.text(BossFightScreen.wonTitle), findsOneWidget);
+      expect(find.text(BossFightScreen.rightsLabel), findsOneWidget);
+      expect(find.text('4/4'), findsOneWidget);
+      expect(find.text(BossFightScreen.missedHeading), findsNothing);
+    });
+
+    testWidgets('out of hearts: who stopped you, and the misses', (
+      tester,
+    ) async {
+      await _start(tester);
       final missed = <String>[];
       for (var i = 0; i < BossFightRules.playerHearts; i++) {
         missed.add(_fight(tester).round!.question.prompt);
         await _answer(tester, right: false);
         await _continue(tester);
       }
-      expect(find.text(BossFightScreen.lostTitle), findsOneWidget);
+      expect(find.text('Fib Sprite stopped you'), findsOneWidget);
+      expect(find.text(BossFightScreen.lostMessage), findsOneWidget);
+      expect(find.text('0/4'), findsOneWidget);
       expect(find.text(BossFightScreen.missedHeading), findsOneWidget);
-      for (final prompt in missed) {
-        await tester.ensureVisible(find.text(prompt));
-        expect(find.text(prompt), findsOneWidget);
+      for (final prompt in missed.toSet()) {
+        await tester.ensureVisible(find.text(prompt).first);
+        expect(find.text(prompt), findsWidgets);
       }
     });
 
-    testWidgets('Fight again starts over, Done leaves', (tester) async {
-      await _open(tester);
+    testWidgets('Fight again goes back to the map, Done leaves', (
+      tester,
+    ) async {
+      await _start(tester);
       for (var i = 0; i < BossFightRules.playerHearts; i++) {
         await _answer(tester, right: false);
         await _continue(tester);
       }
       await tester.tap(find.text(BossFightScreen.againLabel));
       await tester.pumpAndSettle();
-      expect(_fight(tester).phase, BossFightPhase.answering);
-      expect(_hearts(tester), ['3/3', '5/5']);
+      expect(_fight(tester).phase, BossFightPhase.ready);
+      expect(find.byType(BossFightMap), findsOneWidget);
 
+      await tester.tap(find.byKey(BossFightScreen.startKey));
+      await tester.pumpAndSettle();
       for (var i = 0; i < BossFightRules.playerHearts; i++) {
         await _answer(tester, right: false);
         await _continue(tester);
@@ -335,36 +523,34 @@ void main() {
             expect(tester.takeException(), isNull);
             final ctl = container.read(_provider.notifier);
             BossFightState fight() => container.read(_provider).requireValue;
+            Future<void> settle() async {
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull);
+            }
 
-            // Every mode the sample quiz reaches, then a miss and the end.
-            for (var i = 0; i < BossFightRules.bossHearts - 1; i++) {
+            ctl.start();
+            await settle();
+            // Each fight: a miss, then right answers to camp; camp; on.
+            while (fight().phase == BossFightPhase.answering) {
               final round = fight().round!;
+              final right = fight().turn > 0;
               if (round.isTyped) {
-                ctl.type(round.answer);
-                ctl.submit();
+                ctl
+                  ..type(right ? round.answer : '${round.answer} nope')
+                  ..submit();
               } else {
-                ctl.answer(round.correctIndex);
+                final wrong = round.correctIndex == 0 ? 1 : 0;
+                ctl.answer(right ? round.correctIndex : wrong);
               }
-              await tester.pumpAndSettle();
-              expect(tester.takeException(), isNull);
+              await settle();
               ctl.next();
-              await tester.pumpAndSettle();
-              expect(tester.takeException(), isNull);
-            }
-            for (var i = 0; i < BossFightRules.playerHearts; i++) {
-              final round = fight().round!;
-              if (round.isTyped) {
-                ctl.type('${round.answer} nope');
-                ctl.submit();
-              } else {
-                ctl.answer(round.correctIndex == 0 ? 1 : 0);
+              await settle();
+              if (fight().phase == BossFightPhase.camp) {
+                ctl.learn(fight().offers.first);
+                await settle();
               }
-              await tester.pumpAndSettle();
-              ctl.next();
-              await tester.pumpAndSettle();
             }
-            expect(find.text(BossFightScreen.lostTitle), findsOneWidget);
-            expect(tester.takeException(), isNull);
+            expect(find.text(BossFightScreen.wonTitle), findsOneWidget);
           },
         );
       }

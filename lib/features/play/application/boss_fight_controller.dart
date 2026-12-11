@@ -5,19 +5,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/create.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
+import 'boss_fight_adventure.dart';
 import 'boss_fight_round.dart';
 
-/// Where a fight stands after each answer.
+/// Where a Boss Fight adventure stands.
 enum BossFightPhase {
+  /// The map before the first fight: the path, the enemies, their hearts.
+  ready,
+
   /// A round waits for the player's answer.
   answering,
 
-  /// The answer was right: the player's fighter hit the boss, and the boss
-  /// changed the mode of the next rounds.
+  /// The answer was right: the player's fighter hit the enemy.
   playerHit,
 
-  /// The answer was wrong: the boss hit the player; the mode stays.
-  bossHit,
+  /// The answer was wrong (or the Hourglass ran out): the enemy hit back.
+  enemyHit,
+
+  /// An enemy before the boss is down: a heart back and a reward to pick.
+  camp,
 
   /// The boss is out of hearts.
   won,
@@ -26,16 +32,69 @@ enum BossFightPhase {
   lost,
 }
 
-/// A Boss Fight on a quiz: the round on screen, both sides' hearts, the
-/// mode the boss asks in, and what was answered so far.
+/// What the last answer did, for the outcome card and the arena.
+final class BossFightOutcome {
+  const BossFightOutcome({
+    required this.right,
+    this.damage = 0,
+    this.armorBroken = false,
+    this.taken = 0,
+    this.shielded = false,
+    this.regenerated = false,
+    this.charged = 0,
+    this.switchedTo,
+    this.anchored = false,
+    this.timedOut = false,
+  });
+
+  final bool right;
+
+  /// Hearts the enemy lost.
+  final int damage;
+
+  /// The enemy's armor took a hit and broke.
+  final bool armorBroken;
+
+  /// Hearts the player lost.
+  final int taken;
+
+  /// The player's shield took the enemy's hit.
+  final bool shielded;
+
+  /// The enemy got a heart back (Regenerate).
+  final bool regenerated;
+
+  /// Charge the answer gave.
+  final int charged;
+
+  /// The boss's new question type after this hit; null when it kept it.
+  final QuestionType? switchedTo;
+
+  /// The player's Anchor kept the boss's type on this hit.
+  final bool anchored;
+
+  /// The Hourglass ran out before an answer.
+  final bool timedOut;
+}
+
+/// Marks a [BossFightState.copyWith] argument as not given, so a nullable
+/// field can be cleared with an explicit null.
+const Object _keep = Object();
+
+/// A Boss Fight adventure on a quiz (D-32): the path of fights, the one in
+/// progress, the round on screen, both sides' hearts, the player's charge,
+/// spells and shields, the enemy's spells, and what was answered so far.
 final class BossFightState {
   const BossFightState({
     required this.questions,
+    this.modes = const {},
+    this.stages = const [],
+    this.stage = 0,
     this.round,
     this.mode = QuestionType.multipleChoice,
     this.playerHearts = BossFightRules.playerHearts,
-    this.bossHearts = BossFightRules.bossHearts,
-    this.phase = BossFightPhase.answering,
+    this.enemyHearts = 0,
+    this.phase = BossFightPhase.ready,
     this.picked,
     this.typed = '',
     this.rights = 0,
@@ -43,19 +102,44 @@ final class BossFightState {
     this.modesFaced = const {},
     this.strikes = 0,
     this.deck = const [],
+    this.weakSpots = const [],
+    this.turn = 0,
+    this.charge = 0,
+    this.known = PlayerSpell.starting,
+    this.casts = 0,
+    this.shield = false,
+    this.powerStrike = false,
+    this.anchor = false,
+    this.armor = false,
+    this.effect,
+    this.secondsLeft,
+    this.outcome,
+    this.offers = const [],
+    this.healed = 0,
   });
 
-  /// The quiz's questions that can be asked in at least one mode.
+  /// The quiz's questions that can be asked in at least one type.
   final List<Question> questions;
 
-  /// The round on screen; null when [questions] is empty.
+  /// Every type at least one question can be asked in.
+  final Set<QuestionType> modes;
+
+  /// The fights of the adventure, the boss last ([BossFightPlan]).
+  final List<BossFightStage> stages;
+
+  /// The fight in progress (or just won, at camp): an index of [stages].
+  final int stage;
+
+  /// The round on screen; null before the first fight.
   final BossFightRound? round;
 
-  /// The mode of the next rounds. After a hit it is already the new one,
-  /// while [round] still shows the old.
+  /// The type the enemy asks the next rounds in. After the boss switched it
+  /// is already the new one, while [round] still shows the old.
   final QuestionType mode;
   final int playerHearts;
-  final int bossHearts;
+
+  /// Hearts of the enemy of [stage].
+  final int enemyHearts;
   final BossFightPhase phase;
 
   /// The option tapped on a picked round.
@@ -70,20 +154,69 @@ final class BossFightState {
   /// The rounds answered wrong, in order.
   final List<BossFightRound> missed;
 
-  /// Every mode a round came in.
+  /// Every type a round came in.
   final Set<QuestionType> modesFaced;
 
-  /// Attacks so far, by either side: the arena plays one animation for each.
+  /// Attacks so far, by either side: the arena plays one animation each.
   final int strikes;
 
   /// Indices of [questions] not asked yet in this pass through the quiz.
   final List<int> deck;
 
-  bool get isEmpty => round == null;
+  /// Indices of [questions] answered wrong and not asked again yet: the
+  /// boss asks them first.
+  final List<int> weakSpots;
+
+  /// The round on screen's number in its fight, from 0: the enemy casts by
+  /// it ([BossFightEnemy.spellAt]).
+  final int turn;
+
+  /// Charge for spells, from right answers.
+  final int charge;
+
+  /// The spells the player can cast, in the order learned.
+  final List<PlayerSpell> known;
+
+  /// Spells cast so far.
+  final int casts;
+
+  /// The next wrong answer costs no heart.
+  final bool shield;
+
+  /// The next right answer hits twice.
+  final bool powerStrike;
+
+  /// The boss keeps its type after the next right answer.
+  final bool anchor;
+
+  /// The enemy's armor is up: the next right answer only breaks it.
+  final bool armor;
+
+  /// The enemy's spell acting on the round on screen.
+  final EnemySpell? effect;
+
+  /// Seconds left to answer under the Hourglass; null with no timer.
+  final int? secondsLeft;
+
+  /// What the last answer did; null while a round waits.
+  final BossFightOutcome? outcome;
+
+  /// At camp: the spells to learn, one of them.
+  final List<PlayerSpell> offers;
+
+  /// At camp: hearts the rest gave back on arrival.
+  final int healed;
+
+  /// The quiz has nothing to ask.
+  bool get isEmpty => stages.isEmpty;
+
+  /// The fight in progress.
+  BossFightStage get current => stages[stage];
+  BossFightEnemy get enemy => current.enemy;
 
   /// The round on screen has its answer.
   bool get answered =>
-      phase == BossFightPhase.playerHit || phase == BossFightPhase.bossHit;
+      phase == BossFightPhase.playerHit || phase == BossFightPhase.enemyHit;
 
   bool get finished =>
       phase == BossFightPhase.won || phase == BossFightPhase.lost;
@@ -93,53 +226,116 @@ final class BossFightState {
   /// A typed round can be sent.
   bool get canSubmit => canAnswer && round!.isTyped && typed.trim().isNotEmpty;
 
-  /// The last answer ends the fight: [BossFightController.next] shows the
-  /// results.
-  bool get isFinalBlow => answered && (bossHearts == 0 || playerHearts == 0);
+  /// The last answer ends the fight in progress: [BossFightController.next]
+  /// goes to camp, or to the results.
+  bool get isFinalBlow => answered && (enemyHearts <= 0 || playerHearts <= 0);
 
-  /// The boss asks the next rounds in another mode than the one on screen.
-  bool get modeChanged => round != null && mode != round!.mode;
+  /// Enemies down so far, the boss included.
+  int get defeated =>
+      stage +
+      (phase == BossFightPhase.camp || phase == BossFightPhase.won ? 1 : 0);
+
+  /// The spell the enemy casts on the next round, shown while the player
+  /// answers this one; null when it casts nothing or the fight is over.
+  EnemySpell? get intent {
+    if (isEmpty || !(canAnswer || answered) || isFinalBlow) return null;
+    return enemy.spellAt(turn + 1);
+  }
+
+  /// The enemy's Silence is on the round on screen: no spells.
+  bool get silenced => effect == EnemySpell.silence;
+
+  /// [spell] can be cast now: while a round waits, not silenced, known,
+  /// paid for, and of use.
+  bool canCast(PlayerSpell spell) {
+    if (!canAnswer || silenced || !known.contains(spell)) return false;
+    if (charge < spell.cost) return false;
+    return switch (spell) {
+      PlayerSpell.shield => !shield,
+      PlayerSpell.hint => round!.canHint,
+      PlayerSpell.heal => playerHearts < BossFightRules.playerHearts,
+      PlayerSpell.powerStrike => !powerStrike,
+      PlayerSpell.anchor => current.isBoss && !anchor && modes.length > 1,
+    };
+  }
 
   BossFightState copyWith({
+    int? stage,
     BossFightRound? round,
     QuestionType? mode,
     int? playerHearts,
-    int? bossHearts,
+    int? enemyHearts,
     BossFightPhase? phase,
-    int? picked,
-    bool clearPicked = false,
+    Object? picked = _keep,
     String? typed,
     int? rights,
     List<BossFightRound>? missed,
     Set<QuestionType>? modesFaced,
     int? strikes,
     List<int>? deck,
+    List<int>? weakSpots,
+    int? turn,
+    int? charge,
+    List<PlayerSpell>? known,
+    int? casts,
+    bool? shield,
+    bool? powerStrike,
+    bool? anchor,
+    bool? armor,
+    Object? effect = _keep,
+    Object? secondsLeft = _keep,
+    Object? outcome = _keep,
+    List<PlayerSpell>? offers,
+    int? healed,
   }) => BossFightState(
     questions: questions,
+    modes: modes,
+    stages: stages,
+    stage: stage ?? this.stage,
     round: round ?? this.round,
     mode: mode ?? this.mode,
     playerHearts: playerHearts ?? this.playerHearts,
-    bossHearts: bossHearts ?? this.bossHearts,
+    enemyHearts: enemyHearts ?? this.enemyHearts,
     phase: phase ?? this.phase,
-    picked: clearPicked ? null : picked ?? this.picked,
+    picked: identical(picked, _keep) ? this.picked : picked as int?,
     typed: typed ?? this.typed,
     rights: rights ?? this.rights,
     missed: missed ?? this.missed,
     modesFaced: modesFaced ?? this.modesFaced,
     strikes: strikes ?? this.strikes,
     deck: deck ?? this.deck,
+    weakSpots: weakSpots ?? this.weakSpots,
+    turn: turn ?? this.turn,
+    charge: charge ?? this.charge,
+    known: known ?? this.known,
+    casts: casts ?? this.casts,
+    shield: shield ?? this.shield,
+    powerStrike: powerStrike ?? this.powerStrike,
+    anchor: anchor ?? this.anchor,
+    armor: armor ?? this.armor,
+    effect: identical(effect, _keep) ? this.effect : effect as EnemySpell?,
+    secondsLeft: identical(secondsLeft, _keep)
+        ? this.secondsLeft
+        : secondsLeft as int?,
+    outcome: identical(outcome, _keep)
+        ? this.outcome
+        : outcome as BossFightOutcome?,
+    offers: offers ?? this.offers,
+    healed: healed ?? this.healed,
   );
 }
 
-/// Runs a Boss Fight on a quiz's questions (D-31).
+/// Runs a Boss Fight adventure on a quiz's questions (D-31, D-32).
 ///
-/// A right answer lets the player's fighter hit the boss (one heart), and
-/// the boss answers by changing the mode: the next rounds come as another
-/// of multiple choice, true or false, identification and fill in the
-/// blanks. A wrong answer lets the boss hit the player (one heart), and the
-/// mode stays. The fight ends when either side is out of hearts; the
-/// questions come round again until then. [next] moves on after the screen
-/// has shown a hit; [restart] fights again.
+/// The map shows the path ([BossFightPlan]); [start] begins the first
+/// fight. Each enemy asks in its own type; the boss starts in the hardest
+/// and switches the type after every right answer (unless anchored), and
+/// asks the questions missed on the way first. A right answer hits the
+/// enemy and charges spells; a wrong one lets the enemy hit back. The
+/// enemy casts its spells on a fixed beat and shows each one a round ahead.
+/// An enemy down before the boss leads to camp: a heart back, then [learn]
+/// a spell or [rest]. The adventure ends when the boss or the player is out
+/// of hearts. [next] moves on after a hit; [restart] goes back to the map.
 class BossFightController extends AsyncNotifier<BossFightState> {
   BossFightController(this.quizId);
 
@@ -147,9 +343,6 @@ class BossFightController extends AsyncNotifier<BossFightState> {
 
   late BossFightRounds _rounds;
   late Random _random;
-
-  /// Every mode at least one question can be asked in.
-  late Set<QuestionType> _modes;
 
   @override
   Future<BossFightState> build() async {
@@ -160,13 +353,36 @@ class BossFightController extends AsyncNotifier<BossFightState> {
       for (final q in all)
         if (_rounds.modesOf(q).isNotEmpty) q,
     ];
-    _modes = {for (final q in questions) ..._rounds.modesOf(q)};
-    final empty = BossFightState(questions: questions);
-    if (questions.isEmpty) return empty;
-    final first = _modes.contains(QuestionType.multipleChoice)
-        ? QuestionType.multipleChoice
-        : _ordered(_modes).first;
-    return _draw(empty.copyWith(mode: first));
+    final modes = {for (final q in questions) ..._rounds.modesOf(q)};
+    return BossFightState(
+      questions: questions,
+      modes: modes,
+      stages: BossFightPlan.of(questionCount: questions.length, modes: modes),
+    );
+  }
+
+  /// From the map: the first fight.
+  void start() {
+    final fight = state.value;
+    if (fight == null || fight.isEmpty) return;
+    if (fight.phase != BossFightPhase.ready) return;
+    state = AsyncData(_enter(fight, 0));
+  }
+
+  /// Fight [stage]: its enemy at full hearts, in its type, with no armor.
+  BossFightState _enter(BossFightState fight, int stage) {
+    final next = fight.stages[stage];
+    return _draw(
+      fight.copyWith(
+        stage: stage,
+        enemyHearts: next.hearts,
+        mode: next.mode,
+        turn: -1,
+        armor: false,
+        offers: const [],
+        healed: 0,
+      ),
+    );
   }
 
   /// [modes] in [QuestionType]'s order, so a fight is the same for the same
@@ -176,26 +392,76 @@ class BossFightController extends AsyncNotifier<BossFightState> {
       if (modes.contains(m)) m,
   ];
 
-  /// The next round, in the state's mode: the first question of the deck
-  /// that can be asked in it. A deck with none left starts the next pass.
+  /// The next round of the fight, and the enemy's spell on it. The boss
+  /// asks a missed question first; otherwise the deck gives the first
+  /// question that can be asked in the fight's type (a deck with none left
+  /// starts the next pass). Under Blind the question must be one that can
+  /// be typed; when the quiz has none the Blind does nothing.
   BossFightState _draw(BossFightState fight) {
-    var deck = fight.deck;
-    bool fits(int i) =>
-        _rounds.modesOf(fight.questions[i]).contains(fight.mode);
-    var at = deck.indexWhere(fits);
-    if (at < 0) {
-      deck = _newPass(fight);
-      at = deck.indexWhere(fits);
+    final turn = fight.turn + 1;
+    var effect = fight.enemy.spellAt(turn);
+    final last = fight.round?.question;
+    Set<QuestionType> modesAt(int i) => _rounds.modesOf(fight.questions[i]);
+    bool fits(int i, {required bool typed}) =>
+        modesAt(i).contains(fight.mode) &&
+        (!typed || modesAt(i).contains(QuestionType.identification));
+    bool fresh(int i) => !identical(fight.questions[i], last);
+    // The first fitting question of [list], one other than the last asked
+    // when there is one.
+    int firstOf(List<int> list, {required bool typed}) {
+      final at = list.indexWhere((i) => fits(i, typed: typed) && fresh(i));
+      return at >= 0 ? at : list.indexWhere((i) => fits(i, typed: typed));
     }
-    final index = deck[at];
-    final round = _rounds.roundOf(fight.questions[index], fight.mode, _random);
+
+    var deck = fight.deck;
+    var weakSpots = fight.weakSpots;
+    int? index;
+    final tries = effect == EnemySpell.blind ? const [true, false] : [false];
+    for (final typed in tries) {
+      if (fight.current.isBoss) {
+        final at = weakSpots.indexWhere(
+          (i) => fits(i, typed: typed) && fresh(i),
+        );
+        if (at >= 0) {
+          index = weakSpots[at];
+          weakSpots = [...weakSpots]..removeAt(at);
+          break;
+        }
+      }
+      var at = firstOf(deck, typed: typed);
+      if (at < 0) {
+        final pass = _newPass(fight);
+        at = firstOf(pass, typed: typed);
+        if (at < 0) continue;
+        deck = pass;
+      }
+      index = deck[at];
+      deck = [...deck]..removeAt(at);
+      break;
+    }
+    final question = fight.questions[index!];
+    if (effect == EnemySpell.blind &&
+        !modesAt(index).contains(QuestionType.identification)) {
+      effect = null;
+    }
+    final mode = effect == EnemySpell.blind
+        ? QuestionType.identification
+        : fight.mode;
     return fight.copyWith(
-      round: round,
-      deck: [...deck]..removeAt(at),
-      modesFaced: {...fight.modesFaced, fight.mode},
+      round: _rounds.roundOf(question, mode, _random),
+      deck: deck,
+      weakSpots: weakSpots,
+      turn: turn,
+      effect: effect,
+      armor: fight.armor || effect == EnemySpell.armor,
+      secondsLeft: effect == EnemySpell.hourglass
+          ? BossFightRules.hourglassSeconds
+          : null,
+      modesFaced: {...fight.modesFaced, mode},
       phase: BossFightPhase.answering,
-      clearPicked: true,
+      picked: null,
       typed: '',
+      outcome: null,
     );
   }
 
@@ -212,10 +478,10 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     return deck;
   }
 
-  /// Another mode than [current], when the quiz allows one.
-  QuestionType _shuffle(QuestionType current) {
-    final others = _ordered(_modes).where((m) => m != current).toList();
-    if (others.isEmpty) return current;
+  /// Another type than the fight's, when the quiz allows one.
+  QuestionType _switch(BossFightState fight) {
+    final others = _ordered(fight.modes).where((m) => m != fight.mode).toList();
+    if (others.isEmpty) return fight.mode;
     return others[_random.nextInt(others.length)];
   }
 
@@ -225,14 +491,16 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     return fight;
   }
 
-  /// Answers a picked round with option [option].
+  /// Answers a picked round with option [option] (not one a Hint took).
   void answer(int option) {
     final fight = _answering;
     if (fight == null || fight.round!.isTyped) return;
-    if (option < 0 || option >= fight.round!.options.length) return;
+    final round = fight.round!;
+    if (option < 0 || option >= round.options.length) return;
+    if (round.removed.contains(option)) return;
     _resolve(
       fight.copyWith(picked: option),
-      right: option == fight.round!.correctIndex,
+      right: option == round.correctIndex,
     );
   }
 
@@ -250,36 +518,114 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     _resolve(fight, right: fight.round!.accepts(fight.typed));
   }
 
-  void _resolve(BossFightState fight, {required bool right}) {
+  /// One second of the Hourglass; at zero the round is missed.
+  void tick() {
+    final fight = _answering;
+    final left = fight?.secondsLeft;
+    if (fight == null || left == null) return;
+    if (left > 1) {
+      state = AsyncData(fight.copyWith(secondsLeft: left - 1));
+    } else {
+      _resolve(fight.copyWith(secondsLeft: 0), right: false, timedOut: true);
+    }
+  }
+
+  /// Casts [spell] on the round on screen, when [BossFightState.canCast].
+  void cast(PlayerSpell spell) {
+    final fight = state.value;
+    if (fight == null || !fight.canCast(spell)) return;
+    final paid = fight.copyWith(
+      charge: fight.charge - spell.cost,
+      casts: fight.casts + 1,
+    );
+    state = AsyncData(switch (spell) {
+      PlayerSpell.shield => paid.copyWith(shield: true),
+      PlayerSpell.hint => paid.copyWith(round: fight.round!.withHint(_random)),
+      PlayerSpell.heal => paid.copyWith(playerHearts: fight.playerHearts + 1),
+      PlayerSpell.powerStrike => paid.copyWith(powerStrike: true),
+      PlayerSpell.anchor => paid.copyWith(anchor: true),
+    });
+  }
+
+  void _resolve(
+    BossFightState fight, {
+    required bool right,
+    bool timedOut = false,
+  }) {
+    final round = fight.round!;
     if (right) {
-      final bossHearts = fight.bossHearts - 1;
+      var hits = fight.powerStrike ? BossFightRules.powerStrikeHits : 1;
+      if (fight.armor) hits--;
+      final damage = min(hits, fight.enemyHearts);
+      final enemyHearts = fight.enemyHearts - damage;
+      final charged = min(
+        BossFightRules.maxCharge - fight.charge,
+        round.isTyped ? BossFightRules.typedCharge : BossFightRules.tapCharge,
+      );
+      final boss = fight.current.isBoss;
+      final anchored = boss && enemyHearts > 0 && fight.anchor;
+      final switches = boss && enemyHearts > 0 && !fight.anchor;
+      final mode = switches ? _switch(fight) : fight.mode;
       state = AsyncData(
         fight.copyWith(
           phase: BossFightPhase.playerHit,
-          bossHearts: bossHearts,
+          enemyHearts: enemyHearts,
+          powerStrike: false,
+          armor: false,
+          anchor: boss ? false : fight.anchor,
+          charge: fight.charge + charged,
           rights: fight.rights + 1,
           strikes: fight.strikes + 1,
-          mode: bossHearts > 0 ? _shuffle(fight.mode) : fight.mode,
+          mode: mode,
+          outcome: BossFightOutcome(
+            right: true,
+            damage: damage,
+            armorBroken: fight.armor,
+            charged: charged,
+            switchedTo: mode == fight.mode ? null : mode,
+            anchored: anchored,
+          ),
         ),
       );
     } else {
+      final taken = fight.shield ? 0 : 1;
+      final regenerated =
+          fight.effect == EnemySpell.regenerate &&
+          fight.enemyHearts < fight.current.hearts;
+      final index = fight.questions.indexOf(round.question);
       state = AsyncData(
         fight.copyWith(
-          phase: BossFightPhase.bossHit,
-          playerHearts: fight.playerHearts - 1,
-          missed: [...fight.missed, fight.round!],
+          phase: BossFightPhase.enemyHit,
+          playerHearts: fight.playerHearts - taken,
+          shield: false,
+          enemyHearts: fight.enemyHearts + (regenerated ? 1 : 0),
+          missed: [...fight.missed, round],
+          weakSpots: fight.weakSpots.contains(index)
+              ? fight.weakSpots
+              : [...fight.weakSpots, index],
           strikes: fight.strikes + 1,
+          outcome: BossFightOutcome(
+            right: false,
+            taken: taken,
+            shielded: fight.shield,
+            regenerated: regenerated,
+            timedOut: timedOut,
+          ),
         ),
       );
     }
   }
 
-  /// After a hit: the next round, or the end of the fight.
+  /// After a hit: the next round, camp, or the end of the adventure.
   void next() {
     final fight = state.value;
     if (fight == null || !fight.answered) return;
-    if (fight.bossHearts <= 0) {
-      state = AsyncData(fight.copyWith(phase: BossFightPhase.won));
+    if (fight.enemyHearts <= 0) {
+      state = AsyncData(
+        fight.current.isBoss
+            ? fight.copyWith(phase: BossFightPhase.won)
+            : _camp(fight),
+      );
     } else if (fight.playerHearts <= 0) {
       state = AsyncData(fight.copyWith(phase: BossFightPhase.lost));
     } else {
@@ -287,7 +633,56 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     }
   }
 
-  /// Fights again: full hearts, a new order.
+  /// Camp after an enemy before the boss: a heart back on arrival, and the
+  /// first two spells not learned yet to choose from (Anchor last, and only
+  /// when the boss can switch types).
+  BossFightState _camp(BossFightState fight) {
+    final hearts = min(
+      BossFightRules.playerHearts,
+      fight.playerHearts + BossFightRules.campHeal,
+    );
+    final unknown = [
+      for (final s in BossFightRules.campOrder)
+        if (!fight.known.contains(s) &&
+            (s != PlayerSpell.anchor || fight.modes.length > 1))
+          s,
+    ];
+    return fight.copyWith(
+      phase: BossFightPhase.camp,
+      playerHearts: hearts,
+      healed: hearts - fight.playerHearts,
+      offers: unknown.take(BossFightRules.campOffers).toList(),
+      effect: null,
+      secondsLeft: null,
+      armor: false,
+    );
+  }
+
+  /// At camp: learns [spell], one of the offers, and goes on to the next
+  /// fight.
+  void learn(PlayerSpell spell) {
+    final fight = state.value;
+    if (fight == null || fight.phase != BossFightPhase.camp) return;
+    if (!fight.offers.contains(spell)) return;
+    state = AsyncData(
+      _enter(fight.copyWith(known: [...fight.known, spell]), fight.stage + 1),
+    );
+  }
+
+  /// At camp: rests for another heart instead of a spell, and goes on.
+  void rest() {
+    final fight = state.value;
+    if (fight == null || fight.phase != BossFightPhase.camp) return;
+    final hearts = min(
+      BossFightRules.playerHearts,
+      fight.playerHearts + BossFightRules.restHeal,
+    );
+    state = AsyncData(
+      _enter(fight.copyWith(playerHearts: hearts), fight.stage + 1),
+    );
+  }
+
+  /// Back to the map: full hearts, no spells learned, a new order.
   void restart() => ref.invalidateSelf();
 }
 
@@ -297,5 +692,9 @@ final bossFightControllerProvider = AsyncNotifierProvider.autoDispose
     );
 
 /// The dice of a fight: the order of the questions, the wrong choices and
-/// the boss's next mode. Tests seed it.
+/// the boss's next type. Tests seed it.
 final bossFightRandomProvider = Provider<Random>((_) => Random());
+
+/// Whether the Hourglass ticks by itself. Tests and renders turn it off and
+/// call [BossFightController.tick] themselves.
+final bossFightClockProvider = Provider<bool>((_) => true);

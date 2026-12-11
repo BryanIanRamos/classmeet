@@ -111,6 +111,19 @@ abstract final class AppIcons {
   static const x = LucideIcons.x;
   static const zap = LucideIcons.zap;
 
+  // Boss Fight's own glyphs (D-32: no Figma frame, so none in
+  // [byFigmaName]): the enemies on the map, camp, and the spells.
+  static const anchor = LucideIcons.anchor;
+  static const crown = LucideIcons.crown;
+  static const ghost = LucideIcons.ghost;
+  static const heartPlus = LucideIcons.heartPlus;
+  static const heartPulse = LucideIcons.heartPulse;
+  static const hourglass = LucideIcons.hourglass;
+  static const shield = LucideIcons.shield;
+  static const squareDashed = LucideIcons.squareDashed;
+  static const tent = LucideIcons.tent;
+  static const volumeX = LucideIcons.volumeX;
+
   /// Figma layer name (without the `li:` prefix) → glyph.
   static const Map<String, IconData> byFigmaName = {
     'accessibility': accessibility,

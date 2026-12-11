@@ -2,42 +2,48 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../application/boss_fight_controller.dart';
+import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_round.dart';
 import 'boss_fight_fighters.dart';
 import 'question_hearts.dart';
 
 /// Who struck last in a Boss Fight.
-enum BossFightAttacker { player, boss }
+enum BossFightAttacker { player, enemy }
 
-/// The stage of a Boss Fight (D-31): a sky with a sun and clouds, a row of
-/// triangle trees, the ground, the player's fighter on the left and the
-/// boss on the right, and both sides' hearts at the top.
+/// The stage of a Boss Fight (D-31, D-32): a sky with a sun and clouds, a
+/// row of triangle trees, the ground, the player's fighter on the left and
+/// the enemy on the right, and both sides' hearts at the top: the player's
+/// as hearts, the enemy's (as many as the quiz size gives) as "♥ 3/4".
 ///
 /// Each new [strikes] plays one attack by [attacker]: the attacker lunges
 /// and swings its front arm, the other one shakes, flashes and shows "−1".
-/// The side out of hearts ([phase] won or lost) is squashed flat. With reduced
-/// motion the attack is skipped and only the hearts change.
+/// A side out of hearts is squashed flat. With reduced motion the attack is
+/// skipped and only the hearts change.
 class BossFightArena extends StatefulWidget {
   const BossFightArena({
     super.key,
     required this.playerHearts,
-    required this.bossHearts,
+    required this.enemy,
+    required this.enemyHearts,
+    required this.enemyMax,
     required this.strikes,
     required this.attacker,
-    required this.phase,
   });
 
   final int playerHearts;
-  final int bossHearts;
+  final BossFightEnemy enemy;
+  final int enemyHearts;
+
+  /// The enemy's hearts at the start of its fight.
+  final int enemyMax;
   final int strikes;
   final BossFightAttacker? attacker;
-  final BossFightPhase phase;
 
   static const height = 220.0;
 
@@ -59,11 +65,10 @@ class BossFightArena extends StatefulWidget {
   static const footing = AppSpacing.md;
 
   static const playerLabel = 'You';
-  static const bossLabel = 'Boss';
   static const damageText = '−1';
 
   static const playerKey = ValueKey('boss-fight-player');
-  static const bossKey = ValueKey('boss-fight-boss');
+  static const enemyKey = ValueKey('boss-fight-enemy');
 
   @override
   State<BossFightArena> createState() => _BossFightArenaState();
@@ -147,16 +152,26 @@ class _BossFightArenaState extends State<BossFightArena>
                   top: AppSpacing.sm,
                   child: Row(
                     children: [
-                      _Side(
-                        label: BossFightArena.playerLabel,
-                        left: widget.playerHearts,
-                        max: BossFightRules.playerHearts,
+                      Expanded(
+                        child: _Side(
+                          label: BossFightArena.playerLabel,
+                          hearts: QuestionHearts(
+                            left: widget.playerHearts,
+                            max: BossFightRules.playerHearts,
+                          ),
+                          alignment: Alignment.centerLeft,
+                        ),
                       ),
-                      const Spacer(),
-                      _Side(
-                        label: BossFightArena.bossLabel,
-                        left: widget.bossHearts,
-                        max: BossFightRules.bossHearts,
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: _Side(
+                          label: widget.enemy.label,
+                          hearts: _HeartCount(
+                            left: widget.enemyHearts,
+                            max: widget.enemyMax,
+                          ),
+                          alignment: Alignment.centerRight,
+                        ),
                       ),
                     ],
                   ),
@@ -189,13 +204,13 @@ class _BossFightArenaState extends State<BossFightArena>
                               damage: !byPlayer && _strike.isAnimating
                                   ? hitT
                                   : null,
-                              fallen: widget.phase == BossFightPhase.lost,
+                              fallen: widget.playerHearts <= 0,
                               fallDuration: fallDuration,
                               child: BossFightHero(punch: byPlayer ? lunge : 0),
                             ),
                             const Spacer(),
                             _Fighter(
-                              key: BossFightArena.bossKey,
+                              key: BossFightArena.enemyKey,
                               dx: byPlayer
                                   ? _shakeOf(hit, hitT)
                                   : -lunge * reach,
@@ -203,7 +218,7 @@ class _BossFightArenaState extends State<BossFightArena>
                               damage: byPlayer && _strike.isAnimating
                                   ? hitT
                                   : null,
-                              fallen: widget.phase == BossFightPhase.won,
+                              fallen: widget.enemyHearts <= 0,
                               fallDuration: fallDuration,
                               child: BossFightBoss(punch: byPlayer ? 0 : lunge),
                             ),
@@ -225,37 +240,87 @@ class _BossFightArenaState extends State<BossFightArena>
       hit ? sin(t * pi * 2 * BossFightArena.shakes) * BossFightArena.shake : 0;
 }
 
-/// A side's name and hearts, on a white tag: "You, 2 of 3 hearts left".
+/// A side's name and hearts, on a white tag: "You, 2 of 5 hearts left".
+/// The tag keeps to its half of the arena: on a narrow screen or with large
+/// text it shrinks to fit instead of overflowing.
 class _Side extends StatelessWidget {
-  const _Side({required this.label, required this.left, required this.max});
+  const _Side({
+    required this.label,
+    required this.hearts,
+    required this.alignment,
+  });
 
   final String label;
+  final Widget hearts;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: alignment,
+        child: MergeSemantics(
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xxs,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(AppRadii.xs),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.c1Bold.copyWith(
+                    color: AppColors.grey900,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                hearts,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An enemy's hearts as one heart and "3/4": its count follows the quiz
+/// size, too many to draw one by one.
+class _HeartCount extends StatelessWidget {
+  const _HeartCount({required this.left, required this.max});
+
   final int left;
   final int max;
 
   @override
   Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: AppSpacing.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadii.xs),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: AppTypography.c1Bold.copyWith(color: AppColors.grey900),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            QuestionHearts(left: left, max: max),
-          ],
-        ),
+    final shown = left.clamp(0, max);
+    return Semantics(
+      label: '$shown of $max hearts left',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            AppIcons.heart,
+            size: QuestionHearts.iconSize,
+            color: shown > 0
+                ? QuestionHearts.fullColor
+                : QuestionHearts.lostColor,
+          ),
+          const SizedBox(width: AppSpacing.xxs),
+          Text(
+            '$shown/$max',
+            style: AppTypography.c1Bold.copyWith(color: AppColors.grey900),
+          ),
+        ],
       ),
     );
   }

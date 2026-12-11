@@ -2,14 +2,40 @@ import 'dart:math';
 
 import '../../../data/models/create.dart';
 import '../../../data/models/quiz.dart';
+import 'boss_fight_adventure.dart';
 import 'quiz_run_controller.dart';
 
-/// The rules of a Boss Fight. The mode is ClassMeet's own (D-31): Figma has
-/// no frame for it, so every number here is assumed.
+/// The rules of a Boss Fight. The mode is ClassMeet's own (D-31, D-32):
+/// Figma has no frame for it, so every number here is assumed. The
+/// enemies' hearts follow the quiz size ([BossFightPlan]).
 abstract final class BossFightRules {
-  /// Hearts of the player and of the boss at the start of a fight.
-  static const playerHearts = 3;
-  static const bossHearts = 5;
+  /// The player's hearts for the whole adventure, and the most they can be.
+  static const playerHearts = 5;
+
+  /// Hearts back on arriving at camp, and for resting there.
+  static const campHeal = 1;
+  static const restHeal = 1;
+
+  /// Spells offered at camp, at most, and the order they come in: the
+  /// first two not learned yet (Anchor last, near the boss).
+  static const campOffers = 2;
+  static const campOrder = [
+    PlayerSpell.heal,
+    PlayerSpell.powerStrike,
+    PlayerSpell.anchor,
+  ];
+
+  /// Charge: the most it holds, and what a right answer gives, tapped or
+  /// typed (recalling is harder).
+  static const maxCharge = 6;
+  static const tapCharge = 1;
+  static const typedCharge = 2;
+
+  /// Hits of a Power strike.
+  static const powerStrikeHits = 2;
+
+  /// Seconds to answer under the Hourglass.
+  static const hourglassSeconds = 20;
 
   /// Wrong choices on a multiple choice round, at most.
   static const maxWrongOptions = 3;

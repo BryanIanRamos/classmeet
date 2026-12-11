@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,50 +12,70 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
+import '../../../../core/widgets/display/app_list_row.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
+import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
 import '../widgets/boss_fight_arena.dart';
+import '../widgets/boss_fight_glyphs.dart';
+import '../widgets/boss_fight_map.dart';
+import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
 
 /// Boss Fight (`/play/boss-fight/:quizId`), ClassMeet's own game mode
-/// (D-31; no Figma frame), from the quiz setup in the Boss Fight mode.
+/// (D-31, D-32; no Figma frame), from the quiz setup in the Boss Fight mode:
+/// an adventure through the quiz.
 ///
-/// The arena shows the player's fighter and the boss with their hearts.
-/// Below it the boss asks a question of the quiz in its current mode (the
-/// pill names it): a tap on an option answers a multiple choice or true or
-/// false round, "Attack" sends a typed one. A right answer: the fighter
-/// hits the boss, and the boss switches the next questions to another mode.
-/// A wrong one: the boss hits back, shows the right answer, and keeps the
-/// mode. "Continue" moves on; when a side is out of hearts the results
-/// show the rights, the mistakes, the modes faced and the missed questions,
-/// with "Fight again" and "Done".
-class BossFightScreen extends ConsumerWidget {
+/// The map shows the path: an enemy for each question type the quiz allows,
+/// easy to hard, then the boss, each with hearts that follow the quiz size;
+/// "Start adventure" opens the first fight. In a fight the arena shows the
+/// player's fighter and the enemy with their hearts; below it the enemy asks
+/// a question in its type (the pill names it): a tap on an option answers a
+/// picked round, "Attack" sends a typed one. A right answer hits the enemy,
+/// a wrong one lets it hit back and shows the right answer; "Continue"
+/// moves on. An enemy down before the boss leads to camp: a heart back,
+/// then learn a spell or rest. The results follow the boss's fall or the
+/// player's: the tallies and the missed questions, "Fight again" and "Done".
+class BossFightScreen extends ConsumerStatefulWidget {
   const BossFightScreen({super.key, required this.quizId});
 
   final String quizId;
 
   static const title = 'Boss Fight';
   static const closeLabel = 'Leave fight';
+
+  // The map.
+  static const mapTitle = 'Your adventure';
+  static const kitTitle = 'You start with';
+  static const startLabel = 'Start adventure';
+
+  // Camp.
+  static const rewardHeading = 'Choose a reward';
+  static const pathHeading = 'The path';
+  static const restLabel = 'Rest';
+  static const restDetail = 'Get 1 more heart back instead of a spell.';
+  static const restFullDetail = 'Your hearts are full: go on without a spell.';
+
+  // A fight.
   static const attackLabel = 'Attack';
   static const continueLabel = 'Continue';
+  static const campLabel = 'Go to camp';
   static const resultsLabel = 'See results';
   static const pickHint = 'Pick the right answer to attack.';
   static const claimHeading = 'Is this the answer?';
-  static const hitTitle = 'Direct hit!';
-  static const missTitle = 'The boss hits back!';
-  static const wonTitle = 'Boss defeated!';
-  static const wonMessage =
-      'You kept up with every mode the boss threw at you.';
-  static const lostTitle = 'The boss won this round';
-  static const lostMessage = 'Review the answers below and fight again.';
+
+  // The results.
+  static const wonTitle = 'Adventure complete!';
+  static const wonMessage = 'You beat every enemy on the path and the boss.';
+  static const lostMessage = 'Review the answers below and try again.';
   static const rightsLabel = 'Right answers';
   static const mistakesLabel = 'Mistakes';
-  static const modesLabel = 'Modes faced';
+  static const enemiesLabel = 'Enemies defeated';
   static const missedHeading = 'Review your mistakes';
   static const againLabel = 'Fight again';
   static const doneLabel = 'Done';
@@ -61,6 +83,8 @@ class BossFightScreen extends ConsumerWidget {
   static const noQuestionsMessage =
       'This quiz has no questions yet. Pick another quiz.';
 
+  static const startKey = ValueKey('boss-fight-start');
+  static const restKey = ValueKey('boss-fight-rest');
   static const attackKey = ValueKey('boss-fight-attack');
   static const continueKey = ValueKey('boss-fight-continue');
   static const modeKey = ValueKey('boss-fight-mode');
@@ -68,23 +92,132 @@ class BossFightScreen extends ConsumerWidget {
   /// The key of option [i] of the round on screen.
   static Key optionKey(int i) => ValueKey('boss-fight-option-$i');
 
-  /// What follows a hit: the boss's new mode, or the end.
+  /// The key of the camp reward that teaches [spell].
+  static Key learnKey(PlayerSpell spell) =>
+      ValueKey('boss-fight-learn-${spell.name}');
+
+  /// The map's line: how many enemies stand before the boss, and why their
+  /// hearts are what they are.
+  static String mapMessageOf(BossFightState fight) {
+    final enemies = fight.stages.length - 1;
+    final questions = fight.questions.length;
+    final path = switch (enemies) {
+      0 => 'Beat the boss.',
+      1 => 'Beat 1 enemy, then the boss.',
+      _ => 'Beat $enemies enemies, then the boss.',
+    };
+    final count = questions == 1 ? '1 question' : '$questions questions';
+    return '$path Their hearts follow this quiz’s $count.';
+  }
+
+  /// The player's kit on the map: "5 hearts · Shield, Hint".
+  static String kitOf(BossFightState fight) =>
+      '${BossFightRules.playerHearts} hearts · spells: '
+      '${fight.known.map((s) => s.label).join(', ')}';
+
+  /// Camp's title: "Fib Sprite defeated!".
+  static String campTitleOf(BossFightState fight) =>
+      '${fight.enemy.label} defeated!';
+
+  /// Camp's line: the heart back on arrival.
+  static String campMessageOf(BossFightState fight) => fight.healed > 0
+      ? 'You rest at camp and get ${fight.healed} heart back.'
+      : 'You rest at camp. Your hearts are full.';
+
+  static String learnLabelOf(PlayerSpell spell) => 'Learn ${spell.label}';
+
+  static String learnDetailOf(PlayerSpell spell) =>
+      '${spell.description} Costs ${spell.cost} charge.';
+
+  /// The outcome card's title after a right answer.
+  static String hitTitleOf(BossFightOutcome outcome) {
+    if (outcome.damage == 0) return 'Armor broken!';
+    if (outcome.damage > 1) return 'Power strike!';
+    return 'Direct hit!';
+  }
+
+  /// What a right answer did: the enemy down, its armor, the boss's next
+  /// type, the charge it gave.
   static String hitMessageOf(BossFightState fight) {
-    if (fight.isFinalBlow) return 'That was the final blow.';
-    if (fight.modeChanged) {
-      return 'The boss switched the next questions to ${fight.mode.label}.';
+    final outcome = fight.outcome!;
+    final parts = <String>[];
+    if (fight.enemyHearts <= 0) {
+      parts.add(
+        fight.current.isBoss
+            ? 'That was the final blow.'
+            : '${fight.enemy.label} is down.',
+      );
+    } else {
+      if (outcome.armorBroken) {
+        parts.add(
+          outcome.damage == 0
+              ? 'Your answer broke its armor. The next one hits.'
+              : 'One hit broke its armor, the other landed.',
+        );
+      }
+      final to = outcome.switchedTo;
+      if (to != null) {
+        parts.add('The boss switched the next questions to ${to.label}.');
+      } else if (outcome.anchored) {
+        parts.add('Your anchor held: the boss keeps ${fight.mode.label}.');
+      }
     }
-    return 'The boss keeps ${fight.mode.label}.';
+    if (outcome.charged > 0) parts.add('+${outcome.charged} charge.');
+    return parts.join(' ');
   }
 
-  /// What follows a miss: the right answer, and the mode that stays.
+  /// The outcome card's title after a wrong answer.
+  static String missTitleOf(BossFightState fight) {
+    final outcome = fight.outcome!;
+    if (outcome.timedOut) return "Time's up!";
+    if (outcome.shielded) return 'Your shield held!';
+    return '${fight.enemy.label} hits back!';
+  }
+
+  /// What a wrong answer did: the right answer, a Regenerate, and the
+  /// boss's type that stays.
   static String missMessageOf(BossFightState fight) {
-    final answer = 'Correct answer: ${fight.round!.correctText}.';
-    if (fight.isFinalBlow) return answer;
-    return '$answer The mode stays ${fight.mode.label}.';
+    final outcome = fight.outcome!;
+    final parts = ['Correct answer: ${fight.round!.correctText}.'];
+    if (outcome.regenerated) parts.add('${fight.enemy.label} healed 1 heart.');
+    if (fight.current.isBoss && !fight.isFinalBlow) {
+      parts.add('The type stays ${fight.mode.label}.');
+    }
+    return parts.join(' ');
   }
 
-  void _close(BuildContext context) {
+  /// The results' title when the player falls: who stopped them.
+  static String lostTitleOf(BossFightState fight) =>
+      '${fight.enemy.label} stopped you';
+
+  @override
+  ConsumerState<BossFightScreen> createState() => _BossFightScreenState();
+}
+
+class _BossFightScreenState extends ConsumerState<BossFightScreen> {
+  /// Ticks the Hourglass; the controller ignores it on other rounds.
+  Timer? _clock;
+
+  BossFightController get _controller =>
+      ref.read(bossFightControllerProvider(widget.quizId).notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(bossFightClockProvider)) {
+      _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+        _controller.tick();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
+
+  void _close() {
     if (context.canPop()) {
       context.pop();
     } else {
@@ -93,11 +226,11 @@ class BossFightScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = bossFightControllerProvider(quizId);
+  Widget build(BuildContext context) {
+    final provider = bossFightControllerProvider(widget.quizId);
     final view = ref.watch(provider);
     final fight = view.value;
-    final controller = ref.read(provider.notifier);
+    final controller = _controller;
     final colors = context.colors;
 
     final Widget body;
@@ -106,19 +239,28 @@ class BossFightScreen extends ConsumerWidget {
         child: SingleChildScrollView(
           padding: EdgeInsets.all(AppSpacing.lg),
           child: EmptyState(
-            title: noQuestionsTitle,
-            message: noQuestionsMessage,
+            title: BossFightScreen.noQuestionsTitle,
+            message: BossFightScreen.noQuestionsMessage,
           ),
         ),
       );
-    } else if (fight != null && fight.finished) {
-      body = _Results(
-        fight: fight,
-        onAgain: controller.restart,
-        onDone: () => _close(context),
-      );
     } else if (fight != null) {
-      body = _Fight(fight: fight, controller: controller);
+      body = switch (fight.phase) {
+        BossFightPhase.ready => _Start(fight: fight, onStart: controller.start),
+        BossFightPhase.camp => _Camp(
+          fight: fight,
+          onLearn: controller.learn,
+          onRest: controller.rest,
+        ),
+        BossFightPhase.won || BossFightPhase.lost => _Results(
+          fight: fight,
+          onAgain: controller.restart,
+          onDone: _close,
+        ),
+        BossFightPhase.answering ||
+        BossFightPhase.playerHit ||
+        BossFightPhase.enemyHit => _Fight(fight: fight, controller: controller),
+      };
     } else if (view.hasError && !view.isLoading) {
       body = Center(
         child: SingleChildScrollView(
@@ -141,15 +283,15 @@ class BossFightScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () => _close(context),
-                    tooltip: closeLabel,
+                    onPressed: _close,
+                    tooltip: BossFightScreen.closeLabel,
                     icon: Icon(AppIcons.x, color: colors.textSecondary),
                   ),
                   Expanded(
                     child: Semantics(
                       header: true,
                       child: Text(
-                        title,
+                        BossFightScreen.title,
                         textAlign: TextAlign.center,
                         style: AppTypography.s1.copyWith(
                           color: colors.textPrimary,
@@ -170,22 +312,16 @@ class BossFightScreen extends ConsumerWidget {
   }
 }
 
-/// The attacker of the arena's last strike.
-BossFightAttacker _attackerOf(BossFightState fight) =>
-    fight.phase == BossFightPhase.bossHit || fight.phase == BossFightPhase.lost
-    ? BossFightAttacker.boss
-    : BossFightAttacker.player;
+/// A scrolling page with a pinned bottom part (a button, a hint).
+class _Page extends StatelessWidget {
+  const _Page({required this.children, this.bottom});
 
-/// A fight in progress: the arena, the round and what happened.
-class _Fight extends StatelessWidget {
-  const _Fight({required this.fight, required this.controller});
-
-  final BossFightState fight;
-  final BossFightController controller;
+  final List<Widget> children;
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
-    final round = fight.round!;
+    final bottom = this.bottom;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -199,72 +335,282 @@ class _Fight extends StatelessWidget {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                BossFightArena(
-                  playerHearts: fight.playerHearts,
-                  bossHearts: fight.bossHearts,
-                  strikes: fight.strikes,
-                  attacker: _attackerOf(fight),
-                  phase: fight.phase,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: QuizPill(
-                    key: BossFightScreen.modeKey,
-                    label: round.mode.label,
-                    icon: AppIcons.shuffle,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _Prompt(round: round),
-                const SizedBox(height: AppSpacing.md),
-                if (round.isTyped)
-                  QuestionTypedAnswer(
-                    // A new box, empty, for each round.
-                    key: ObjectKey(round),
-                    enabled: fight.canAnswer,
-                    onChanged: controller.type,
-                    onSubmitted: controller.submit,
-                  )
-                else
-                  _Options(fight: fight, onAnswer: controller.answer),
-              ],
+              children: children,
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.xs,
-            AppSpacing.lg,
-            AppSpacing.md,
+        if (bottom != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: bottom,
           ),
-          child: fight.answered
-              ? _Outcome(fight: fight, onContinue: controller.next)
-              : round.isTyped
-              ? AppButton(
-                  key: BossFightScreen.attackKey,
-                  label: BossFightScreen.attackLabel,
-                  leadingIcon: AppIcons.swords,
-                  expand: true,
-                  onPressed: fight.canSubmit ? controller.submit : null,
-                )
-              : Text(
-                  BossFightScreen.pickHint,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.c1.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
-                ),
+      ],
+    );
+  }
+}
+
+/// A page's title and line under it.
+class _Heading extends StatelessWidget {
+  const _Heading({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppTypography.h3.copyWith(color: colors.textPrimary),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: AppTypography.b3.copyWith(color: colors.textSecondary),
         ),
       ],
     );
   }
 }
 
+/// A section's heading.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppTypography.s2.copyWith(color: context.colors.textPrimary),
+      ),
+    );
+  }
+}
+
+/// The map before the first fight: the path, the player's kit, "Start".
+class _Start extends StatelessWidget {
+  const _Start({required this.fight, required this.onStart});
+
+  final BossFightState fight;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return _Page(
+      bottom: AppButton(
+        key: BossFightScreen.startKey,
+        label: BossFightScreen.startLabel,
+        leadingIcon: AppIcons.swords,
+        expand: true,
+        onPressed: onStart,
+      ),
+      children: [
+        const SizedBox(height: AppSpacing.xs),
+        _Heading(
+          title: BossFightScreen.mapTitle,
+          message: BossFightScreen.mapMessageOf(fight),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        BossFightMap(stages: fight.stages, defeated: 0),
+        const SizedBox(height: AppSpacing.md),
+        MergeSemantics(
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: AppColors.sage50,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  BossFightScreen.kitTitle,
+                  style: AppTypography.c1Bold.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  BossFightScreen.kitOf(fight),
+                  style: AppTypography.c1.copyWith(color: colors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Camp after an enemy: the heart back, the reward to pick, the path.
+class _Camp extends StatelessWidget {
+  const _Camp({
+    required this.fight,
+    required this.onLearn,
+    required this.onRest,
+  });
+
+  final BossFightState fight;
+  final ValueChanged<PlayerSpell> onLearn;
+  final VoidCallback onRest;
+
+  @override
+  Widget build(BuildContext context) {
+    final full = fight.playerHearts >= BossFightRules.playerHearts;
+    return _Page(
+      children: [
+        const SizedBox(height: AppSpacing.xs),
+        _Heading(
+          title: BossFightScreen.campTitleOf(fight),
+          message: BossFightScreen.campMessageOf(fight),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Center(
+          child: QuestionHearts(
+            left: fight.playerHearts,
+            max: BossFightRules.playerHearts,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const _SectionTitle(BossFightScreen.rewardHeading),
+        for (final spell in fight.offers) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AppListRow(
+            key: BossFightScreen.learnKey(spell),
+            leadingIcon: spell.glyph,
+            leadingTint: AppColors.sage50,
+            title: BossFightScreen.learnLabelOf(spell),
+            subtitle: BossFightScreen.learnDetailOf(spell),
+            showChevron: true,
+            onTap: () => onLearn(spell),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        AppListRow(
+          key: BossFightScreen.restKey,
+          leadingIcon: AppIcons.tent,
+          leadingTint: AppColors.talon50,
+          title: BossFightScreen.restLabel,
+          subtitle: full
+              ? BossFightScreen.restFullDetail
+              : BossFightScreen.restDetail,
+          showChevron: true,
+          onTap: onRest,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const _SectionTitle(BossFightScreen.pathHeading),
+        const SizedBox(height: AppSpacing.sm),
+        BossFightMap(stages: fight.stages, defeated: fight.defeated),
+      ],
+    );
+  }
+}
+
+/// The attacker of the arena's last strike.
+BossFightAttacker? _attackerOf(BossFightState fight) => switch (fight.phase) {
+  BossFightPhase.playerHit => BossFightAttacker.player,
+  BossFightPhase.enemyHit => BossFightAttacker.enemy,
+  _ => null,
+};
+
+/// The arena for the fight in progress.
+class _Arena extends StatelessWidget {
+  const _Arena({required this.fight});
+
+  final BossFightState fight;
+
+  @override
+  Widget build(BuildContext context) {
+    return BossFightArena(
+      playerHearts: fight.playerHearts,
+      enemy: fight.enemy,
+      enemyHearts: fight.enemyHearts,
+      enemyMax: fight.current.hearts,
+      strikes: fight.strikes,
+      attacker: _attackerOf(fight),
+    );
+  }
+}
+
+/// A fight in progress: the arena, the round and what happened.
+class _Fight extends StatelessWidget {
+  const _Fight({required this.fight, required this.controller});
+
+  final BossFightState fight;
+  final BossFightController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final round = fight.round!;
+    return _Page(
+      bottom: fight.answered
+          ? _Outcome(fight: fight, onContinue: controller.next)
+          : round.isTyped
+          ? AppButton(
+              key: BossFightScreen.attackKey,
+              label: BossFightScreen.attackLabel,
+              leadingIcon: AppIcons.swords,
+              expand: true,
+              onPressed: fight.canSubmit ? controller.submit : null,
+            )
+          : Text(
+              BossFightScreen.pickHint,
+              textAlign: TextAlign.center,
+              style: AppTypography.c1.copyWith(
+                color: context.colors.textSecondary,
+              ),
+            ),
+      children: [
+        _Arena(fight: fight),
+        const SizedBox(height: AppSpacing.md),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: QuizPill(
+            key: BossFightScreen.modeKey,
+            label: round.mode.label,
+            icon: AppIcons.shuffle,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _Prompt(round: round),
+        const SizedBox(height: AppSpacing.md),
+        if (round.isTyped)
+          QuestionTypedAnswer(
+            // A new box, empty, for each round; a Hint keeps it.
+            key: ValueKey(('boss-fight-typed', fight.stage, fight.turn)),
+            enabled: fight.canAnswer,
+            onChanged: controller.type,
+            onSubmitted: controller.submit,
+          )
+        else
+          _Options(fight: fight, onAnswer: controller.answer),
+      ],
+    );
+  }
+}
+
 /// The question: its prompt, and on a true or false round the answer to
-/// judge, on a fill-in round the answer with hidden letters.
+/// judge, on a fill-in round (or a hinted identification) the answer with
+/// hidden letters.
 class _Prompt extends StatelessWidget {
   const _Prompt({required this.round});
 
@@ -337,8 +683,8 @@ class _Prompt extends StatelessWidget {
   }
 }
 
-/// The options of a picked round; after the answer the right one is green
-/// and a wrong pick is marked.
+/// The options of a picked round (those a Hint took away are gone); after
+/// the answer the right one is green and a wrong pick is marked.
 class _Options extends StatelessWidget {
   const _Options({required this.fight, required this.onAnswer});
 
@@ -359,15 +705,19 @@ class _Options extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final options = fight.round!.options;
+    final round = fight.round!;
+    final shown = [
+      for (var i = 0; i < round.options.length; i++)
+        if (!round.removed.contains(i)) i,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.sm),
+        for (final i in shown) ...[
+          if (i != shown.first) const SizedBox(height: AppSpacing.sm),
           AppAnswerOption(
             key: BossFightScreen.optionKey(i),
-            label: options[i],
+            label: round.options[i],
             state: _stateOf(i),
             onTap: fight.canAnswer ? () => onAnswer(i) : null,
           ),
@@ -377,7 +727,8 @@ class _Options extends StatelessWidget {
   }
 }
 
-/// What the last answer did, and "Continue" (or "See results").
+/// What the last answer did, and "Continue" (or "Go to camp", "See
+/// results").
 class _Outcome extends StatelessWidget {
   const _Outcome({required this.fight, required this.onContinue});
 
@@ -390,6 +741,8 @@ class _Outcome extends StatelessWidget {
     final (fill, ink) = hit
         ? (AppColors.sprout50, AppColors.sprout900)
         : (AppColors.ember50, AppColors.ember700);
+    final toCamp =
+        fight.isFinalBlow && fight.enemyHearts <= 0 && !fight.current.isBoss;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -406,7 +759,9 @@ class _Outcome extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  hit ? BossFightScreen.hitTitle : BossFightScreen.missTitle,
+                  hit
+                      ? BossFightScreen.hitTitleOf(fight.outcome!)
+                      : BossFightScreen.missTitleOf(fight),
                   style: AppTypography.b2.copyWith(color: ink),
                 ),
                 const SizedBox(height: AppSpacing.xxs),
@@ -423,7 +778,9 @@ class _Outcome extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         AppButton(
           key: BossFightScreen.continueKey,
-          label: fight.isFinalBlow
+          label: toCamp
+              ? BossFightScreen.campLabel
+              : fight.isFinalBlow
               ? BossFightScreen.resultsLabel
               : BossFightScreen.continueLabel,
           expand: true,
@@ -434,7 +791,7 @@ class _Outcome extends StatelessWidget {
   }
 }
 
-/// The end of a fight: who won, the tallies, the missed questions.
+/// The end of the adventure: who won, the tallies, the missed questions.
 class _Results extends StatelessWidget {
   const _Results({
     required this.fight,
@@ -450,120 +807,80 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final won = fight.phase == BossFightPhase.won;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _Page(
+      bottom: Row(
+        children: [
+          Expanded(
+            child: AppButton(
+              label: BossFightScreen.doneLabel,
+              style: AppButtonStyle.outline,
+              expand: true,
+              onPressed: onDone,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: AppButton(
+              label: BossFightScreen.againLabel,
+              expand: true,
+              onPressed: onAgain,
+            ),
+          ),
+        ],
+      ),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                BossFightArena(
-                  playerHearts: fight.playerHearts,
-                  bossHearts: fight.bossHearts,
-                  strikes: fight.strikes,
-                  attacker: null,
-                  phase: fight.phase,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    won ? BossFightScreen.wonTitle : BossFightScreen.lostTitle,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.h3.copyWith(color: colors.textPrimary),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  won
-                      ? BossFightScreen.wonMessage
-                      : BossFightScreen.lostMessage,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.b3.copyWith(color: colors.textSecondary),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _Tally(
-                          label: BossFightScreen.rightsLabel,
-                          value: fight.rights,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: _Tally(
-                          label: BossFightScreen.mistakesLabel,
-                          value: fight.missed.length,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: _Tally(
-                          label: BossFightScreen.modesLabel,
-                          value: fight.modesFaced.length,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (fight.missed.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      BossFightScreen.missedHeading,
-                      style: AppTypography.s2.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  for (final round in fight.missed) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    _Missed(round: round),
-                  ],
-                ],
-              ],
-            ),
-          ),
+        _Arena(fight: fight),
+        const SizedBox(height: AppSpacing.lg),
+        _Heading(
+          title: won
+              ? BossFightScreen.wonTitle
+              : BossFightScreen.lostTitleOf(fight),
+          message: won
+              ? BossFightScreen.wonMessage
+              : BossFightScreen.lostMessage,
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.xs,
-            AppSpacing.lg,
-            AppSpacing.md,
-          ),
+        const SizedBox(height: AppSpacing.lg),
+        IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: AppButton(
-                  label: BossFightScreen.doneLabel,
-                  style: AppButtonStyle.outline,
-                  expand: true,
-                  onPressed: onDone,
+                child: _Tally(
+                  label: BossFightScreen.rightsLabel,
+                  value: '${fight.rights}',
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.xs),
               Expanded(
-                child: AppButton(
-                  label: BossFightScreen.againLabel,
-                  expand: true,
-                  onPressed: onAgain,
+                child: _Tally(
+                  label: BossFightScreen.mistakesLabel,
+                  value: '${fight.missed.length}',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: _Tally(
+                  label: BossFightScreen.enemiesLabel,
+                  value: '${fight.defeated}/${fight.stages.length}',
                 ),
               ),
             ],
           ),
         ),
+        if (fight.missed.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Semantics(
+            header: true,
+            child: Text(
+              BossFightScreen.missedHeading,
+              style: AppTypography.s2.copyWith(color: colors.textPrimary),
+            ),
+          ),
+          for (final round in fight.missed) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _Missed(round: round),
+          ],
+        ],
       ],
     );
   }
@@ -574,7 +891,7 @@ class _Tally extends StatelessWidget {
   const _Tally({required this.label, required this.value});
 
   final String label;
-  final int value;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
@@ -588,7 +905,7 @@ class _Tally extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              '$value',
+              value,
               style: AppTypography.h5.copyWith(color: AppColors.sage900),
             ),
             Text(
@@ -603,7 +920,7 @@ class _Tally extends StatelessWidget {
   }
 }
 
-/// A missed question: its prompt, the mode it came in, and the answer.
+/// A missed question: its prompt, the type it came in, and the answer.
 class _Missed extends StatelessWidget {
   const _Missed({required this.round});
 

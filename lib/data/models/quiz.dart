@@ -107,7 +107,7 @@ final class Question {
 }
 
 /// Game mode cards and rows (122, 123). Quiz Battle is not designed (GAP-15);
-/// Boss Fight is ClassMeet's own (D-31).
+/// Boss Fight is ClassMeet's own (D-31, D-32).
 enum GameMode {
   standard(
     'Standard',
@@ -138,8 +138,8 @@ enum GameMode {
   /// it counts as designed.
   bossFight(
     'Boss Fight',
-    'Answer to attack',
-    'Right answers hit the boss, and it changes the question type',
+    'Beat enemies, then the boss',
+    'Beat an enemy for each question type, then the boss. Spells help',
     true,
   );
 
