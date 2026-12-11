@@ -24,7 +24,7 @@ void main() {
     expect(material.body, 'Prof. Rhea Santos shared a reviewer in ITE13.');
     expect(now.difference(material.at), const Duration(hours: 2));
     final reward = items.firstWhere((i) => i.id == 'streak-reward');
-    expect(reward.title, 'You earned 5 Talons!');
+    expect(reward.title, 'You earned 25 study points!');
     expect(reward.body, 'Your 7-day study streak reward.');
     expect(reward.at.day, 23);
   });

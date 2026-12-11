@@ -21,10 +21,12 @@ import '../widgets/generation_interrupted_page.dart';
 /// under it) open when the balance is below the cost.
 ///
 /// A status page: a Talon card ("AI CREATION", "You're short on credits",
-/// "This quiz costs 2 Talons. Earn more credits or use the free manual
+/// "This quiz costs 2 Talons. Get more Talons or use the free manual
 /// editor.", the warning triangle), "Available balance" ("0 Talons"), then
-/// "View ways to earn" (→ Talon credits, 14; the balance reloads on return)
-/// over "Create manually" (→ the manual quiz editor, CP1, in its place).
+/// "Get more Talons" (→ the wallet's packs and Premium, PP2; the balance
+/// reloads on return) over "Create manually" (→ the manual quiz editor, CP1,
+/// in its place). The design's "View ways to earn" and "Earn more credits"
+/// went with the free Talons: they are paid only (D-33).
 /// Back returns to the page under it (116 or the setup page), as the
 /// prototype does.
 class NotEnoughTalonsScreen extends ConsumerWidget {
@@ -36,14 +38,14 @@ class NotEnoughTalonsScreen extends ConsumerWidget {
   static const eyebrow = 'AI CREATION';
   static const heading = "You're short on credits";
   static const balanceLabel = 'Available balance';
-  static const earnLabel = 'View ways to earn';
+  static const earnLabel = 'Get more Talons';
   static const manualLabel = 'Create manually';
 
-  /// "This quiz costs 2 Talons. Earn more credits or use the free manual
+  /// "This quiz costs 2 Talons. Get more Talons or use the free manual
   /// editor."
   static String bodyOf(CreateTool tool) =>
       'This ${creationNounOf(tool)} costs '
-      '${countNoun(tool.talonCost ?? 0, 'Talon')}. Earn more credits or use '
+      '${countNoun(tool.talonCost ?? 0, 'Talon')}. Get more Talons or use '
       'the free manual editor.';
 
   /// "0 Talons" (the design's "0 Talons in this example").
@@ -60,7 +62,7 @@ class NotEnoughTalonsScreen extends ConsumerWidget {
   }
 
   Future<void> _earn(BuildContext context, WidgetRef ref) async {
-    await context.push<Object?>(Routes.talonCredits);
+    await context.push<Object?>(Routes.wallet);
     if (context.mounted) ref.invalidate(walletProvider);
   }
 

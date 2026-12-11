@@ -85,11 +85,11 @@ void main() {
         'Not enough Talons',
         'AI CREATION',
         "You're short on credits",
-        'This quiz costs 2 Talons. Earn more credits or use the free manual '
+        'This quiz costs 2 Talons. Get more Talons or use the free manual '
             'editor.',
         'Available balance',
         '0 Talons',
-        'View ways to earn',
+        'Get more Talons',
         'Create manually',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
@@ -98,13 +98,13 @@ void main() {
       expect(card.tone, AppStatusTone.talon);
       expect(card.icon, AppIcons.triangleAlert);
       _expectStatusGeometry(tester, rows: 1);
-      _expectTwoButtons(tester, 'View ways to earn', 'Create manually');
+      _expectTwoButtons(tester, 'Get more Talons', 'Create manually');
     });
 
-    testWidgets('View ways to earn opens Talon credits', (tester) async {
+    testWidgets('Get more Talons opens the wallet', (tester) async {
       await pumpHome(tester, location: Routes.quizShort, overrides: [_broke]);
       await _tap(tester, NotEnoughTalonsScreen.earnLabel);
-      expect(location(tester), Routes.talonCredits);
+      expect(location(tester), Routes.wallet);
       await tester.tap(find.byIcon(AppIcons.chevronLeft).first);
       await tester.pumpAndSettle();
       expect(location(tester), Routes.quizShort);
@@ -121,7 +121,7 @@ void main() {
       expect(NotEnoughTalonsScreen.balanceOf(1), '1 Talon');
       expect(
         NotEnoughTalonsScreen.bodyOf(CreateTool.flashcards),
-        'This deck costs 1 Talon. Earn more credits or use the free manual '
+        'This deck costs 1 Talon. Get more Talons or use the free manual '
         'editor.',
       );
     });

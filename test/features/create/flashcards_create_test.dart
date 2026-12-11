@@ -200,13 +200,13 @@ void main() {
       expect(find.byType(NotEnoughTalonsScreen), findsOneWidget);
       expect(
         find.text(
-          'This deck costs 1 Talon. Earn more credits or use the free '
+          'This deck costs 1 Talon. Get more Talons or use the free '
           'manual editor.',
         ),
         findsOneWidget,
       );
       await _tap(tester, NotEnoughTalonsScreen.earnLabel);
-      expect(location(tester), Routes.talonCredits);
+      expect(location(tester), Routes.wallet);
     });
 
     testWidgets('a failed run: Generation interrupted, Try again runs again', (

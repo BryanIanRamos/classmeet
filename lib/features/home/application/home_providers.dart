@@ -33,13 +33,14 @@ final upcomingGoalsProvider = FutureProvider<List<PlanGoal>>(
   (ref) => ref.watch(studyPlanRepositoryProvider).fetchUpcoming(),
 );
 
-/// Talon-earning quests: "Earn more talon credits" (8) and the daily quests
-/// of Talon credits (14). Invalidate it after claiming or completing one.
+/// The quests that earn study points: "Earn study points" (8) and the daily
+/// quests of Talon credits (14). Invalidate it after claiming or completing
+/// one.
 final questsProvider = FutureProvider<List<Quest>>(
   (ref) => ref.watch(questRepositoryProvider).fetchQuests(),
 );
 
-/// The talons earned and used, newest first (Talon history, AH4). It is
+/// The talons added and used, newest first (Talon history, AH4). It is
 /// read again each time the page opens.
 final talonHistoryProvider = FutureProvider.autoDispose<List<TalonEntry>>(
   (ref) => ref.watch(walletRepositoryProvider).fetchTalonHistory(),

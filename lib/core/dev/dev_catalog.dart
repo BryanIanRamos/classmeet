@@ -172,7 +172,7 @@ class DevCatalog extends StatelessWidget {
     ),
     (
       'PP2',
-      'Wallet (quests earn Talons; packs note; Go Premium)',
+      'Wallet (quests earn study points; packs note; Go Premium)',
       Routes.wallet,
     ),
     (

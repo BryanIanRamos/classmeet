@@ -6,7 +6,7 @@ void main() {
   final n = AppNotification(
     id: 'n1',
     category: NotificationCategory.rewards,
-    title: 'You earned 5 Talons!',
+    title: 'You earned 25 study points!',
     body: 'Your 7-day study streak reward',
     at: at,
     isUnread: true,
@@ -27,7 +27,7 @@ void main() {
     final c = n.copyWith();
     expect(c.id, 'n1');
     expect(c.category, NotificationCategory.rewards);
-    expect(c.title, 'You earned 5 Talons!');
+    expect(c.title, 'You earned 25 study points!');
     expect(c.body, 'Your 7-day study streak reward');
     expect(c.at, at);
     expect(c.isUnread, isTrue);
@@ -36,7 +36,7 @@ void main() {
   test('copyWith changes only the given field', () {
     final c = n.copyWith(isUnread: false);
     expect(c.isUnread, isFalse);
-    expect(c.title, 'You earned 5 Talons!');
+    expect(c.title, 'You earned 25 study points!');
     expect(c.category, NotificationCategory.rewards);
   });
 

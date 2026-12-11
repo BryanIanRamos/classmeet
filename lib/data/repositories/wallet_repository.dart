@@ -25,7 +25,7 @@ abstract interface class WalletRepository {
     String? reason,
   });
 
-  /// The talons earned and used, newest first (AH4).
+  /// The talons added and used, newest first (AH4).
   Future<List<TalonEntry>> fetchTalonHistory();
 
   /// The invite reward, Talon packs and Premium plans (PP2, PP3).

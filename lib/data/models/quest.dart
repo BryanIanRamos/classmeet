@@ -4,7 +4,8 @@ enum QuestKind { daily, milestone, survey }
 /// Where a quest stands (14): the button shows "Reward claimed" etc.
 enum QuestStatus { available, completed, claimed, locked }
 
-/// A talon-earning quest (8 "Earn more talon credits", 14 daily quests).
+/// A quest that earns study points (8 "Earn study points", 14 daily quests;
+/// never Talons, which are paid only, D-33).
 final class Quest {
   const Quest({
     required this.id,

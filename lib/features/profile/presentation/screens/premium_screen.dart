@@ -42,7 +42,7 @@ class PremiumScreen extends ConsumerStatefulWidget {
   static const freeFeatures = [
     'Quizzes, flashcards, Streak Run',
     'Basic AI explanations',
-    'Earn Talons by studying',
+    'Buy Talons for AI as needed',
   ];
   static const premiumName = 'Premium';
   static const premiumFeatures = [

@@ -30,10 +30,10 @@ import '../widgets/home_stat_card.dart';
 /// shows a loader, and if it fails an [ErrorState] whose retry reloads it.
 /// Then three sections, each from its own provider and hidden while it
 /// loads, fails or is empty: "Coming up next" (the next deadline), "Pick up
-/// where you left off" (the first in-progress material) and "Earn more talon
-/// credits" (the daily quiz and the weekly survey; a claimed one says so,
-/// and the section hides once both are claimed, GAP-27). Pull down to
-/// refresh.
+/// where you left off" (the first in-progress material) and "Earn study
+/// points" (the design's "Earn more talon credits": Talons are paid only,
+/// D-33; the daily quiz and the weekly survey; a claimed one says so, and the
+/// section hides once both are claimed, GAP-27). Pull down to refresh.
 ///
 /// Navigation: avatar → profile (placeholder, GAP-07), bell →
 /// notifications (11), "Continue studying" and the material card → the
@@ -53,7 +53,7 @@ class HomeDashboardScreen extends ConsumerWidget {
   /// this much and the other items get it back.
   static const _cardOverhang = AppSpacing.xxs;
 
-  /// The quests under "Earn more talon credits", in this order.
+  /// The quests under "Earn study points", in this order.
   static const _questKinds = [QuestKind.daily, QuestKind.survey];
 
   Future<void> _refresh(WidgetRef ref) async {

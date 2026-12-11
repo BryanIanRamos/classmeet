@@ -134,7 +134,7 @@ void main() {
       expect(location(tester), Routes.talonsShort(Routes.createExplain));
       expect(
         find.text(
-          'This explanation costs 1 Talon. Earn more credits or use the free '
+          'This explanation costs 1 Talon. Get more Talons or use the free '
           'manual editor.',
         ),
         findsOneWidget,

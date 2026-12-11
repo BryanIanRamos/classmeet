@@ -93,7 +93,7 @@ void main() {
     expect(find.text('Due at 11:59 PM'), findsOneWidget);
     expect(find.text('New class material'), findsOneWidget);
     expect(find.text('2hrs ago'), findsOneWidget);
-    expect(find.text('You earned 5 Talons!'), findsOneWidget);
+    expect(find.text('You earned 25 study points!'), findsOneWidget);
     expect(find.text('Mark all as read'), findsOneWidget);
     expect(_dots, findsNWidgets(3));
   });
@@ -102,7 +102,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('Rewards'));
     await tester.pumpAndSettle();
-    expect(find.text('You earned 5 Talons!'), findsOneWidget);
+    expect(find.text('You earned 25 study points!'), findsOneWidget);
     expect(find.text('Daily login reward'), findsOneWidget);
     expect(find.text('Quiz due tonight'), findsNothing);
     expect(find.text('Welcome to ClassMeet'), findsNothing);

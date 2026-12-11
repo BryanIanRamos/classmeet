@@ -91,8 +91,8 @@ final settingsPageProvider = FutureProvider.autoDispose<SettingsPage>((
   );
 });
 
-/// What the wallet (PP2) shows: the balances, the quests that earn Talons
-/// and the invite reward and packs.
+/// What the wallet (PP2) shows: the balances, the quests that earn study
+/// points and the invite reward and packs.
 typedef WalletPage = ({Wallet wallet, List<Quest> quests, WalletOffers offers});
 
 /// Loads [WalletPage] in one go (see [profilePageProvider]).

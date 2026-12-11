@@ -24,7 +24,7 @@ List<AppNotification> notificationSamples(DateTime now) => [
   AppNotification(
     id: 'streak-reward',
     category: NotificationCategory.rewards,
-    title: 'You earned 5 Talons!',
+    title: 'You earned 25 study points!',
     body: 'Your 7-day study streak reward.',
     at: now.subtract(const Duration(days: 1)),
     isUnread: true,

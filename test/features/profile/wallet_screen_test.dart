@@ -243,7 +243,7 @@ void main() {
       expect(
         _label(
           'Free, PHP 0. Quizzes, flashcards, Streak Run, '
-          'Basic AI explanations, Earn Talons by studying',
+          'Basic AI explanations, Buy Talons for AI as needed',
         ),
         findsOneWidget,
       );

@@ -6,7 +6,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 
 /// The pinned bottom of the quiz (frame 15, "Frame 17"): the primary button
-/// and the "Earn Talons for finishing" note. A failed save shows on the
+/// and the "Earn study points for finishing" note (the design's Talons:
+/// they are paid only, D-33). A failed save shows on the
 /// answer page (AH7).
 ///
 /// The button is large, Sage and full width, 24 from the screen edges (12 of
@@ -24,7 +25,8 @@ class DailyQuizFooter extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  static const note = 'Earn Talons for finishing, not for a perfect score.';
+  static const note =
+      'Earn study points for finishing, not for a perfect score.';
 
   /// Side inset of the block: the page's 12 plus the frame's 12.
   static const inset = AppSpacing.sm + AppSpacing.sm;
