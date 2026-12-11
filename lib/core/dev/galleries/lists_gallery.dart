@@ -246,7 +246,7 @@ class SectionHeaderMatrix extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           SectionHeader(
             title: 'Your daily quests',
-            subtitle: 'Complete quests to earn study points',
+            subtitle: 'Complete quests to earn talons',
             actionLabel: 'View all',
             onActionTap: () {},
           ),
