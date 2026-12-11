@@ -107,7 +107,7 @@ final class Question {
 }
 
 /// Game mode cards and rows (122, 123). Quiz Battle is not designed (GAP-15);
-/// Boss Fight is ClassMeet's own (D-31, D-32).
+/// Boss Fight (D-31, D-32) and Semester Rush (D-34) are ClassMeet's own.
 enum GameMode {
   standard(
     'Standard',
@@ -140,6 +140,15 @@ enum GameMode {
     'Boss Fight',
     'Beat enemies, then the boss',
     'Beat an enemy for each question type, then the boss. Spells help',
+    true,
+  ),
+
+  /// ClassMeet's own board game (D-34), played against computer classmates
+  /// until friends can join online.
+  semesterRush(
+    'Semester Rush',
+    'Board game for 2 to 6',
+    'Race around campus with classmates. Most Credits wins',
     true,
   );
 

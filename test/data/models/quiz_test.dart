@@ -59,6 +59,7 @@ void main() {
       'Reviewer Quest',
       'Quiz Battle',
       'Boss Fight',
+      'Semester Rush',
     ]);
     expect(GameMode.values.map((e) => e.caption), [
       'Learn at your pace',
@@ -66,6 +67,7 @@ void main() {
       'Adventure mode',
       'Challenge friends',
       'Beat enemies, then the boss',
+      'Board game for 2 to 6',
     ]);
     expect(GameMode.values.map((e) => e.longCaption), [
       'Practice with explanations after every answer',
@@ -73,12 +75,14 @@ void main() {
       'Clear challenges and reach the chapter boss',
       'Practice and challenge with friends',
       'Beat an enemy for each question type, then the boss. Spells help',
+      'Race around campus with classmates. Most Credits wins',
     ]);
     expect(GameMode.values.map((e) => e.isDesigned), [
       true,
       true,
       true,
       false,
+      true,
       true,
     ]);
   });

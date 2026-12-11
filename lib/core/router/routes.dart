@@ -223,6 +223,17 @@ abstract final class Routes {
   /// A Boss Fight on a quiz (D-31, no Figma frame), from its setup in the
   /// Boss Fight mode.
   static String bossFight(String quizId) => '/play/boss-fight/$quizId';
+
+  /// Semester Rush on [quizId] (D-34); [query] holds the match setup
+  /// (`length`, `classmates`).
+  static String semesterRush(
+    String quizId, [
+    Map<String, String> query = const {},
+  ]) => Uri(
+    path: '/play/semester-rush/$quizId',
+    queryParameters: query.isEmpty ? null : query,
+  ).toString();
+
   static const leaderboard = '/play/leaderboard';
   static String quizSetup(String quizId, {String? mode}) =>
       '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
+import 'application/semester_rush_controller.dart';
 import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/battle_lobby_screen.dart';
 import 'presentation/screens/boss_fight_screen.dart';
@@ -11,6 +12,7 @@ import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
 import 'presentation/screens/quiz_results_screen.dart';
 import 'presentation/screens/quiz_setup_screen.dart';
+import 'presentation/screens/semester_rush_screen.dart';
 import 'presentation/screens/streak_run_screen.dart';
 
 /// The game mode of a `?mode=` value; Standard for none or an unknown one.
@@ -94,6 +96,16 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               BossFightScreen(quizId: state.pathParameters['quizId']!),
+        ),
+        GoRoute(
+          path: 'semester-rush/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) => SemesterRushScreen(
+            setup: RushSetup.fromQuery(
+              state.pathParameters['quizId']!,
+              state.uri.queryParameters,
+            ),
+          ),
         ),
         comingSoonRoute(
           'leaderboard',

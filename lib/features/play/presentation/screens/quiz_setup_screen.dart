@@ -18,6 +18,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../../../core/widgets/selection/app_chip.dart';
 import '../../../../core/widgets/selection/app_toggle_row.dart';
 import '../../../../data/models/create.dart';
 import '../../../../data/models/quiz.dart';
@@ -25,6 +26,7 @@ import '../../../friends/application/sharing_providers.dart';
 import '../../../friends/presentation/widgets/share_quiz_sheet.dart';
 import '../../application/play_providers.dart';
 import '../../application/quiz_setup_controller.dart';
+import '../../application/semester_rush_rules.dart';
 import '../widgets/quiz_mode_row.dart';
 import '../widgets/quiz_pill.dart';
 
@@ -68,6 +70,20 @@ class QuizSetupScreen extends ConsumerWidget {
       'An adventure through this quiz: beat an enemy for each question '
       'type, then the boss. Their hearts follow the number of questions, '
       'and right answers charge your spells.';
+  static const rushNote =
+      'A board game on this quiz. Until friends can join online, you play '
+      'against computer classmates. Games earn XP and study points.';
+  static const rushHeading = 'Match settings';
+  static const rushLengthLabel = 'Length';
+  static const rushClassmatesLabel = 'Classmates';
+  static const rushLevelLabel = 'Their level';
+  static String rushLengthOf(RushLength length) =>
+      '${length.label} · ${length.rounds} rounds';
+  static Key rushLengthKey(RushLength length) =>
+      ValueKey('rush-length-${length.name}');
+  static Key rushClassmatesKey(int count) => ValueKey('rush-classmates-$count');
+  static Key rushLevelKey(RushLevel level) =>
+      ValueKey('rush-level-${level.name}');
   static const shareLabel = 'Share quiz';
   static const shareKey = ValueKey('quiz-setup-share');
   static const insightsLabel = 'Quiz insights';
@@ -99,6 +115,14 @@ class QuizSetupScreen extends ConsumerWidget {
     // So does Boss Fight (D-31).
     if (ref.read(provider).mode == GameMode.bossFight) {
       context.pushReplacement(Routes.bossFight(args.quizId));
+      return;
+    }
+    // And Semester Rush (D-34), with its match setup in the link.
+    if (ref.read(provider).mode == GameMode.semesterRush) {
+      final setup = ref.read(provider).rushSetup(args.quizId);
+      context.pushReplacement(
+        Routes.semesterRush(args.quizId, setup.toQuery()),
+      );
       return;
     }
     final attempt = await ref.read(provider.notifier).start();
@@ -212,34 +236,40 @@ class QuizSetupScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: gap),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Game settings',
-                    style: AppTypography.b2.copyWith(color: colors.textPrimary),
+                if (setup.mode == GameMode.semesterRush)
+                  _RushSettings(setup: setup, controller: controller)
+                else ...[
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Game settings',
+                      style: AppTypography.b2.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: gap),
-                AppToggleRow(
-                  title: 'Ask before revealing answers',
-                  caption: 'Try again before seeing the solution',
-                  value: settings.askBeforeReveal,
-                  onChanged: controller.setAskBeforeReveal,
-                ),
-                const SizedBox(height: gap),
-                AppToggleRow(
-                  title: 'Student comments',
-                  caption: 'Show class discussion after answering',
-                  value: settings.showComments,
-                  onChanged: controller.setShowComments,
-                ),
-                const SizedBox(height: gap),
-                AppToggleRow(
-                  title: 'Timed practice',
-                  caption: 'Add a timer to each question',
-                  value: settings.timed,
-                  onChanged: controller.setTimed,
-                ),
+                  const SizedBox(height: gap),
+                  AppToggleRow(
+                    title: 'Ask before revealing answers',
+                    caption: 'Try again before seeing the solution',
+                    value: settings.askBeforeReveal,
+                    onChanged: controller.setAskBeforeReveal,
+                  ),
+                  const SizedBox(height: gap),
+                  AppToggleRow(
+                    title: 'Student comments',
+                    caption: 'Show class discussion after answering',
+                    value: settings.showComments,
+                    onChanged: controller.setShowComments,
+                  ),
+                  const SizedBox(height: gap),
+                  AppToggleRow(
+                    title: 'Timed practice',
+                    caption: 'Add a timer to each question',
+                    value: settings.timed,
+                    onChanged: controller.setTimed,
+                  ),
+                ],
                 if (setup.mode == GameMode.reviewerQuest) ...[
                   const SizedBox(height: gap),
                   const _Note(text: questNote),
@@ -247,6 +277,10 @@ class QuizSetupScreen extends ConsumerWidget {
                 if (setup.mode == GameMode.bossFight) ...[
                   const SizedBox(height: gap),
                   const _Note(text: bossNote),
+                ],
+                if (setup.mode == GameMode.semesterRush) ...[
+                  const SizedBox(height: gap),
+                  const _Note(text: rushNote),
                 ],
                 if (setup.failed) ...[
                   const SizedBox(height: gap),
@@ -358,6 +392,81 @@ class _QuizCard extends StatelessWidget {
 
 /// The note under the settings (frame 123, "Frame 1173"): an info icon and C3
 /// text on Sage-50 (radius 16, padding 12).
+/// Semester Rush's match settings (D-34): the length, how many computer
+/// classmates play, and their level, each a row of choice chips.
+class _RushSettings extends StatelessWidget {
+  const _RushSettings({required this.setup, required this.controller});
+
+  final QuizSetupState setup;
+  final QuizSetupController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Text(
+        text,
+        style: AppTypography.b3.copyWith(color: colors.textSecondary),
+      ),
+    );
+    Widget chips(List<Widget> children) => Wrap(
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      children: children,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            QuizSetupScreen.rushHeading,
+            style: AppTypography.b2.copyWith(color: colors.textPrimary),
+          ),
+        ),
+        const SizedBox(height: QuizSetupScreen.gap),
+        label(QuizSetupScreen.rushLengthLabel),
+        chips([
+          for (final length in RushLength.values)
+            AppChip.choice(
+              key: QuizSetupScreen.rushLengthKey(length),
+              label: QuizSetupScreen.rushLengthOf(length),
+              selected: setup.rushLength == length,
+              onSelected: (_) => controller.setRushLength(length),
+            ),
+        ]),
+        const SizedBox(height: QuizSetupScreen.gap),
+        label(QuizSetupScreen.rushClassmatesLabel),
+        chips([
+          for (
+            var n = RushRules.minPlayers - 1;
+            n <= RushRules.maxPlayers - 1;
+            n++
+          )
+            AppChip.choice(
+              key: QuizSetupScreen.rushClassmatesKey(n),
+              label: '$n',
+              selected: setup.rushClassmates == n,
+              onSelected: (_) => controller.setRushClassmates(n),
+            ),
+        ]),
+        const SizedBox(height: QuizSetupScreen.gap),
+        label(QuizSetupScreen.rushLevelLabel),
+        chips([
+          for (final level in RushLevel.values)
+            AppChip.choice(
+              key: QuizSetupScreen.rushLevelKey(level),
+              label: level.label,
+              selected: setup.rushLevel == level,
+              onSelected: (_) => controller.setRushLevel(level),
+            ),
+        ]),
+      ],
+    );
+  }
+}
+
 class _Note extends StatelessWidget {
   const _Note({required this.text});
 
