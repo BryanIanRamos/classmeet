@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -13,6 +14,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/display/app_list_row.dart';
+import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
@@ -81,6 +83,9 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const mistakesLabel = 'Mistakes';
   static const enemiesLabel = 'Enemies defeated';
   static const missedHeading = 'Review your mistakes';
+  static const rewardFailed =
+      "Couldn't save this adventure. Your XP and study points weren't added.";
+  static const rewardKey = ValueKey('boss-fight-reward');
   static const againLabel = 'Fight again';
   static const doneLabel = 'Done';
   static const noQuestionsTitle = 'No questions to fight with';
@@ -215,6 +220,17 @@ class BossFightScreen extends ConsumerStatefulWidget {
   }
 
   /// The results' title when the player falls: who stopped them.
+  /// "110 XP converted to 11 study points".
+  static String rewardOf(BossFightState fight) =>
+      '${fight.xp} XP converted to '
+      '${countNoun(fight.studyPoints, 'study point')}';
+
+  /// How the XP adds up (D-32).
+  static String get rewardDetail =>
+      '${BossFightRules.xpPerRight} XP per right answer, '
+      '${BossFightRules.xpPerEnemy} per enemy before the boss, '
+      '${BossFightRules.xpForBoss} for the boss.';
+
   static String lostTitleOf(BossFightState fight) =>
       '${fight.enemy.label} stopped you';
 
@@ -1024,6 +1040,16 @@ class _Results extends StatelessWidget {
             ],
           ),
         ),
+        if (fight.rewardFailed) ...[
+          const SizedBox(height: AppSpacing.md),
+          const AppAlert(
+            title: BossFightScreen.rewardFailed,
+            tone: AppAlertTone.error,
+          ),
+        ] else if (fight.xp > 0) ...[
+          const SizedBox(height: AppSpacing.md),
+          _Reward(fight: fight),
+        ],
         if (fight.missed.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
           Semantics(
@@ -1039,6 +1065,46 @@ class _Results extends StatelessWidget {
           ],
         ],
       ],
+    );
+  }
+}
+
+/// The XP the adventure earned and the study points it became.
+class _Reward extends StatelessWidget {
+  const _Reward({required this.fight});
+
+  final BossFightState fight;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MergeSemantics(
+      child: Container(
+        key: BossFightScreen.rewardKey,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.talon50,
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          border: Border.all(color: AppColors.grey300),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              BossFightScreen.rewardOf(fight),
+              style: AppTypography.b4.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              BossFightScreen.rewardDetail,
+              style: AppTypography.c1.copyWith(color: colors.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

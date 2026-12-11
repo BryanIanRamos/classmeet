@@ -1,14 +1,17 @@
 import 'dart:math';
 
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_wallet_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_round.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The Boss Fight adventure (D-31, D-32): a path of enemies to the boss,
@@ -21,11 +24,13 @@ final _provider = bossFightControllerProvider(_quiz);
 Future<ProviderContainer> _open({
   FakeConfig config = FakeConfig.instant,
   int seed = 7,
+  List<Override> overrides = const [],
 }) async {
   final container = ProviderContainer(
     overrides: [
       fakeConfigProvider.overrideWithValue(config),
       bossFightRandomProvider.overrideWithValue(Random(seed)),
+      ...overrides,
     ],
     retry: (_, _) => null,
   );
@@ -40,8 +45,11 @@ Future<ProviderContainer> _open({
 }
 
 /// The map, then the first fight.
-Future<ProviderContainer> _start({int seed = 7}) async {
-  final c = await _open(seed: seed);
+Future<ProviderContainer> _start({
+  int seed = 7,
+  List<Override> overrides = const [],
+}) async {
+  final c = await _open(seed: seed, overrides: overrides);
   _ctl(c).start();
   return c;
 }
@@ -88,6 +96,22 @@ void _toBoss(ProviderContainer c) {
     _ctl(c).rest();
   }
 }
+
+/// A wallet that cannot add anything.
+class _BrokenWallet extends FakeWalletRepository {
+  _BrokenWallet() : super(FakeConfig.instant);
+
+  @override
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) async => throw const RepositoryException('earn failed');
+}
+
+Future<Wallet> _wallet(ProviderContainer c) =>
+    c.read(walletRepositoryProvider).fetchWallet();
 
 void main() {
   group('the map', () {
@@ -580,6 +604,88 @@ void main() {
       expect(_fight(c).phase, BossFightPhase.enemyHit);
       expect(_fight(c).outcome!.timedOut, isTrue);
       expect(_fight(c).playerHearts, hearts - 1);
+    });
+  });
+
+  group('rewards', () {
+    test('a won adventure adds its XP and study points', () async {
+      final c = await _start();
+      final before = await _wallet(c);
+      _toBoss(c);
+      _clear(c);
+      final fight = _fight(c);
+      expect(fight.phase, BossFightPhase.won);
+      // 22 right answers, 3 enemies before the boss, and the boss.
+      expect(fight.xp, 22 * 10 + 3 * 20 + 50);
+      expect(fight.studyPoints, 33);
+      await pumpEventQueue();
+      final after = await _wallet(c);
+      expect(after.xp, before.xp + 330);
+      expect(after.studyPoints, before.studyPoints + 33);
+      expect(_fight(c).rewardFailed, isFalse);
+    });
+
+    test('a lost adventure keeps what it earned on the way', () async {
+      final c = await _start();
+      final before = await _wallet(c);
+      _clear(c);
+      _ctl(c).rest();
+      while (!_fight(c).finished) {
+        _play(c, right: false);
+      }
+      final fight = _fight(c);
+      expect(fight.phase, BossFightPhase.lost);
+      expect(fight.rights, greaterThan(0));
+      // No boss XP, one enemy beaten.
+      expect(fight.xp, fight.rights * 10 + 20);
+      await pumpEventQueue();
+      final after = await _wallet(c);
+      expect(after.xp, before.xp + fight.xp);
+      expect(after.studyPoints, before.studyPoints + fight.xp ~/ 10);
+    });
+
+    test('no right answer, nothing earned, nothing added', () async {
+      final c = await _start();
+      final before = await _wallet(c);
+      for (var i = 0; i < BossFightRules.playerHearts; i++) {
+        _play(c, right: false);
+      }
+      expect(_fight(c).phase, BossFightPhase.lost);
+      expect(_fight(c).xp, 0);
+      await pumpEventQueue();
+      final after = await _wallet(c);
+      expect(after.xp, before.xp);
+      expect(after.studyPoints, before.studyPoints);
+    });
+
+    test('XP counts while the fight goes on', () async {
+      final c = await _start();
+      _play(c, right: true);
+      expect(_fight(c).xp, BossFightRules.xpPerRight);
+      _clear(c);
+      expect(_fight(c).phase, BossFightPhase.camp);
+      expect(
+        _fight(c).xp,
+        _fight(c).rights * BossFightRules.xpPerRight +
+            BossFightRules.xpPerEnemy,
+      );
+    });
+
+    test('a failed save marks the results, the fight stays', () async {
+      final c = await _start(
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(_BrokenWallet()),
+        ],
+      );
+      _clear(c);
+      _ctl(c).rest();
+      while (!_fight(c).finished) {
+        _play(c, right: false);
+      }
+      expect(_fight(c).rewardFailed, isFalse);
+      await pumpEventQueue();
+      expect(_fight(c).rewardFailed, isTrue);
+      expect(_fight(c).phase, BossFightPhase.lost);
     });
   });
 

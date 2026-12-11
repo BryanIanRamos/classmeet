@@ -2,12 +2,16 @@ import 'dart:math';
 
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
+import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_wallet_repository.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
@@ -20,6 +24,7 @@ import 'package:classmeet/features/play/presentation/widgets/boss_fight_spell_ba
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/app_fonts.dart';
@@ -37,6 +42,7 @@ Future<void> _open(
   WidgetTester tester, {
   FakeConfig config = FakeConfig.instant,
   int seed = 7,
+  List<Override> overrides = const [],
 }) async {
   useSize(tester, const Size(428, 926));
   await tester.pumpWidget(const SizedBox.shrink());
@@ -47,6 +53,7 @@ Future<void> _open(
     overrides: [
       bossFightRandomProvider.overrideWithValue(Random(seed)),
       bossFightClockProvider.overrideWithValue(false),
+      ...overrides,
     ],
   );
 }
@@ -73,8 +80,12 @@ Finder _enemyHearts(String text) =>
     find.descendant(of: find.byType(BossFightArena), matching: find.text(text));
 
 /// Opens the map and starts the first fight through the UI.
-Future<void> _start(WidgetTester tester, {int seed = 7}) async {
-  await _open(tester, seed: seed);
+Future<void> _start(
+  WidgetTester tester, {
+  int seed = 7,
+  List<Override> overrides = const [],
+}) async {
+  await _open(tester, seed: seed, overrides: overrides);
   await tester.tap(find.byKey(BossFightScreen.startKey));
   await tester.pumpAndSettle();
 }
@@ -157,6 +168,19 @@ Future<ProviderContainer> _pumpAlone(
   );
   await tester.pumpAndSettle();
   return container;
+}
+
+/// A wallet that cannot add anything.
+class _BrokenWallet extends FakeWalletRepository {
+  _BrokenWallet() : super(FakeConfig.instant);
+
+  @override
+  Future<Wallet> earn({
+    int talons = 0,
+    int studyPoints = 0,
+    int xp = 0,
+    String? reason,
+  }) async => throw const RepositoryException('earn failed');
 }
 
 void main() {
@@ -656,6 +680,64 @@ void main() {
       expect(find.text(BossFightScreen.rightsLabel), findsOneWidget);
       expect(find.text('4/4'), findsOneWidget);
       expect(find.text(BossFightScreen.missedHeading), findsNothing);
+      final reward = find.byKey(BossFightScreen.rewardKey);
+      await tester.ensureVisible(reward);
+      expect(
+        find.text(BossFightScreen.rewardOf(_fight(tester))),
+        findsOneWidget,
+      );
+      expect(
+        BossFightScreen.rewardOf(_fight(tester)),
+        endsWith('study points'),
+      );
+      expect(find.text(BossFightScreen.rewardDetail), findsOneWidget);
+      expect(
+        BossFightScreen.rewardDetail,
+        '10 XP per right answer, 20 per enemy before the boss, '
+        '50 for the boss.',
+      );
+    });
+
+    testWidgets('a lost adventure still shows what it earned', (tester) async {
+      await _start(tester);
+      await _clear(tester);
+      _ctl(tester).rest();
+      await tester.pumpAndSettle();
+      for (var i = 0; i < BossFightRules.playerHearts; i++) {
+        await _answer(tester, right: false);
+        await _continue(tester);
+      }
+      final fight = _fight(tester);
+      expect(fight.phase, BossFightPhase.lost);
+      final text = BossFightScreen.rewardOf(fight);
+      expect(
+        text,
+        '${fight.xp} XP converted to ${fight.xp ~/ 10} study points',
+      );
+      await tester.ensureVisible(find.text(text));
+      expect(find.text(text), findsOneWidget);
+    });
+
+    testWidgets('a failed save says the rewards were not added', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        overrides: [
+          walletRepositoryProvider.overrideWithValue(_BrokenWallet()),
+        ],
+      );
+      await _clear(tester);
+      _ctl(tester).rest();
+      await tester.pumpAndSettle();
+      for (var i = 0; i < BossFightRules.playerHearts; i++) {
+        await _answer(tester, right: false);
+        await _continue(tester);
+      }
+      final alert = find.widgetWithText(AppAlert, BossFightScreen.rewardFailed);
+      await tester.ensureVisible(alert);
+      expect(alert, findsOneWidget);
+      expect(find.byKey(BossFightScreen.rewardKey), findsNothing);
     });
 
     testWidgets('out of hearts: who stopped you, and the misses', (
@@ -671,6 +753,8 @@ void main() {
       expect(find.text('Fib Sprite stopped you'), findsOneWidget);
       expect(find.text(BossFightScreen.lostMessage), findsOneWidget);
       expect(find.text('0/4'), findsOneWidget);
+      // No right answer: no XP line.
+      expect(find.byKey(BossFightScreen.rewardKey), findsNothing);
       expect(find.text(BossFightScreen.missedHeading), findsOneWidget);
       for (final prompt in missed.toSet()) {
         await tester.ensureVisible(find.text(prompt).first);

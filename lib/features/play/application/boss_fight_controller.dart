@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/create.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
+import '../../../data/repositories/repository_exception.dart';
+import '../../profile/application/profile_providers.dart';
 import 'boss_fight_adventure.dart';
 import 'boss_fight_round.dart';
 
@@ -116,6 +119,7 @@ final class BossFightState {
     this.outcome,
     this.offers = const [],
     this.healed = 0,
+    this.rewardFailed = false,
   });
 
   /// The quiz's questions that can be asked in at least one type.
@@ -207,6 +211,9 @@ final class BossFightState {
   /// At camp: hearts the rest gave back on arrival.
   final int healed;
 
+  /// The XP and study points of a finished adventure could not be added.
+  final bool rewardFailed;
+
   /// The quiz has nothing to ask.
   bool get isEmpty => stages.isEmpty;
 
@@ -234,6 +241,19 @@ final class BossFightState {
   int get defeated =>
       stage +
       (phase == BossFightPhase.camp || phase == BossFightPhase.won ? 1 : 0);
+
+  /// XP earned so far: right answers, enemies beaten before the boss, and
+  /// the boss ([BossFightRules.xpPerRight] and the rest).
+  int get xp {
+    if (isEmpty) return 0;
+    final foes = min(defeated, stages.length - 1);
+    return rights * BossFightRules.xpPerRight +
+        foes * BossFightRules.xpPerEnemy +
+        (phase == BossFightPhase.won ? BossFightRules.xpForBoss : 0);
+  }
+
+  /// Study points the [xp] converts to.
+  int get studyPoints => xp ~/ BossFightRules.xpPerStudyPoint;
 
   /// The spell the enemy casts on the next round, shown while the player
   /// answers this one; null when it casts nothing or the fight is over.
@@ -287,6 +307,7 @@ final class BossFightState {
     Object? outcome = _keep,
     List<PlayerSpell>? offers,
     int? healed,
+    bool? rewardFailed,
   }) => BossFightState(
     questions: questions,
     modes: modes,
@@ -322,6 +343,7 @@ final class BossFightState {
         : outcome as BossFightOutcome?,
     offers: offers ?? this.offers,
     healed: healed ?? this.healed,
+    rewardFailed: rewardFailed ?? this.rewardFailed,
   );
 }
 
@@ -620,16 +642,36 @@ class BossFightController extends AsyncNotifier<BossFightState> {
   void next() {
     final fight = state.value;
     if (fight == null || !fight.answered) return;
-    if (fight.enemyHearts <= 0) {
-      state = AsyncData(
-        fight.current.isBoss
-            ? fight.copyWith(phase: BossFightPhase.won)
-            : _camp(fight),
-      );
+    if (fight.enemyHearts <= 0 && fight.current.isBoss) {
+      _finish(fight.copyWith(phase: BossFightPhase.won));
+    } else if (fight.enemyHearts <= 0) {
+      state = AsyncData(_camp(fight));
     } else if (fight.playerHearts <= 0) {
-      state = AsyncData(fight.copyWith(phase: BossFightPhase.lost));
+      _finish(fight.copyWith(phase: BossFightPhase.lost));
     } else {
       state = AsyncData(_draw(fight));
+    }
+  }
+
+  /// Shows the results at once, then adds the adventure's XP and study
+  /// points to the wallet (D-32), as Streak Run does; marks
+  /// [BossFightState.rewardFailed] when they could not be added.
+  void _finish(BossFightState done) {
+    state = AsyncData(done);
+    if (done.xp > 0) unawaited(_reward(done));
+  }
+
+  Future<void> _reward(BossFightState done) async {
+    try {
+      await ref
+          .read(walletRepositoryProvider)
+          .earn(studyPoints: done.studyPoints, xp: done.xp);
+      if (ref.mounted) ref.invalidate(walletProvider);
+    } on RepositoryException {
+      if (!ref.mounted) return;
+      final now = state.value;
+      if (now == null || !now.finished) return;
+      state = AsyncData(now.copyWith(rewardFailed: true));
     }
   }
 

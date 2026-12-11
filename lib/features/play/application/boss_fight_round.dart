@@ -48,6 +48,14 @@ abstract final class BossFightRules {
   /// Wrong options a Hint takes away on a multiple choice round, at most;
   /// one wrong option always stays.
   static const hintRemoves = 2;
+
+  /// XP an adventure earns, won or lost (D-32): per right answer, per enemy
+  /// beaten before the boss, and for the boss. Every [xpPerStudyPoint] XP
+  /// also earns a study point, as in Streak Run.
+  static const xpPerRight = 10;
+  static const xpPerEnemy = 20;
+  static const xpForBoss = 50;
+  static const xpPerStudyPoint = 10;
 }
 
 /// A question as the boss asks it in a mode ([QuestionType]): the same
