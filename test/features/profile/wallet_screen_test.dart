@@ -120,14 +120,11 @@ void main() {
       );
       expect(_label('Talons: 24. For AI features'), findsOneWidget);
       expect(find.text(WalletScreen.earnTitle), findsOneWidget);
-      expect(
-        find.text('+25 study points · resets at midnight'),
-        findsOneWidget,
-      );
+      expect(find.text('+25 points · resets at midnight'), findsOneWidget);
       expect(_row('7-day streak'), findsOneWidget);
-      expect(find.text('+25 study points · 4 days to go'), findsOneWidget);
+      expect(find.text('+25 points · 4 days to go'), findsOneWidget);
       expect(_row('Answer a short survey'), findsOneWidget);
-      expect(find.text('+50 study points when they join'), findsOneWidget);
+      expect(find.text('+50 points when they join'), findsOneWidget);
       await tester.ensureVisible(_premiumButton);
       await tester.pumpAndSettle();
       expect(find.text(WalletScreen.buyTitle), findsOneWidget);
@@ -143,19 +140,16 @@ void main() {
         WalletScreen.questLineOf(
           _quest(QuestKind.milestone, done: 6, total: 7),
         ),
-        '+25 study points · 1 day to go',
+        '+25 points · 1 day to go',
       );
       expect(
         WalletScreen.questLineOf(
           _quest(QuestKind.milestone, done: 7, total: 7),
         ),
-        '+25 study points · reached',
+        '+25 points · reached',
       );
-      expect(
-        WalletScreen.questLineOf(_quest(QuestKind.survey)),
-        '+25 study points',
-      );
-      expect(WalletScreen.rewardOf(1), '+1 study point');
+      expect(WalletScreen.questLineOf(_quest(QuestKind.survey)), '+25 points');
+      expect(WalletScreen.rewardOf(1), '+1 point');
       expect(
         PremiumScreen.priceOf(
           const PremiumPlan(id: 'p', label: 'P', pricePhp: 99, months: 1),

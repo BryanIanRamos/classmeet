@@ -59,12 +59,13 @@ class WalletScreen extends ConsumerStatefulWidget {
     QuestKind.survey => 'Answer a short survey',
   };
 
-  /// "+25 study points". Quests and invites never give Talons: those are
-  /// paid only (D-33).
-  static String rewardOf(int points) => '+${countNoun(points, 'study point')}';
+  /// "+25 points": study points, as the section title says ("Earn study
+  /// points"; the full noun cut the daily line at 360). Quests and invites
+  /// never give Talons: those are paid only (D-33).
+  static String rewardOf(int points) => '+${countNoun(points, 'point')}';
 
-  /// "+25 study points · resets at midnight", "+25 study points · 4 days to
-  /// go", "+25 study points".
+  /// "+25 points · resets at midnight", "+25 points · 4 days to go", "+25
+  /// points".
   static String questLineOf(Quest quest) {
     final reward = rewardOf(quest.rewardStudyPoints);
     return switch (quest.kind) {
@@ -77,7 +78,7 @@ class WalletScreen extends ConsumerStatefulWidget {
     };
   }
 
-  /// "+50 study points when they join".
+  /// "+50 points when they join".
   static String inviteLineOf(int points) =>
       '${rewardOf(points)} when they join';
 

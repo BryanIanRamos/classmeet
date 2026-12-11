@@ -22,7 +22,7 @@ class FakeWalletRepository implements WalletRepository {
   late final _history = sampleTalonHistory(_clock()).reversed.toList();
 
   /// Talons recorded when [earn] names no reason.
-  static const earnedReason = 'Talons earned';
+  static const earnedReason = 'Talons added';
 
   @override
   Future<Wallet> fetchWallet() => _config.answer('fetchWallet', () => _wallet);
