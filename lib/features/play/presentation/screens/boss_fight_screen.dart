@@ -527,7 +527,7 @@ class _Camp extends StatelessWidget {
             leadingIcon: spell.glyph,
             leadingTint: AppColors.sage50,
             title: BossFightScreen.learnLabelOf(spell),
-            subtitle: BossFightScreen.learnDetailOf(spell),
+            subtitleWidget: _Detail(BossFightScreen.learnDetailOf(spell)),
             showChevron: true,
             onTap: () => onLearn(spell),
           ),
@@ -538,9 +538,9 @@ class _Camp extends StatelessWidget {
           leadingIcon: AppIcons.tent,
           leadingTint: AppColors.talon50,
           title: BossFightScreen.restLabel,
-          subtitle: full
-              ? BossFightScreen.restFullDetail
-              : BossFightScreen.restDetail,
+          subtitleWidget: _Detail(
+            full ? BossFightScreen.restFullDetail : BossFightScreen.restDetail,
+          ),
           showChevron: true,
           onTap: onRest,
         ),
@@ -551,6 +551,20 @@ class _Camp extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A camp reward's description, in full (a list row's own subtitle keeps
+/// to one line).
+class _Detail extends StatelessWidget {
+  const _Detail(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: AppTypography.c1.copyWith(color: context.colors.textSecondary),
+  );
 }
 
 /// The attacker of the arena's last strike.

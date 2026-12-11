@@ -158,7 +158,7 @@ class _BossFightArenaState extends State<BossFightArena>
                 width -
                 2 * AppSpacing.lg -
                 BossFightHero.size.width -
-                BossFightBoss.size.width;
+                BossFightFoe.sizeOf(widget.enemy).width;
             final reach = max(0.0, gap) * BossFightArena.lungeShare;
             return Stack(
               children: [
@@ -244,7 +244,10 @@ class _BossFightArenaState extends State<BossFightArena>
                               fallDuration: fallDuration,
                               guard: widget.armored ? AppColors.sky500 : null,
                               intent: widget.intent,
-                              child: BossFightBoss(punch: byPlayer ? 0 : lunge),
+                              child: BossFightFoe(
+                                enemy: widget.enemy,
+                                punch: byPlayer ? 0 : lunge,
+                              ),
                             ),
                           ],
                         );
