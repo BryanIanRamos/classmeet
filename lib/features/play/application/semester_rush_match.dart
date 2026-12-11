@@ -84,6 +84,9 @@ final class RushPlayer {
 /// allowance on passing Enrollment, a Trap, a Shield, last place's free
 /// item, and so on.
 enum RushNoteKind {
+  /// The active player's turn question and move: [RushNote.right],
+  /// [RushNote.amount] spaces, to [RushNote.at].
+  moved,
   allowance,
   trapSet,
   trapSprung,
@@ -112,6 +115,8 @@ final class RushNote {
     this.amount = 0,
     this.item,
     this.card,
+    this.at,
+    this.right,
   });
 
   final RushNoteKind kind;
@@ -124,6 +129,12 @@ final class RushNote {
   final int amount;
   final RushItem? item;
   final RushEventCard? card;
+
+  /// The space a move ended on.
+  final int? at;
+
+  /// Whether the question of a move was answered right.
+  final bool? right;
 }
 
 /// The awards at the end of a match; titles only, no reward.
@@ -263,6 +274,9 @@ final class RushMatch {
       copyWith(players: [for (final p in players) p.id == id ? change(p) : p]);
 
   RushMatch _note(RushNote note) => copyWith(log: [...log, note]);
+
+  /// Adds [note] to the [log], for what the controller does (a move).
+  RushMatch note(RushNote note) => _note(note);
 
   // ── Standings ──────────────────────────────────────────────────────────
 
