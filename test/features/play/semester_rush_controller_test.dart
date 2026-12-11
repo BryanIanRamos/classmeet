@@ -24,11 +24,12 @@ const _you = RushState.you;
 Future<ProviderContainer> _open({
   RushSetup setup = _setup,
   int seed = 7,
+  FakeConfig config = FakeConfig.instant,
   List<Override> overrides = const [],
 }) async {
   final container = ProviderContainer(
     overrides: [
-      fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+      fakeConfigProvider.overrideWithValue(config),
       semesterRushRandomProvider.overrideWithValue(Random(seed)),
       ...overrides,
     ],
@@ -423,6 +424,21 @@ void main() {
       await pumpEventQueue();
       expect(_state(c).rewardFailed, isTrue);
       expect(_state(c).phase, RushPhase.finished);
+    });
+
+    test('a restart while loading never pays the last match again', () async {
+      const slow = FakeConfig(latency: Duration(milliseconds: 20));
+      final c = await _open(config: slow);
+      await _playUntil(c, (_) => false);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final paid = await c.read(walletRepositoryProvider).fetchWallet();
+      _ctl(c).restart();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
+      final after = await c.read(walletRepositoryProvider).fetchWallet();
+      expect(after.studyPoints, paid.studyPoints);
+      expect(_state(c).match.round, 1);
+      expect(_state(c).phase, isNot(RushPhase.finished));
     });
 
     test('restart: a new match with the same setup', () async {

@@ -309,8 +309,24 @@ class SemesterRushController extends AsyncNotifier<RushState> {
   late RushDeck _deck;
   Completer<Object?>? _waiting;
 
+  /// Which build the loop belongs to, and the last build whose loop has
+  /// started: a restart begins a new match only once its own state is in.
+  int _build = 0;
+  int _started = 0;
+
   @override
   Future<RushState> build() async {
+    final build = ++_build;
+    // The loop starts once this build's match is the state (not the last
+    // match's, which a restart keeps while it loads).
+    listenSelf((_, next) {
+      if (_started == build || next.isLoading || !next.hasValue) return;
+      if (next.requireValue.phase == RushPhase.unplayable) return;
+      _started = build;
+      scheduleMicrotask(() {
+        if (ref.mounted && build == _build) unawaited(_run());
+      });
+    });
     _random = ref.watch(semesterRushRandomProvider);
     _waiting = null;
     final questions = await ref
@@ -339,8 +355,6 @@ class SemesterRushController extends AsyncNotifier<RushState> {
         phase: RushPhase.unplayable,
       );
     }
-    // After the state is set: the loop reads it from its first step.
-    Timer.run(_run);
     return RushState(
       match: match,
       difficulties: _deck.difficulties,
