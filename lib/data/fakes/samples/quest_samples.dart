@@ -160,17 +160,17 @@ const weeklySurvey = Survey(
   ],
 );
 
-/// Frame 122: day 3 of 7, days 1 to 3 claimed, a gift on day 7. Talon
-/// amounts per day are // sample.
+/// Frame 122: day 3 of 7, days 1 to 3 claimed, a gift on day 7. The study
+/// points per day are // sample (D-33: login rewards give no Talons).
 const loginRewardWeek = LoginRewardWeek(
   currentDay: 3,
   days: [
-    LoginRewardDay(day: 1, isClaimed: true, rewardTalons: 1),
-    LoginRewardDay(day: 2, isClaimed: true, rewardTalons: 1),
-    LoginRewardDay(day: 3, isClaimed: true, rewardTalons: 2),
-    LoginRewardDay(day: 4, rewardTalons: 2),
-    LoginRewardDay(day: 5, rewardTalons: 3),
-    LoginRewardDay(day: 6, rewardTalons: 3),
-    LoginRewardDay(day: 7, rewardTalons: 5, isGift: true),
+    LoginRewardDay(day: 1, isClaimed: true, rewardStudyPoints: 5),
+    LoginRewardDay(day: 2, isClaimed: true, rewardStudyPoints: 5),
+    LoginRewardDay(day: 3, isClaimed: true, rewardStudyPoints: 10),
+    LoginRewardDay(day: 4, rewardStudyPoints: 10),
+    LoginRewardDay(day: 5, rewardStudyPoints: 15),
+    LoginRewardDay(day: 6, rewardStudyPoints: 15),
+    LoginRewardDay(day: 7, rewardStudyPoints: 25, isGift: true),
   ],
 );

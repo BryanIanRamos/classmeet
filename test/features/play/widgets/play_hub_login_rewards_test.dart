@@ -42,7 +42,7 @@ LoginRewardWeek _week(int claimed, {int? currentDay, int length = 7}) =>
           LoginRewardDay(
             day: d,
             isClaimed: d <= claimed,
-            rewardTalons: d,
+            rewardStudyPoints: d,
             isGift: d == length,
           ),
       ],
@@ -252,13 +252,20 @@ void main() {
     });
 
     test('a screen reader hears a claimed day, or what a day will bring', () {
-      const claimed = LoginRewardDay(day: 1, isClaimed: true, rewardTalons: 1);
-      const next = LoginRewardDay(day: 4, rewardTalons: 2);
-      const one = LoginRewardDay(day: 5, rewardTalons: 1);
+      const claimed = LoginRewardDay(
+        day: 1,
+        isClaimed: true,
+        rewardStudyPoints: 5,
+      );
+      const next = LoginRewardDay(day: 4, rewardStudyPoints: 10);
+      const one = LoginRewardDay(day: 5, rewardStudyPoints: 1);
       const none = LoginRewardDay(day: 6);
       expect(PlayHubLoginRewards.semanticLabelOf(claimed), 'Day 1, claimed');
-      expect(PlayHubLoginRewards.semanticLabelOf(next), 'Day 4, 2 talons');
-      expect(PlayHubLoginRewards.semanticLabelOf(one), 'Day 5, 1 talon');
+      expect(
+        PlayHubLoginRewards.semanticLabelOf(next),
+        'Day 4, 10 study points',
+      );
+      expect(PlayHubLoginRewards.semanticLabelOf(one), 'Day 5, 1 study point');
       expect(PlayHubLoginRewards.semanticLabelOf(none), 'Day 6');
     });
 

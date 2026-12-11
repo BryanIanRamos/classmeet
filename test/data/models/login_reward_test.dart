@@ -6,15 +6,18 @@ void main() {
     const d = LoginRewardDay(
       day: 7,
       isClaimed: true,
-      rewardTalons: 5,
+      rewardStudyPoints: 5,
       isGift: true,
     );
     final c = d.copyWith();
-    expect([c.day, c.isClaimed, c.rewardTalons, c.isGift], [7, true, 5, true]);
+    expect(
+      [c.day, c.isClaimed, c.rewardStudyPoints, c.isGift],
+      [7, true, 5, true],
+    );
     final e = d.copyWith(isClaimed: false);
     expect(e.isClaimed, isFalse);
     expect(e.day, 7);
-    expect(const LoginRewardDay(day: 1).rewardTalons, 0);
+    expect(const LoginRewardDay(day: 1).rewardStudyPoints, 0);
   });
 
   test('LoginRewardWeek', () {

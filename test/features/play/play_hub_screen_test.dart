@@ -46,7 +46,7 @@ LoginRewardWeek _week(int claimed, {int? today}) => LoginRewardWeek(
       LoginRewardDay(
         day: d,
         isClaimed: d <= claimed,
-        rewardTalons: d,
+        rewardStudyPoints: d,
         isGift: d == 7,
       ),
   ],
@@ -70,7 +70,7 @@ void main() {
       expect(find.text('Keep practicing!'), findsOneWidget);
       expect(find.text('Talon credits'), findsOneWidget);
       expect(find.text('24'), findsOneWidget);
-      expect(find.text('Earn more by studying'), findsOneWidget);
+      expect(find.text('For AI features'), findsOneWidget);
 
       // The login rewards: day 3 of 7 with three claimed.
       expect(find.text('Daily login rewards'), findsOneWidget);

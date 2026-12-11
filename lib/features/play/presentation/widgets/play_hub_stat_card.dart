@@ -20,12 +20,14 @@ enum PlayHubStatTone {
     AppImages.playCardPoints,
   ),
 
-  /// "Talon credits": Talon-300 fill and border, the coins.
+  /// "Talon credits": Talon-300 fill and border, the coins. The design's
+  /// "Earn more by studying" became "For AI features": Talons are paid only
+  /// (D-33).
   talons(
     AppColors.talon300,
     AppIcons.coins,
     'Talon credits',
-    'Earn more by studying',
+    'For AI features',
     AppImages.playCardTalons,
   );
 

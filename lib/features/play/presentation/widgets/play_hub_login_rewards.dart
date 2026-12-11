@@ -86,8 +86,8 @@ class PlayHubLoginRewards extends StatelessWidget {
   static String semanticLabelOf(LoginRewardDay day) {
     final name = PlayHubRewardDay.labelFor(day.day);
     if (day.isClaimed) return '$name, claimed';
-    if (day.rewardTalons > 0) {
-      return '$name, ${countNoun(day.rewardTalons, 'talon')}';
+    if (day.rewardStudyPoints > 0) {
+      return '$name, ${countNoun(day.rewardStudyPoints, 'study point')}';
     }
     return name;
   }

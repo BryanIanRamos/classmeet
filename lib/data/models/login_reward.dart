@@ -3,25 +3,27 @@ final class LoginRewardDay {
   const LoginRewardDay({
     required this.day,
     this.isClaimed = false,
-    this.rewardTalons = 0,
+    this.rewardStudyPoints = 0,
     this.isGift = false,
   });
 
   /// 1..7.
   final int day;
   final bool isClaimed;
-  final int rewardTalons;
+
+  /// Study points the day brings. Never Talons: those are paid only (D-33).
+  final int rewardStudyPoints;
   final bool isGift;
 
   LoginRewardDay copyWith({
     int? day,
     bool? isClaimed,
-    int? rewardTalons,
+    int? rewardStudyPoints,
     bool? isGift,
   }) => LoginRewardDay(
     day: day ?? this.day,
     isClaimed: isClaimed ?? this.isClaimed,
-    rewardTalons: rewardTalons ?? this.rewardTalons,
+    rewardStudyPoints: rewardStudyPoints ?? this.rewardStudyPoints,
     isGift: isGift ?? this.isGift,
   );
 }
