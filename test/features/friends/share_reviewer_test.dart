@@ -1,8 +1,10 @@
 import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/data/fakes/samples/people_samples.dart';
 import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/features/friends/application/sharing_providers.dart';
 import 'package:classmeet/features/friends/presentation/widgets/share_sheet.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
+import 'package:classmeet/features/study/presentation/widgets/reader_owner_credit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,6 +79,25 @@ void main() {
       await _openReader(tester, 'data-structures-algorithms');
       expect(find.text('Data Structures and Algorithms'), findsWidgets);
       expect(find.byKey(ReaderScreen.shareKey), findsNothing);
+    });
+
+    testWidgets("the reader credits someone else's reviewer", (tester) async {
+      await _openReader(tester, 'data-structures-algorithms');
+      expect(find.byType(ReaderOwnerCredit), findsOneWidget);
+      expect(find.text(ReaderOwnerCredit.labelOf('Ara Matias')), findsOne);
+      await _tapVisible(tester, find.byType(ReaderOwnerCredit));
+      expect(stubOf('person $araMatiasId'), findsOneWidget);
+    });
+
+    testWidgets("the student's own reviewer has no credit", (tester) async {
+      await _openReader(tester, _shared);
+      expect(find.byType(ReaderOwnerCredit), findsNothing);
+    });
+
+    testWidgets('a class reviewer credits its teacher', (tester) async {
+      await _openReader(tester, 'week-3', size: const Size(360, 640));
+      expect(find.text('By Prof. Rhea Santos'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the sheet: card, access, no quiz-only toggles', (

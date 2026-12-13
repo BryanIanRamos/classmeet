@@ -19,6 +19,7 @@ import '../../../friends/presentation/widgets/share_sheet.dart';
 import '../../application/reader_controller.dart';
 import '../widgets/explain_sheet.dart';
 import '../widgets/reader_listen_view.dart';
+import '../widgets/reader_owner_credit.dart';
 import '../widgets/reader_read_view.dart';
 import '../widgets/reader_title_block.dart';
 import '../widgets/reader_visual_view.dart';
@@ -57,7 +58,9 @@ enum ReaderMode {
 /// highlight.
 ///
 /// A reviewer the student made has a share action on the bar (D-35): it
-/// opens "Share reviewer" ([ShareSheet]); others' reviewers have none.
+/// opens "Share reviewer" ([ShareSheet]); others' reviewers have none, and
+/// credit their maker under the title block instead ("By Ara Matias",
+/// [ReaderOwnerCredit], → their profile).
 ///
 /// Loading shows a loader; a failed load (or an unknown material) an
 /// [ErrorState] whose retry loads it again.
@@ -171,6 +174,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             subtitle: state.classLabel,
             readFraction: state.readFraction,
           ),
+          if ((state.material.ownerId, state.material.createdBy) case (
+            final ownerId?,
+            final name?,
+          ))
+            ReaderOwnerCredit(ownerId: ownerId, ownerName: name),
           const SizedBox(height: _blockGap),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: _tabRowPadding),

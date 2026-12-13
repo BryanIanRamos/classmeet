@@ -296,6 +296,30 @@ class DevCatalog extends StatelessWidget {
       'Semester Rush: a quiz too small to play',
       Routes.semesterRush('ite13-quiz-4'),
     ),
+    (
+      'Share and follow (D-35): share your reviewer from the reader',
+      Routes.reader('data-structure-reviewer'),
+    ),
+    (
+      'Share and follow: your reviewer link as friends see it',
+      Routes.sharedLink('R4DS'),
+    ),
+    (
+      'Share and follow: a reviewer link by Ara Matias, with Follow',
+      Routes.sharedLink('R7DA'),
+    ),
+    (
+      'Share and follow: Joshua Bete, not followed yet',
+      Routes.person('joshua-bete'),
+    ),
+    (
+      'Share and follow: whom Ara Matias follows, to follow them too',
+      Routes.personFollowing('ara-matias'),
+    ),
+    (
+      'Share and follow: a reviewer by someone else credits them',
+      Routes.reader('data-structures-algorithms'),
+    ),
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
