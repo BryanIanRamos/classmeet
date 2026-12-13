@@ -238,7 +238,7 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
         key: ShareQuizSheet.challengeKey,
         label: best == null
             ? ShareQuizSheet.challengeOffLabel
-            : ShareQuizSheet.challengeLabelOf(best, settings.questionCount),
+            : ShareQuizSheet.challengeLabelOf(best, settings.itemCount),
         note: best == null ? ShareQuizSheet.challengeOffNote : null,
         value: best != null && settings.challengeMode,
         onChanged: best == null

@@ -36,6 +36,7 @@ final class StudyMaterial {
     this.readDone = 0,
     this.readTotal = 0,
     this.createdBy,
+    this.ownerId,
     required this.createdAt,
     this.sizeBytes,
     this.isDownloaded = false,
@@ -60,6 +61,10 @@ final class StudyMaterial {
   final int readDone;
   final int readTotal;
   final String? createdBy;
+
+  /// Who made it, when someone else did: the reader credits them and opens
+  /// their profile (D-35). Null for the student's own.
+  final String? ownerId;
   final DateTime createdAt;
   final int? sizeBytes;
   final bool isDownloaded;
@@ -86,6 +91,7 @@ final class StudyMaterial {
     int? readDone,
     int? readTotal,
     String? createdBy,
+    String? ownerId,
     DateTime? createdAt,
     int? sizeBytes,
     bool? isDownloaded,
@@ -103,6 +109,7 @@ final class StudyMaterial {
     readDone: readDone ?? this.readDone,
     readTotal: readTotal ?? this.readTotal,
     createdBy: createdBy ?? this.createdBy,
+    ownerId: ownerId ?? this.ownerId,
     createdAt: createdAt ?? this.createdAt,
     sizeBytes: sizeBytes ?? this.sizeBytes,
     isDownloaded: isDownloaded ?? this.isDownloaded,

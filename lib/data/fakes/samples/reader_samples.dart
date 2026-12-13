@@ -151,6 +151,56 @@ const sampleSections = <String, List<ReaderSection>>{
       ],
     ),
   ],
+  // Shared by other students (D-35): Ara Matias and Joshua Bete.
+  'data-structures-algorithms': [
+    ReaderSection(
+      id: 'data-structures-algorithms-1',
+      materialId: 'data-structures-algorithms',
+      number: '1.1',
+      title: 'What an algorithm is',
+      paragraphs: [
+        'An algorithm is a finite list of steps that solves a problem, such '
+            'as sorting a list or finding an item in it.',
+        'Its efficiency is described with Big-O notation: a linear search '
+            'is O(n), while a binary search on a sorted list is O(log n).',
+      ],
+    ),
+    ReaderSection(
+      id: 'data-structures-algorithms-2',
+      materialId: 'data-structures-algorithms',
+      number: '1.2',
+      title: 'Trees and graphs',
+      paragraphs: [
+        'A tree is a hierarchy of nodes with one root; each node has at '
+            'most one parent.',
+        'A graph is a set of nodes joined by edges, with no root and '
+            'possibly cycles, like a map of roads between towns.',
+      ],
+    ),
+  ],
+  'visual-computing-fundamentals': [
+    ReaderSection(
+      id: 'visual-computing-fundamentals-1',
+      materialId: 'visual-computing-fundamentals',
+      number: '1.1',
+      title: 'Pixels and resolution',
+      paragraphs: [
+        'A digital image is a grid of pixels; each pixel holds one colour.',
+        'Resolution is the number of pixels across and down: more pixels '
+            'show more detail but take more memory.',
+      ],
+    ),
+    ReaderSection(
+      id: 'visual-computing-fundamentals-2',
+      materialId: 'visual-computing-fundamentals',
+      number: '1.2',
+      title: 'Colour models',
+      paragraphs: [
+        'Screens mix red, green and blue light (RGB); printers mix cyan, '
+            'magenta, yellow and black ink (CMYK).',
+      ],
+    ),
+  ],
 };
 
 /// CS10: the week-1 reviewer's summary.
@@ -205,6 +255,8 @@ const sampleMaterialLabels = <String, String>{
   'week-4': 'Week 4: Software',
   'data-structure-reviewer': 'Data Structure',
   'data-structures-reviewer': 'Data Structures',
+  'data-structures-algorithms': 'Data Structures and Algorithms',
+  'visual-computing-fundamentals': 'Visual Computing Fundamentals',
 };
 
 /// The text a [Highlight]'s `start`/`end` index into: the section's

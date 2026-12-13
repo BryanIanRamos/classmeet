@@ -1,22 +1,34 @@
-/// Sharing (v2 Classes and friends, CF10, CF14–CF16): what others shared
-/// with the student, how the student shares a quiz, a shared link's preview
-/// and the stats of a quiz the student made.
+/// Sharing (v2 Classes and friends, CF10, CF14–CF16; reviewers and owners
+/// D-35): what others shared with the student, how the student shares a
+/// quiz or reviewer, a shared link's preview and the stats of a quiz the
+/// student made.
 library;
+
+import 'people.dart';
 
 /// What kind of material was shared; the chips of CF10.
 enum SharedKind {
-  quiz('Quiz', 'Quizzes'),
-  reviewer('Reviewer', 'Reviewers'),
-  flashcards('Flashcards', 'Flashcards');
+  quiz('Quiz', 'Quizzes', 'question', 'q'),
+  reviewer('Reviewer', 'Reviewers', 'page', 'r'),
+  flashcards('Flashcards', 'Flashcards', 'card', 'f');
 
-  const SharedKind(this.label, this.plural);
+  const SharedKind(this.label, this.plural, this.unit, this.linkPath);
 
   /// "Quiz from Ara".
   final String label;
 
   /// The filter chip: "Quizzes".
   final String plural;
+
+  /// What its item count counts: "20 questions", "12 pages", "24 cards".
+  final String unit;
+
+  /// The link's path: "classmeet.app/q/7HX2", "classmeet.app/r/R4DS".
+  final String linkPath;
 }
+
+/// The code at the end of a share link: "7HX2" for "classmeet.app/q/7HX2".
+String shareCodeOf(String link) => link.split('/').last;
 
 /// Who can open a shared quiz, from least to most (CF14 "Who can access").
 enum ShareAccess {
@@ -120,13 +132,14 @@ final class SharedItem {
   );
 }
 
-/// How the student shares one of their quizzes (CF14).
+/// How the student shares one of their quizzes (CF14) or reviewers (D-35).
 final class ShareSettings {
   const ShareSettings({
-    required this.quizId,
+    required this.itemId,
+    this.kind = SharedKind.quiz,
     required this.title,
     required this.classCode,
-    required this.questionCount,
+    required this.itemCount,
     required this.author,
     required this.link,
     this.access = ShareAccess.private,
@@ -135,12 +148,16 @@ final class ShareSettings {
     this.bestCorrect,
   });
 
-  final String quizId;
+  /// The quiz or reviewer.
+  final String itemId;
+  final SharedKind kind;
   final String title;
 
   /// "ITE13".
   final String classCode;
-  final int questionCount;
+
+  /// Questions of a quiz, pages of a reviewer ([SharedKind.unit]).
+  final int itemCount;
 
   /// "by Bryan".
   final String author;
@@ -148,19 +165,22 @@ final class ShareSettings {
   /// "classmeet.app/q/7HX2".
   final String link;
   final ShareAccess access;
+
+  /// Quizzes only.
   final bool showRanking;
 
-  /// "Challenge mode: share my 17/20".
+  /// "Challenge mode: share my 17/20"; quizzes only.
   final bool challengeMode;
 
   /// The student's best score; null before a first play (no challenge).
   final int? bestCorrect;
 
   ShareSettings copyWith({
-    String? quizId,
+    String? itemId,
+    SharedKind? kind,
     String? title,
     String? classCode,
-    int? questionCount,
+    int? itemCount,
     String? author,
     String? link,
     ShareAccess? access,
@@ -168,10 +188,11 @@ final class ShareSettings {
     bool? challengeMode,
     int? bestCorrect,
   }) => ShareSettings(
-    quizId: quizId ?? this.quizId,
+    itemId: itemId ?? this.itemId,
+    kind: kind ?? this.kind,
     title: title ?? this.title,
     classCode: classCode ?? this.classCode,
-    questionCount: questionCount ?? this.questionCount,
+    itemCount: itemCount ?? this.itemCount,
     author: author ?? this.author,
     link: link ?? this.link,
     access: access ?? this.access,
@@ -214,15 +235,18 @@ final class LinkPlayer {
   );
 }
 
-/// What a shared quiz link shows (CF15, in the app only: INC-53).
+/// What a shared quiz or reviewer link shows (CF15, in the app only:
+/// INC-53; reviewers and the owner D-35).
 final class SharedLinkPreview {
   const SharedLinkPreview({
     required this.code,
     required this.link,
-    required this.sharer,
-    required this.quizId,
+    required this.owner,
+    this.kind = SharedKind.quiz,
+    required this.itemId,
     required this.title,
-    required this.questionCount,
+    required this.itemCount,
+    this.classCode = '',
     this.scoreToBeat,
     this.topPlayers = const [],
   });
@@ -233,11 +257,20 @@ final class SharedLinkPreview {
   /// "classmeet.app/q/7HX2".
   final String link;
 
-  /// "Bryan challenged you".
-  final String sharer;
-  final String quizId;
+  /// Who made and shared it: "Bryan challenged you", and the card that
+  /// credits them.
+  final PersonBrief owner;
+  final SharedKind kind;
+
+  /// The quiz or reviewer it opens.
+  final String itemId;
   final String title;
-  final int questionCount;
+
+  /// Questions of a quiz, pages of a reviewer ([SharedKind.unit]).
+  final int itemCount;
+
+  /// "CSC126"; empty when it belongs to no class.
+  final String classCode;
 
   /// "score to beat: 17/20"; null without challenge mode.
   final int? scoreToBeat;
@@ -248,19 +281,23 @@ final class SharedLinkPreview {
   SharedLinkPreview copyWith({
     String? code,
     String? link,
-    String? sharer,
-    String? quizId,
+    PersonBrief? owner,
+    SharedKind? kind,
+    String? itemId,
     String? title,
-    int? questionCount,
+    int? itemCount,
+    String? classCode,
     int? scoreToBeat,
     List<LinkPlayer>? topPlayers,
   }) => SharedLinkPreview(
     code: code ?? this.code,
     link: link ?? this.link,
-    sharer: sharer ?? this.sharer,
-    quizId: quizId ?? this.quizId,
+    owner: owner ?? this.owner,
+    kind: kind ?? this.kind,
+    itemId: itemId ?? this.itemId,
     title: title ?? this.title,
-    questionCount: questionCount ?? this.questionCount,
+    itemCount: itemCount ?? this.itemCount,
+    classCode: classCode ?? this.classCode,
     scoreToBeat: scoreToBeat ?? this.scoreToBeat,
     topPlayers: topPlayers ?? this.topPlayers,
   );

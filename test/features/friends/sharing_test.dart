@@ -8,6 +8,7 @@ import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
+import 'package:classmeet/data/models/people.dart';
 import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/features/friends/application/sharing_providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
@@ -471,10 +472,10 @@ void main() {
           const SharedLinkPreview(
             code: 'X',
             link: 'x',
-            sharer: 'Ara',
-            quizId: 'q',
+            owner: PersonBrief(id: 'a', name: 'Ara', handle: '@ara'),
+            itemId: 'q',
             title: 'T',
-            questionCount: 1,
+            itemCount: 1,
           ),
         ),
         '1 question',

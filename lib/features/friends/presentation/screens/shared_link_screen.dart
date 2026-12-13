@@ -57,14 +57,13 @@ class SharedLinkScreen extends ConsumerStatefulWidget {
 
   /// "Bryan challenged you: Intro to Computing Quiz".
   static String titleOf(SharedLinkPreview p) => p.scoreToBeat == null
-      ? '${p.sharer} shared a quiz: ${p.title}'
-      : '${p.sharer} challenged you: ${p.title}';
+      ? '${p.owner.name} shared a quiz: ${p.title}'
+      : '${p.owner.name} challenged you: ${p.title}';
 
   /// "20 questions · score to beat: 17/20".
   static String lineOf(SharedLinkPreview p) => [
-    countNoun(p.questionCount, 'question'),
-    if (p.scoreToBeat case final best?)
-      'score to beat: $best/${p.questionCount}',
+    countNoun(p.itemCount, 'question'),
+    if (p.scoreToBeat case final best?) 'score to beat: $best/${p.itemCount}',
   ].join(' · ');
 
   @override
@@ -166,7 +165,7 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
       AppButton(
         label: SharedLinkScreen.playLabel,
         expand: true,
-        onPressed: () => context.push(Routes.quizSetup(preview.quizId)),
+        onPressed: () => context.push(Routes.quizSetup(preview.itemId)),
       ),
       AppButton(
         label: SharedLinkScreen.getAppLabel,

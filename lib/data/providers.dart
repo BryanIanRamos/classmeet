@@ -25,6 +25,7 @@ import 'fakes/fake_leaderboard_repository.dart';
 import 'fakes/fake_material_repository.dart';
 import 'fakes/fake_mistake_repository.dart';
 import 'fakes/fake_notification_repository.dart';
+import 'fakes/fake_people_repository.dart';
 import 'fakes/fake_profile_repository.dart';
 import 'fakes/fake_quest_repository.dart';
 import 'fakes/fake_quiz_repository.dart';
@@ -53,6 +54,7 @@ import 'repositories/leaderboard_repository.dart';
 import 'repositories/material_repository.dart';
 import 'repositories/mistake_repository.dart';
 import 'repositories/notification_repository.dart';
+import 'repositories/people_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/quest_repository.dart';
 import 'repositories/quiz_repository.dart';
@@ -165,6 +167,11 @@ final groupRepositoryProvider = Provider<GroupRepository>(
 );
 final sharingRepositoryProvider = Provider<SharingRepository>(
   (ref) => FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref)),
+);
+
+/// Public profiles and following (D-35).
+final peopleRepositoryProvider = Provider<PeopleRepository>(
+  (ref) => FakePeopleRepository(_fakeConfig(ref)),
 );
 
 // Study. The AI fake spends talons from the shared wallet.

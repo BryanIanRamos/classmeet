@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_sharing_repository.dart';
+import 'package:classmeet/data/fakes/samples/people_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
 import 'package:classmeet/data/models/sharing.dart';
@@ -43,7 +44,8 @@ void main() {
     final settings = await repo.fetchShareSettings(sampleQuizId);
     expect(settings.title, 'Intro to Computing Quiz');
     expect(settings.classCode, 'ITE13');
-    expect(settings.questionCount, 20);
+    expect(settings.itemCount, 20);
+    expect(settings.kind, SharedKind.quiz);
     expect(settings.author, 'Bryan');
     expect(settings.link, 'classmeet.app/q/7HX2');
     expect(settings.access, ShareAccess.link);
@@ -61,9 +63,12 @@ void main() {
 
   test('saving settings shapes the link preview', () async {
     var preview = await repo.fetchLinkPreview('7hx2');
-    expect(preview.sharer, 'Bryan');
+    expect(preview.owner.name, 'Bryan');
+    expect(preview.owner.isMe, isTrue);
+    expect(preview.kind, SharedKind.quiz);
+    expect(preview.itemId, sampleQuizId);
     expect(preview.title, 'Intro to Computing Quiz');
-    expect(preview.questionCount, 20);
+    expect(preview.itemCount, 20);
     expect(preview.scoreToBeat, 17);
     expect(preview.topPlayers.map((p) => (p.rank, p.name, p.correct)), [
       (1, 'Ara Dela Cruz', 19),
@@ -90,6 +95,66 @@ void main() {
       () => repo.fetchLinkPreview('NOPE'),
       throwsA(isA<RepositoryException>()),
     );
+  });
+
+  test('reviewers: the student\'s two, by link and private', () async {
+    final shared = await repo.fetchShareSettings('data-structure-reviewer');
+    expect(shared.kind, SharedKind.reviewer);
+    expect(shared.link, 'classmeet.app/r/R4DS');
+    expect(shared.access, ShareAccess.link);
+    expect(shared.itemCount, 8);
+    final private = await repo.fetchShareSettings('data-structures-reviewer');
+    expect(private.access, ShareAccess.private);
+
+    final preview = await repo.fetchLinkPreview('r4ds');
+    expect(preview.kind, SharedKind.reviewer);
+    expect(preview.itemId, 'data-structure-reviewer');
+    expect(preview.link, 'classmeet.app/r/R4DS');
+    expect(preview.classCode, 'CSC126');
+    expect(preview.owner.isMe, isTrue);
+    expect(preview.scoreToBeat, isNull);
+    expect(preview.topPlayers, isEmpty);
+    expect(
+      () => repo.fetchLinkPreview('R9DS'),
+      throwsA(isA<RepositoryException>()),
+    );
+
+    await repo.saveShareSettings(private.copyWith(access: ShareAccess.copy));
+    expect((await repo.fetchLinkPreview('R9DS')).title, private.title);
+  });
+
+  test('a reviewer never ranks, challenges or has stats', () async {
+    final reviewer = await repo.fetchShareSettings('data-structure-reviewer');
+    for (final bad in [
+      reviewer.copyWith(showRanking: true),
+      reviewer.copyWith(challengeMode: true, bestCorrect: 3),
+      reviewer.copyWith(kind: SharedKind.quiz),
+    ]) {
+      expect(
+        () => repo.saveShareSettings(bad),
+        throwsA(isA<RepositoryException>()),
+      );
+    }
+    expect(
+      () => repo.fetchCreatorStats('data-structure-reviewer'),
+      throwsA(isA<RepositoryException>()),
+    );
+  });
+
+  test("others' links credit their owner", () async {
+    final preview = await repo.fetchLinkPreview('R7DA');
+    expect(preview.kind, SharedKind.reviewer);
+    expect(preview.itemId, 'data-structures-algorithms');
+    expect(preview.link, 'classmeet.app/r/R7DA');
+    expect(preview.owner.id, araMatiasId);
+    expect(preview.owner.name, 'Ara Matias');
+    expect(preview.owner.handle, '@ara.m');
+    expect(preview.owner.caption, 'BSCS 3A · CSU');
+    expect(preview.owner.isMe, isFalse);
+    for (final work in sampleSharedWorks) {
+      final p = await repo.fetchLinkPreview(work.code);
+      expect((p.owner.id, p.itemId), (work.ownerId, work.itemId));
+    }
   });
 
   test('a challenge needs a best score', () async {

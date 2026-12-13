@@ -4,8 +4,13 @@ import 'quiz_samples.dart';
 /// The code of the sample quiz's link ("classmeet.app/q/7HX2").
 const sampleShareCode = '7HX2';
 
-/// The link with [code].
-String shareLinkOf(String code) => 'classmeet.app/q/$code';
+/// The link with [code]: "classmeet.app/q/7HX2" for a quiz,
+/// "classmeet.app/r/R4DS" for a reviewer.
+String shareLinkOf(String code, {SharedKind kind = SharedKind.quiz}) =>
+    'classmeet.app/${kind.linkPath}/$code';
+
+/// The code of the student's Data Structure reviewer's link.
+const sampleReviewerShareCode = 'R4DS';
 
 /// CF10, newest first. Only the challenge and "Week 3: Hardware" open
 /// something on this device (GAP-68).
@@ -57,10 +62,10 @@ List<SharedItem> sharedWithMeSample(DateTime now) => [
 /// sample "Intro to Computing Quiz", INC-5): shared by link, ranking and
 /// challenge on, best 17/20 (its 85%).
 final sampleShareSettings = ShareSettings(
-  quizId: sampleQuizId,
+  itemId: sampleQuizId,
   title: sampleIntroComputingQuiz.title,
   classCode: sampleIntroComputingQuiz.classCode,
-  questionCount: sampleIntroComputingQuiz.questionCount,
+  itemCount: sampleIntroComputingQuiz.questionCount,
   author: 'Bryan',
   link: shareLinkOf(sampleShareCode),
   access: ShareAccess.link,
@@ -75,12 +80,34 @@ final sampleShareSettings = ShareSettings(
 
 /// The AI-generated quiz, not shared yet and never played.
 final numberSystemsShareSettings = ShareSettings(
-  quizId: numberSystemsQuizId,
+  itemId: numberSystemsQuizId,
   title: sampleNumberSystemsQuiz.title,
   classCode: sampleNumberSystemsQuiz.classCode,
-  questionCount: sampleNumberSystemsQuiz.questionCount,
+  itemCount: sampleNumberSystemsQuiz.questionCount,
   author: 'Bryan',
   link: shareLinkOf('N5S2'),
+);
+
+/// The student's own reviewers (D-35): "Data Structure Reviewer" shared by
+/// link, "Data Structures Reviewer" still private.
+final sampleReviewerShareSettings = ShareSettings(
+  itemId: 'data-structure-reviewer',
+  kind: SharedKind.reviewer,
+  title: 'Data Structure Reviewer',
+  classCode: 'CSC126',
+  itemCount: 8,
+  author: 'Bryan',
+  link: shareLinkOf(sampleReviewerShareCode, kind: SharedKind.reviewer),
+  access: ShareAccess.link,
+);
+final privateReviewerShareSettings = ShareSettings(
+  itemId: 'data-structures-reviewer',
+  kind: SharedKind.reviewer,
+  title: 'Data Structures Reviewer',
+  classCode: 'CSC126',
+  itemCount: 12,
+  author: 'Bryan',
+  link: shareLinkOf('R9DS', kind: SharedKind.reviewer),
 );
 
 /// CF15's "Top players": the sample student ties Owl_2209 on score and

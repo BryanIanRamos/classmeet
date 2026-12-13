@@ -10,15 +10,16 @@ final sharedWithMeProvider = FutureProvider.autoDispose<List<SharedItem>>(
   (ref) => ref.watch(sharingRepositoryProvider).fetchSharedWithMe(),
 );
 
-/// How the student's quiz is shared (CF14). Fails for a quiz the student
-/// didn't make, so the share action only shows once this has a value.
+/// How the student's quiz (CF14) or reviewer (D-35) is shared, by its id.
+/// Fails for one the student didn't make, so the share action only shows
+/// once this has a value.
 final shareSettingsProvider = FutureProvider.autoDispose
     .family<ShareSettings, String>(
-      (ref, quizId) =>
-          ref.watch(sharingRepositoryProvider).fetchShareSettings(quizId),
+      (ref, itemId) =>
+          ref.watch(sharingRepositoryProvider).fetchShareSettings(itemId),
     );
 
-/// What a shared quiz link shows (CF15), by its code.
+/// What a shared quiz or reviewer link shows (CF15, D-35), by its code.
 final linkPreviewProvider = FutureProvider.autoDispose
     .family<SharedLinkPreview, String>(
       (ref, code) =>
@@ -71,19 +72,27 @@ String sharedLineOf(SharedItem item, DateTime now) {
 List<SharedItem> sharedOfKind(List<SharedItem> items, SharedKind? kind) =>
     kind == null ? items : [...items.where((i) => i.kind == kind)];
 
-/// CF14's card line: "ITE13 · 20 items · by Bryan".
-String shareCaptionOf(ShareSettings s) =>
-    '${s.classCode} · ${countNoun(s.questionCount, 'item')} · by ${s.author}';
+/// CF14's card line: "ITE13 · 20 items · by Bryan" for a quiz, "CSC126 ·
+/// 8 pages · by Bryan" for a reviewer.
+String shareCaptionOf(ShareSettings s) {
+  final unit = s.kind == SharedKind.quiz ? 'item' : s.kind.unit;
+  return [
+    if (s.classCode.isNotEmpty) s.classCode,
+    countNoun(s.itemCount, unit),
+    'by ${s.author}',
+  ].join(' · ');
+}
 
-/// The message "Messenger" copies: the quiz, the score to beat when
-/// challenge mode is on, and the link.
+/// The message "Messenger" copies: the quiz with the score to beat when
+/// challenge mode is on, or the reviewer, and the link.
 String shareMessageOf(ShareSettings s) {
+  if (s.kind != SharedKind.quiz) {
+    return 'Read my ${s.kind.label.toLowerCase()} "${s.title}" on '
+        'ClassMeet. ${s.link}';
+  }
   final best = s.bestCorrect;
   final challenge = s.challengeMode && best != null
-      ? ' Can you beat my $best/${s.questionCount}?'
+      ? ' Can you beat my $best/${s.itemCount}?'
       : '';
   return 'Try my quiz "${s.title}" on ClassMeet.$challenge ${s.link}';
 }
-
-/// The code at the end of a share link: "7HX2" for "classmeet.app/q/7HX2".
-String shareCodeOf(String link) => link.split('/').last;

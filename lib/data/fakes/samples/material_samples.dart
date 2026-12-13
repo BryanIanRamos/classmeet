@@ -1,5 +1,6 @@
 import '../../models/material.dart';
 import 'classroom_samples.dart';
+import 'people_samples.dart';
 
 const _mb = 1024 * 1024;
 
@@ -26,6 +27,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       readDone: 40,
       readTotal: 100,
       createdBy: 'Prof. Rhea Santos',
+      ownerId: rheaSantosId,
       createdAt: ago(21),
       sizeBytes: 6 * _mb,
     ),
@@ -38,6 +40,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       source: MaterialSource.photo,
       sourceNote: 'OCR',
       createdBy: 'Prof. Rhea Santos',
+      ownerId: rheaSantosId,
       createdAt: ago(14),
       sizeBytes: 2 * _mb,
     ),
@@ -50,6 +53,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       source: MaterialSource.powerPoint,
       pagesOrSlides: 24,
       createdBy: 'Prof. Rhea Santos',
+      ownerId: rheaSantosId,
       createdAt: ago(10),
       sizeBytes: 9 * _mb,
     ),
@@ -62,6 +66,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       source: MaterialSource.word,
       pagesOrSlides: 12,
       createdBy: 'Prof. Rhea Santos',
+      ownerId: rheaSantosId,
       createdAt: ago(8),
       sizeBytes: 3 * _mb,
     ),
@@ -125,6 +130,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       kind: MaterialKind.reviewer,
       source: MaterialSource.pdf,
       createdBy: 'Ara Matias',
+      ownerId: araMatiasId,
       createdAt: ago(30),
       sizeBytes: 8 * _mb,
     ),
@@ -136,6 +142,7 @@ List<StudyMaterial> sampleMaterials(DateTime now) {
       source: MaterialSource.powerPoint,
       pagesOrSlides: 32,
       createdBy: 'Joshua Bete',
+      ownerId: joshuaBeteId,
       createdAt: ago(25),
       sizeBytes: 11 * _mb,
     ),
@@ -198,6 +205,7 @@ List<StudyMaterial> classReviewerMaterials(DateTime now) => [
     kind: MaterialKind.reviewer,
     source: MaterialSource.pdf,
     createdBy: 'Prof. Rhea Santos',
+    ownerId: rheaSantosId,
     createdAt: now.subtract(const Duration(hours: 2)),
   ),
 ];
