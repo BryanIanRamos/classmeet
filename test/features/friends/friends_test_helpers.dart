@@ -23,6 +23,7 @@ import 'package:classmeet/features/friends/presentation/screens/friend_requests_
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_thread_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/person_profile_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/battle_lobby_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
@@ -219,6 +220,7 @@ Future<GoRouter> pumpFriends(
   bool realSetup = false,
   bool realLobby = false,
   bool realReader = false,
+  bool realPerson = false,
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
   double textScale = 1,
@@ -251,8 +253,16 @@ Future<GoRouter> pumpFriends(
       ),
       GoRoute(
         path: '/friends/person/:personId',
-        builder: (_, state) =>
-            RouteStub('person ${state.pathParameters['personId']}'),
+        builder: (_, state) => realPerson
+            ? PersonProfileScreen(personId: state.pathParameters['personId']!)
+            : RouteStub('person ${state.pathParameters['personId']}'),
+      ),
+      GoRoute(
+        path: '/friends/person/:personId/:list',
+        builder: (_, state) => RouteStub(
+          '${state.pathParameters['list']} of '
+          '${state.pathParameters['personId']}',
+        ),
       ),
       GoRoute(
         path: Routes.profile,

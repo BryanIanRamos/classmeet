@@ -8,9 +8,10 @@ import 'presentation/screens/friend_requests_screen.dart';
 import 'presentation/screens/friends_screen.dart';
 import 'presentation/screens/group_room_screen.dart';
 import 'presentation/screens/group_thread_screen.dart';
+import 'presentation/screens/person_profile_screen.dart';
 import 'presentation/screens/shared_link_screen.dart';
 
-/// The Friends tab (v2 CF8–CF12, CF15, CF16): the tab root with its lists
+/// The Friends tab (v2 CF8–CF12, CF15, CF16; people D-35): the tab root with its lists
 /// by `?tab=`, and the full-screen flows on the root navigator (no bottom
 /// nav).
 final friendsBranch = StatefulShellBranch(
@@ -36,12 +37,11 @@ final friendsBranch = StatefulShellBranch(
           builder: (_, state) =>
               SharedLinkScreen(code: state.pathParameters['code']!),
         ),
-        // The person page comes with 28.4 (D-35).
-        comingSoonRoute(
-          'person/:personId',
-          title: 'Profile',
-          gapId: 'D-35',
+        GoRoute(
+          path: 'person/:personId',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              PersonProfileScreen(personId: state.pathParameters['personId']!),
         ),
         GoRoute(
           path: 'insights/:quizId',
