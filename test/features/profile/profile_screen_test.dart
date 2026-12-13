@@ -10,6 +10,9 @@ import 'package:classmeet/data/models/profile.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:classmeet/features/friends/presentation/screens/follow_list_screen.dart';
+import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
+import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
 import 'package:flutter/material.dart';
@@ -165,6 +168,22 @@ void main() {
   });
 
   group('ProfileScreen (PP1): actions', () {
+    testWidgets('the follow counts open the student\'s lists (D-35)', (
+      tester,
+    ) async {
+      await _open(tester);
+      expect(find.text('5 followers'), findsOneWidget);
+      expect(find.text('3 following'), findsOneWidget);
+      await _tap(tester, find.byKey(FollowCountsLine.followersKey));
+      expect(location(tester), Routes.personFollowers(sampleUser.id));
+      expect(find.byType(FollowListScreen), findsOneWidget);
+      expect(find.text('Mika Ramos'), findsOneWidget);
+      // Follow back someone who follows the student.
+      await _tap(tester, find.byKey(FollowButton.keyOf('mika-ramos')));
+      await _tap(tester, _back);
+      expect(find.text('4 following'), findsOneWidget);
+    });
+
     testWidgets('the gear opens Settings', (tester) async {
       await _open(tester);
       await _tap(tester, _gear);

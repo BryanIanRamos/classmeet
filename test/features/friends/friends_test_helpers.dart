@@ -19,6 +19,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/friends/presentation/screens/add_friend_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/creator_stats_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/follow_list_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friend_requests_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
@@ -181,16 +182,37 @@ class ScriptedSharing extends FakeSharingRepository {
       failSaves ? Future.error(_down) : super.saveShareSettings(settings);
 }
 
-/// People whose profile fails [failures] times and whose follows can fail.
+/// People whose profile fails [failures] times, whose lists fail
+/// [listFailures] times and whose follows can fail.
 class ScriptedPeople extends FakePeopleRepository {
   ScriptedPeople({
     FakeConfig config = FakeConfig.instant,
     this.failures = 0,
+    this.listFailures = 0,
     this.failFollows = false,
   }) : super(config);
 
   int failures;
+  int listFailures;
   bool failFollows;
+
+  @override
+  Future<List<PersonBrief>> fetchFollowers(String personId) {
+    if (listFailures > 0) {
+      listFailures--;
+      return Future.error(_down);
+    }
+    return super.fetchFollowers(personId);
+  }
+
+  @override
+  Future<List<PersonBrief>> fetchFollowing(String personId) {
+    if (listFailures > 0) {
+      listFailures--;
+      return Future.error(_down);
+    }
+    return super.fetchFollowing(personId);
+  }
 
   @override
   Future<PublicProfile> fetchPerson(String personId) {
@@ -221,6 +243,7 @@ Future<GoRouter> pumpFriends(
   bool realLobby = false,
   bool realReader = false,
   bool realPerson = false,
+  bool realLists = false,
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
   double textScale = 1,
@@ -259,10 +282,15 @@ Future<GoRouter> pumpFriends(
       ),
       GoRoute(
         path: '/friends/person/:personId/:list',
-        builder: (_, state) => RouteStub(
-          '${state.pathParameters['list']} of '
-          '${state.pathParameters['personId']}',
-        ),
+        builder: (_, state) => realLists
+            ? FollowListScreen(
+                personId: state.pathParameters['personId']!,
+                list: FollowList.values.byName(state.pathParameters['list']!),
+              )
+            : RouteStub(
+                '${state.pathParameters['list']} of '
+                '${state.pathParameters['personId']}',
+              ),
       ),
       GoRoute(
         path: Routes.profile,

@@ -19,13 +19,17 @@ import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/profile.dart';
+import '../../../friends/application/people_providers.dart';
+import '../../../friends/presentation/widgets/follow_counts_line.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/profile_providers.dart';
 
 /// Profile (v2 PP1, `/profile`), from the avatar on the tab roots.
 ///
-/// The picture, the username (D-19) over "@bryan · BSIT 2A · CSU", tiles for
-/// friends, reviewers and the best streak, "Edit profile" (a placeholder,
+/// The picture, the username (D-19) over "@bryan · BSIT 2A · CSU" and
+/// "5 followers · 3 following" (D-35: each opens the student's list; left
+/// out until the counts load), tiles for friends, reviewers and the best
+/// streak, "Edit profile" (a placeholder,
 /// GAP-72) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
 /// card on who the student's reviewers helped, the badges with "View all"
 /// (GAP-73), then rows to the student's quizzes and to the wallet. The gear
@@ -199,6 +203,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             textAlign: TextAlign.center,
             style: AppTypography.b3.copyWith(color: colors.textSecondary),
           ),
+          if (ref.watch(personProvider(user.id)).value case final me?) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            FollowCountsLine(
+              followers: me.followers,
+              following: me.following,
+              onFollowers: () => context.push(Routes.personFollowers(user.id)),
+              onFollowing: () => context.push(Routes.personFollowing(user.id)),
+            ),
+          ],
         ],
       ),
       Row(
