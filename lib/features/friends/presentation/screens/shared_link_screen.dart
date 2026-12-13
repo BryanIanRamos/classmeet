@@ -16,7 +16,10 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/sharing.dart';
+import '../../application/people_providers.dart';
 import '../../application/sharing_providers.dart';
+import '../widgets/follow_failed_alert.dart';
+import '../widgets/owner_card.dart';
 
 /// A shared quiz link's preview (v2 CF15, `/friends/link/:code`): what a
 /// friend sees on opening the link, from "See what friends see" on the
@@ -31,6 +34,12 @@ import '../../application/sharing_providers.dart';
 /// "Made with ClassMeet" at the foot. A private quiz or an unknown code
 /// can't be opened.
 ///
+/// A reviewer's link (D-35) reads "Ara Matias shared a reviewer: …",
+/// "18 pages · CSC126", "Read now · no account needed" (→ the reader) and
+/// "Get the app to keep this reviewer". Under the title an [OwnerCard]
+/// credits whoever made it, with Follow; a follow that fails shows a
+/// [FollowFailedAlert] under it.
+///
 /// Lo-fi kit → tokens (INC-96): the link a Grey-50 r8 strip (drawn r10)
 /// in B4 Grey-500, the cover 150 Sage-100 r12 with a quiz glyph (drawn an
 /// image placeholder), title S1 (drawn 20/700), line B3 Grey-500, Large
@@ -42,29 +51,49 @@ class SharedLinkScreen extends ConsumerStatefulWidget {
   final String code;
 
   static const playLabel = 'Play now · no account needed';
+  static const readLabel = 'Read now · no account needed';
   static const getAppLabel = 'Get the app to save your score';
+  static const getAppReviewerLabel = 'Get the app to keep this reviewer';
   static const getAppNote =
       'Friends without ClassMeet get the app from here. You have it already.';
   static const playersTitle = 'Top players';
   static const footer = 'Made with ClassMeet';
   static const unknownTitle = "This link doesn't open";
-  static const unknownMessage =
-      'The quiz may be private now, or the code is wrong.';
+  static const unknownMessage = 'It may be private now, or the code is wrong.';
 
   /// Height of the cover.
   static const coverHeight = 150.0;
   static const _coverGlyphSize = 40.0;
 
-  /// "Bryan challenged you: Intro to Computing Quiz".
+  /// "Bryan challenged you: Intro to Computing Quiz", "Ara Matias shared a
+  /// reviewer: Data Structures and Algorithms".
   static String titleOf(SharedLinkPreview p) => p.scoreToBeat == null
-      ? '${p.owner.name} shared a quiz: ${p.title}'
+      ? '${p.owner.name} shared a ${p.kind.label.toLowerCase()}: ${p.title}'
       : '${p.owner.name} challenged you: ${p.title}';
 
-  /// "20 questions · score to beat: 17/20".
+  /// "20 questions · score to beat: 17/20", "18 pages · CSC126".
   static String lineOf(SharedLinkPreview p) => [
-    countNoun(p.itemCount, 'question'),
-    if (p.scoreToBeat case final best?) 'score to beat: $best/${p.itemCount}',
+    countNoun(p.itemCount, p.kind.unit),
+    if (p.scoreToBeat case final best?)
+      'score to beat: $best/${p.itemCount}'
+    else if (p.kind != SharedKind.quiz && p.classCode.isNotEmpty)
+      p.classCode,
   ].join(' · ');
+
+  /// The cover's glyph.
+  static IconData coverIconOf(SharedLinkPreview p) => switch (p.kind) {
+    SharedKind.quiz when p.scoreToBeat != null => AppIcons.trophy,
+    SharedKind.quiz => AppIcons.notebookPen,
+    SharedKind.reviewer => AppIcons.bookOpen,
+    SharedKind.flashcards => AppIcons.layers,
+  };
+
+  /// Where the main button goes.
+  static String openRouteOf(SharedLinkPreview p) => switch (p.kind) {
+    SharedKind.quiz => Routes.quizSetup(p.itemId),
+    SharedKind.reviewer => Routes.reader(p.itemId),
+    SharedKind.flashcards => Routes.flashcards(p.itemId),
+  };
 
   @override
   ConsumerState<SharedLinkScreen> createState() => _SharedLinkScreenState();
@@ -115,6 +144,7 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
 
   Widget _content(BuildContext context, SharedLinkPreview preview) {
     final colors = context.colors;
+    final isQuiz = preview.kind == SharedKind.quiz;
     final blocks = <Widget>[
       Container(
         padding: const EdgeInsets.symmetric(
@@ -140,7 +170,7 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
           borderRadius: BorderRadius.circular(AppRadii.sm),
         ),
         child: Icon(
-          preview.scoreToBeat == null ? AppIcons.notebookPen : AppIcons.trophy,
+          SharedLinkScreen.coverIconOf(preview),
           size: SharedLinkScreen._coverGlyphSize,
           color: AppColors.plume500,
         ),
@@ -162,13 +192,17 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
           ),
         ],
       ),
+      OwnerCard(owner: preview.owner),
+      if (ref.watch(followFailureProvider) != null) const FollowFailedAlert(),
       AppButton(
-        label: SharedLinkScreen.playLabel,
+        label: isQuiz ? SharedLinkScreen.playLabel : SharedLinkScreen.readLabel,
         expand: true,
-        onPressed: () => context.push(Routes.quizSetup(preview.itemId)),
+        onPressed: () => context.push(SharedLinkScreen.openRouteOf(preview)),
       ),
       AppButton(
-        label: SharedLinkScreen.getAppLabel,
+        label: isQuiz
+            ? SharedLinkScreen.getAppLabel
+            : SharedLinkScreen.getAppReviewerLabel,
         style: AppButtonStyle.outline,
         expand: true,
         onPressed: () => setState(() => _getAppTapped = true),

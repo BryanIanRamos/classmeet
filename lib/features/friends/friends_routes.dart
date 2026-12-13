@@ -36,6 +36,13 @@ final friendsBranch = StatefulShellBranch(
           builder: (_, state) =>
               SharedLinkScreen(code: state.pathParameters['code']!),
         ),
+        // The person page comes with 28.4 (D-35).
+        comingSoonRoute(
+          'person/:personId',
+          title: 'Profile',
+          gapId: 'D-35',
+          parentNavigatorKey: rootNavigatorKey,
+        ),
         GoRoute(
           path: 'insights/:quizId',
           parentNavigatorKey: rootNavigatorKey,

@@ -9,9 +9,11 @@ import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_friends_repository.dart';
 import 'package:classmeet/data/fakes/fake_group_repository.dart';
+import 'package:classmeet/data/fakes/fake_people_repository.dart';
 import 'package:classmeet/data/fakes/fake_sharing_repository.dart';
 import 'package:classmeet/data/models/friends.dart';
 import 'package:classmeet/data/models/groups.dart';
+import 'package:classmeet/data/models/people.dart';
 import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -178,6 +180,33 @@ class ScriptedSharing extends FakeSharingRepository {
       failSaves ? Future.error(_down) : super.saveShareSettings(settings);
 }
 
+/// People whose profile fails [failures] times and whose follows can fail.
+class ScriptedPeople extends FakePeopleRepository {
+  ScriptedPeople({
+    FakeConfig config = FakeConfig.instant,
+    this.failures = 0,
+    this.failFollows = false,
+  }) : super(config);
+
+  int failures;
+  bool failFollows;
+
+  @override
+  Future<PublicProfile> fetchPerson(String personId) {
+    if (failures > 0) {
+      failures--;
+      return Future.error(_down);
+    }
+    return super.fetchPerson(personId);
+  }
+
+  @override
+  Future<Set<String>> setFollowing(String personId, {required bool follow}) =>
+      failFollows
+      ? Future.error(_down)
+      : super.setFollowing(personId, follow: follow);
+}
+
 /// Opens [open] over a Home stub (or starts on it with [deepLink]).
 Future<GoRouter> pumpFriends(
   WidgetTester tester, {
@@ -186,6 +215,7 @@ Future<GoRouter> pumpFriends(
   ScriptedFriends? friends,
   ScriptedGroups? groups,
   ScriptedSharing? sharing,
+  ScriptedPeople? people,
   bool realSetup = false,
   bool realLobby = false,
   bool realReader = false,
@@ -218,6 +248,15 @@ Future<GoRouter> pumpFriends(
         path: '/friends/link/:code',
         builder: (_, state) =>
             SharedLinkScreen(code: state.pathParameters['code']!),
+      ),
+      GoRoute(
+        path: '/friends/person/:personId',
+        builder: (_, state) =>
+            RouteStub('person ${state.pathParameters['personId']}'),
+      ),
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, _) => const RouteStub('profile'),
       ),
       GoRoute(
         path: '/friends/group/:groupId',
@@ -285,6 +324,9 @@ Future<GoRouter> pumpFriends(
         ),
         sharingRepositoryProvider.overrideWithValue(
           sharing ?? ScriptedSharing(config: config),
+        ),
+        peopleRepositoryProvider.overrideWithValue(
+          people ?? ScriptedPeople(config: config),
         ),
         ...overrides,
       ],

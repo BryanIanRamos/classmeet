@@ -267,6 +267,16 @@ abstract final class Routes {
   /// when they open the link (in the app only, INC-53).
   static String sharedLink(String code) => '/friends/link/$code';
 
+  /// Someone's profile (D-35), from the owner card on a shared link, a
+  /// follow list or the reader's credit. The student's own is [profile].
+  static String person(String personId) => '/friends/person/$personId';
+
+  /// Who follows a person, and whom they follow (D-35).
+  static String personFollowers(String personId) =>
+      '/friends/person/$personId/followers';
+  static String personFollowing(String personId) =>
+      '/friends/person/$personId/following';
+
   /// How a quiz the student made is doing (CF16 "Quiz insights"), from the
   /// insights action on its setup page.
   static String quizInsights(String quizId) => '/friends/insights/$quizId';
