@@ -23,17 +23,23 @@ import '../../../../data/providers.dart';
 import '../../../../data/repositories/repository_exception.dart';
 import '../../application/sharing_providers.dart';
 
-/// Opens "Share quiz" (v2 CF14) for the student's quiz [quizId].
-Future<void> showShareQuizSheet(BuildContext context, String quizId) =>
+/// Opens "Share quiz" (v2 CF14) or "Share reviewer" (D-35) for the
+/// student's quiz or reviewer [itemId].
+Future<void> showShareSheet(BuildContext context, String itemId) =>
     showAppSheet<void>(
       context,
-      builder: (context) => ShareQuizSheet(quizId: quizId),
+      builder: (context) => ShareSheet(itemId: itemId),
     );
 
 /// "Share quiz" (v2 CF14), from the share action on the setup page of a
 /// quiz the student made: the quiz card, "Who can access" (Private /
 /// Anyone with link / Can copy / Can edit), "Show ranking for this quiz",
 /// "Challenge mode: share my 17/20", the share targets and the note.
+///
+/// "Share reviewer" (D-35), from the share action on the reader of a
+/// reviewer the student made, is the same sheet without the ranking and
+/// challenge toggles (quizzes only): its link is "classmeet.app/r/…" and
+/// Messenger copies "Read my reviewer …".
 ///
 /// Every change saves at once and flips back under an error alert when the
 /// save fails. Challenge mode waits for a first play. The targets (GAP-69):
@@ -49,12 +55,14 @@ Future<void> showShareQuizSheet(BuildContext context, String quizId) =>
 /// `AppChip.choice`; toggle rows B2 (drawn 15/500) with an [AppToggle]
 /// (44×24, drawn 46×26); targets 52 circles (Messenger Sage-500, the rest
 /// Sage-100) over C1 medium labels; the note C1 Grey-500 centred.
-class ShareQuizSheet extends ConsumerStatefulWidget {
-  const ShareQuizSheet({super.key, required this.quizId});
+class ShareSheet extends ConsumerStatefulWidget {
+  const ShareSheet({super.key, required this.itemId});
 
-  final String quizId;
+  /// The quiz or reviewer.
+  final String itemId;
 
-  static const title = 'Share quiz';
+  /// "Share quiz", "Share reviewer".
+  static String titleOf(SharedKind kind) => 'Share ${kind.label.toLowerCase()}';
   static const accessTitle = 'Who can access';
   static const rankingLabel = 'Show ranking for this quiz';
   static const challengeOffLabel = 'Challenge mode';
@@ -67,8 +75,11 @@ class ShareQuizSheet extends ConsumerStatefulWidget {
   static const previewLabel = 'See what friends see';
   static const permissionNote =
       'Only share materials you made or have permission to share.';
-  static const privateNote =
-      'Choose who can access the quiz to share its link.';
+
+  /// "Choose who can access the quiz to share its link."
+  static String privateNoteOf(SharedKind kind) =>
+      'Choose who can access the ${kind.label.toLowerCase()} to share its '
+      'link.';
   static const messageCopiedNote =
       'Message copied. Paste it in Messenger or any chat.';
   static const linkCopiedNote = 'Link copied.';
@@ -104,11 +115,18 @@ class ShareQuizSheet extends ConsumerStatefulWidget {
   static const qrKey = ValueKey('share-qr');
   static const pdfKey = ValueKey('share-pdf');
 
+  /// The glyph of the card's tile.
+  static IconData iconOf(SharedKind kind) => switch (kind) {
+    SharedKind.quiz => AppIcons.notebookPen,
+    SharedKind.reviewer => AppIcons.bookOpen,
+    SharedKind.flashcards => AppIcons.layers,
+  };
+
   @override
-  ConsumerState<ShareQuizSheet> createState() => _ShareQuizSheetState();
+  ConsumerState<ShareSheet> createState() => _ShareSheetState();
 }
 
-class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
+class _ShareSheetState extends ConsumerState<ShareSheet> {
   /// The settings as the student set them; null until they load.
   ShareSettings? _settings;
   String? _note;
@@ -139,14 +157,14 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final view = ref.watch(shareSettingsProvider(widget.quizId));
+    final view = ref.watch(shareSettingsProvider(widget.itemId));
     final settings = _settings ?? view.value;
     final Widget body;
     if (settings != null) {
       body = _content(context, settings);
     } else if (view.hasError && !view.isLoading) {
       body = ErrorState(
-        onRetry: () => ref.invalidate(shareSettingsProvider(widget.quizId)),
+        onRetry: () => ref.invalidate(shareSettingsProvider(widget.itemId)),
       );
     } else {
       body = const Padding(
@@ -160,12 +178,13 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
   Widget _content(BuildContext context, ShareSettings settings) {
     final colors = context.colors;
     final shared = settings.access != ShareAccess.private;
+    final isQuiz = settings.kind == SharedKind.quiz;
     final best = settings.bestCorrect;
     final blocks = <Widget>[
       Semantics(
         header: true,
         child: Text(
-          ShareQuizSheet.title,
+          ShareSheet.titleOf(settings.kind),
           style: AppTypography.s1.copyWith(color: colors.textPrimary),
         ),
       ),
@@ -173,16 +192,16 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
         child: Row(
           children: [
             Container(
-              width: ShareQuizSheet.tileSize,
-              height: ShareQuizSheet.tileSize,
+              width: ShareSheet.tileSize,
+              height: ShareSheet.tileSize,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: AppColors.sage100,
                 borderRadius: BorderRadius.circular(AppRadii.sm),
               ),
-              child: const Icon(
-                AppIcons.notebookPen,
-                size: ShareQuizSheet._tileGlyphSize,
+              child: Icon(
+                ShareSheet.iconOf(settings.kind),
+                size: ShareSheet._tileGlyphSize,
                 color: AppColors.plume500,
               ),
             ),
@@ -208,7 +227,7 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
         ),
       ),
       Text(
-        ShareQuizSheet.accessTitle,
+        ShareSheet.accessTitle,
         style: AppTypography.b3Bold.copyWith(color: colors.textPrimary),
       ),
       Wrap(
@@ -217,7 +236,7 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
         children: [
           for (final access in ShareAccess.values)
             AppChip.choice(
-              key: ShareQuizSheet.accessKeyOf(access),
+              key: ShareSheet.accessKeyOf(access),
               label: access.label,
               selected: settings.access == access,
               onSelected: (_) {
@@ -228,27 +247,29 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
             ),
         ],
       ),
-      _ToggleLine(
-        key: ShareQuizSheet.rankingKey,
-        label: ShareQuizSheet.rankingLabel,
-        value: settings.showRanking,
-        onChanged: (v) => _save(settings.copyWith(showRanking: v)),
-      ),
-      _ToggleLine(
-        key: ShareQuizSheet.challengeKey,
-        label: best == null
-            ? ShareQuizSheet.challengeOffLabel
-            : ShareQuizSheet.challengeLabelOf(best, settings.itemCount),
-        note: best == null ? ShareQuizSheet.challengeOffNote : null,
-        value: best != null && settings.challengeMode,
-        onChanged: best == null
-            ? null
-            : (v) => _save(settings.copyWith(challengeMode: v)),
-      ),
+      if (isQuiz) ...[
+        _ToggleLine(
+          key: ShareSheet.rankingKey,
+          label: ShareSheet.rankingLabel,
+          value: settings.showRanking,
+          onChanged: (v) => _save(settings.copyWith(showRanking: v)),
+        ),
+        _ToggleLine(
+          key: ShareSheet.challengeKey,
+          label: best == null
+              ? ShareSheet.challengeOffLabel
+              : ShareSheet.challengeLabelOf(best, settings.itemCount),
+          note: best == null ? ShareSheet.challengeOffNote : null,
+          value: best != null && settings.challengeMode,
+          onChanged: best == null
+              ? null
+              : (v) => _save(settings.copyWith(challengeMode: v)),
+        ),
+      ],
       if (_failed)
         AppAlert(
-          title: ShareQuizSheet.saveFailed,
-          message: ShareQuizSheet.saveFailedMessage,
+          title: ShareSheet.saveFailed,
+          message: ShareSheet.saveFailedMessage,
           tone: AppAlertTone.error,
           onClose: () => setState(() => _failed = false),
         ),
@@ -256,40 +277,39 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _ShareTarget(
-            key: ShareQuizSheet.messengerKey,
+            key: ShareSheet.messengerKey,
             icon: AppIcons.messageCircle,
-            label: ShareQuizSheet.messengerLabel,
+            label: ShareSheet.messengerLabel,
             strong: true,
             onTap: shared
                 ? () => _copy(
                     shareMessageOf(settings),
-                    ShareQuizSheet.messageCopiedNote,
+                    ShareSheet.messageCopiedNote,
                   )
                 : null,
           ),
           _ShareTarget(
-            key: ShareQuizSheet.copyLinkKey,
+            key: ShareSheet.copyLinkKey,
             icon: AppIcons.link,
-            label: ShareQuizSheet.copyLinkLabel,
+            label: ShareSheet.copyLinkLabel,
             onTap: shared
-                ? () => _copy(settings.link, ShareQuizSheet.linkCopiedNote)
+                ? () => _copy(settings.link, ShareSheet.linkCopiedNote)
                 : null,
           ),
           _ShareTarget(
-            key: ShareQuizSheet.qrKey,
+            key: ShareSheet.qrKey,
             icon: AppIcons.qrCode,
-            label: ShareQuizSheet.qrLabel,
+            label: ShareSheet.qrLabel,
             onTap: shared
-                ? () => setState(
-                    () => _note = ShareQuizSheet.qrNoteOf(settings.link),
-                  )
+                ? () =>
+                      setState(() => _note = ShareSheet.qrNoteOf(settings.link))
                 : null,
           ),
           _ShareTarget(
-            key: ShareQuizSheet.pdfKey,
+            key: ShareSheet.pdfKey,
             icon: AppIcons.fileDown,
-            label: ShareQuizSheet.pdfLabel,
-            onTap: () => setState(() => _note = ShareQuizSheet.pdfNote),
+            label: ShareSheet.pdfLabel,
+            onTap: () => setState(() => _note = ShareSheet.pdfNote),
           ),
         ],
       ),
@@ -297,7 +317,7 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
         Semantics(
           liveRegion: true,
           child: Text(
-            shared ? _note! : ShareQuizSheet.privateNote,
+            shared ? _note! : ShareSheet.privateNoteOf(settings.kind),
             textAlign: TextAlign.center,
             style: AppTypography.c1.copyWith(color: colors.textSecondary),
           ),
@@ -316,7 +336,7 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
                 child: Text(
-                  ShareQuizSheet.previewLabel,
+                  ShareSheet.previewLabel,
                   style: AppTypography.b4.copyWith(
                     color: colors.textSecondaryAccent,
                   ),
@@ -326,7 +346,7 @@ class _ShareQuizSheetState extends ConsumerState<ShareQuizSheet> {
           ),
         ),
       Text(
-        ShareQuizSheet.permissionNote,
+        ShareSheet.permissionNote,
         textAlign: TextAlign.center,
         style: AppTypography.c1.copyWith(color: colors.textSecondary),
       ),
@@ -432,13 +452,13 @@ class _ShareTarget extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                width: ShareQuizSheet.targetSize,
-                height: ShareQuizSheet.targetSize,
+                width: ShareSheet.targetSize,
+                height: ShareSheet.targetSize,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
                 child: Icon(
                   icon,
-                  size: ShareQuizSheet._targetGlyphSize,
+                  size: ShareSheet._targetGlyphSize,
                   color: glyph,
                 ),
               ),

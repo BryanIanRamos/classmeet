@@ -23,7 +23,7 @@ import '../../../../core/widgets/selection/app_toggle_row.dart';
 import '../../../../data/models/create.dart';
 import '../../../../data/models/quiz.dart';
 import '../../../friends/application/sharing_providers.dart';
-import '../../../friends/presentation/widgets/share_quiz_sheet.dart';
+import '../../../friends/presentation/widgets/share_sheet.dart';
 import '../../application/play_providers.dart';
 import '../../application/quiz_setup_controller.dart';
 import '../../application/semester_rush_rules.dart';
@@ -172,7 +172,7 @@ class QuizSetupScreen extends ConsumerWidget {
                     key: shareKey,
                     icon: AppIcons.share2,
                     semanticLabel: shareLabel,
-                    onTap: () => showShareQuizSheet(context, quizId),
+                    onTap: () => showShareSheet(context, quizId),
                   ),
               ],
             ),

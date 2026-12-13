@@ -4,14 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/assets/app_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../core/widgets/navigation/app_tabs.dart';
 import '../../../../data/models/reader.dart';
+import '../../../friends/application/sharing_providers.dart';
+import '../../../friends/presentation/widgets/share_sheet.dart';
 import '../../application/reader_controller.dart';
 import '../widgets/explain_sheet.dart';
 import '../widgets/reader_listen_view.dart';
@@ -52,6 +56,9 @@ enum ReaderMode {
 /// the sentence for Quiz me (RQ1, [ReaderQuizStartScreen]), or saves a
 /// highlight.
 ///
+/// A reviewer the student made has a share action on the bar (D-35): it
+/// opens "Share reviewer" ([ShareSheet]); others' reviewers have none.
+///
 /// Loading shows a loader; a failed load (or an unknown material) an
 /// [ErrorState] whose retry loads it again.
 ///
@@ -65,6 +72,9 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
   final String materialId;
   final String? tab;
+
+  static const shareLabel = 'Share reviewer';
+  static const shareKey = ValueKey('reader-share');
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -99,6 +109,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final reader = ref.watch(provider);
     final material = reader.value?.material;
     final title = material?.weekTitle ?? '';
+    // Only the student's own reviewers have share settings.
+    final canShare =
+        material != null &&
+        ref.watch(shareSettingsProvider(widget.materialId)).hasValue;
 
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
@@ -110,6 +124,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             AppNavbarTop(
               title: title,
               onBack: () => Navigator.maybePop(context),
+              trailing: [
+                if (canShare)
+                  AppNavbarItem.icon(
+                    key: ReaderScreen.shareKey,
+                    icon: AppIcons.share2,
+                    semanticLabel: ReaderScreen.shareLabel,
+                    onTap: () => showShareSheet(context, widget.materialId),
+                  ),
+              ],
             ),
             Expanded(
               child: reader.hasError && !reader.isLoading

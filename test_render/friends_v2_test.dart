@@ -12,7 +12,7 @@ import 'package:classmeet/features/friends/presentation/screens/creator_stats_sc
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/group_room_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
-import 'package:classmeet/features/friends/presentation/widgets/share_quiz_sheet.dart';
+import 'package:classmeet/features/friends/presentation/widgets/share_sheet.dart';
 import 'package:classmeet/features/play/presentation/screens/battle_lobby_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
@@ -101,7 +101,7 @@ void main() {
       overrides: overrides,
       prepare: (tester) async {
         unawaited(
-          showShareQuizSheet(
+          showShareSheet(
             tester.element(find.byType(QuizSetupScreen)),
             sampleQuizId,
           ),

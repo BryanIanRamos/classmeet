@@ -13,7 +13,7 @@ import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/features/friends/application/sharing_providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
-import 'package:classmeet/features/friends/presentation/widgets/share_quiz_sheet.dart';
+import 'package:classmeet/features/friends/presentation/widgets/share_sheet.dart';
 import 'package:classmeet/features/friends/presentation/widgets/shared_tab.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:flutter/material.dart';
@@ -216,23 +216,20 @@ void main() {
       tester,
     ) async {
       await _openSheet(tester);
-      expect(find.text(ShareQuizSheet.title), findsOneWidget);
+      expect(find.text(ShareSheet.titleOf(SharedKind.quiz)), findsOneWidget);
       expect(find.text('ITE13 · 20 items · by Bryan'), findsOneWidget);
-      expect(find.text(ShareQuizSheet.accessTitle), findsOneWidget);
+      expect(find.text(ShareSheet.accessTitle), findsOneWidget);
       expect(
-        _selected(tester, ShareQuizSheet.accessKeyOf(ShareAccess.link)),
+        _selected(tester, ShareSheet.accessKeyOf(ShareAccess.link)),
         isTrue,
       );
       expect(
-        _selected(tester, ShareQuizSheet.accessKeyOf(ShareAccess.private)),
+        _selected(tester, ShareSheet.accessKeyOf(ShareAccess.private)),
         isFalse,
       );
-      expect(find.text(ShareQuizSheet.rankingLabel), findsOneWidget);
+      expect(find.text(ShareSheet.rankingLabel), findsOneWidget);
       expect(find.text('Challenge mode: share my 17/20'), findsOneWidget);
-      for (final key in [
-        ShareQuizSheet.rankingKey,
-        ShareQuizSheet.challengeKey,
-      ]) {
+      for (final key in [ShareSheet.rankingKey, ShareSheet.challengeKey]) {
         final toggle = tester.widget<AppToggle>(
           find.descendant(
             of: find.byKey(key),
@@ -242,14 +239,14 @@ void main() {
         expect(toggle.value, isTrue);
       }
       for (final label in [
-        ShareQuizSheet.messengerLabel,
-        ShareQuizSheet.copyLinkLabel,
-        ShareQuizSheet.qrLabel,
-        ShareQuizSheet.pdfLabel,
+        ShareSheet.messengerLabel,
+        ShareSheet.copyLinkLabel,
+        ShareSheet.qrLabel,
+        ShareSheet.pdfLabel,
       ]) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(find.text(ShareQuizSheet.permissionNote), findsOneWidget);
+      expect(find.text(ShareSheet.permissionNote), findsOneWidget);
     });
 
     testWidgets('Messenger and Copy link copy; QR and PDF say what they do', (
@@ -257,23 +254,23 @@ void main() {
     ) async {
       final copied = _catchCopies(tester);
       await _openSheet(tester);
-      await _tapVisible(tester, find.byKey(ShareQuizSheet.copyLinkKey));
+      await _tapVisible(tester, find.byKey(ShareSheet.copyLinkKey));
       expect(copied(), 'classmeet.app/q/7HX2');
-      expect(find.text(ShareQuizSheet.linkCopiedNote), findsOneWidget);
-      await _tapVisible(tester, find.byKey(ShareQuizSheet.messengerKey));
+      expect(find.text(ShareSheet.linkCopiedNote), findsOneWidget);
+      await _tapVisible(tester, find.byKey(ShareSheet.messengerKey));
       expect(
         copied(),
         'Try my quiz "Intro to Computing Quiz" on ClassMeet. Can you beat my '
         '17/20? classmeet.app/q/7HX2',
       );
-      expect(find.text(ShareQuizSheet.messageCopiedNote), findsOneWidget);
-      await _tapVisible(tester, find.byKey(ShareQuizSheet.qrKey));
+      expect(find.text(ShareSheet.messageCopiedNote), findsOneWidget);
+      await _tapVisible(tester, find.byKey(ShareSheet.qrKey));
       expect(
         find.text('Friends open it with code 7HX2 at classmeet.app/q/7HX2'),
         findsOneWidget,
       );
-      await _tapVisible(tester, find.byKey(ShareQuizSheet.pdfKey));
-      expect(find.text(ShareQuizSheet.pdfNote), findsOneWidget);
+      await _tapVisible(tester, find.byKey(ShareSheet.pdfKey));
+      expect(find.text(ShareSheet.pdfNote), findsOneWidget);
     });
 
     testWidgets('Private saves and turns the link targets off', (tester) async {
@@ -282,25 +279,28 @@ void main() {
       await _openSheet(tester, sharing: sharing);
       await _tapVisible(
         tester,
-        find.byKey(ShareQuizSheet.accessKeyOf(ShareAccess.private)),
+        find.byKey(ShareSheet.accessKeyOf(ShareAccess.private)),
       );
       expect(
-        _selected(tester, ShareQuizSheet.accessKeyOf(ShareAccess.private)),
+        _selected(tester, ShareSheet.accessKeyOf(ShareAccess.private)),
         isTrue,
       );
       expect(
         (await sharing.fetchShareSettings(sampleQuizId)).access,
         ShareAccess.private,
       );
-      expect(find.text(ShareQuizSheet.privateNote), findsOneWidget);
-      expect(find.text(ShareQuizSheet.previewLabel), findsNothing);
-      await _tapVisible(tester, find.byKey(ShareQuizSheet.copyLinkKey));
+      expect(
+        find.text(ShareSheet.privateNoteOf(SharedKind.quiz)),
+        findsOneWidget,
+      );
+      expect(find.text(ShareSheet.previewLabel), findsNothing);
+      await _tapVisible(tester, find.byKey(ShareSheet.copyLinkKey));
       expect(copied(), isNull);
       // Ranking still saves.
       await _tapVisible(
         tester,
         find.descendant(
-          of: find.byKey(ShareQuizSheet.rankingKey),
+          of: find.byKey(ShareSheet.rankingKey),
           matching: find.byType(AppToggle),
         ),
       );
@@ -314,13 +314,13 @@ void main() {
       await _openSheet(tester, sharing: ScriptedSharing(failSaves: true));
       await _tapVisible(
         tester,
-        find.byKey(ShareQuizSheet.accessKeyOf(ShareAccess.copy)),
+        find.byKey(ShareSheet.accessKeyOf(ShareAccess.copy)),
       );
       expect(
-        _selected(tester, ShareQuizSheet.accessKeyOf(ShareAccess.link)),
+        _selected(tester, ShareSheet.accessKeyOf(ShareAccess.link)),
         isTrue,
       );
-      expect(find.text(ShareQuizSheet.saveFailed), findsOneWidget);
+      expect(find.text(ShareSheet.saveFailed), findsOneWidget);
       expect(find.byType(AppAlert), findsOneWidget);
     });
 
@@ -328,23 +328,26 @@ void main() {
       tester,
     ) async {
       await _openSheet(tester, quizId: numberSystemsQuizId);
-      expect(find.text(ShareQuizSheet.challengeOffLabel), findsOneWidget);
-      expect(find.text(ShareQuizSheet.challengeOffNote), findsOneWidget);
+      expect(find.text(ShareSheet.challengeOffLabel), findsOneWidget);
+      expect(find.text(ShareSheet.challengeOffNote), findsOneWidget);
       final toggle = tester.widget<AppToggle>(
         find.descendant(
-          of: find.byKey(ShareQuizSheet.challengeKey),
+          of: find.byKey(ShareSheet.challengeKey),
           matching: find.byType(AppToggle),
         ),
       );
       expect(toggle.onChanged, isNull);
       expect(toggle.value, isFalse);
-      expect(find.text(ShareQuizSheet.privateNote), findsOneWidget);
+      expect(
+        find.text(ShareSheet.privateNoteOf(SharedKind.quiz)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('See what friends see opens the link preview', (tester) async {
       await _openSheet(tester);
-      await _tapVisible(tester, find.text(ShareQuizSheet.previewLabel));
-      expect(find.byType(ShareQuizSheet), findsNothing);
+      await _tapVisible(tester, find.text(ShareSheet.previewLabel));
+      expect(find.byType(ShareSheet), findsNothing);
       expect(
         find.text('Bryan challenged you: Intro to Computing Quiz'),
         findsOneWidget,
@@ -367,7 +370,7 @@ void main() {
     testWidgets('fits 360 with text ×1.3', (tester) async {
       await _openSheet(tester, size: const Size(360, 800), textScale: 1.3);
       expect(tester.takeException(), isNull);
-      expect(find.text(ShareQuizSheet.title), findsOneWidget);
+      expect(find.text(ShareSheet.titleOf(SharedKind.quiz)), findsOneWidget);
     });
 
     test('the message and the caption', () {

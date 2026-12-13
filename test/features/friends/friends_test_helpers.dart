@@ -24,6 +24,7 @@ import 'package:classmeet/features/friends/presentation/screens/group_thread_scr
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/battle_lobby_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -187,6 +188,7 @@ Future<GoRouter> pumpFriends(
   ScriptedSharing? sharing,
   bool realSetup = false,
   bool realLobby = false,
+  bool realReader = false,
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
   double textScale = 1,
@@ -237,8 +239,9 @@ Future<GoRouter> pumpFriends(
       ),
       GoRoute(
         path: '/study/reader/:materialId',
-        builder: (_, state) =>
-            RouteStub('reader ${state.pathParameters['materialId']}'),
+        builder: (_, state) => realReader
+            ? ReaderScreen(materialId: state.pathParameters['materialId']!)
+            : RouteStub('reader ${state.pathParameters['materialId']}'),
       ),
       GoRoute(
         path: '/play/battle',
