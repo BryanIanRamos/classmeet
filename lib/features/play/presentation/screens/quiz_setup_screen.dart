@@ -71,9 +71,21 @@ class QuizSetupScreen extends ConsumerWidget {
       'type, then the boss. Their hearts follow the number of questions, '
       'and right answers charge your spells.';
   static const rushNote =
-      'A board game on this quiz. Until friends can join online, you play '
-      'against computer classmates. Games earn XP and study points.';
+      'A board game on this quiz for up to 6 players. Create a room, invite '
+      'friends or share its code, and fill empty seats with computer '
+      'classmates. Games earn XP and study points.';
+  static const rushPracticeNote =
+      'Practice the board game against computer classmates. Games earn XP '
+      'and study points.';
   static const rushHeading = 'Match settings';
+  static const rushPlayWithLabel = 'Play with';
+  static const rushOnlineLabel = 'Friends online';
+  static const rushPracticeLabel = 'Computer classmates';
+  static Key rushOnlineKey({required bool online}) =>
+      ValueKey('rush-online-$online');
+  static const startLabel = 'Start playing';
+  static const createRoomLabel = 'Create room';
+  static const roomFailedTitle = "Couldn't open a room";
   static const rushLengthLabel = 'Length';
   static const rushClassmatesLabel = 'Classmates';
   static const rushLevelLabel = 'Their level';
@@ -117,7 +129,16 @@ class QuizSetupScreen extends ConsumerWidget {
       context.pushReplacement(Routes.bossFight(args.quizId));
       return;
     }
-    // And Semester Rush (D-34), with its match setup in the link.
+    // And Semester Rush (D-34): online, a room first (D-36); in practice,
+    // the match with its setup in the link.
+    if (ref.read(provider).mode == GameMode.semesterRush &&
+        ref.read(provider).rushOnline) {
+      final title = ref.read(quizProvider(args.quizId)).value?.title ?? '';
+      final room = await ref.read(provider.notifier).createRoom(title);
+      if (room == null || !context.mounted) return;
+      context.pushReplacement(Routes.rushRoom(room.code));
+      return;
+    }
     if (ref.read(provider).mode == GameMode.semesterRush) {
       final setup = ref.read(provider).rushSetup(args.quizId);
       context.pushReplacement(
@@ -280,12 +301,15 @@ class QuizSetupScreen extends ConsumerWidget {
                 ],
                 if (setup.mode == GameMode.semesterRush) ...[
                   const SizedBox(height: gap),
-                  const _Note(text: rushNote),
+                  _Note(text: setup.rushOnline ? rushNote : rushPracticeNote),
                 ],
                 if (setup.failed) ...[
                   const SizedBox(height: gap),
-                  const AppAlert(
-                    title: "Couldn't start the quiz",
+                  AppAlert(
+                    title:
+                        setup.mode == GameMode.semesterRush && setup.rushOnline
+                        ? roomFailedTitle
+                        : "Couldn't start the quiz",
                     message: 'Please check your connection and try again.',
                     tone: AppAlertTone.error,
                     icon: AppIcons.circleX,
@@ -303,7 +327,9 @@ class QuizSetupScreen extends ConsumerWidget {
             _inset + gap + MediaQuery.paddingOf(context).bottom,
           ),
           child: AppButton(
-            label: 'Start playing',
+            label: setup.mode == GameMode.semesterRush && setup.rushOnline
+                ? createRoomLabel
+                : startLabel,
             expand: true,
             onPressed: setup.starting ? null : () => _start(context, ref, args),
           ),
@@ -426,6 +452,19 @@ class _RushSettings extends StatelessWidget {
           ),
         ),
         const SizedBox(height: QuizSetupScreen.gap),
+        label(QuizSetupScreen.rushPlayWithLabel),
+        chips([
+          for (final online in const [true, false])
+            AppChip.choice(
+              key: QuizSetupScreen.rushOnlineKey(online: online),
+              label: online
+                  ? QuizSetupScreen.rushOnlineLabel
+                  : QuizSetupScreen.rushPracticeLabel,
+              selected: setup.rushOnline == online,
+              onSelected: (_) => controller.setRushOnline(online),
+            ),
+        ]),
+        const SizedBox(height: QuizSetupScreen.gap),
         label(QuizSetupScreen.rushLengthLabel),
         chips([
           for (final length in RushLength.values)
@@ -436,32 +475,34 @@ class _RushSettings extends StatelessWidget {
               onSelected: (_) => controller.setRushLength(length),
             ),
         ]),
-        const SizedBox(height: QuizSetupScreen.gap),
-        label(QuizSetupScreen.rushClassmatesLabel),
-        chips([
-          for (
-            var n = RushRules.minPlayers - 1;
-            n <= RushRules.maxPlayers - 1;
-            n++
-          )
-            AppChip.choice(
-              key: QuizSetupScreen.rushClassmatesKey(n),
-              label: '$n',
-              selected: setup.rushClassmates == n,
-              onSelected: (_) => controller.setRushClassmates(n),
-            ),
-        ]),
-        const SizedBox(height: QuizSetupScreen.gap),
-        label(QuizSetupScreen.rushLevelLabel),
-        chips([
-          for (final level in RushLevel.values)
-            AppChip.choice(
-              key: QuizSetupScreen.rushLevelKey(level),
-              label: level.label,
-              selected: setup.rushLevel == level,
-              onSelected: (_) => controller.setRushLevel(level),
-            ),
-        ]),
+        if (!setup.rushOnline) ...[
+          const SizedBox(height: QuizSetupScreen.gap),
+          label(QuizSetupScreen.rushClassmatesLabel),
+          chips([
+            for (
+              var n = RushRules.minPlayers - 1;
+              n <= RushRules.maxPlayers - 1;
+              n++
+            )
+              AppChip.choice(
+                key: QuizSetupScreen.rushClassmatesKey(n),
+                label: '$n',
+                selected: setup.rushClassmates == n,
+                onSelected: (_) => controller.setRushClassmates(n),
+              ),
+          ]),
+          const SizedBox(height: QuizSetupScreen.gap),
+          label(QuizSetupScreen.rushLevelLabel),
+          chips([
+            for (final level in RushLevel.values)
+              AppChip.choice(
+                key: QuizSetupScreen.rushLevelKey(level),
+                label: level.label,
+                selected: setup.rushLevel == level,
+                onSelected: (_) => controller.setRushLevel(level),
+              ),
+          ]),
+        ],
       ],
     );
   }

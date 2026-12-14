@@ -132,6 +132,10 @@ abstract final class AppIcons {
   static const medal = LucideIcons.medal;
   static const store = LucideIcons.store;
 
+  // Semester Rush rooms (D-36): computer seats and the room code.
+  static const bot = LucideIcons.bot;
+  static const copy = LucideIcons.copy;
+
   /// Figma layer name (without the `li:` prefix) → glyph.
   static const Map<String, IconData> byFigmaName = {
     'accessibility': accessibility,

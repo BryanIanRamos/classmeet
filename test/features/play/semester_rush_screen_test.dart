@@ -347,7 +347,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(QuizSetupScreen.rushHeading), findsOneWidget);
       expect(find.text('Game settings'), findsNothing);
+      // Friends online first (D-36): the length only, then "Create room".
       expect(find.text(QuizSetupScreen.rushNote), findsOneWidget);
+      expect(find.text(QuizSetupScreen.createRoomLabel), findsOneWidget);
+      expect(find.byKey(QuizSetupScreen.rushClassmatesKey(5)), findsNothing);
+      await _tap(
+        tester,
+        find.byKey(QuizSetupScreen.rushOnlineKey(online: false)),
+      );
+      expect(find.text(QuizSetupScreen.rushPracticeNote), findsOneWidget);
+      expect(find.text(QuizSetupScreen.startLabel), findsOneWidget);
       await _tap(
         tester,
         find.byKey(QuizSetupScreen.rushLengthKey(RushLength.full)),
@@ -357,7 +366,7 @@ void main() {
         tester,
         find.byKey(QuizSetupScreen.rushLevelKey(RushLevel.senior)),
       );
-      await _tap(tester, find.text('Start playing'));
+      await _tap(tester, find.text(QuizSetupScreen.startLabel));
       final screen = tester.widget<SemesterRushScreen>(
         find.byType(SemesterRushScreen),
       );

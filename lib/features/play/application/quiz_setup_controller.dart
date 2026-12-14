@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/local/device_prefs.dart';
 import '../../../data/models/attempt.dart';
 import '../../../data/models/quiz.dart';
+import '../../../data/models/rush_room.dart';
 import '../../../data/providers.dart';
 import 'semester_rush_controller.dart';
 import 'semester_rush_rules.dart';
@@ -17,6 +18,7 @@ final class QuizSetupState {
     this.starting = false,
     this.failed = false,
     this.rushLength = RushLength.quick,
+    this.rushOnline = true,
     this.rushClassmates = 3,
     this.rushLevel = RushLevel.sophomore,
   });
@@ -24,9 +26,11 @@ final class QuizSetupState {
   final GameMode mode;
   final GameSettings settings;
 
-  /// Semester Rush (D-34): the match length, how many computer classmates
-  /// play (1 to 5) and how well they answer.
+  /// Semester Rush (D-34): the match length; whether friends play online
+  /// in a room (D-36) or computer classmates in practice; and for practice,
+  /// how many play (1 to 5) and how well they answer.
   final RushLength rushLength;
+  final bool rushOnline;
   final int rushClassmates;
   final RushLevel rushLevel;
 
@@ -49,6 +53,7 @@ final class QuizSetupState {
     bool? starting,
     bool? failed,
     RushLength? rushLength,
+    bool? rushOnline,
     int? rushClassmates,
     RushLevel? rushLevel,
   }) => QuizSetupState(
@@ -57,6 +62,7 @@ final class QuizSetupState {
     starting: starting ?? this.starting,
     failed: failed ?? this.failed,
     rushLength: rushLength ?? this.rushLength,
+    rushOnline: rushOnline ?? this.rushOnline,
     rushClassmates: rushClassmates ?? this.rushClassmates,
     rushLevel: rushLevel ?? this.rushLevel,
   );
@@ -118,6 +124,10 @@ class QuizSetupController extends Notifier<QuizSetupState> {
   void setRushLength(RushLength length) =>
       state = state.copyWith(rushLength: length);
 
+  /// Friends online in a room, or computer classmates (practice).
+  void setRushOnline(bool online) =>
+      state = state.copyWith(rushOnline: online, failed: false);
+
   /// How many computer classmates play: 1 to 5, so 2 to 6 players.
   void setRushClassmates(int count) => state = state.copyWith(
     rushClassmates: count.clamp(
@@ -134,6 +144,30 @@ class QuizSetupController extends Notifier<QuizSetupState> {
     unawaited(
       writeOrReport(() => prefs.setBool(key, on), what: 'the game settings'),
     );
+  }
+
+  /// "Create room" (Semester Rush online, D-36): a room on the quiz titled
+  /// [quizTitle], with the student as host; null when it failed
+  /// ([QuizSetupState.failed]) or one is being made already.
+  Future<RushRoom?> createRoom(String quizTitle) async {
+    final setup = state;
+    if (setup.starting) return null;
+    state = setup.copyWith(starting: true, failed: false);
+    try {
+      final room = await ref
+          .read(rushRoomRepositoryProvider)
+          .createRoom(
+            quizId: args.quizId,
+            quizTitle: quizTitle,
+            length: setup.rushLength,
+          );
+      if (!ref.mounted) return null;
+      state = state.copyWith(starting: false);
+      return room;
+    } on Object {
+      if (ref.mounted) state = state.copyWith(starting: false, failed: true);
+      return null;
+    }
   }
 
   /// "Start playing": the new attempt, or null when it failed

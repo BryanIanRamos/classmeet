@@ -234,6 +234,11 @@ abstract final class Routes {
     queryParameters: query.isEmpty ? null : query,
   ).toString();
 
+  /// A Semester Rush room (D-36): the host's from the quiz setup's "Create
+  /// room", a guest's from a code or an invite. Its match is
+  /// [semesterRush] with `room` in the query.
+  static String rushRoom(String code) => '/play/rush-room/$code';
+
   static const leaderboard = '/play/leaderboard';
   static String quizSetup(String quizId, {String? mode}) =>
       '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';
