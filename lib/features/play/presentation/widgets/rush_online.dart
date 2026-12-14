@@ -43,7 +43,7 @@ class RushWaitPanel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
                 child: Row(
                   children: [
-                    RushToken(id: id),
+                    RushToken(match: m, id: id),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(

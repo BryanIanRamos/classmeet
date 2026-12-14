@@ -12,6 +12,7 @@ import 'package:classmeet/features/play/application/semester_rush_controller.dar
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/rush_board.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_copy.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_panels.dart';
@@ -313,6 +314,15 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('every player has a token colour of their own', (tester) async {
+    await _open(tester);
+    final m = _state(tester).match;
+    final colors = {for (final p in m.players) RushLook.tokenOf(m, p.id)};
+
+    expect(colors, hasLength(m.players.length));
+    expect(RushLook.tokenOf(m, RushState.you), RushLook.tokens.first);
   });
 
   testWidgets("two turns run out: You're away, then I'm back", (tester) async {

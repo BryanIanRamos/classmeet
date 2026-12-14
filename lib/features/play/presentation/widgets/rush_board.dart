@@ -20,7 +20,8 @@ abstract final class RushLook {
   /// The thin gaps of the board's small parts (tokens, standings rows).
   static const tight = 2.0;
 
-  /// Player tokens: the user is Sage, classmates take the others in turn.
+  /// Player tokens: the user is Sage, the others take the rest in turn
+  /// order (each a colour of their own, up to six players).
   static const tokens = [
     AppColors.sage500,
     AppColors.ember500,
@@ -30,9 +31,13 @@ abstract final class RushLook {
     AppColors.plume500,
   ];
 
-  static Color tokenOf(String id) {
+  static Color tokenOf(RushMatch m, String id) {
     if (id == RushState.you) return tokens.first;
-    final n = int.tryParse(id.split('-').last) ?? 0;
+    final others = [
+      for (final p in m.players)
+        if (p.id != RushState.you) p.id,
+    ];
+    final n = max(0, others.indexOf(id));
     return tokens[1 + n % (tokens.length - 1)];
   }
 
@@ -77,10 +82,16 @@ abstract final class RushLook {
   };
 }
 
-/// A player's token: a filled circle in their colour.
+/// A player's token: a filled circle in their colour in [match].
 class RushToken extends StatelessWidget {
-  const RushToken({super.key, required this.id, this.size = tokenSize});
+  const RushToken({
+    super.key,
+    required this.match,
+    required this.id,
+    this.size = tokenSize,
+  });
 
+  final RushMatch match;
   final String id;
   final double size;
 
@@ -91,7 +102,7 @@ class RushToken extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: RushLook.tokenOf(id),
+      color: RushLook.tokenOf(match, id),
       shape: BoxShape.circle,
       border: Border.all(color: AppColors.white),
     ),
@@ -249,7 +260,9 @@ class _Space extends StatelessWidget {
                     alignment: WrapAlignment.center,
                     spacing: -RushLook.tight,
                     runSpacing: -RushLook.tight,
-                    children: [for (final p in here) RushToken(id: p.id)],
+                    children: [
+                      for (final p in here) RushToken(match: match, id: p.id),
+                    ],
                   ),
                 ),
               ),
@@ -382,7 +395,7 @@ class _StandingRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            RushToken(id: player.id),
+            RushToken(match: match, id: player.id),
             const SizedBox(width: AppSpacing.xxs),
             // The name and its tag share the room left, each cut short
             // when there is not enough (large text).

@@ -87,7 +87,7 @@ class RushResultsView extends StatelessWidget {
                           ),
                         ),
                       ),
-                      RushToken(id: p.id),
+                      RushToken(match: m, id: p.id),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Column(

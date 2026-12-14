@@ -257,7 +257,11 @@ class RushPickPanel extends StatelessWidget {
                 ?RushCopy.tagOf(state, p.id),
               ].join(' · '),
             ),
-            leading: RushToken(id: p.id, size: RushToken.tokenSize * 2),
+            leading: RushToken(
+              match: m,
+              id: p.id,
+              size: RushToken.tokenSize * 2,
+            ),
             showChevron: true,
             onTap: () => onPick(p.id),
           ),
