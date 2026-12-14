@@ -1,12 +1,15 @@
 import '../../../data/models/create.dart';
+import '../../../data/models/rush_room.dart';
+
+export '../../../data/models/rush_room.dart' show RushLength, RushLevel;
 
 /// The rules of Semester Rush, ClassMeet's own study board game (D-34).
 /// Figma has no frame for it, so every number here is a first guess the
 /// user may tune; they all live in this table.
 abstract final class RushRules {
   /// Players in a match, the user included.
-  static const minPlayers = 2;
-  static const maxPlayers = 6;
+  static const minPlayers = RushRoom.minSeats;
+  static const maxPlayers = RushRoom.maxSeats;
 
   /// Questions a quiz needs for a match.
   static const minQuestions = 12;
@@ -76,22 +79,6 @@ abstract final class RushRules {
   static const xpForFinishing = 30;
   static const xpForPlace = [50, 30, 15];
   static const xpPerStudyPoint = 10;
-}
-
-/// How long a match runs: rounds, and how many of the last ones are
-/// Finals week.
-enum RushLength {
-  quick('Quick', 8, 2),
-  full('Full', 12, 3);
-
-  const RushLength(this.label, this.rounds, this.finalsRounds);
-
-  final String label;
-  final int rounds;
-  final int finalsRounds;
-
-  /// [round] (from 1) is in Finals week.
-  bool isFinals(int round) => round > rounds - finalsRounds;
 }
 
 /// The difficulty a player picks for their turn's question: its question
@@ -175,19 +162,9 @@ enum RushEventCard {
   final String description;
 }
 
-/// How well a computer classmate answers (until real players can join,
-/// D-34): its chance of a right answer on Medium. Easy is a bit likelier,
-/// Hard less likely.
-enum RushLevel {
-  freshman('Freshman', 0.55),
-  sophomore('Sophomore', 0.70),
-  senior('Senior', 0.85);
-
-  const RushLevel(this.label, this.accuracy);
-
-  final String label;
-  final double accuracy;
-
+/// A computer classmate's chance of a right answer at a difficulty (D-34;
+/// [RushLevel.accuracy] is Medium's).
+extension RushLevelAccuracy on RushLevel {
   /// The chance of a right answer at [difficulty], from 5 % to 95 %.
   double accuracyAt(RushDifficulty difficulty) => switch (difficulty) {
     RushDifficulty.easy => accuracy + 0.05,

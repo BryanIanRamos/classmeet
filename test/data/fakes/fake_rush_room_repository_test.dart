@@ -1,0 +1,343 @@
+import 'dart:async';
+
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
+import 'package:classmeet/data/fakes/samples/profile_samples.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
+import 'package:classmeet/data/fakes/samples/rush_samples.dart';
+import 'package:classmeet/data/models/rush_room.dart';
+import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Semester Rush rooms on the fake server (D-36): the host's calls, the
+/// sample people answering invites, the sample rooms and invites.
+
+const _empty = FakeConfig(scenario: FakeScenario.empty, latency: Duration.zero);
+const _error = FakeConfig(scenario: FakeScenario.error, latency: Duration.zero);
+
+/// Waits that end when the test says so.
+class _Waits {
+  final pending = <(Duration, Completer<void>)>[];
+
+  Future<void> call(Duration delay) {
+    final done = Completer<void>();
+    pending.add((delay, done));
+    return done.future;
+  }
+
+  /// Ends every wait, and those they start, until none is left.
+  Future<void> releaseAll() async {
+    await pumpEventQueue();
+    while (pending.isNotEmpty) {
+      final now = [...pending];
+      pending.clear();
+      for (final (_, done) in now) {
+        done.complete();
+      }
+      await pumpEventQueue();
+    }
+  }
+
+  /// Ends the waits pending now, but not those they start.
+  Future<void> releaseOnce() async {
+    await pumpEventQueue();
+    final now = [...pending];
+    pending.clear();
+    for (final (_, done) in now) {
+      done.complete();
+    }
+    await pumpEventQueue();
+  }
+}
+
+void main() {
+  late _Waits waits;
+  late FakeRushRoomRepository repo;
+
+  setUp(() {
+    waits = _Waits();
+    repo = FakeRushRoomRepository(FakeConfig.instant, wait: waits.call);
+  });
+
+  Future<RushRoom> open() => repo.createRoom(
+    quizId: sampleQuizId,
+    quizTitle: 'Intro to Computing Quiz',
+    length: RushLength.quick,
+  );
+
+  Map<String, RushSeatState> statesOf(RushRoom room) => {
+    for (final seat in room.seats) seat.id: seat.state,
+  };
+
+  test('a new room: a code without look-alikes, the student hosts', () async {
+    final room = await open();
+    expect(room.code, hasLength(FakeRushRoomRepository.codeLength));
+    expect(room.code, matches(RegExp(r'^[A-HJ-NP-Z2-9]+$')));
+    expect(room.status, RushRoomStatus.open);
+    expect(room.hostId, sampleUser.id);
+    expect(room.iAmHost, isTrue);
+    expect(room.me!.name, sampleUser.username);
+    expect(room.me!.state, RushSeatState.ready);
+    expect(room.canStart, isFalse, reason: 'one player is not a match');
+    final other = await open();
+    expect(other.code, isNot(room.code));
+  });
+
+  test(
+    'invited friends answer: most join and get ready, Bea declines',
+    () async {
+      final room = await open();
+      await repo.invite(room.code, 'ara-dela-cruz');
+      final held = await repo.invite(room.code, 'bea-lim');
+      expect(statesOf(held), {
+        sampleUser.id: RushSeatState.ready,
+        'ara-dela-cruz': RushSeatState.invited,
+        'bea-lim': RushSeatState.invited,
+      });
+      expect(held.taken, hasLength(3));
+      expect(held.players, hasLength(1));
+
+      final seen = <RushRoom>[];
+      final sub = repo.watchRoom(room.code).listen(seen.add);
+      addTearDown(sub.cancel);
+      await waits.releaseOnce();
+      expect(statesOf(seen.last)['ara-dela-cruz'], RushSeatState.joined);
+      expect(statesOf(seen.last)['bea-lim'], RushSeatState.declined);
+      expect(seen.last.canStart, isFalse, reason: 'Ara is not ready yet');
+
+      await waits.releaseAll();
+      expect(statesOf(seen.last)['ara-dela-cruz'], RushSeatState.ready);
+      expect(seen.last.taken, hasLength(2));
+      expect(seen.last.canStart, isTrue);
+      expect(seen.first.seats, hasLength(3), reason: 'the room as it was');
+    },
+  );
+
+  test('a second invite of someone already in changes nothing', () async {
+    final room = await open();
+    await repo.invite(room.code, 'ara-dela-cruz');
+    await waits.releaseAll();
+    final again = await repo.invite(room.code, 'ara-dela-cruz');
+    expect(statesOf(again)['ara-dela-cruz'], RushSeatState.ready);
+    expect(waits.pending, isEmpty);
+  });
+
+  test('a declined friend can be invited again', () async {
+    final room = await open();
+    await repo.invite(room.code, 'bea-lim');
+    await waits.releaseAll();
+    final again = await repo.invite(room.code, 'bea-lim');
+    expect(statesOf(again)['bea-lim'], RushSeatState.invited);
+    expect(again.seats, hasLength(2));
+  });
+
+  test('computers take free seats with names nobody has', () async {
+    final room = await open();
+    await repo.invite(room.code, 'eya-santos');
+    final one = await repo.addComputer(room.code, RushLevel.senior);
+    final computer = one.seats.last;
+    expect(computer.id, 'computer-1');
+    expect(computer.name, sampleRushComputerNames.first);
+    expect(computer.isComputer, isTrue);
+    expect(computer.level, RushLevel.senior);
+    expect(computer.state, RushSeatState.ready);
+    final two = await repo.addComputer(room.code, RushLevel.freshman);
+    expect(two.seats.last.name, sampleRushComputerNames[1]);
+    expect(two.seats.last.id, 'computer-2');
+  });
+
+  test('a full room takes no more invites or computers', () async {
+    final room = await open();
+    for (var i = 0; i < RushRoom.maxSeats - 1; i++) {
+      await repo.addComputer(room.code, RushLevel.sophomore);
+    }
+    await expectLater(
+      repo.addComputer(room.code, RushLevel.senior),
+      throwsA(isA<RepositoryException>()),
+    );
+    await expectLater(
+      repo.invite(room.code, 'ara-dela-cruz'),
+      throwsA(isA<RepositoryException>()),
+    );
+  });
+
+  test(
+    'the host takes seats back; an answer after it changes nothing',
+    () async {
+      final room = await open();
+      await repo.invite(room.code, 'ara-dela-cruz');
+      await repo.addComputer(room.code, RushLevel.senior);
+      var now = await repo.removeSeat(room.code, 'ara-dela-cruz');
+      now = await repo.removeSeat(room.code, 'computer-1');
+      expect(now.seats.map((s) => s.id), [sampleUser.id]);
+      await waits.releaseAll();
+      final seen = await repo.watchRoom(room.code).first;
+      expect(seen.seats.map((s) => s.id), [sampleUser.id]);
+      final same = await repo.removeSeat(room.code, sampleUser.id);
+      expect(same.seats, hasLength(1), reason: "the host's seat stays");
+      await expectLater(
+        repo.removeSeat(room.code, 'nobody'),
+        throwsA(isA<RepositoryException>()),
+      );
+    },
+  );
+
+  test('the host sets the length', () async {
+    final room = await open();
+    final full = await repo.setLength(room.code, RushLength.full);
+    expect(full.length, RushLength.full);
+  });
+
+  test('start needs everyone in ready; it drops invites still out', () async {
+    final room = await open();
+    await expectLater(
+      repo.start(room.code),
+      throwsA(isA<RepositoryException>()),
+    );
+    await repo.addComputer(room.code, RushLevel.sophomore);
+    await repo.invite(room.code, 'jomar-villanueva');
+    final started = await repo.start(room.code);
+    expect(started.status, RushRoomStatus.playing);
+    expect(statesOf(started), {
+      sampleUser.id: RushSeatState.playing,
+      'computer-1': RushSeatState.playing,
+    });
+    await waits.releaseAll();
+    final later = await repo.watchRoom(room.code).first;
+    expect(later.seatOf('jomar-villanueva'), isNull);
+    await expectLater(
+      repo.start(room.code),
+      throwsA(isA<RepositoryException>()),
+    );
+  });
+
+  test(
+    'joining the sample room; its host starts once the student is ready',
+    () async {
+      final room = await repo.joinRoom(sampleRushRoomCode);
+      expect(room.iAmHost, isFalse);
+      expect(room.host.name, 'Joshua Reyes');
+      expect(room.me!.state, RushSeatState.joined);
+      expect(room.canStart, isFalse);
+
+      final ready = await repo.setReady(sampleRushRoomCode, ready: true);
+      expect(ready.me!.state, RushSeatState.ready);
+      expect(ready.canStart, isTrue);
+      final seen = <RushRoom>[];
+      final sub = repo.watchRoom(sampleRushRoomCode).listen(seen.add);
+      addTearDown(sub.cancel);
+      await waits.releaseAll();
+      expect(seen.last.status, RushRoomStatus.playing);
+      expect(seen.last.me!.state, RushSeatState.playing);
+    },
+  );
+
+  test('the sample host waits when the student is no longer ready', () async {
+    await repo.joinRoom(sampleRushRoomCode);
+    await repo.setReady(sampleRushRoomCode, ready: true);
+    final notReady = await repo.setReady(sampleRushRoomCode, ready: false);
+    expect(notReady.me!.state, RushSeatState.joined);
+    await waits.releaseAll();
+    final room = await repo.watchRoom(sampleRushRoomCode).first;
+    expect(room.status, RushRoomStatus.open);
+  });
+
+  test(
+    'a guest cannot change the room; joining twice keeps one seat',
+    () async {
+      await repo.joinRoom(sampleRushRoomCode);
+      final twice = await repo.joinRoom(sampleRushRoomCode);
+      expect(twice.seats.where((s) => s.isMe), hasLength(1));
+      for (final call in <Future<Object?> Function()>[
+        () => repo.invite(sampleRushRoomCode, 'eya-santos'),
+        () => repo.addComputer(sampleRushRoomCode, RushLevel.senior),
+        () => repo.removeSeat(sampleRushRoomCode, 'ara-dela-cruz'),
+        () => repo.setLength(sampleRushRoomCode, RushLength.full),
+        () => repo.start(sampleRushRoomCode),
+      ]) {
+        await expectLater(call(), throwsA(isA<RepositoryException>()));
+      }
+    },
+  );
+
+  test('wrong codes: unknown or closed', () async {
+    await expectLater(
+      repo.joinRoom('NOPE2'),
+      throwsA(isA<RepositoryException>()),
+    );
+    final room = await open();
+    await repo.leave(room.code);
+    final closed = await repo.watchRoom(room.code).first;
+    expect(closed.status, RushRoomStatus.closed);
+    await expectLater(
+      repo.joinRoom(room.code),
+      throwsA(isA<RepositoryException>()),
+    );
+    await expectLater(
+      repo.watchRoom('NOPE2').first,
+      throwsA(isA<RepositoryException>()),
+    );
+  });
+
+  test('a guest who leaves keeps a left seat and can come back', () async {
+    await repo.joinRoom(sampleRushRoomCode);
+    await repo.leave(sampleRushRoomCode);
+    final left = await repo.watchRoom(sampleRushRoomCode).first;
+    expect(left.me!.state, RushSeatState.left);
+    expect(left.status, RushRoomStatus.open);
+    final back = await repo.joinRoom(sampleRushRoomCode);
+    expect(back.me!.state, RushSeatState.joined);
+    expect(back.seats.where((s) => s.isMe), hasLength(1));
+  });
+
+  test("Ara's invite: listed, gone once joined or declined", () async {
+    final invites = await repo.fetchInvites();
+    expect(invites, hasLength(1));
+    expect(invites.single.code, sampleRushInviteCode);
+    expect(invites.single.fromName, 'Ara Dela Cruz');
+    expect(invites.single.quizTitle, 'Intro to Computing Quiz');
+    expect(invites.single.length, RushLength.full);
+
+    await repo.declineInvite(sampleRushInviteCode);
+    expect(await repo.fetchInvites(), isEmpty);
+
+    final again = FakeRushRoomRepository(FakeConfig.instant, wait: waits.call);
+    await again.joinRoom(sampleRushInviteCode);
+    expect(await again.fetchInvites(), isEmpty);
+  });
+
+  test('the empty scenario: no sample rooms, no invites', () async {
+    final empty = FakeRushRoomRepository(_empty, wait: waits.call);
+    expect(await empty.fetchInvites(), isEmpty);
+    await expectLater(
+      empty.joinRoom(sampleRushRoomCode),
+      throwsA(isA<RepositoryException>()),
+    );
+    final room = await empty.createRoom(
+      quizId: sampleQuizId,
+      quizTitle: 'Intro to Computing Quiz',
+      length: RushLength.full,
+    );
+    expect(room.length, RushLength.full);
+  });
+
+  test('the error scenario: calls fail, a watch ends with the error', () async {
+    final broken = FakeRushRoomRepository(_error, wait: waits.call);
+    await expectLater(
+      broken.createRoom(
+        quizId: sampleQuizId,
+        quizTitle: 'Intro to Computing Quiz',
+        length: RushLength.quick,
+      ),
+      throwsA(isA<RepositoryException>()),
+    );
+    await expectLater(
+      broken.fetchInvites(),
+      throwsA(isA<RepositoryException>()),
+    );
+    await expectLater(
+      broken.watchRoom(sampleRushRoomCode).first,
+      throwsA(isA<RepositoryException>()),
+    );
+  });
+}

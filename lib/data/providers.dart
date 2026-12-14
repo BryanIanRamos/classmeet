@@ -31,6 +31,7 @@ import 'fakes/fake_quest_repository.dart';
 import 'fakes/fake_quiz_repository.dart';
 import 'fakes/fake_reader_repository.dart';
 import 'fakes/fake_review_center_repository.dart';
+import 'fakes/fake_rush_room_repository.dart';
 import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_sharing_repository.dart';
 import 'fakes/fake_study_plan_repository.dart';
@@ -60,6 +61,7 @@ import 'repositories/quest_repository.dart';
 import 'repositories/quiz_repository.dart';
 import 'repositories/reader_repository.dart';
 import 'repositories/review_center_repository.dart';
+import 'repositories/rush_room_repository.dart';
 import 'repositories/search_repository.dart';
 import 'repositories/sharing_repository.dart';
 import 'repositories/study_plan_repository.dart';
@@ -238,6 +240,13 @@ final mistakeRepositoryProvider = Provider<MistakeRepository>(
 /// The Streak Run best score (PP6, PP7).
 final gameRepositoryProvider = Provider<GameRepository>(
   (ref) => FakeGameRepository(_fakeConfig(ref)),
+);
+
+/// Semester Rush rooms (D-36): online rooms, played by the fake's sample
+/// people until the backend. Tests override it with a fake whose waits
+/// return at once.
+final rushRoomRepositoryProvider = Provider<RushRoomRepository>(
+  (ref) => FakeRushRoomRepository(_fakeConfig(ref)),
 );
 final createRepositoryProvider = Provider<CreateRepository>(
   (ref) => FakeCreateRepository(
