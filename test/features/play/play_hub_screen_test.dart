@@ -335,6 +335,9 @@ void main() {
       expect(find.byType(AppLoader), findsNothing);
       expect(find.byType(PlayHubStatCard), findsNWidgets(2));
       expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      // The Semester Rush invites (D-36) load once the page is in.
+      await tester.pump(latency);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('loading: the page waits for the slowest part, so nothing '

@@ -20,6 +20,7 @@ import '../widgets/play_hub_continue_banner.dart';
 import '../widgets/play_hub_login_rewards.dart';
 import '../widgets/play_hub_mode_grid.dart';
 import '../widgets/play_hub_quiz_row.dart';
+import '../widgets/play_hub_rush_rooms.dart';
 import '../widgets/play_hub_section_header.dart';
 import '../widgets/play_hub_stat_card.dart';
 
@@ -331,6 +332,10 @@ class _Sections extends StatelessWidget {
             ),
           ],
         ],
+        // Semester Rush rooms (D-36, not in frame 122, so after it): join
+        // with a code, and invites.
+        const SizedBox(height: PlayHubScreen.sectionGap),
+        PlayHubRushRooms(onOpen: onOpen),
       ],
     );
   }

@@ -10,6 +10,22 @@ final rushRoomProvider = StreamProvider.autoDispose.family<RushRoom, String>(
   (ref, code) => ref.watch(rushRoomRepositoryProvider).watchRoom(code),
 );
 
+/// Rooms the student is invited to (the Play hub's rooms section).
+final rushInvitesProvider = FutureProvider.autoDispose<List<RushInvite>>(
+  (ref) => ref.watch(rushRoomRepositoryProvider).fetchInvites(),
+);
+
+/// A room code as typed or scanned: the code in a link, in capitals,
+/// without spaces or dashes ("qz7-m4" → "QZ7M4").
+String rushCodeOf(String text) {
+  final trimmed = text.trim();
+  final link = Uri.tryParse(trimmed);
+  final raw = link != null && link.hasScheme && link.pathSegments.isNotEmpty
+      ? link.pathSegments.last
+      : trimmed;
+  return raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+}
+
 /// The room calls the page makes.
 enum RushRoomAction {
   join,
