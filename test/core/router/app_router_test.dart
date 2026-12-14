@@ -103,6 +103,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PlayHubScreen), findsOneWidget);
     expect(currentLocation(container), Routes.play);
+    // The hub's last section (Semester Rush invites) loads after the rest.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   });
 
   group('onboarding gate', () {
