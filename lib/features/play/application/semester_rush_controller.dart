@@ -1475,6 +1475,24 @@ class SemesterRushController extends AsyncNotifier<RushState> {
 
   /// A new match with the same setup.
   void restart() => ref.invalidateSelf();
+
+  /// Online, after the match: the room opens again with the same people
+  /// (the page then goes back to it); false when it could not, as when the
+  /// room closed. Offline: a new match here ([restart]).
+  Future<bool> playAgain() async {
+    final code = setup.roomCode;
+    final rooms = _rooms;
+    if (code == null || rooms == null) {
+      restart();
+      return true;
+    }
+    try {
+      await rooms.playAgain(code);
+      return true;
+    } on RepositoryException {
+      return false;
+    }
+  }
 }
 
 final semesterRushControllerProvider = AsyncNotifierProvider.autoDispose

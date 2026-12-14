@@ -10,11 +10,13 @@ import 'package:classmeet/data/models/rush_room.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/semester_rush_controller.dart';
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
+import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_copy.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_panels.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_question_view.dart';
+import 'package:classmeet/features/play/presentation/widgets/rush_results_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -329,6 +331,30 @@ void main() {
     expect(_state(tester).youAreAway, isFalse);
     expect(find.byType(RushAwayPanel), findsNothing);
     expect(find.text(RushCopy.awayTag), findsNothing);
+  });
+
+  testWidgets('Play again goes back to the room with everyone', (tester) async {
+    await _open(tester);
+    await _playUntil(tester, (s) => s.phase == RushPhase.finished);
+    await tester.pumpAndSettle();
+    final code = _setup.roomCode!;
+
+    await _tap(tester, find.byKey(RushResultsView.playAgainKey));
+    await tester.pumpAndSettle();
+    expect(location(tester), Routes.rushRoom(code));
+    expect(find.byType(RushRoomScreen), findsOneWidget);
+    final room = await _rooms.watchRoom(code).first;
+    expect(room.status, RushRoomStatus.open);
+    expect(room.players, hasLength(4));
+    expect(room.canStart, isFalse, reason: 'the people get ready again');
+
+    await _waits.release(tester);
+    await tester.pumpAndSettle();
+    expect((await _rooms.watchRoom(code).first).canStart, isTrue);
+    await _tap(tester, find.byKey(RushRoomScreen.startKey));
+    await tester.pumpAndSettle();
+    expect(find.byType(SemesterRushScreen), findsOneWidget);
+    expect(_state(tester).match.round, 1);
   });
 
   group('leaving', () {

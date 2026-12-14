@@ -70,4 +70,11 @@ abstract interface class RushRoomRepository {
 
   /// The match is over; the room is finished.
   Future<RushRoom> finish(String code);
+
+  /// After a match: the room opens again for another match with the same
+  /// people, without those who left. Computers and the host are ready,
+  /// everyone else joins again and gets ready. The host reopens it; until
+  /// the backend the fake's sample hosts reopen as soon as anyone asks.
+  /// Fails when the room closed or the user left it.
+  Future<RushRoom> playAgain(String code);
 }

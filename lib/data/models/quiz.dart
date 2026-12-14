@@ -143,8 +143,8 @@ enum GameMode {
     true,
   ),
 
-  /// ClassMeet's own board game (D-34), played against computer classmates
-  /// until friends can join online.
+  /// ClassMeet's own board game (D-34): online with friends in a room
+  /// (D-36), or for practice against computer classmates.
   semesterRush(
     'Semester Rush',
     'Board game for 2 to 6',

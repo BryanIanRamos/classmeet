@@ -297,6 +297,18 @@ class DevCatalog extends StatelessWidget {
       Routes.semesterRush('ite13-quiz-4'),
     ),
     (
+      'Semester Rush online (D-36): create a room from the quiz setup',
+      Routes.quizSetup('intro-computing', mode: 'semesterRush'),
+    ),
+    (
+      "Semester Rush rooms: Ara's invite and Join with a code (Play tab)",
+      Routes.play,
+    ),
+    (
+      "Semester Rush rooms: Joshua's room; join, get ready, he starts",
+      Routes.rushRoom('QZ7M4'),
+    ),
+    (
       'Share and follow (D-35): share your reviewer from the reader',
       Routes.reader('data-structure-reviewer'),
     ),

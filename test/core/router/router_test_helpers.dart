@@ -168,6 +168,7 @@ final allPaths = [
   Routes.battleLobby('battle-ite13-midterms'),
   Routes.streakRun('intro-computing'),
   Routes.bossFight('intro-computing'),
+  Routes.rushRoom('QZ7M4'),
   Routes.classPage('ite13'),
   Routes.classPage('ite13', tab: 'materials'),
   Routes.classPage('ite13', tab: 'quizzes'),

@@ -76,6 +76,15 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
     }
   }
 
+  /// Another match: here, or online back in the room with everyone (the
+  /// room says so when it closed meanwhile).
+  Future<void> _playAgain() async {
+    final code = widget.setup.roomCode;
+    await _controller.playAgain();
+    if (code == null || !mounted) return;
+    context.pushReplacement(Routes.rushRoom(code));
+  }
+
   /// Leaving an online match that is still on asks first.
   bool _asksToLeave(RushState? s) =>
       s != null &&
@@ -116,7 +125,7 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
           key: const ValueKey('rush-results'),
           child: RushResultsView(
             state: s,
-            onPlayAgain: _controller.restart,
+            onPlayAgain: () => unawaited(_playAgain()),
             onDone: _close,
           ),
         ),

@@ -219,15 +219,23 @@ class FakeRushRoomRepository implements RushRoomRepository {
       ),
     );
     if (!persona.accepts) return;
+    await _getsReady(code, personId);
+  }
+
+  /// A person who joined gets ready after their [RushPersona.readySeconds];
+  /// a sample host then starts when everyone is.
+  Future<void> _getsReady(String code, String personId) async {
+    final persona = rushPersonaOf(personId);
     await _wait(Duration(seconds: persona.readySeconds));
     if (!_still(code, personId, RushSeatState.joined)) return;
-    _put(
+    final next = _put(
       _withSeat(
         _rooms[code]!,
         personId,
         (s) => s.copyWith(state: RushSeatState.ready),
       ),
     );
+    if (next.canStart && !next.iAmHost) unawaited(_hostStarts(code));
   }
 
   /// Whether [personId] still sits in the open room [code] as [state].
@@ -497,4 +505,38 @@ class FakeRushRoomRepository implements RushRoomRepository {
     'finish',
     () => _put(_roomOf(code).copyWith(status: RushRoomStatus.finished)),
   );
+
+  @override
+  Future<RushRoom> playAgain(String code) => _config.answer('playAgain', () {
+    final room = _roomOf(code);
+    final mine = room.me;
+    if (room.status == RushRoomStatus.closed ||
+        mine == null ||
+        !mine.state.isIn) {
+      throw RepositoryException('Room $code is closed to you');
+    }
+    if (room.status == RushRoomStatus.open) return room;
+    if (room.status == RushRoomStatus.playing) {
+      throw RepositoryException('Room $code is playing');
+    }
+    final next = _put(
+      room.copyWith(
+        status: RushRoomStatus.open,
+        seats: [
+          for (final seat in room.players)
+            seat.copyWith(
+              state: seat.isComputer || seat.id == room.hostId
+                  ? RushSeatState.ready
+                  : RushSeatState.joined,
+            ),
+        ],
+      ),
+    );
+    for (final seat in next.seats) {
+      if (seat.state == RushSeatState.joined && !seat.isMe) {
+        unawaited(_getsReady(code, seat.id));
+      }
+    }
+    return next;
+  });
 }

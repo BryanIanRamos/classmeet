@@ -538,6 +538,86 @@ void main() {
       expect(done.status, RushRoomStatus.finished);
     });
 
+    test('play again: the room opens with everyone still in it', () async {
+      final code = await table();
+      await reply(code, ask('eya-santos', round: 5)); // Eya leaves.
+      await repo.setAway(code, 'jomar-villanueva', away: true);
+      await repo.finish(code);
+      final again = await repo.playAgain(code);
+
+      expect(again.status, RushRoomStatus.open);
+      expect(statesOf(again), {
+        sampleUser.id: RushSeatState.ready,
+        'ara-dela-cruz': RushSeatState.joined,
+        'jomar-villanueva': RushSeatState.joined,
+        'computer-1': RushSeatState.ready,
+      });
+      expect(again.canStart, isFalse);
+
+      // The people get ready again; then the host can start.
+      await waits.releaseAll();
+      final ready = await repo.watchRoom(code).first;
+      expect(ready.status, RushRoomStatus.open);
+      expect(ready.canStart, isTrue);
+      expect((await repo.start(code)).status, RushRoomStatus.playing);
+    });
+
+    test('play again twice, on an unknown room, on a closed one', () async {
+      final code = await table();
+      await repo.finish(code);
+      final again = await repo.playAgain(code);
+      expect(
+        statesOf(await repo.playAgain(code)),
+        statesOf(again),
+        reason: 'asking twice changes nothing',
+      );
+      await expectLater(
+        repo.playAgain('NOPE2'),
+        throwsA(isA<RepositoryException>()),
+      );
+      await repo.leave(code); // The host leaves: the room closes.
+      await expectLater(
+        repo.playAgain(code),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+
+    test("in a sample host's room the host starts again", () async {
+      final room = await repo.joinRoom(sampleRushRoomCode);
+      expect(room.me!.state, RushSeatState.joined);
+      await repo.setReady(sampleRushRoomCode, ready: true);
+      await waits.releaseAll();
+      expect(
+        (await repo.watchRoom(sampleRushRoomCode).first).status,
+        RushRoomStatus.playing,
+      );
+      await repo.finish(sampleRushRoomCode);
+
+      final again = await repo.playAgain(sampleRushRoomCode);
+      expect(again.status, RushRoomStatus.open);
+      expect(again.me!.state, RushSeatState.joined);
+      expect(again.seatOf('joshua-reyes')!.state, RushSeatState.ready);
+      await repo.setReady(sampleRushRoomCode, ready: true);
+      await waits.releaseAll();
+      expect(
+        (await repo.watchRoom(sampleRushRoomCode).first).status,
+        RushRoomStatus.playing,
+      );
+    });
+
+    test('no play again for someone who left the match', () async {
+      final room = await repo.joinRoom(sampleRushRoomCode);
+      expect(room.me, isNotNull);
+      await repo.setReady(sampleRushRoomCode, ready: true);
+      await waits.releaseAll();
+      await repo.leave(sampleRushRoomCode);
+      await repo.finish(sampleRushRoomCode);
+      await expectLater(
+        repo.playAgain(sampleRushRoomCode),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+
     test('the error scenario: a request fails', () async {
       final broken = FakeRushRoomRepository(_error, wait: waits.call);
       await expectLater(
