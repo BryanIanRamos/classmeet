@@ -1,3 +1,4 @@
+import '../models/rush_request.dart';
 import '../models/rush_room.dart';
 
 /// Semester Rush rooms (D-36): the host opens a room on a quiz, invites
@@ -5,9 +6,15 @@ import '../models/rush_room.dart';
 /// starts once everyone in is ready. Calls on an unknown room, or a host's
 /// call from a guest, throw a `RepositoryException`.
 ///
-/// Until the backend (D-18, D-23) the rooms live on this phone and the fake
-/// plays the other people: friends answer invites after a few seconds and
-/// get ready by themselves.
+/// During a match the host's phone runs it: it sends each person a
+/// [RushRequest] and goes on with the [RushReply], or without one at the
+/// request's limit. [request], [setAway] and [finish] are the calls of the
+/// phone that runs the match.
+///
+/// Until the backend (D-18, D-23) the rooms live on this phone, every match
+/// runs on it, and the fake plays the other people: friends answer invites
+/// after a few seconds and get ready by themselves; at the table they take
+/// their time, answer at their own rate, and some drift away or leave.
 abstract interface class RushRoomRepository {
   /// Opens a room on [quizId] with the student as host (ready).
   Future<RushRoom> createRoom({
@@ -51,4 +58,16 @@ abstract interface class RushRoomRepository {
 
   /// Says no to the invite to [code].
   Future<void> declineInvite(String code);
+
+  /// During a match: asks [request]'s person and waits for their reply.
+  /// Null when none came within [RushRequest.limit], or when they are away
+  /// or gone.
+  Future<RushReply?> request(String code, RushRequest request);
+
+  /// During a match: [playerId] is away (a computer plays for them) or
+  /// back.
+  Future<RushRoom> setAway(String code, String playerId, {required bool away});
+
+  /// The match is over; the room is finished.
+  Future<RushRoom> finish(String code);
 }

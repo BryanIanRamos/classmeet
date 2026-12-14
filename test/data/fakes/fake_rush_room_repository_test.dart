@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
 import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/rush_samples.dart';
+import 'package:classmeet/data/models/rush_request.dart';
 import 'package:classmeet/data/models/rush_room.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -339,5 +341,209 @@ void main() {
       broken.watchRoom(sampleRushRoomCode).first,
       throwsA(isA<RepositoryException>()),
     );
+  });
+
+  group('at the table', () {
+    /// A started room: the student, Ara, Eya, Jomar and a computer (Bea
+    /// declined and was dropped).
+    Future<String> table() async {
+      repo = FakeRushRoomRepository(
+        FakeConfig.instant,
+        wait: waits.call,
+        random: Random(3),
+      );
+      final room = await open();
+      for (final id in [
+        'ara-dela-cruz',
+        'eya-santos',
+        'jomar-villanueva',
+        'bea-lim',
+      ]) {
+        await repo.invite(room.code, id);
+      }
+      await repo.addComputer(room.code, RushLevel.senior);
+      await waits.releaseAll();
+      final started = await repo.start(room.code);
+      expect(started.players, hasLength(5));
+      return room.code;
+    }
+
+    RushRequest ask(
+      String id, {
+      int round = 1,
+      int seconds = 20,
+      String difficulty = 'medium',
+      bool typed = false,
+    }) => RushRequest(
+      playerId: id,
+      kind: RushRequestKind.answer,
+      round: round,
+      limit: Duration(seconds: seconds),
+      options: const ['A', 'B', 'C', 'D'],
+      difficulty: difficulty,
+      typed: typed,
+      correctOption: 2,
+      rightText: 'binary',
+    );
+
+    Future<RushReply?> reply(String code, RushRequest request) async {
+      final reply = repo.request(code, request);
+      await waits.releaseAll();
+      return reply;
+    }
+
+    test('a person answers at their own pace and rate', () async {
+      final code = await table();
+      var rights = 0;
+      const tries = 200;
+      for (var i = 0; i < tries; i++) {
+        final r = (await reply(code, ask('ara-dela-cruz')))!;
+        expect(r.took.inSeconds, inInclusiveRange(2, 8));
+        expect(r.option, inInclusiveRange(0, 3));
+        if (r.option == 2) rights++;
+      }
+      // Ara answers right 80 % of the time on Medium.
+      expect(rights / tries, inInclusiveRange(0.7, 0.9));
+    });
+
+    test('a typed answer is the expected text or a wrong one', () async {
+      final code = await table();
+      final texts = {
+        for (var i = 0; i < 40; i++)
+          (await reply(code, ask('ara-dela-cruz', typed: true)))!.text,
+      };
+      expect(texts, {'binary', sampleRushWrongText});
+    });
+
+    test('past the limit a person runs out of time', () async {
+      final code = await table();
+      // Jomar takes 5 to 16 seconds.
+      final request = repo.request(code, ask('jomar-villanueva', seconds: 4));
+      await pumpEventQueue();
+      expect(waits.pending.single.$1, const Duration(seconds: 4));
+      await waits.releaseAll();
+      expect(await request, isNull);
+    });
+
+    test('choices follow what a computer would do', () async {
+      final code = await table();
+      const suggested = RushReply(choice: 'hard', item: 'extraDie');
+      final turn = await reply(
+        code,
+        const RushRequest(
+          playerId: 'ara-dela-cruz',
+          kind: RushRequestKind.turn,
+          round: 1,
+          limit: Duration(seconds: 10),
+          options: ['easy', 'medium', 'hard'],
+          suggested: suggested,
+        ),
+      );
+      expect(turn!.choice, 'hard');
+      expect(turn.item, 'extraDie');
+      expect(turn.took, greaterThan(Duration.zero));
+      final shop = await reply(
+        code,
+        const RushRequest(
+          playerId: 'ara-dela-cruz',
+          kind: RushRequestKind.shop,
+          round: 1,
+          limit: Duration(seconds: 15),
+          options: ['credit', 'shield'],
+          suggested: RushReply(buys: ['credit']),
+        ),
+      );
+      expect(shop!.buys, ['credit']);
+      final pick = await reply(
+        code,
+        const RushRequest(
+          playerId: 'ara-dela-cruz',
+          kind: RushRequestKind.pick,
+          round: 1,
+          limit: Duration(seconds: 10),
+          options: ['eya-santos'],
+        ),
+      );
+      expect(pick!.choice, 'eya-santos');
+    });
+
+    test('Eya leaves in round 5', () async {
+      final code = await table();
+      expect(await reply(code, ask('eya-santos', round: 4)), isNotNull);
+      expect(await reply(code, ask('eya-santos', round: 5)), isNull);
+      final room = await repo.watchRoom(code).first;
+      expect(room.seatOf('eya-santos')!.state, RushSeatState.left);
+      expect(await reply(code, ask('eya-santos', round: 6)), isNull);
+    });
+
+    test('Jomar drifts in round 3, is marked away, and comes back', () async {
+      final code = await table();
+      expect(await reply(code, ask('jomar-villanueva', round: 2)), isNotNull);
+      final drifting = repo.request(code, ask('jomar-villanueva', round: 3));
+      await pumpEventQueue();
+      expect(waits.pending.single.$1, const Duration(seconds: 20));
+      await waits.releaseAll();
+      expect(await drifting, isNull);
+
+      final away = await repo.setAway(code, 'jomar-villanueva', away: true);
+      expect(away.seatOf('jomar-villanueva')!.state, RushSeatState.away);
+      final seen = <RushRoom>[];
+      final sub = repo.watchRoom(code).listen(seen.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      expect(
+        repo.request(code, ask('jomar-villanueva', round: 3)),
+        completion(isNull),
+      );
+      await waits.releaseAll();
+      expect(
+        seen.last.seatOf('jomar-villanueva')!.state,
+        RushSeatState.playing,
+      );
+      expect(await reply(code, ask('jomar-villanueva', round: 4)), isNotNull);
+    });
+
+    test('no request reaches a computer, the student or a stranger', () async {
+      final code = await table();
+      expect(await reply(code, ask('computer-1')), isNull);
+      expect(await reply(code, ask(sampleUser.id)), isNull);
+      expect(await reply(code, ask('nobody')), isNull);
+      expect(waits.pending, isEmpty);
+    });
+
+    test('the student stays away until they say they are back', () async {
+      final code = await table();
+      final away = await repo.setAway(code, sampleUser.id, away: true);
+      expect(away.me!.state, RushSeatState.away);
+      await waits.releaseAll();
+      final still = await repo.watchRoom(code).first;
+      expect(still.me!.state, RushSeatState.away);
+      final back = await repo.setAway(code, sampleUser.id, away: false);
+      expect(back.me!.state, RushSeatState.playing);
+    });
+
+    test('away changes nothing outside a match or for someone gone', () async {
+      final room = await open();
+      final same = await repo.setAway(room.code, sampleUser.id, away: true);
+      expect(same.me!.state, RushSeatState.ready);
+      await expectLater(
+        repo.setAway(room.code, 'nobody', away: true),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+
+    test('finish ends the match', () async {
+      final code = await table();
+      final done = await repo.finish(code);
+      expect(done.status, RushRoomStatus.finished);
+    });
+
+    test('the error scenario: a request fails', () async {
+      final broken = FakeRushRoomRepository(_error, wait: waits.call);
+      await expectLater(
+        broken.request(sampleRushRoomCode, ask('ara-dela-cruz')),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
   });
 }

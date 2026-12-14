@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../models/rush_request.dart';
 import '../models/rush_room.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/rush_room_repository.dart';
@@ -15,8 +16,12 @@ typedef RushWait = Future<void> Function(Duration delay);
 /// In-memory [RushRoomRepository] (D-36). The rooms live on this phone and
 /// the other people are played by their [RushPersona]: an invited friend
 /// answers after a few seconds (Bea declines), gets ready a moment later,
-/// and a sample host starts once the student is ready. The empty scenario
-/// has no sample rooms and no invites.
+/// and a sample host starts once the student is ready. At the table a
+/// person takes their time (past the limit they run out), answers right at
+/// their own rate, and otherwise does what a computer would
+/// ([RushRequest.suggested]); one drifts away until the host marks them
+/// away and comes back later, one leaves. The empty scenario has no sample rooms and no
+/// invites.
 class FakeRushRoomRepository implements RushRoomRepository {
   FakeRushRoomRepository(this._config, {RushWait? wait, Random? random})
     : _wait = wait ?? _delayed,
@@ -46,6 +51,9 @@ class FakeRushRoomRepository implements RushRoomRepository {
   final Map<String, RushRoom> _rooms = {};
   final Map<String, List<StreamController<RushRoom>>> _watchers = {};
   final List<RushInvite> _invites = [];
+
+  /// People who drifted away once; they answer again after coming back.
+  final Set<String> _drifted = {};
 
   static String get _me => sampleUser.id;
 
@@ -346,4 +354,147 @@ class FakeRushRoomRepository implements RushRoomRepository {
       _config.answer('declineInvite', () {
         _invites.removeWhere((invite) => invite.code == code);
       });
+
+  @override
+  Future<RushReply?> request(String code, RushRequest request) async {
+    final id = request.playerId;
+    final seat = (await _config.answer(
+      'request',
+      () => _roomOf(code),
+    )).seatOf(id);
+    if (seat == null ||
+        seat.isComputer ||
+        seat.isMe ||
+        seat.state != RushSeatState.playing) {
+      return null;
+    }
+    final persona = rushPersonaOf(id);
+    final leaves = persona.leavesAtRound;
+    if (leaves != null && request.round >= leaves) {
+      _put(
+        _withSeat(
+          _rooms[code]!,
+          id,
+          (s) => s.copyWith(state: RushSeatState.left),
+        ),
+      );
+      return null;
+    }
+    final drifts = persona.driftsAtRound;
+    if (drifts != null && request.round >= drifts && !_drifted.contains(id)) {
+      await _wait(request.limit);
+      return null;
+    }
+    final took = Duration(
+      seconds:
+          persona.minSeconds +
+          _random.nextInt(persona.maxSeconds - persona.minSeconds + 1),
+    );
+    if (took > request.limit) {
+      await _wait(request.limit);
+      return null;
+    }
+    await _wait(took);
+    if (_rooms[code]?.seatOf(id)?.state != RushSeatState.playing) return null;
+    return _replyOf(persona, request).withTook(took);
+  }
+
+  RushReply _replyOf(RushPersona persona, RushRequest request) {
+    final options = request.options;
+    switch (request.kind) {
+      case RushRequestKind.answer:
+        final chance = (persona.accuracy + _shiftOf(request.difficulty)).clamp(
+          0.05,
+          0.95,
+        );
+        final right = _random.nextDouble() < chance;
+        if (request.typed) {
+          return RushReply(
+            text: right ? request.rightText : sampleRushWrongText,
+          );
+        }
+        final correct = request.correctOption ?? 0;
+        final wrong = [
+          for (var i = 0; i < options.length; i++)
+            if (i != correct) i,
+        ];
+        return RushReply(
+          option: right || wrong.isEmpty
+              ? correct
+              : wrong[_random.nextInt(wrong.length)],
+        );
+      case RushRequestKind.turn || RushRequestKind.pick:
+        return request.suggested ??
+            RushReply(
+              choice: options.isEmpty
+                  ? null
+                  : options[_random.nextInt(options.length)],
+            );
+      case RushRequestKind.shop:
+        return request.suggested ?? const RushReply();
+    }
+  }
+
+  /// A person answers a bit more often right on Easy and less on Hard, as
+  /// computer classmates do.
+  static double _shiftOf(String? difficulty) => switch (difficulty) {
+    'easy' => 0.05,
+    'hard' => -0.10,
+    _ => 0,
+  };
+
+  @override
+  Future<RushRoom> setAway(
+    String code,
+    String playerId, {
+    required bool away,
+  }) => _config.answer('setAway', () {
+    final room = _roomOf(code);
+    final seat =
+        room.seatOf(playerId) ??
+        (throw RepositoryException('No seat $playerId in room $code'));
+    if (room.status != RushRoomStatus.playing ||
+        (seat.state != RushSeatState.playing &&
+            seat.state != RushSeatState.away)) {
+      return room;
+    }
+    final next = _put(
+      _withSeat(
+        room,
+        playerId,
+        (s) => s.copyWith(
+          state: away ? RushSeatState.away : RushSeatState.playing,
+        ),
+      ),
+    );
+    if (away && !seat.isMe && !seat.isComputer) {
+      _drifted.add(playerId);
+      unawaited(_comesBack(code, playerId));
+    }
+    return next;
+  });
+
+  /// A person marked away is back after a while.
+  Future<void> _comesBack(String code, String playerId) async {
+    await _wait(const Duration(seconds: sampleRushBackSeconds));
+    final room = _rooms[code];
+    if (room == null ||
+        room.status != RushRoomStatus.playing ||
+        room.seatOf(playerId)?.state != RushSeatState.away) {
+      return;
+    }
+    _put(
+      _withSeat(
+        room,
+        playerId,
+        (s) => s.copyWith(state: RushSeatState.playing),
+      ),
+    );
+  }
+
+  @override
+  Future<RushRoom> finish(String code) => _config.answer(
+    'finish',
+    () => _put(_roomOf(code).copyWith(status: RushRoomStatus.finished)),
+  );
 }

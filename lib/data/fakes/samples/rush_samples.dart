@@ -166,3 +166,9 @@ const sampleRushRooms = [
 
 /// Seconds a sample host waits after everyone is ready before starting.
 const sampleRushHostStartSeconds = 3;
+
+/// Seconds a person marked away takes to come back.
+const sampleRushBackSeconds = 30;
+
+/// What a stand-in person types when they get a typed answer wrong.
+const sampleRushWrongText = 'not sure';
