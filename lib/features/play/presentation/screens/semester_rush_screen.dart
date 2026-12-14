@@ -15,6 +15,7 @@ import '../../../../core/widgets/feedback/error_state.dart';
 import '../../application/semester_rush_controller.dart';
 import '../widgets/rush_board.dart';
 import '../widgets/rush_copy.dart';
+import '../widgets/rush_online.dart';
 import '../widgets/rush_panels.dart';
 import '../widgets/rush_question_view.dart';
 import '../widgets/rush_results_view.dart';
@@ -24,6 +25,11 @@ import '../widgets/rush_results_view.dart';
 /// step the match waits on (the user's turn, a rival to pick, an event
 /// card, the Canteen, the turn's summary). A question takes the whole
 /// page; the end shows the results.
+///
+/// Online (D-36) the user's steps have clocks, the match waits for the
+/// people at the table ([RushWaitPanel]), the standings tag who is away,
+/// gone or a computer, "You're away" offers "I'm back", and closing the
+/// match asks first: a computer plays the seat, with no rewards.
 class SemesterRushScreen extends ConsumerStatefulWidget {
   const SemesterRushScreen({super.key, required this.setup});
 
@@ -68,6 +74,23 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
     } else {
       context.go(Routes.play);
     }
+  }
+
+  /// Leaving an online match that is still on asks first.
+  bool _asksToLeave(RushState? s) =>
+      s != null &&
+      s.online &&
+      s.phase != RushPhase.finished &&
+      s.phase != RushPhase.unplayable;
+
+  Future<void> _leave() async {
+    final s = ref.read(semesterRushControllerProvider(widget.setup)).value;
+    if (_asksToLeave(s)) {
+      if (!await showRushLeaveSheet(context) || !mounted) return;
+      await _controller.leave();
+      if (!mounted) return;
+    }
+    _close();
   }
 
   @override
@@ -121,40 +144,46 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
       body = const Center(child: AppLoader());
     }
 
-    return Scaffold(
-      backgroundColor: colors.surfaceWhite,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _close,
-                    tooltip: SemesterRushScreen.closeLabel,
-                    icon: Icon(AppIcons.x, color: colors.textSecondary),
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        RushCopy.title,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.s1.copyWith(
-                          color: colors.textPrimary,
+    return PopScope(
+      canPop: !_asksToLeave(s),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        backgroundColor: colors.surfaceWhite,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => unawaited(_leave()),
+                      tooltip: SemesterRushScreen.closeLabel,
+                      icon: Icon(AppIcons.x, color: colors.textSecondary),
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          RushCopy.title,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.s1.copyWith(
+                            color: colors.textPrimary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  // Balances the close button, so the title stays centred.
-                  const SizedBox(width: kMinInteractiveDimension),
-                ],
+                    // Balances the close button, so the title stays centred.
+                    const SizedBox(width: kMinInteractiveDimension),
+                  ],
+                ),
               ),
-            ),
-            Expanded(child: body),
-          ],
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );
@@ -200,8 +229,10 @@ class _Board extends StatelessWidget {
       ),
       RushPhase.event => RushEventPanel(
         card: s.card!,
+        seconds: s.stepSecondsLeft,
         onContinue: controller.next,
       ),
+      RushPhase.waiting => RushWaitPanel(state: s),
       RushPhase.shopping => RushShopPanel(
         state: s,
         onBuy: controller.buy,
@@ -219,11 +250,21 @@ class _Board extends StatelessWidget {
             RushBoardView(
               match: s.match,
               maxExtent: constraints.maxHeight * SemesterRushScreen.boardShare,
-              center: RushStandings(match: s.match),
+              center: RushStandings(
+                match: s.match,
+                tags: {
+                  for (final p in s.match.players)
+                    p.id: ?RushCopy.tagOf(s, p.id),
+                },
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             RushItemsLine(items: s.me.items),
             const SizedBox(height: AppSpacing.sm),
+            if (s.youAreAway) ...[
+              RushAwayPanel(onBack: controller.imBack),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             step,
           ],
         ),

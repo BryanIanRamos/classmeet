@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -13,24 +14,85 @@ import '../../application/semester_rush_rules.dart';
 import 'rush_board.dart';
 import 'rush_copy.dart';
 
-/// The card each Semester Rush step sits in under the board: a title, a
-/// line about it, and its own content.
+/// Seconds left on a clock (a question, or a step online): Sage, Ember
+/// for the last few.
+class RushClock extends StatelessWidget {
+  const RushClock({super.key, required this.seconds});
+
+  final int seconds;
+
+  /// From here down the clock turns Ember.
+  static const urgentSeconds = 5;
+  static const _iconSize = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final urgent = seconds <= urgentSeconds;
+    return Semantics(
+      label: '${countNoun(seconds, 'second')} left',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xs,
+          vertical: AppSpacing.xxs,
+        ),
+        decoration: BoxDecoration(
+          color: urgent ? AppColors.ember50 : AppColors.sage50,
+          borderRadius: BorderRadius.circular(AppRadii.xs),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              AppIcons.timer,
+              size: _iconSize,
+              color: urgent ? AppColors.ember500 : AppColors.sage500,
+            ),
+            const SizedBox(width: AppSpacing.xxs),
+            Text(
+              RushCopy.secondsLeft(seconds),
+              style: AppTypography.c1.copyWith(
+                color: context.colors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The card each Semester Rush step sits in under the board: a title (with
+/// the step's clock online), a line about it, what happens when the clock
+/// runs out, and its own content.
 class RushPanel extends StatelessWidget {
   const RushPanel({
     super.key,
     required this.title,
     this.body,
+    this.seconds,
+    this.note,
     this.children = const [],
   });
 
   final String title;
   final String? body;
+
+  /// Seconds left on the step (online, D-36); no clock when null.
+  final int? seconds;
+
+  /// A caption under [body]: what happens when the clock runs out.
+  final String? note;
   final List<Widget> children;
+
+  static const clockKey = ValueKey('rush-step-clock');
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final body = this.body;
+    final seconds = this.seconds;
+    final note = this.note;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -41,18 +103,36 @@ class RushPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: AppTypography.s1.copyWith(color: colors.textPrimary),
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: AppTypography.s1.copyWith(color: colors.textPrimary),
+                  ),
+                ),
+              ),
+              if (seconds != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                RushClock(key: clockKey, seconds: seconds),
+              ],
+            ],
           ),
           if (body != null) ...[
             const SizedBox(height: AppSpacing.xxs),
             Text(
               body,
               style: AppTypography.b3.copyWith(color: colors.textSecondary),
+            ),
+          ],
+          if (note != null && note.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              note,
+              style: AppTypography.c1.copyWith(color: colors.textSecondary),
             ),
           ],
           if (children.isNotEmpty) const SizedBox(height: AppSpacing.md),
@@ -109,6 +189,8 @@ class RushChoosePanel extends StatelessWidget {
     return RushPanel(
       title: RushCopy.chooseTitle,
       body: RushCopy.chooseBody,
+      seconds: state.stepSecondsLeft,
+      note: _noteOf(state),
       children: [
         if (uses.isNotEmpty) ...[
           Text(
@@ -160,6 +242,8 @@ class RushPickPanel extends StatelessWidget {
     return RushPanel(
       title: RushCopy.pickTitle(pick),
       body: RushCopy.pickBody(pick),
+      seconds: state.stepSecondsLeft,
+      note: _noteOf(state),
       children: [
         for (final p in rivals) ...[
           AppListRow(
@@ -170,6 +254,7 @@ class RushPickPanel extends StatelessWidget {
                 RushCopy.scoreOf(p),
                 if (p.level case final level?) level.label,
                 if (m.bountyHolder == p.id) 'Bounty',
+                ?RushCopy.tagOf(state, p.id),
               ].join(' · '),
             ),
             leading: RushToken(id: p.id, size: RushToken.tokenSize * 2),
@@ -183,16 +268,19 @@ class RushPickPanel extends StatelessWidget {
   }
 }
 
-/// An event card the user drew.
+/// An event card the user drew; online the match goes on by itself after
+/// [seconds].
 class RushEventPanel extends StatelessWidget {
   const RushEventPanel({
     super.key,
     required this.card,
     required this.onContinue,
+    this.seconds,
   });
 
   final RushEventCard card;
   final VoidCallback onContinue;
+  final int? seconds;
 
   static const continueKey = ValueKey('rush-event-continue');
 
@@ -203,7 +291,7 @@ class RushEventPanel extends StatelessWidget {
     children: [
       AppButton(
         key: continueKey,
-        label: RushCopy.continueLabel,
+        label: _goesOn(RushCopy.continueLabel, seconds),
         expand: true,
         onPressed: onContinue,
       ),
@@ -237,6 +325,8 @@ class RushShopPanel extends StatelessWidget {
     return RushPanel(
       title: RushCopy.canteenTitle,
       body: RushCopy.canteenBody(state.me),
+      seconds: state.stepSecondsLeft,
+      note: _noteOf(state),
       children: [
         AppListRow(
           title: RushCopy.creditTitle,
@@ -283,7 +373,8 @@ class RushShopPanel extends StatelessWidget {
   }
 }
 
-/// What a turn did, line by line, and "Next turn".
+/// What a turn did, line by line, and "Next turn" (online "Next turn ·
+/// 5 s": the match goes on by itself).
 class RushSummaryPanel extends StatelessWidget {
   const RushSummaryPanel({
     super.key,
@@ -320,7 +411,7 @@ class RushSummaryPanel extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         AppButton(
           key: continueKey,
-          label: RushCopy.nextTurnLabel,
+          label: _goesOn(RushCopy.nextTurnLabel, state.stepSecondsLeft),
           expand: true,
           onPressed: onContinue,
         ),
@@ -379,6 +470,15 @@ class RushItemsLine extends StatelessWidget {
     );
   }
 }
+
+/// What happens on the user's step when its clock runs out; none offline.
+String? _noteOf(RushState state) => state.stepSecondsLeft == null
+    ? null
+    : RushCopy.whenTimeRunsOut(state.phase);
+
+/// [label], with the seconds before the match goes on by itself.
+String _goesOn(String label, int? seconds) =>
+    seconds == null ? label : RushCopy.goesOnIn(label, seconds);
 
 /// A list row's subtitle that wraps instead of cutting off: the rows here
 /// carry prices and rules worth reading whole.

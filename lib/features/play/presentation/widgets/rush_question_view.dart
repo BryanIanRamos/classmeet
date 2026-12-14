@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -14,6 +13,7 @@ import 'question_typed_answer.dart';
 import 'round_prompt.dart';
 import 'rush_board.dart';
 import 'rush_copy.dart';
+import 'rush_panels.dart';
 
 /// A Semester Rush question (D-34): what it is for and what a right answer
 /// does, the timer, the question, and the choices or the answer box. Once
@@ -42,9 +42,10 @@ class RushQuestionView extends StatelessWidget {
   static const submitKey = ValueKey('rush-submit');
   static const continueKey = ValueKey('rush-continue');
   static const outcomeKey = ValueKey('rush-outcome');
-  static Key optionKey(int i) => ValueKey('rush-option-$i');
 
-  static const _timerIconSize = 16.0;
+  /// The seconds the others have left to answer (online).
+  static const othersClockKey = ValueKey('rush-others-clock');
+  static Key optionKey(int i) => ValueKey('rush-option-$i');
 
   @override
   Widget build(BuildContext context) {
@@ -70,36 +71,7 @@ class RushQuestionView extends StatelessWidget {
             ),
             if (answering && seconds != null) ...[
               const SizedBox(width: AppSpacing.sm),
-              Container(
-                key: timerKey,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: AppSpacing.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: seconds <= 5 ? AppColors.ember50 : AppColors.sage50,
-                  borderRadius: BorderRadius.circular(AppRadii.xs),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      AppIcons.timer,
-                      size: _timerIconSize,
-                      color: seconds <= 5
-                          ? AppColors.ember500
-                          : AppColors.sage500,
-                    ),
-                    const SizedBox(width: AppSpacing.xxs),
-                    Text(
-                      RushCopy.secondsLeft(seconds),
-                      style: AppTypography.c1.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              RushClock(key: timerKey, seconds: seconds),
             ],
           ],
         ),
@@ -167,13 +139,28 @@ class RushQuestionView extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           AppButton(
             key: continueKey,
-            label: RushCopy.continueLabel,
+            label: _continueLabel,
             expand: true,
-            onPressed: onContinue,
+            onPressed: state.allIn ? onContinue : null,
           ),
         ],
       ],
     );
+  }
+
+  /// "Continue", "Continue · 5 s" online, or whom the match still waits
+  /// for (the button waits too).
+  String get _continueLabel {
+    if (!state.allIn) {
+      return RushCopy.waitingFor(state.match, [
+        for (final MapEntry(:key, :value) in state.others.entries)
+          if (value == null) key,
+      ]);
+    }
+    final seconds = state.stepSecondsLeft;
+    return seconds == null
+        ? RushCopy.continueLabel
+        : RushCopy.goesOnIn(RushCopy.continueLabel, seconds);
   }
 
   AppAnswerOptionState _stateOf(int i) {
@@ -228,12 +215,21 @@ class _Others extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final m = state.match;
+    final seconds = state.secondsLeft;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          RushCopy.othersHeading,
-          style: AppTypography.c1.copyWith(color: colors.textSecondary),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                RushCopy.othersHeading,
+                style: AppTypography.c1.copyWith(color: colors.textSecondary),
+              ),
+            ),
+            if (!state.allIn && seconds != null)
+              RushClock(key: RushQuestionView.othersClockKey, seconds: seconds),
+          ],
         ),
         const SizedBox(height: AppSpacing.xxs),
         for (final MapEntry(key: id, value: right) in state.others.entries)

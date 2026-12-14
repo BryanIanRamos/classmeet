@@ -235,6 +235,80 @@ abstract final class RushCopy {
   static const playAgainLabel = 'Play again';
   static const doneLabel = 'Done';
 
+  // ── Online (D-36) ──────────────────────────────────────────────────────
+
+  /// A button that also goes on by itself: "Next turn · 5 s".
+  static String goesOnIn(String label, int s) => '$label · ${secondsLeft(s)}';
+
+  /// The answer's Continue while others still answer: "Waiting for Mika"
+  /// or "Waiting for 2 players".
+  static String waitingFor(RushMatch m, List<String> ids) => ids.length == 1
+      ? 'Waiting for ${who(m, ids.single)}'
+      : 'Waiting for ${countNoun(ids.length, 'player')}';
+
+  /// What happens on the user's step when its clock runs out.
+  static String whenTimeRunsOut(RushPhase phase) => switch (phase) {
+    RushPhase.choosing => 'When time runs out: Medium, no item.',
+    RushPhase.picking => 'When time runs out, a player is picked for you.',
+    RushPhase.shopping => 'The Canteen closes when time runs out.',
+    _ => '',
+  };
+
+  /// The waiting panel's title: whom the match waits for, and for what.
+  static String waitTitle(RushMatch m, RushWait? wait) {
+    if (wait == null || wait.ids.isEmpty) return waitingMoment;
+    final ids = wait.ids;
+    final name = ids.length == 1 ? who(m, ids.single) : null;
+    return switch (wait.kind) {
+      RushWaitKind.choosing => '$name is choosing',
+      RushWaitKind.picking => '$name is picking a player',
+      RushWaitKind.shopping => '$name is at the Canteen',
+      RushWaitKind.answering => waitingFor(m, ids),
+    };
+  }
+
+  static String waitBody(RushWaitKind? kind) => switch (kind) {
+    RushWaitKind.choosing => 'A difficulty, and maybe an item first.',
+    RushWaitKind.picking => 'A rival for a Duel or a partner to study with.',
+    RushWaitKind.shopping => 'Buying items or a Credit with their Merits.',
+    RushWaitKind.answering => "They're answering the question.",
+    null => 'The match goes on in a moment.',
+  };
+  static const waitingMoment = 'One moment';
+
+  /// A computer plays for them past the clock.
+  static const waitLimitNote =
+      'Out of time counts as no answer, and a computer plays for anyone '
+      'who misses two turns.';
+
+  /// Tags on the standings: the seat's player is not playing for themselves.
+  static const awayTag = 'Away';
+  static const leftTag = 'Left';
+  static const computerTag = 'Computer';
+
+  /// The tag of [id] on the standings online: Left, Away, or Computer for a
+  /// computer classmate; none for someone playing, or offline.
+  static String? tagOf(RushState s, String id) {
+    if (!s.online) return null;
+    if (s.left.contains(id)) return leftTag;
+    if (s.away.contains(id)) return awayTag;
+    if (id != RushState.you && !s.people.contains(id)) return computerTag;
+    return null;
+  }
+
+  static const awayTitle = "You're away";
+  static const awayBody =
+      'You missed two turns, so a computer plays for you. Come back to play '
+      'your next turn yourself.';
+  static const imBackLabel = "I'm back";
+
+  static const leaveTitle = 'Leave the match?';
+  static const leaveBody =
+      "A computer plays your seat for the rest of the match. You won't get "
+      'XP or study points for it.';
+  static const stayLabel = 'Stay';
+  static const leaveMatchLabel = 'Leave';
+
   static const unplayableTitle = 'Not enough questions';
   static const unplayableBody =
       'Semester Rush needs a quiz with at least 12 questions.';

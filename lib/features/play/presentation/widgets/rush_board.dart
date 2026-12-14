@@ -264,9 +264,12 @@ class _Space extends StatelessWidget {
 /// Credits and Merits in standings order, the active player marked and the
 /// Bounty holder crowned. It shrinks to fit the middle at large text.
 class RushStandings extends StatelessWidget {
-  const RushStandings({super.key, required this.match});
+  const RushStandings({super.key, required this.match, this.tags = const {}});
 
   final RushMatch match;
+
+  /// A tag after a player's name online (D-36): Away, Left, Computer.
+  final Map<String, String> tags;
 
   static const _width = 220.0;
   static const _iconSize = 12.0;
@@ -327,6 +330,7 @@ class RushStandings extends StatelessWidget {
                   player: p,
                   active: !match.finished && match.active.id == p.id,
                   bounty: bounty == p.id,
+                  tag: tags[p.id],
                   iconSize: _iconSize,
                 ),
             ],
@@ -343,6 +347,7 @@ class _StandingRow extends StatelessWidget {
     required this.player,
     required this.active,
     required this.bounty,
+    required this.tag,
     required this.iconSize,
   });
 
@@ -350,15 +355,18 @@ class _StandingRow extends StatelessWidget {
   final RushPlayer player;
   final bool active;
   final bool bounty;
+  final String? tag;
   final double iconSize;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final name = RushCopy.who(match, player.id);
+    final tag = this.tag;
     return Semantics(
       label:
           '${RushCopy.placeOf(match.rankOf(player.id))}, $name, '
+          '${tag == null ? '' : '$tag, '}'
           '${RushCopy.scoreOf(player)}'
           '${bounty ? ', Bounty' : ''}${active ? ', playing now' : ''}',
       excludeSemantics: true,
@@ -376,12 +384,45 @@ class _StandingRow extends StatelessWidget {
           children: [
             RushToken(id: player.id),
             const SizedBox(width: AppSpacing.xxs),
+            // The name and its tag share the room left, each cut short
+            // when there is not enough (large text).
             Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.c1.copyWith(color: colors.textPrimary),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.c1.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (tag != null) ...[
+                    const SizedBox(width: RushLook.tight),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.grey100,
+                          borderRadius: BorderRadius.circular(AppRadii.xs),
+                        ),
+                        child: Text(
+                          tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.c3.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: RushLook.tight),
+                  ],
+                ],
               ),
             ),
             if (bounty)
