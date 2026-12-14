@@ -83,7 +83,7 @@ Future<bool> _playUntil(
         c.pickPlayer(s.match.rivalsOf(RushState.you).first.id);
       case RushPhase.shopping:
         c.leaveCanteen();
-      case RushPhase.finished || RushPhase.unplayable:
+      case RushPhase.waiting || RushPhase.finished || RushPhase.unplayable:
         break;
     }
     await tester.pump();

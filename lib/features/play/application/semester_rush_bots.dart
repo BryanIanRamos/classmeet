@@ -87,9 +87,21 @@ abstract final class RushBots {
   /// What [id] buys at the Canteen: a Credit when it can, then a Shield if
   /// it has none, then Notes, then an Extra die, while the Merits and the
   /// slots last.
-  static RushMatch shop(RushMatch match, String id) {
+  static RushMatch shop(RushMatch match, String id) =>
+      applyBuys(match, id, shoppingList(match, id));
+
+  /// A Credit, in a shopping list.
+  static const credit = 'credit';
+
+  /// What [shop] buys for [id], in order: [credit] or an item's name. A
+  /// person's Canteen request suggests it (D-36).
+  static List<String> shoppingList(RushMatch match, String id) {
+    final buys = <String>[];
     var next = match;
-    if (next.canBuyCredit(id)) next = next.buyCredit(id);
+    if (next.canBuyCredit(id)) {
+      next = next.buyCredit(id);
+      buys.add(credit);
+    }
     for (final item in const [
       RushItem.shield,
       RushItem.notes,
@@ -97,7 +109,25 @@ abstract final class RushBots {
     ]) {
       final carries = next.player(id).items.contains(item);
       if (item == RushItem.shield && carries) continue;
-      if (next.canBuy(id, item)) next = next.buy(id, item);
+      if (next.canBuy(id, item)) {
+        next = next.buy(id, item);
+        buys.add(item.name);
+      }
+    }
+    return buys;
+  }
+
+  /// Buys [buys] for [id] in order ([credit] or items' names), skipping
+  /// what they cannot buy by then.
+  static RushMatch applyBuys(RushMatch match, String id, List<String> buys) {
+    var next = match;
+    for (final name in buys) {
+      if (name == credit) {
+        if (next.canBuyCredit(id)) next = next.buyCredit(id);
+        continue;
+      }
+      final item = RushItem.values.asNameMap()[name];
+      if (item != null && next.canBuy(id, item)) next = next.buy(id, item);
     }
     return next;
   }

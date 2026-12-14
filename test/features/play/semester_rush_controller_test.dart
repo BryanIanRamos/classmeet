@@ -82,7 +82,7 @@ Future<void> _step(ProviderContainer c, {bool right = true}) async {
       _ctl(c).pickPlayer(s.match.rivalsOf(_you).first.id);
     case RushPhase.shopping:
       _ctl(c).leaveCanteen();
-    case RushPhase.finished || RushPhase.unplayable:
+    case RushPhase.waiting || RushPhase.finished || RushPhase.unplayable:
       return;
   }
   await pumpEventQueue();
@@ -365,7 +365,9 @@ void main() {
               ctl.pickPlayer(s.match.rivalsOf(_you).first.id);
             case RushPhase.shopping:
               ctl.leaveCanteen();
-            case RushPhase.finished || RushPhase.unplayable:
+            case RushPhase.waiting ||
+                RushPhase.finished ||
+                RushPhase.unplayable:
               break;
           }
           await pumpEventQueue();
@@ -373,7 +375,12 @@ void main() {
       }
       expect(
         phases,
-        containsAll(RushPhase.values.toSet()..remove(RushPhase.unplayable)),
+        // Practice never waits for people (online only, D-36).
+        containsAll(
+          RushPhase.values.toSet()
+            ..remove(RushPhase.unplayable)
+            ..remove(RushPhase.waiting),
+        ),
       );
       expect(
         kinds,

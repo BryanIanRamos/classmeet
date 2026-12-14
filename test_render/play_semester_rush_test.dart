@@ -56,6 +56,8 @@ Future<void> _until(
         c.pickPlayer(s.match.rivalsOf(RushState.you).first.id);
       case RushPhase.shopping:
         c.leaveCanteen();
+      case RushPhase.waiting:
+        c.tick();
       case RushPhase.finished:
         c.restart();
       case RushPhase.unplayable:

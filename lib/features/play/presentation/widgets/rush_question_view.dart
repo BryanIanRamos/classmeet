@@ -253,13 +253,25 @@ class _Others extends StatelessWidget {
                     ),
                   ),
                   Icon(
-                    right ? AppIcons.circleCheck : AppIcons.circleX,
+                    switch (right) {
+                      null => AppIcons.hourglass,
+                      true => AppIcons.circleCheck,
+                      false => AppIcons.circleX,
+                    },
                     size: _markSize,
-                    color: right ? AppColors.sprout500 : AppColors.ember500,
+                    color: switch (right) {
+                      null => colors.iconGrey,
+                      true => AppColors.sprout500,
+                      false => AppColors.ember500,
+                    },
                   ),
                   const SizedBox(width: AppSpacing.xxs),
                   Text(
-                    right ? RushCopy.gotIt : RushCopy.missedIt,
+                    switch (right) {
+                      null => RushCopy.stillAnswering,
+                      true => RushCopy.gotIt,
+                      false => RushCopy.missedIt,
+                    },
                     style: AppTypography.c1.copyWith(
                       color: colors.textSecondary,
                     ),

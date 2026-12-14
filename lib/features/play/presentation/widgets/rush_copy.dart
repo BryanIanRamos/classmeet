@@ -111,6 +111,9 @@ abstract final class RushCopy {
   static const gotIt = 'Right';
   static const missedIt = 'Missed';
 
+  /// Online: someone has not answered yet (D-36).
+  static const stillAnswering = 'Answering…';
+
   // ── Picking, events, Canteen ───────────────────────────────────────────
 
   static String pickTitle(RushPick pick) => switch (pick) {

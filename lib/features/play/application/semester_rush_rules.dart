@@ -71,6 +71,21 @@ abstract final class RushRules {
   /// Help for last place starts on this round.
   static const helpFromRound = 2;
 
+  /// Online, with other people at the table (D-36): seconds to choose (an
+  /// item, then a difficulty), to pick a rival or a partner, and to shop
+  /// at the Canteen, after which the match goes on with the default (no
+  /// item and Medium; the computer's pick; leaving the Canteen). An
+  /// answer, an event card and a turn's summary stay [pauseSeconds].
+  static const chooseSeconds = 10;
+  static const pickSeconds = 10;
+  static const canteenSeconds = 15;
+  static const pauseSeconds = 5;
+
+  /// Own turns in a row a person may let run out before they are away and
+  /// a computer at [standInLevel] plays for them until they are back.
+  static const missedTurnsForAway = 2;
+  static const standInLevel = RushLevel.sophomore;
+
   /// XP a match earns (outside the match), won or lost: per right answer,
   /// for finishing, and for 1st, 2nd and 3rd place. Every
   /// [xpPerStudyPoint] XP also earns a study point, as in Boss Fight.
