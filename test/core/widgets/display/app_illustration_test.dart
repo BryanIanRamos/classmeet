@@ -153,6 +153,25 @@ void main() {
       expect((art.fit, art.alignment), (BoxFit.fitWidth, Alignment.topCenter));
     });
 
+    testWidgets('BoxFit.none keeps the art at its size, placed by the '
+        'alignment', (tester) async {
+      await pump(
+        tester,
+        const IllustratedCard(
+          art: owl,
+          artFit: BoxFit.none,
+          artAlignment: Alignment.bottomRight,
+          minHeight: 400,
+          child: Text('Hi'),
+        ),
+      );
+      final art = find.byType(AppIllustration);
+      expect(tester.getSize(art), Size(owl.width, owl.height));
+      final card = tester.getRect(find.byType(IllustratedCard));
+      // Flush with the card's corner: the art's own edge lies on the border.
+      expect(tester.getBottomRight(art), card.bottomRight);
+    });
+
     testWidgets('taps fire onTap; long copy does not overflow at 360', (
       tester,
     ) async {

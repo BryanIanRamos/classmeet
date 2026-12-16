@@ -30,7 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../home/home_test_helpers.dart';
 
-const _tall = Size(428, 1300);
+const _tall = Size(428, 1500);
 final _setup = Routes.quizSetup('intro-computing');
 
 typedef _Start = ({
@@ -139,6 +139,42 @@ void main() {
         expect(find.text(mode.label), findsOneWidget);
         expect(find.text(mode.longCaption), findsOneWidget);
       }
+      // The modes in the hub's groups (D-37), each under its label.
+      for (final group in GameGroup.values) {
+        final label = tester.getRect(
+          find.byKey(QuizSetupScreen.groupKey(group)),
+        );
+        expect(find.text(group.label), findsOneWidget);
+        for (final mode in group.modes) {
+          expect(
+            tester.getTopLeft(find.byKey(ValueKey('mode-${mode.name}'))).dy,
+            greaterThan(label.bottom),
+            reason: mode.name,
+          );
+        }
+      }
+      double top(GameMode mode) =>
+          tester.getTopLeft(find.byKey(ValueKey('mode-${mode.name}'))).dy;
+      expect(
+        [
+          GameMode.standard,
+          GameMode.bossFight,
+          GameMode.reviewerQuest,
+          GameMode.streakRun,
+          GameMode.quizBattle,
+          GameMode.semesterRush,
+        ].map(top).toList(),
+        orderedEquals(
+          [
+            GameMode.standard,
+            GameMode.bossFight,
+            GameMode.reviewerQuest,
+            GameMode.streakRun,
+            GameMode.quizBattle,
+            GameMode.semesterRush,
+          ].map(top).toList()..sort(),
+        ),
+      );
       expect(_selected(tester), [GameMode.standard]);
       for (final copy in [
         'Game mode',

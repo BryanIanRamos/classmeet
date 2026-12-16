@@ -14,8 +14,9 @@ import 'package:classmeet/features/play/presentation/screens/play_hub_screen.dar
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/play_hub_continue_banner.dart';
 import 'package:classmeet/features/play/presentation/widgets/play_hub_login_rewards.dart';
-import 'package:classmeet/features/play/presentation/widgets/play_hub_mode_grid.dart';
 import 'package:classmeet/features/play/presentation/widgets/play_hub_quiz_row.dart';
+import 'package:classmeet/features/play/presentation/widgets/play_hub_quiz_types.dart';
+import 'package:classmeet/features/play/presentation/widgets/play_hub_sheets.dart';
 import 'package:classmeet/features/play/presentation/widgets/play_hub_stat_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +29,8 @@ const _tall = Size(428, 1700);
 
 const _sampleId = 'intro-computing';
 
-Finder _mode(GameMode mode) => find.byKey(PlayHubModeGrid.cardKey(mode));
+Finder _type(PlayHubChoice choice) =>
+    find.byKey(PlayHubQuizTypes.cardKey(choice));
 Finder _row(String id) => find.byKey(ValueKey('play-hub-quiz-$id'));
 final _playNow = find.widgetWithText(TextButton, 'Play now');
 final _gamepad = find.byKey(const ValueKey('play-hub-gamepad'));
@@ -56,67 +58,78 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('PlayHubScreen (122): what it shows', () {
-    testWidgets('the title, the balances, the rewards, the banner, the modes '
-        'and the quizzes from the fakes', (tester) async {
-      await pumpPlayHub(tester, size: _tall);
+    testWidgets(
+      'the title, the balances, the rewards, the banner, the quiz types '
+      'and the quizzes from the fakes',
+      (tester) async {
+        await pumpPlayHub(tester, size: _tall);
 
-      expect(find.byType(PlayHubScreen), findsOneWidget);
-      expect(find.text("Let's play!"), findsOneWidget);
-      expect(find.text('Make every study session count.'), findsOneWidget);
+        expect(find.byType(PlayHubScreen), findsOneWidget);
+        expect(find.text("Let's play!"), findsOneWidget);
+        expect(find.text('Make every study session count.'), findsOneWidget);
 
-      // The two balances (the wallet's 300 points and 24 talons).
-      expect(find.text('Study points'), findsOneWidget);
-      expect(find.text('300'), findsOneWidget);
-      expect(find.text('Keep practicing!'), findsOneWidget);
-      expect(find.text('Talon credits'), findsOneWidget);
-      expect(find.text('24'), findsOneWidget);
-      expect(find.text('For AI features'), findsOneWidget);
+        // The two balances (the wallet's 300 points and 24 talons).
+        expect(find.text('Study points'), findsOneWidget);
+        expect(find.text('300'), findsOneWidget);
+        expect(find.text('Keep practicing!'), findsOneWidget);
+        expect(find.text('Talon credits'), findsOneWidget);
+        expect(find.text('24'), findsOneWidget);
+        expect(find.text('For AI features'), findsOneWidget);
 
-      // The login rewards: day 3 of 7 with three claimed.
-      expect(find.text('Daily login rewards'), findsOneWidget);
-      expect(find.text('Day 3 of 7'), findsOneWidget);
-      for (var n = 1; n <= 7; n++) {
-        expect(find.text('Day $n'), findsOneWidget, reason: 'day $n');
-      }
-      expect(find.byIcon(AppIcons.check), findsNWidgets(3));
+        // The login rewards: day 3 of 7 with three claimed.
+        expect(find.text('Daily login rewards'), findsOneWidget);
+        expect(find.text('Day 3 of 7'), findsOneWidget);
+        for (var n = 1; n <= 7; n++) {
+          expect(find.text('Day $n'), findsOneWidget, reason: 'day $n');
+        }
+        expect(find.byIcon(AppIcons.check), findsNWidgets(3));
 
-      // The banner offers the fake's quiz (INC-5: not the design's C one).
-      expect(find.text('READY FOR A CHALLENGE?'), findsOneWidget);
-      expect(find.text('Continue your quiz'), findsOneWidget);
-      expect(
-        find.text('Intro to Computing Quiz · 20 questions'),
-        findsOneWidget,
-      );
-      expect(_playNow, findsOneWidget);
-
-      // The four modes, with their captions.
-      expect(find.text('Choose your game mode'), findsOneWidget);
-      expect(find.text('4 modes'), findsOneWidget);
-      for (final mode in PlayHubModeGrid.modes) {
+        // The banner offers the fake's quiz (INC-5: not the design's C one).
+        expect(find.text('READY FOR A CHALLENGE?'), findsOneWidget);
+        expect(find.text('Continue your quiz'), findsOneWidget);
         expect(
-          find.descendant(of: _mode(mode), matching: find.text(mode.label)),
+          find.text('Intro to Computing Quiz · 20 questions'),
           findsOneWidget,
-          reason: mode.name,
         );
-        expect(
-          find.descendant(of: _mode(mode), matching: find.text(mode.caption)),
-          findsOneWidget,
-          reason: mode.name,
-        );
-      }
+        expect(_playNow, findsOneWidget);
 
-      // My quizzes: the fake's one quiz.
-      expect(find.text('My quizzes'), findsOneWidget);
-      expect(find.text('View all'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: _row(_sampleId),
-          matching: find.text('Intro to Computing Quiz'),
-        ),
-        findsOneWidget,
-      );
-      expect(richLine('ITE13 · 20 questions · Best 85%'), findsOneWidget);
-    });
+        // The three quiz types (D-37), with their captions.
+        expect(find.text('Choose your quiz type'), findsOneWidget);
+        expect(find.text('3 types'), findsOneWidget);
+        expect(find.text('Classic'), findsOneWidget);
+        expect(find.text('Game mode'), findsOneWidget);
+        for (final choice in PlayHubChoice.values) {
+          expect(
+            find.descendant(
+              of: _type(choice),
+              matching: find.text(choice.label),
+            ),
+            findsOneWidget,
+            reason: choice.name,
+          );
+          expect(
+            find.descendant(
+              of: _type(choice),
+              matching: find.text(choice.caption),
+            ),
+            findsOneWidget,
+            reason: choice.name,
+          );
+        }
+
+        // My quizzes: the fake's one quiz.
+        expect(find.text('My quizzes'), findsOneWidget);
+        expect(find.text('View all'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: _row(_sampleId),
+            matching: find.text('Intro to Computing Quiz'),
+          ),
+          findsOneWidget,
+        );
+        expect(richLine('ITE13 · 20 questions · Best 85%'), findsOneWidget);
+      },
+    );
 
     testWidgets('the Play tab is current in the shell, with no greeting', (
       tester,
@@ -226,7 +239,8 @@ void main() {
   });
 
   group('PlayHubScreen (122): empty, error and loading', () {
-    testWidgets('empty: the balances and the modes stay, the rest is left '
+    testWidgets('empty: the balances and the quiz types stay, the rest is '
+        'left '
         'out', (tester) async {
       await pumpPlayHub(tester, config: emptyConfig, size: _tall);
 
@@ -234,8 +248,8 @@ void main() {
       expect(find.text("Let's play!"), findsOneWidget);
       expect(find.text('Study points'), findsOneWidget);
       expect(find.text('Talon credits'), findsOneWidget);
-      for (final mode in PlayHubModeGrid.modes) {
-        expect(_mode(mode), findsOneWidget, reason: mode.name);
+      for (final choice in PlayHubChoice.values) {
+        expect(_type(choice), findsOneWidget, reason: choice.name);
       }
       // No week, no quiz to continue, no quizzes.
       expect(find.byType(PlayHubLoginRewards), findsNothing);
@@ -255,7 +269,7 @@ void main() {
       expect(find.byType(ErrorState), findsOneWidget);
       expect(find.text('Something went wrong'), findsOneWidget);
       expect(find.byType(PlayHubStatCard), findsNothing);
-      expect(find.byType(PlayHubModeGrid), findsNothing);
+      expect(find.byType(PlayHubQuizTypes), findsNothing);
       expect(find.text('My quizzes'), findsNothing);
 
       await tester.tap(_retry);
@@ -282,7 +296,7 @@ void main() {
       expect(wallet.calls, greaterThan(calls));
       expect(find.byType(ErrorState), findsNothing);
       expect(find.text('300'), findsOneWidget);
-      expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      expect(find.byType(PlayHubQuizTypes), findsOneWidget);
     });
 
     testWidgets('error: the quizzes failing fails the page', (tester) async {
@@ -310,7 +324,7 @@ void main() {
       expect(find.byType(PlayHubLoginRewards), findsNothing);
       // The rest of the page is all there.
       expect(find.byType(PlayHubStatCard), findsNWidgets(2));
-      expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      expect(find.byType(PlayHubQuizTypes), findsOneWidget);
       expect(_row(_sampleId), findsOneWidget);
     });
 
@@ -327,14 +341,14 @@ void main() {
       expect(find.text("Let's play!"), findsOneWidget);
       expect(find.byType(AppLoader), findsOneWidget);
       expect(find.byType(PlayHubStatCard), findsNothing);
-      expect(find.byType(PlayHubModeGrid), findsNothing);
+      expect(find.byType(PlayHubQuizTypes), findsNothing);
       expect(find.byType(ErrorState), findsNothing);
 
       await tester.pump(latency);
       await tester.pumpAndSettle();
       expect(find.byType(AppLoader), findsNothing);
       expect(find.byType(PlayHubStatCard), findsNWidgets(2));
-      expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      expect(find.byType(PlayHubQuizTypes), findsOneWidget);
       // The Semester Rush invites (D-36) load once the page is in.
       await tester.pump(latency);
       await tester.pumpAndSettle();
@@ -366,32 +380,102 @@ void main() {
   });
 
   group('PlayHubScreen (122): where it goes', () {
-    for (final mode in PlayHubModeGrid.modes.where((m) => m.isDesigned)) {
-      testWidgets('${mode.label} opens the setup of the quiz in that mode', (
+    testWidgets('Standard opens its question types (D-37)', (tester) async {
+      await pumpPlayHub(tester, size: _tall);
+
+      await tester.tap(_type(PlayHubChoice.standard));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizFormatSheet), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(QuizFormatSheet),
+          matching: find.text(QuizFormatSheet.title),
+        ),
+        findsOneWidget,
+      );
+      for (final format in QuizFormat.values) {
+        expect(
+          find.byKey(QuizFormatSheet.rowKey(format)),
+          findsOneWidget,
+          reason: format.name,
+        );
+      }
+      expect(find.text('20 questions'), findsNWidgets(2));
+      expect(find.text('15 questions'), findsOneWidget);
+      expect(location(tester), Routes.play);
+    });
+
+    for (final format in QuizFormat.values) {
+      testWidgets('${format.label} opens the setup in that type', (
         tester,
       ) async {
         await pumpPlayHub(tester, size: _tall);
 
-        await tester.tap(_mode(mode));
+        await tester.tap(_type(PlayHubChoice.standard));
         await tester.pumpAndSettle();
-        expect(location(tester), Routes.quizSetup(_sampleId, mode: mode.name));
+        await tester.tap(find.byKey(QuizFormatSheet.rowKey(format)));
+        await tester.pumpAndSettle();
+        expect(
+          location(tester),
+          Routes.quizSetup(_sampleId, mode: 'standard', format: format.name),
+        );
         final setup = tester.widget<QuizSetupScreen>(
           find.byType(QuizSetupScreen),
         );
-        expect(setup.quizId, _sampleId);
-        expect(setup.mode, mode);
+        expect((setup.mode, setup.format), (GameMode.standard, format));
       });
     }
 
-    testWidgets('Quiz Battle opens its coming-soon page (GAP-15)', (
-      tester,
-    ) async {
+    for (final choice in [PlayHubChoice.solo, PlayHubChoice.friends]) {
+      for (final mode in choice.group.modes) {
+        testWidgets('${choice.label} → ${mode.label}', (tester) async {
+          await pumpPlayHub(tester, size: _tall);
+
+          await tester.tap(_type(choice));
+          await tester.pumpAndSettle();
+          expect(find.byType(GameGroupSheet), findsOneWidget);
+          expect(find.text(choice.label), findsNWidgets(2));
+          for (final listed in choice.group.modes) {
+            expect(
+              find.byKey(GameGroupSheet.rowKey(listed)),
+              findsOneWidget,
+              reason: listed.name,
+            );
+          }
+          await tester.tap(find.byKey(GameGroupSheet.rowKey(mode)));
+          await tester.pumpAndSettle();
+          if (mode.isDesigned) {
+            expect(
+              location(tester),
+              Routes.quizSetup(_sampleId, mode: mode.name),
+            );
+            expect(
+              tester.widget<QuizSetupScreen>(find.byType(QuizSetupScreen)).mode,
+              mode,
+            );
+          } else {
+            // Quiz Battle has no game yet (GAP-15).
+            expect(location(tester), Routes.quizBattle);
+            expect(find.byType(ComingSoonScreen), findsOneWidget);
+          }
+        });
+      }
+    }
+
+    testWidgets('closing a sheet stays on the hub', (tester) async {
       await pumpPlayHub(tester, size: _tall);
 
-      await tester.tap(_mode(GameMode.quizBattle));
+      await tester.tap(_type(PlayHubChoice.solo));
       await tester.pumpAndSettle();
-      expect(location(tester), Routes.quizBattle);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      await tester.tap(find.byIcon(AppIcons.x));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameGroupSheet), findsNothing);
+      expect(location(tester), Routes.play);
+
+      // And the cards still answer.
+      await tester.tap(_type(PlayHubChoice.standard));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizFormatSheet), findsOneWidget);
     });
 
     testWidgets('"Play now" opens the setup of the banner quiz', (
@@ -439,7 +523,7 @@ void main() {
       expect(find.byType(QuizSetupScreen), findsOneWidget);
     });
 
-    testWidgets('the modes play the quiz of the banner', (tester) async {
+    testWidgets('the types play the quiz of the banner', (tester) async {
       final quizzes = StubQuizzes(
         quizzes: [quiz('a'), quiz('b')],
         continueQuiz: quiz('b'),
@@ -450,12 +534,14 @@ void main() {
         overrides: stubOverrides(quizzes: quizzes),
       );
 
-      await tester.tap(_mode(GameMode.streakRun));
+      await tester.tap(_type(PlayHubChoice.friends));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(GameGroupSheet.rowKey(GameMode.streakRun)));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.quizSetup('b', mode: 'streakRun'));
     });
 
-    testWidgets('without a banner the modes play the newest quiz', (
+    testWidgets('without a banner the types play the newest quiz', (
       tester,
     ) async {
       final quizzes = StubQuizzes(quizzes: [quiz('a'), quiz('b')]);
@@ -466,30 +552,26 @@ void main() {
       );
       expect(find.byType(PlayHubContinueBanner), findsNothing);
 
-      await tester.tap(_mode(GameMode.reviewerQuest));
+      await tester.tap(_type(PlayHubChoice.solo));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(GameGroupSheet.rowKey(GameMode.reviewerQuest)),
+      );
       await tester.pumpAndSettle();
       expect(location(tester), Routes.quizSetup('a', mode: 'reviewerQuest'));
     });
 
-    testWidgets('with no quiz at all a mode opens the quiz wizard', (
-      tester,
-    ) async {
-      await pumpPlayHub(tester, config: emptyConfig, size: _tall);
+    for (final choice in PlayHubChoice.values) {
+      testWidgets('with no quiz at all ${choice.label} opens the quiz wizard', (
+        tester,
+      ) async {
+        await pumpPlayHub(tester, config: emptyConfig, size: _tall);
 
-      await tester.tap(_mode(GameMode.standard));
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.quizSource);
-    });
-
-    testWidgets('with no quiz at all Quiz Battle still opens its page', (
-      tester,
-    ) async {
-      await pumpPlayHub(tester, config: emptyConfig, size: _tall);
-
-      await tester.tap(_mode(GameMode.quizBattle));
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.quizBattle);
-    });
+        await tester.tap(_type(choice));
+        await tester.pumpAndSettle();
+        expect(location(tester), Routes.quizSource);
+      });
+    }
 
     testWidgets('the balances and the rewards are not links', (tester) async {
       await pumpPlayHub(tester, size: _tall);
@@ -505,8 +587,11 @@ void main() {
     testWidgets('a double tap opens one page', (tester) async {
       await pumpPlayHub(tester, size: _tall);
 
-      await tester.tap(_mode(GameMode.standard));
-      await tester.tap(_mode(GameMode.standard));
+      await tester.tap(_type(PlayHubChoice.solo));
+      await tester.tap(_type(PlayHubChoice.solo));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameGroupSheet), findsOneWidget);
+      await tester.tap(find.byKey(GameGroupSheet.rowKey(GameMode.bossFight)));
       await tester.pumpAndSettle();
       expect(location(tester), startsWith('/play/setup/'));
 
@@ -561,7 +646,7 @@ void main() {
 
     testWidgets('coming back from a page reloads the page', (tester) async {
       await open(tester);
-      await tester.tap(_mode(GameMode.standard));
+      await tester.tap(_playNow);
       await tester.pumpAndSettle();
       expect(loads(), [1, 1, 1, 1], reason: 'nothing reloads while away');
 
@@ -593,12 +678,14 @@ void main() {
       tester,
     ) async {
       await open(tester);
-      await tester.tap(_mode(GameMode.standard));
+      await tester.tap(_playNow);
       await tester.pumpAndSettle();
       router(tester).go(Routes.play);
       await tester.pumpAndSettle();
 
-      await tester.tap(_mode(GameMode.streakRun));
+      await tester.tap(_type(PlayHubChoice.friends));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(GameGroupSheet.rowKey(GameMode.streakRun)));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.quizSetup(_sampleId, mode: 'streakRun'));
     });
@@ -622,7 +709,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(loads(), [2, 2, 2, 2]);
       expect(find.text('300'), findsOneWidget);
-      expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      expect(find.byType(PlayHubQuizTypes), findsOneWidget);
     });
 
     testWidgets('pull to refresh works on the empty page too', (tester) async {
@@ -631,7 +718,7 @@ void main() {
       await tester.fling(hubScroll, const Offset(0, 300), 1000);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      expect(find.byType(PlayHubQuizTypes), findsOneWidget);
     });
 
     testWidgets('a failed reload keeps the page that was shown', (
@@ -645,7 +732,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('300'), findsOneWidget);
-      expect(find.byType(PlayHubModeGrid), findsOneWidget);
+      expect(find.byType(PlayHubQuizTypes), findsOneWidget);
     });
   });
 
@@ -662,12 +749,17 @@ void main() {
       expect(at(_stat(PlayHubStatTone.points)), 58);
       expect(at(find.byType(PlayHubLoginRewards)), 174);
       expect(at(find.byType(PlayHubContinueBanner)), 325);
-      // The banner is 178 tall; the 24 tall header, 16, the 218 tall grid.
-      expect(at(find.text('Choose your game mode')), 519);
-      expect(at(_mode(GameMode.standard)), 559);
-      expect(at(find.text('My quizzes')), 793);
+      // The banner is 178 tall; the 24 tall header, 16, then each group's
+      // 20 tall label, 8 and its 101 tall cards, 16 apart (D-37).
+      expect(at(find.text('Choose your quiz type')), 519);
+      expect(at(find.text('Classic')), 559);
+      expect(at(_type(PlayHubChoice.standard)), 587);
+      expect(at(find.text('Game mode')), 704);
+      expect(at(_type(PlayHubChoice.solo)), 732);
+      expect(at(_type(PlayHubChoice.friends)), 732);
+      expect(at(find.text('My quizzes')), 849);
       // 12 between the header and the first row, which is 86 tall.
-      expect(at(_row(_sampleId)), 829);
+      expect(at(_row(_sampleId)), 885);
       expect(tester.getSize(_row(_sampleId)).height, 86);
     });
 
@@ -682,9 +774,11 @@ void main() {
       expect(tester.getSize(find.byType(PlayHubContinueBanner)).width, 396);
       expect(tester.getSize(_row(_sampleId)).width, 396);
       expect(tester.getSize(_stat(PlayHubStatTone.points)).width, 194);
-      expect(tester.getSize(_mode(GameMode.standard)).width, 194);
+      expect(tester.getSize(_type(PlayHubChoice.standard)).width, 396);
+      expect(tester.getSize(_type(PlayHubChoice.solo)).width, 194);
       expect(tester.getTopLeft(_stat(PlayHubStatTone.points)).dx, 16);
-      expect(tester.getTopLeft(_mode(GameMode.streakRun)).dx, 16 + 194 + 8);
+      expect(tester.getTopLeft(_type(PlayHubChoice.solo)).dx, 16);
+      expect(tester.getTopLeft(_type(PlayHubChoice.friends)).dx, 16 + 194 + 8);
     });
 
     for (final size in hubSizes) {
@@ -705,6 +799,25 @@ void main() {
           expect(find.byType(AppBottomNav), findsOneWidget);
         });
       }
+    }
+
+    for (final choice in PlayHubChoice.values) {
+      testWidgets('the ${choice.name} sheet fits 360x640 at text ×$largeText', (
+        tester,
+      ) async {
+        setTextScale(tester, largeText);
+        await pumpPlayHub(tester, size: const Size(360, 640));
+        await reveal(tester, _type(choice));
+        await tester.tap(_type(choice));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          choice == PlayHubChoice.standard
+              ? find.byType(QuizFormatSheet)
+              : find.byType(GameGroupSheet),
+          findsOneWidget,
+        );
+      });
     }
 
     testWidgets('a short phone scrolls the page and keeps the bar', (

@@ -43,7 +43,9 @@ import '../widgets/quiz_pill.dart';
 ///
 /// The design titles the modes "Source material / Choose the material you
 /// want to use", left over from 114; the app says "Game mode / Choose how you
-/// want to play" (INC-25).
+/// want to play" (INC-25). The modes come in the Play hub's groups (D-37),
+/// each under its label, 8 between the rows (the design's 12 between
+/// ungrouped rows).
 class QuizSetupScreen extends ConsumerWidget {
   const QuizSetupScreen({
     super.key,
@@ -67,6 +69,9 @@ class QuizSetupScreen extends ConsumerWidget {
   static const _inset = AppSpacing.sm;
 
   static const modeHeading = 'Game mode';
+
+  /// The label over a group's modes (D-37).
+  static Key groupKey(GameGroup group) => ValueKey('mode-group-${group.name}');
   static const modeSubheading = 'Choose how you want to play';
   static const questNote =
       'Complete chapters and earn progress toward a boss challenge.';
@@ -254,16 +259,26 @@ class QuizSetupScreen extends ConsumerWidget {
                           color: colors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: gap),
-                      for (final mode in GameMode.values) ...[
-                        if (mode != GameMode.values.first)
-                          const SizedBox(height: AppSpacing.sm),
-                        QuizModeRow(
-                          key: ValueKey('mode-${mode.name}'),
-                          mode: mode,
-                          selected: mode == setup.mode,
-                          onTap: () => controller.selectMode(mode),
+                      // In the Play hub's groups (D-37): Classic, Solo, With
+                      // friends.
+                      for (final group in GameGroup.values) ...[
+                        const SizedBox(height: gap),
+                        Text(
+                          group.label,
+                          key: groupKey(group),
+                          style: AppTypography.b3.copyWith(
+                            color: colors.textSecondary,
+                          ),
                         ),
+                        for (final mode in group.modes) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          QuizModeRow(
+                            key: ValueKey('mode-${mode.name}'),
+                            mode: mode,
+                            selected: mode == setup.mode,
+                            onTap: () => controller.selectMode(mode),
+                          ),
+                        ],
                       ],
                     ],
                   ),

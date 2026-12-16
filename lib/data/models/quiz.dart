@@ -183,12 +183,44 @@ enum GameMode {
   const GameMode(this.label, this.caption, this.longCaption, this.isDesigned);
   final String label;
 
+  /// Where the mode sits on the Play hub and the setup (D-37).
+  GameGroup get group => switch (this) {
+    standard => GameGroup.classic,
+    bossFight || reviewerQuest => GameGroup.solo,
+    streakRun || quizBattle || semesterRush => GameGroup.friends,
+  };
+
   /// Short caption on the hub card (122).
   final String caption;
 
   /// Long caption on the setup row (123).
   final String longCaption;
   final bool isDesigned;
+}
+
+/// The Play hub's quiz types (D-37): Classic (Standard), and the game modes
+/// alone (Solo Quiz Game) or with friends (With Friends Quiz Game).
+enum GameGroup {
+  classic('Classic'),
+  solo('Solo'),
+  friends('With friends');
+
+  const GameGroup(this.label);
+
+  /// The heading of the group's modes on the quiz setup.
+  final String label;
+
+  /// The group's modes, in the order the hub's sheet and the setup list
+  /// them.
+  List<GameMode> get modes => switch (this) {
+    classic => const [GameMode.standard],
+    solo => const [GameMode.bossFight, GameMode.reviewerQuest],
+    friends => const [
+      GameMode.streakRun,
+      GameMode.quizBattle,
+      GameMode.semesterRush,
+    ],
+  };
 }
 
 /// Toggles under "Game settings" (123).

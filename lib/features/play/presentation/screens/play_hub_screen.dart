@@ -18,33 +18,42 @@ import '../../application/play_hub_providers.dart';
 import '../../application/play_providers.dart';
 import '../widgets/play_hub_continue_banner.dart';
 import '../widgets/play_hub_login_rewards.dart';
-import '../widgets/play_hub_mode_grid.dart';
 import '../widgets/play_hub_quiz_row.dart';
+import '../widgets/play_hub_quiz_types.dart';
 import '../widgets/play_hub_rush_rooms.dart';
 import '../widgets/play_hub_section_header.dart';
+import '../widgets/play_hub_sheets.dart';
 import '../widgets/play_hub_stat_card.dart';
 
 /// Let's play! (frame 122), the Play tab's root: the title, the study-point
 /// and talon cards, the daily login rewards, the "Continue your quiz" banner,
-/// the four game modes and "My quizzes", on a white page above the bottom nav.
+/// "Choose your quiz type" and "My quizzes", on a white page above the
+/// bottom nav.
+///
+/// "Choose your quiz type" (D-37) replaces the frame's four game modes:
+/// Classic (Standard) and Game mode (Solo Quiz Game, With Friends Quiz Game).
+/// Standard opens a sheet of question types, the other two a sheet of their
+/// games; the choice opens the quiz's setup in that type or mode.
 ///
 /// The page waits for its data (a loader under the title) and shows an
 /// [ErrorState] with a retry when the balances or "My quizzes" fail to load.
 /// The login rewards and the banner are extras: each is left out while the
 /// page loads, when its data fails and when it is empty (no week, no quiz to
 /// continue), and so is "My quizzes" when the user has no quiz (GAP-21: the
-/// design has no copy for these states). The game modes always show. Pull
+/// design has no copy for these states). The quiz types always show. Pull
 /// down to refresh; the page also reloads when the user comes back from a page
 /// it opened (a quiz moves the points and the best score).
 ///
-/// Which quiz the modes play: the banner's, else the newest of "My quizzes"
-/// ([playHubQuiz]). With no quiz at all a mode card opens the quiz wizard
+/// Which quiz the types play: the banner's, else the newest of "My quizzes"
+/// ([playHubQuiz]). With no quiz at all a type card opens the quiz wizard
 /// (provisional, GAP-35: the design does not say). The banner has no unfinished
 /// attempt to resume (the data names a quiz, not an attempt), so it opens the
 /// quiz's setup like everything else.
 ///
-/// Navigation: a mode card → the setup of that quiz in that mode (123); Quiz
-/// Battle → its coming-soon page (GAP-15); both banner buttons → the setup of
+/// Navigation: Standard → its sheet → the setup of that quiz in that question
+/// type (123); Solo Quiz Game and With Friends Quiz Game → their sheet → the
+/// setup in that mode (Quiz Battle → its coming-soon page, GAP-15); both
+/// banner buttons → the setup of
 /// the banner's quiz; "View all" → Your quizzes (CS5, the v2 list of the
 /// student's quizzes); a quiz row → its setup. The design has no entry to the Mistake Bank (127):
 /// it is reachable by its route only (GAP-36). While a page it opened is up,
@@ -54,7 +63,7 @@ class PlayHubScreen extends ConsumerStatefulWidget {
 
   static const title = "Let's play!";
   static const subtitle = 'Make every study session count.';
-  static const modesTitle = 'Choose your game mode';
+  static const modesTitle = 'Choose your quiz type';
   static const quizzesTitle = 'My quizzes';
   static const viewAll = 'View all';
 
@@ -146,12 +155,37 @@ class _PlayHubScreenState extends ConsumerState<PlayHubScreen> {
     }
   }
 
-  /// Where a mode card goes: Quiz Battle to its coming-soon page, the others
-  /// to the setup of [quiz], or to the quiz wizard when there is none.
-  static String _modeRoute(GameMode mode, Quiz? quiz) {
-    if (!mode.isDesigned) return Routes.quizBattle;
-    if (quiz == null) return Routes.quizSource;
-    return Routes.quizSetup(quiz.id, mode: mode.name);
+  /// A quiz type card (D-37): with no [quiz] yet, the quiz wizard; else
+  /// Standard's sheet of question types, or the sheet of the card's games,
+  /// then the setup of [quiz] in the choice (Quiz Battle: its coming-soon
+  /// page). Taps wait while the sheet is up.
+  Future<void> _choose(PlayHubChoice choice, Quiz? quiz) async {
+    if (_opening) return;
+    if (quiz == null) return _open(Routes.quizSource);
+    _opening = true;
+    final String? route;
+    try {
+      if (choice == PlayHubChoice.standard) {
+        final format = await showQuizFormatSheet(context, quizId: quiz.id);
+        route = format == null
+            ? null
+            : Routes.quizSetup(
+                quiz.id,
+                mode: GameMode.standard.name,
+                format: format.name,
+              );
+      } else {
+        final mode = await showGameGroupSheet(context, choice.group);
+        route = mode == null
+            ? null
+            : mode.isDesigned
+            ? Routes.quizSetup(quiz.id, mode: mode.name)
+            : Routes.quizBattle;
+      }
+    } finally {
+      _opening = false;
+    }
+    if (route != null && mounted) await _open(route);
   }
 
   /// A load that failed and has nothing to show.
@@ -186,7 +220,7 @@ class _PlayHubScreenState extends ConsumerState<PlayHubScreen> {
         continueQuiz: continueQuiz.value,
         week: week.value,
         onOpen: _open,
-        modeRoute: _modeRoute,
+        onChoose: _choose,
       );
     }
 
@@ -249,7 +283,7 @@ class _Sections extends StatelessWidget {
     required this.continueQuiz,
     required this.week,
     required this.onOpen,
-    required this.modeRoute,
+    required this.onChoose,
   });
 
   final Wallet wallet;
@@ -260,8 +294,8 @@ class _Sections extends StatelessWidget {
   /// Opens a route (and reloads the page when the user comes back).
   final ValueChanged<String> onOpen;
 
-  /// The route of a mode card for a quiz (null: none yet).
-  final String Function(GameMode mode, Quiz? quiz) modeRoute;
+  /// A quiz type card for a quiz (null: none yet).
+  final void Function(PlayHubChoice choice, Quiz? quiz) onChoose;
 
   @override
   Widget build(BuildContext context) {
@@ -312,10 +346,10 @@ class _Sections extends StatelessWidget {
         const SizedBox(height: PlayHubScreen.sectionGap),
         PlayHubSectionHeader(
           title: PlayHubScreen.modesTitle,
-          trailing: countNoun(PlayHubModeGrid.modes.length, 'mode'),
+          trailing: countNoun(PlayHubChoice.values.length, 'type'),
         ),
         const SizedBox(height: PlayHubScreen.sectionGap),
-        PlayHubModeGrid(onSelect: (mode) => onOpen(modeRoute(mode, target))),
+        PlayHubQuizTypes(onSelect: (choice) => onChoose(choice, target)),
         if (quizzes.isNotEmpty) ...[
           const SizedBox(height: PlayHubScreen.sectionGap),
           PlayHubSectionHeader(

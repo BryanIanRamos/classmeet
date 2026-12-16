@@ -5,14 +5,15 @@ import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/display/app_illustration.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/features/play/presentation/widgets/play_hub_mode_card.dart';
-import 'package:classmeet/features/play/presentation/widgets/play_hub_mode_grid.dart';
+import 'package:classmeet/features/play/presentation/widgets/play_hub_quiz_types.dart';
+import 'package:classmeet/features/play/presentation/widgets/quiz_mode_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/app_fonts.dart';
 import 'play_hub_widget_helpers.dart';
 
-/// The card in a 193 wide slot, as the grid's two-column rows give it.
+/// The card in a 193 wide slot, as the Game mode row gives it.
 const _slot = 193.0;
 
 final _card = find.byType(PlayHubModeCard);
@@ -28,7 +29,13 @@ Future<void> _pump(
   AppImage? art,
 }) => pumpHubWidget(
   tester,
-  PlayHubModeCard(mode: mode, onTap: onTap, art: art),
+  PlayHubModeCard(
+    icon: gameModeIcon(mode),
+    label: mode.label,
+    caption: mode.caption,
+    onTap: onTap,
+    art: art,
+  ),
   width: width,
   textScale: textScale,
 );
@@ -86,19 +93,31 @@ void main() {
       expect(caption.fontSize, AppTypography.c3.fontSize);
     });
 
-    testWidgets('every mode has its icon, name and caption', (tester) async {
+    testWidgets('every quiz type has its icon, name and caption (D-37)', (
+      tester,
+    ) async {
       const icons = {
-        GameMode.standard: AppIcons.bookOpen,
-        GameMode.streakRun: AppIcons.flame,
-        GameMode.reviewerQuest: AppIcons.swords,
-        GameMode.quizBattle: AppIcons.gamepad2,
+        PlayHubChoice.standard: AppIcons.bookOpen,
+        PlayHubChoice.solo: AppIcons.swords,
+        PlayHubChoice.friends: AppIcons.users,
       };
-      for (final mode in PlayHubModeGrid.modes) {
-        await _pump(tester, mode);
-        expect(find.byIcon(icons[mode]!), findsOneWidget, reason: mode.name);
-        expect(find.text(mode.label), findsOneWidget, reason: mode.name);
-        expect(find.text(mode.caption), findsOneWidget, reason: mode.name);
-        expect(tester.getSize(_card), const Size(_slot, 101));
+      for (final choice in PlayHubChoice.values) {
+        await pumpHubWidget(
+          tester,
+          PlayHubModeCard(
+            icon: choice.icon,
+            label: choice.label,
+            caption: choice.caption,
+            onTap: null,
+          ),
+          width: _slot,
+        );
+        final reason = choice.name;
+        expect(find.byIcon(icons[choice]!), findsOneWidget, reason: reason);
+        expect(find.text(choice.label), findsOneWidget, reason: reason);
+        expect(find.text(choice.caption), findsOneWidget, reason: reason);
+        expect(tester.getSize(_card).width, _slot);
+        expect(tester.takeException(), isNull);
       }
     });
   });

@@ -54,7 +54,10 @@ class IllustratedCard extends StatelessWidget {
   final double radius;
   final Alignment artAlignment;
 
-  /// How the art fills the card: cover by default.
+  /// How the art fills the card: cover by default. [BoxFit.none] lays the
+  /// art out at its own logical size, placed by [artAlignment], so a taller
+  /// or wider card shows more of its [color] around it instead of scaling the
+  /// art (art cut to blend with the card's fill and border).
   final BoxFit artFit;
 
   final VoidCallback? onTap;
@@ -76,7 +79,19 @@ class IllustratedCard extends StatelessWidget {
           constraints: BoxConstraints(minHeight: minHeight ?? 0),
           child: Stack(
             children: [
-              if (art case final image?)
+              if (art case final image? when artFit == BoxFit.none)
+                Positioned.fill(
+                  child: Align(
+                    alignment: artAlignment,
+                    child: AppIllustration(
+                      image,
+                      width: image.width,
+                      height: image.height,
+                      placeholderColor: color,
+                    ),
+                  ),
+                )
+              else if (art case final image?)
                 Positioned.fill(
                   child: LayoutBuilder(
                     builder: (context, box) => AppIllustration(

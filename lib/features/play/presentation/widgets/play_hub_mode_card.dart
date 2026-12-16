@@ -6,36 +6,46 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/illustrated_card.dart';
-import '../../../../data/models/quiz.dart';
-import 'quiz_mode_row.dart' show gameModeIcon;
 
-/// A game mode on the Play hub (frame 122, "Frame 1150" and "Frame 1152"):
-/// its 24 icon (Sage-500), the name (C2 Sage-500) and the short caption (C3
-/// Grey-500), top-left on a Grey-50 card.
+/// A quiz type on the Play hub (frame 122's mode card, "Frame 1150" and
+/// "Frame 1152"; D-37 puts Standard, Solo Quiz Game and With Friends Quiz
+/// Game on it): its 24 icon (Sage-500), the name (C2 Sage-500) and the short
+/// caption (C3 Grey-500), top-left on a Grey-50 card.
 ///
 /// 193×101 on the 428 frame, radius 16, Sage-300 border. The content block
 /// sits 17 from every side (16 plus the border the card draws over its
 /// padding): the icon, 8, the 16 tall name, 5, the 14 tall caption, which makes
 /// the 67 of the design. The right half holds the card art (the books, the
-/// flame, the notes and the controller, [PlayHubModeGrid.designArt]) given as
-/// [art]; without it the card is plain Grey-50. The text may run over the
-/// art, as it does in the design.
+/// notes or the controller of frame 122) given as [art]; without it the card
+/// is plain Grey-50. The text may run over the art, as it does in the
+/// design.
 ///
 /// The whole card is the tap target; a null [onTap] makes it static. The name
 /// and the caption wrap at large text sizes and the card grows.
 class PlayHubModeCard extends StatelessWidget {
   const PlayHubModeCard({
     super.key,
-    required this.mode,
+    required this.icon,
+    required this.label,
+    required this.caption,
     required this.onTap,
     this.art,
+    this.artFit = BoxFit.cover,
+    this.artAlignment = Alignment.centerRight,
   });
 
-  final GameMode mode;
+  final IconData icon;
+  final String label;
+  final String caption;
   final VoidCallback? onTap;
 
   /// Text-free card art; null shows the plain fill.
   final AppImage? art;
+
+  /// How [art] fills the card, and where it sits: cover from the right, or
+  /// [BoxFit.none] at its own size in a corner (the hub's cut art, D-37).
+  final BoxFit artFit;
+  final Alignment artAlignment;
 
   /// Card height in the design: 1 + 16 + 67 + 16 + 1.
   static const height = 101.0;
@@ -57,11 +67,13 @@ class PlayHubModeCard extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       button: onTap != null,
-      label: '${mode.label}, ${mode.caption}',
+      label: '$label, $caption',
       excludeSemantics: true,
       onTap: onTap,
       child: IllustratedCard(
         art: art,
+        artFit: artFit,
+        artAlignment: artAlignment,
         color: colors.surfaceLightGrey,
         borderColor: AppColors.sage300,
         minHeight: height,
@@ -71,21 +83,17 @@ class PlayHubModeCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              gameModeIcon(mode),
-              size: iconSize,
-              color: colors.iconSecondaryAccent,
-            ),
+            Icon(icon, size: iconSize, color: colors.iconSecondaryAccent),
             const SizedBox(height: _iconGap),
             Text(
-              mode.label,
+              label,
               style: AppTypography.c2.copyWith(
                 color: colors.textSecondaryAccent,
               ),
             ),
             const SizedBox(height: _captionGap),
             Text(
-              mode.caption,
+              caption,
               style: AppTypography.c3.copyWith(color: colors.textSecondary),
             ),
           ],

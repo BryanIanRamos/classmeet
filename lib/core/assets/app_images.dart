@@ -227,30 +227,29 @@ abstract final class AppImages {
     height: 106,
   );
 
-  /// Standard mode card: the books (Figma 5453:15875, frame 122).
-  static const playModeStandard = AppImage(
-    'assets/images/play/play_mode_standard.webp',
-    width: 193,
-    height: 101,
+  /// The Play hub's quiz type cards (D-37): frame 122's books, notes and
+  /// controller without their plain left 50 and top 17, so each sits in the
+  /// bottom-right corner of a card of any size at its own size (fill Grey-50
+  /// and border Sage-300, as the card's; `BoxFit.none` on IllustratedCard).
+  static const playTypeStandard = AppImage(
+    'assets/images/play/play_type_standard.webp',
+    width: 143,
+    height: 84,
+  );
+  static const playTypeSolo = AppImage(
+    'assets/images/play/play_type_solo.webp',
+    width: 143,
+    height: 84,
+  );
+  static const playTypeFriends = AppImage(
+    'assets/images/play/play_type_friends.webp',
+    width: 143,
+    height: 84,
   );
 
   /// Streak Run mode card: the flame (Figma 5453:15958, frame 122).
   static const playModeStreakRun = AppImage(
     'assets/images/play/play_mode_streak_run.webp',
-    width: 193,
-    height: 101,
-  );
-
-  /// Reviewer Quest mode card: the notes (Figma 5453:16010, frame 122).
-  static const playModeReviewerQuest = AppImage(
-    'assets/images/play/play_mode_reviewer_quest.webp',
-    width: 193,
-    height: 101,
-  );
-
-  /// Quiz Battle mode card: the controller (Figma 5453:16074, frame 122).
-  static const playModeQuizBattle = AppImage(
-    'assets/images/play/play_mode_quiz_battle.webp',
     width: 193,
     height: 101,
   );
@@ -297,10 +296,10 @@ abstract final class AppImages {
     createReadyOwl,
     playCardPoints,
     playCardTalons,
-    playModeStandard,
+    playTypeStandard,
+    playTypeSolo,
+    playTypeFriends,
     playModeStreakRun,
-    playModeReviewerQuest,
-    playModeQuizBattle,
     playAttemptCard,
     playConfetti,
     playResultsOwl,
