@@ -64,6 +64,8 @@ final class Question {
     this.explanation,
     this.sourceLabel,
     this.topic,
+    this.claim,
+    this.pattern,
   });
 
   final String id;
@@ -83,6 +85,15 @@ final class Question {
   /// e.g. "Data Privacy Act of 2012" (AH5).
   final String? topic;
 
+  /// On a question turned into a true or false one for a run (D-37): the
+  /// answer it asks about ("Is this the answer?"). Null on a question as
+  /// written.
+  final String? claim;
+
+  /// On a question turned into a fill-in one for a run (D-37): the answer
+  /// with some letters hidden ("K_y_o_r_"). Null on a question as written.
+  final String? pattern;
+
   Question copyWith({
     String? id,
     String? prompt,
@@ -93,6 +104,8 @@ final class Question {
     String? explanation,
     String? sourceLabel,
     String? topic,
+    String? claim,
+    String? pattern,
   }) => Question(
     id: id ?? this.id,
     prompt: prompt ?? this.prompt,
@@ -103,7 +116,22 @@ final class Question {
     explanation: explanation ?? this.explanation,
     sourceLabel: sourceLabel ?? this.sourceLabel,
     topic: topic ?? this.topic,
+    claim: claim ?? this.claim,
+    pattern: pattern ?? this.pattern,
   );
+}
+
+/// The question type a Standard game asks in (D-37), chosen on the Play hub
+/// or the quiz setup. Each question is turned into the type where it can be;
+/// [all] asks each one in a type it allows, in a shuffled order.
+enum QuizFormat {
+  trueOrFalse('True or false'),
+  multipleChoice('Multiple choice'),
+  identification('Identification'),
+  all('All (shuffled)');
+
+  const QuizFormat(this.label);
+  final String label;
 }
 
 /// Game mode cards and rows (122, 123). Quiz Battle is not designed (GAP-15);

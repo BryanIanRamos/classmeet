@@ -7,6 +7,7 @@ import '../../../data/models/attempt.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/models/rush_room.dart';
 import '../../../data/providers.dart';
+import 'quiz_formats.dart';
 import 'semester_rush_controller.dart';
 import 'semester_rush_rules.dart';
 
@@ -14,6 +15,7 @@ import 'semester_rush_rules.dart';
 final class QuizSetupState {
   const QuizSetupState({
     this.mode = GameMode.standard,
+    this.format = QuizFormat.all,
     this.settings = const GameSettings(),
     this.starting = false,
     this.failed = false,
@@ -24,6 +26,9 @@ final class QuizSetupState {
   });
 
   final GameMode mode;
+
+  /// The question type a Standard game asks in (D-37).
+  final QuizFormat format;
   final GameSettings settings;
 
   /// Semester Rush (D-34): the match length; whether friends play online
@@ -49,6 +54,7 @@ final class QuizSetupState {
 
   QuizSetupState copyWith({
     GameMode? mode,
+    QuizFormat? format,
     GameSettings? settings,
     bool? starting,
     bool? failed,
@@ -58,6 +64,7 @@ final class QuizSetupState {
     RushLevel? rushLevel,
   }) => QuizSetupState(
     mode: mode ?? this.mode,
+    format: format ?? this.format,
     settings: settings ?? this.settings,
     starting: starting ?? this.starting,
     failed: failed ?? this.failed,
@@ -68,9 +75,10 @@ final class QuizSetupState {
   );
 }
 
-/// Which quiz is set up, and the game mode it opens with (a mode card on the
-/// hub, 122).
-typedef QuizSetupArgs = ({String quizId, GameMode mode});
+/// Which quiz is set up, the game mode it opens with (a card on the hub,
+/// 122) and the question type a Standard game opens with (the hub's sheet,
+/// D-37; null: [QuizFormat.all]).
+typedef QuizSetupArgs = ({String quizId, GameMode mode, QuizFormat? format});
 
 /// Drives the quiz setup (123): the game mode, the settings and starting the
 /// run. One start runs at a time; a late answer after the screen closed is
@@ -90,6 +98,7 @@ class QuizSetupController extends Notifier<QuizSetupState> {
     const defaults = GameSettings();
     return QuizSetupState(
       mode: args.mode,
+      format: args.format ?? QuizFormat.all,
       settings: GameSettings(
         askBeforeReveal:
             prefs.getBool(PrefKeys.gameAskBeforeReveal) ??
@@ -102,6 +111,10 @@ class QuizSetupController extends Notifier<QuizSetupState> {
   }
 
   void selectMode(GameMode mode) => state = state.copyWith(mode: mode);
+
+  /// The question type of a Standard game (D-37).
+  void selectFormat(QuizFormat format) =>
+      state = state.copyWith(format: format, failed: false);
 
   void setAskBeforeReveal(bool on) {
     state = state.copyWith(
@@ -172,18 +185,31 @@ class QuizSetupController extends Notifier<QuizSetupState> {
 
   /// "Start playing": the new attempt, or null when it failed
   /// ([QuizSetupState.failed]), one is starting already, or the mode has no
-  /// run yet (Quiz Battle, GAP-15).
+  /// run yet (Quiz Battle, GAP-15). A Standard game asks in the chosen
+  /// question type (D-37), so it counts the questions that type can ask
+  /// first; one with none fails.
   Future<Attempt?> start() async {
     final setup = state;
     if (setup.starting || !setup.mode.isDesigned) return null;
     state = setup.copyWith(starting: true, failed: false);
     try {
+      final standard = setup.mode == GameMode.standard;
+      int? total;
+      if (standard) {
+        final questions = await ref
+            .read(quizRepositoryProvider)
+            .fetchQuestions(args.quizId);
+        total = QuizFormats.countOf(questions, setup.format);
+        if (total == 0) throw StateError('No question of ${setup.format}');
+      }
       final attempt = await ref
           .read(attemptRepositoryProvider)
           .startAttempt(
             quizId: args.quizId,
             mode: setup.mode,
             settings: setup.settings,
+            format: standard ? setup.format : null,
+            total: total,
           );
       if (!ref.mounted) return null;
       state = state.copyWith(starting: false);

@@ -66,6 +66,8 @@ class FakeAttemptRepository implements AttemptRepository {
     required GameMode mode,
     required GameSettings settings,
     AttemptKind kind = AttemptKind.game,
+    QuizFormat? format,
+    int? total,
   }) async {
     final quiz = await _quizzes.fetchQuiz(quizId);
     return _config.answer('startAttempt', () {
@@ -75,8 +77,9 @@ class FakeAttemptRepository implements AttemptRepository {
         kind: kind,
         mode: mode,
         settings: settings,
+        format: format,
         startedAt: _clock(),
-        total: quiz.questionCount,
+        total: total ?? quiz.questionCount,
       );
       return _attempts[attempt.id] = attempt;
     });

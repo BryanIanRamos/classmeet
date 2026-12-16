@@ -240,8 +240,17 @@ abstract final class Routes {
   static String rushRoom(String code) => '/play/rush-room/$code';
 
   static const leaderboard = '/play/leaderboard';
-  static String quizSetup(String quizId, {String? mode}) =>
-      '/play/setup/$quizId${mode == null ? '' : '?mode=$mode'}';
+
+  /// The quiz setup (123), opening in [mode] (a [GameMode] name) and, for
+  /// a Standard game, in [format] (a [QuizFormat] name, D-37).
+  static String quizSetup(String quizId, {String? mode, String? format}) {
+    final query = [
+      if (mode != null) 'mode=$mode',
+      if (format != null) 'format=$format',
+    ];
+    return '/play/setup/$quizId${query.isEmpty ? '' : '?${query.join('&')}'}';
+  }
+
   static String question(String attemptId) => '/play/run/$attemptId';
 
   /// Starts an assigned quiz (AQ1) and hands over to its first question:

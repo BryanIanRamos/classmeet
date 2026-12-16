@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import 'round_prompt.dart';
 
 /// The question itself (frames 124-126, 129, "Frame 1257"): the topic in
 /// capitals (B3 Grey-500) over the question (S1 Grey-900), 4 apart.
@@ -11,10 +12,26 @@ import '../../../../core/theme/app_typography.dart';
 /// quiz it belongs to when the question has none ([category]); it is left out
 /// when there is neither. Both texts wrap, so a long question or topic just
 /// grows the block.
+///
+/// A question a Standard game turned into another type (D-37) adds what that
+/// type needs under it: the answer to judge ([claim], true or false) or the
+/// answer with hidden letters ([pattern], fill in the blanks).
 class QuestionPrompt extends StatelessWidget {
-  const QuestionPrompt({super.key, required this.prompt, this.category});
+  const QuestionPrompt({
+    super.key,
+    required this.prompt,
+    this.category,
+    this.claim,
+    this.pattern,
+  });
 
   final String prompt;
+
+  /// The answer a turned true or false question asks about.
+  final String? claim;
+
+  /// The answer of a turned fill-in question, with hidden letters.
+  final String? pattern;
 
   /// The topic above the question, shown in capitals.
   final String? category;
@@ -26,6 +43,8 @@ class QuestionPrompt extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final category = this.category;
+    final claim = this.claim;
+    final pattern = this.pattern;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,6 +60,14 @@ class QuestionPrompt extends StatelessWidget {
           prompt,
           style: AppTypography.s1.copyWith(color: colors.textPrimary),
         ),
+        if (claim != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          RoundClaim(claim: claim),
+        ],
+        if (pattern != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          RoundPattern(pattern: pattern),
+        ],
       ],
     );
   }

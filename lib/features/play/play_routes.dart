@@ -21,6 +21,11 @@ GameMode _modeNamed(String? name) =>
     GameMode.values.where((m) => m.name == name).firstOrNull ??
     GameMode.standard;
 
+/// The question type of a `?format=` value (D-37); null for none or an
+/// unknown one.
+QuizFormat? _formatNamed(String? name) =>
+    QuizFormat.values.where((f) => f.name == name).firstOrNull;
+
 /// The Play tab (122). Quiz setup, the question run, results and the mistake
 /// bank (123–133) are nested under `/play` on the root navigator.
 final playBranch = StatefulShellBranch(
@@ -35,6 +40,7 @@ final playBranch = StatefulShellBranch(
           builder: (_, state) => QuizSetupScreen(
             quizId: state.pathParameters['quizId']!,
             mode: _modeNamed(state.uri.queryParameters['mode']),
+            format: _formatNamed(state.uri.queryParameters['format']),
           ),
         ),
         GoRoute(

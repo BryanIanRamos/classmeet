@@ -31,6 +31,8 @@ class _Starts implements AttemptRepository {
     required GameMode mode,
     required GameSettings settings,
     AttemptKind kind = AttemptKind.game,
+    QuizFormat? format,
+    int? total,
   }) async {
     calls++;
     kinds.add(kind);

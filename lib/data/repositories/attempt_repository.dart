@@ -4,12 +4,17 @@ import '../models/quiz.dart';
 /// Playing a quiz: start, answer, finish (124–126, 129, 132).
 abstract interface class AttemptRepository {
   /// Starts a run of [quizId]; [kind] says whether it is a game (with
-  /// [mode] and hearts), a generated quiz or an assigned quiz.
+  /// [mode] and hearts), a generated quiz or an assigned quiz. A Standard
+  /// game can ask in one question type ([format], D-37), which may leave
+  /// questions out: [total] is then how many it asks (the quiz's count when
+  /// null).
   Future<Attempt> startAttempt({
     required String quizId,
     required GameMode mode,
     required GameSettings settings,
     AttemptKind kind = AttemptKind.game,
+    QuizFormat? format,
+    int? total,
   });
 
   /// Starts mistake practice (QS4): an [AttemptKind.mistakePractice] run on

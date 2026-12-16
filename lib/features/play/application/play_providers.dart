@@ -5,6 +5,7 @@ import '../../../data/models/comment.dart';
 import '../../../data/models/login_reward.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
+import 'quiz_formats.dart';
 
 /// The class discussion of a question (126, and the discussion sheet, 128),
 /// newest as the repository lists them. Alive only while a page shows it.
@@ -33,6 +34,19 @@ final loginRewardsProvider = FutureProvider<LoginRewardWeek>(
 final quizProvider = FutureProvider.autoDispose.family<Quiz, String>(
   (ref, quizId) => ref.watch(quizRepositoryProvider).fetchQuiz(quizId),
 );
+
+/// How many questions of a quiz each question type of a Standard game can
+/// ask (D-37): the counts on the setup's chips and the Play hub's sheet.
+final quizFormatCountsProvider = FutureProvider.autoDispose
+    .family<Map<QuizFormat, int>, String>((ref, quizId) async {
+      final questions = await ref
+          .watch(quizRepositoryProvider)
+          .fetchQuestions(quizId);
+      return {
+        for (final format in QuizFormat.values)
+          format: QuizFormats.countOf(questions, format),
+      };
+    });
 
 /// A finished attempt, the one before it on the same quiz (132), the quiz's
 /// questions (the ones reviewed in mistake practice, CP12) and where they

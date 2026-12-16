@@ -10,6 +10,7 @@ import 'package:classmeet/features/play/presentation/screens/mistake_bank_screen
 import 'package:classmeet/features/play/presentation/screens/play_hub_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/mistake_row.dart';
 import 'package:classmeet/features/play/presentation/widgets/wrong_answer_sheet.dart';
 import 'package:flutter/material.dart';
@@ -47,13 +48,20 @@ void main() {
     await tap(tester, find.text('Play now'));
     expect(location(tester), Routes.quizSetup(sampleQuizId));
 
+    // Standard in multiple choice (D-37): the 15 questions that are not
+    // true or false statements, as written and in the quiz's order.
+    await tap(
+      tester,
+      find.byKey(QuizSetupScreen.formatKey(QuizFormat.multipleChoice)),
+    );
+
     // Starting replaces the setup with the run (124).
     await tap(tester, button('Start playing'));
     expect(find.byType(QuestionScreen), findsOneWidget);
     final run = location(tester);
     expect(run, startsWith('/play/run/'));
     final attemptId = run.split('/').last;
-    expect(find.text('Question 1 of 20'), findsOneWidget);
+    expect(find.text('Question 1 of 15'), findsOneWidget);
 
     // Question 1: a wrong pick, the wrong-answer sheet (129), then the reveal
     // (126) with the class discussion under it.
@@ -73,9 +81,9 @@ void main() {
     expect(find.textContaining('Class discussion'), findsWidgets);
     await tap(tester, button(QuestionScreen.nextLabel));
 
-    // Questions 2 to 20, each answered right (125).
-    for (var number = 2; number <= 20; number++) {
-      expect(find.text('Question $number of 20'), findsOneWidget);
+    // Questions 2 to 15, each answered right (125).
+    for (var number = 2; number <= 15; number++) {
+      expect(find.text('Question $number of 15'), findsOneWidget);
       final question = questionOnScreen();
       await tap(
         tester,
@@ -90,19 +98,19 @@ void main() {
       await tap(
         tester,
         button(
-          number == 20 ? QuestionScreen.finishLabel : QuestionScreen.nextLabel,
+          number == 15 ? QuestionScreen.finishLabel : QuestionScreen.nextLabel,
         ),
       );
     }
 
-    // The results (132) replace the run: 19 of 20, against the seeded 16 of
+    // The results (132) replace the run: 14 of 15, against the seeded 16 of
     // 20 (80 %) of the attempt before it.
     expect(find.byType(QuizResultsScreen), findsOneWidget);
     expect(location(tester), Routes.quizResults(attemptId));
-    expect(find.text('19/20 · 95%'), findsOneWidget);
+    expect(find.text('14/15 · 93%'), findsOneWidget);
     expect(find.text('16/20 · 80%'), findsOneWidget);
     expect(
-      find.textContaining('+15 percentage points since last time'),
+      find.textContaining('+13 percentage points since last time'),
       findsOneWidget,
     );
 

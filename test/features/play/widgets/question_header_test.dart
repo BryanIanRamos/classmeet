@@ -1,5 +1,6 @@
 import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
+import 'package:classmeet/core/theme/app_spacing.dart';
 import 'package:classmeet/core/theme/app_typography.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
 import 'package:classmeet/data/models/attempt.dart';
@@ -8,6 +9,7 @@ import 'package:classmeet/features/play/presentation/widgets/question_header.dar
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_prompt.dart';
 import 'package:classmeet/features/play/presentation/widgets/quiz_pill.dart';
+import 'package:classmeet/features/play/presentation/widgets/round_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -370,10 +372,51 @@ void main() {
       }
     });
 
+    testWidgets('a turned question shows its claim or its pattern (D-37)', (
+      tester,
+    ) async {
+      await pumpQuestionWidget(
+        tester,
+        const QuestionPrompt(prompt: 'The brain of the computer.'),
+        width: 370,
+      );
+      expect(find.byType(RoundClaim), findsNothing);
+      expect(find.byType(RoundPattern), findsNothing);
+
+      await pumpQuestionWidget(
+        tester,
+        const QuestionPrompt(
+          prompt: 'The brain of the computer.',
+          claim: 'Monitor',
+        ),
+        width: 370,
+      );
+      expect(find.text(RoundClaim.heading), findsOneWidget);
+      expect(find.text('Monitor'), findsOneWidget);
+      final prompt = tester.getRect(find.text('The brain of the computer.'));
+      expect(
+        tester.getRect(find.byType(RoundClaim)).top - prompt.bottom,
+        AppSpacing.sm,
+      );
+
+      await pumpQuestionWidget(
+        tester,
+        const QuestionPrompt(
+          prompt: 'The brain of the computer.',
+          pattern: 'C_U',
+        ),
+        width: 370,
+      );
+      expect(find.byType(RoundClaim), findsNothing);
+      expect(find.text('C_U'), findsOneWidget);
+    });
+
     testWidgets('long texts wrap and nothing overflows', (tester) async {
       await pumpQuestionWidget(
         tester,
         QuestionPrompt(
+          claim: 'A long claim ' * 20,
+          pattern: 'K_y_o_r_ ' * 10,
           prompt: 'Why ' * 60,
           category: 'Understanding the Self, Society and the Modern World ' * 2,
         ),

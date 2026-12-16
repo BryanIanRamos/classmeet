@@ -93,6 +93,22 @@ void main() {
     expect(await repo.fetchPreviousAttempt('attempt-0'), isNull);
   });
 
+  test('a Standard game in one question type keeps its type and count '
+      '(D-37)', () async {
+    final a = await repo.startAttempt(
+      quizId: _quizId,
+      mode: GameMode.standard,
+      settings: const GameSettings(),
+      format: QuizFormat.multipleChoice,
+      total: 15,
+    );
+    expect(a.format, QuizFormat.multipleChoice);
+    expect(a.total, 15);
+    final saved = await repo.fetchAttempt(a.id);
+    expect((saved.format, saved.total), (QuizFormat.multipleChoice, 15));
+    expect((await start()).format, isNull);
+  });
+
   test(
     'startAttempt creates attempt-2 with 5 hearts and 20 questions',
     () async {

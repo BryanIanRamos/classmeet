@@ -8,6 +8,7 @@ import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../profile/application/profile_providers.dart';
 import 'mistake_bank_controller.dart';
+import 'quiz_formats.dart';
 
 /// Where the current question stands.
 enum QuizRunPhase {
@@ -265,10 +266,16 @@ class QuizRunController extends AsyncNotifier<QuizRun> {
     final attempts = ref.watch(attemptRepositoryProvider);
     final quizzes = ref.watch(quizRepositoryProvider);
     final attempt = await attempts.fetchAttempt(attemptId);
-    final (quiz, questions) = await (
+    final (quiz, written) = await (
       quizzes.fetchQuiz(attempt.quizId),
       quizzes.fetchQuestions(attempt.quizId),
     ).wait;
+    // A Standard game in one question type asks them turned (D-37), the
+    // same way each time the attempt is opened.
+    final format = attempt.format;
+    final questions = format == null
+        ? written
+        : QuizFormats.turn(written, format, QuizFormats.seedOf(attempt.id));
     // An assigned quiz shows no answers: any answer settles its question.
     final settled = {
       for (final a in attempt.answers)

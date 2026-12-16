@@ -81,6 +81,7 @@ final class Attempt {
     this.kind = AttemptKind.game,
     this.mode = GameMode.standard,
     this.settings = const GameSettings(),
+    this.format,
     this.answers = const [],
     this.heartsLeft = maxHearts,
     required this.startedAt,
@@ -103,6 +104,10 @@ final class Attempt {
 
   /// The game settings the run was started with (123).
   final GameSettings settings;
+
+  /// The question type of a Standard game (D-37); null asks the questions
+  /// as written.
+  final QuizFormat? format;
   final List<AnswerRecord> answers;
   final int heartsLeft;
   final DateTime startedAt;
@@ -122,6 +127,7 @@ final class Attempt {
     AttemptKind? kind,
     GameMode? mode,
     GameSettings? settings,
+    QuizFormat? format,
     List<AnswerRecord>? answers,
     int? heartsLeft,
     DateTime? startedAt,
@@ -136,6 +142,7 @@ final class Attempt {
     kind: kind ?? this.kind,
     mode: mode ?? this.mode,
     settings: settings ?? this.settings,
+    format: format ?? this.format,
     answers: answers ?? this.answers,
     heartsLeft: heartsLeft ?? this.heartsLeft,
     startedAt: startedAt ?? this.startedAt,

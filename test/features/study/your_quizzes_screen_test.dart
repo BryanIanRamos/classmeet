@@ -44,6 +44,8 @@ class _FlakyAttempts implements AttemptRepository {
     required GameMode mode,
     required GameSettings settings,
     AttemptKind kind = AttemptKind.game,
+    QuizFormat? format,
+    int? total,
   }) async {
     starts++;
     if (failStarts) throw const RepositoryException('start failed');
@@ -52,6 +54,8 @@ class _FlakyAttempts implements AttemptRepository {
       mode: mode,
       settings: settings,
       kind: kind,
+      format: format,
+      total: total,
     );
   }
 

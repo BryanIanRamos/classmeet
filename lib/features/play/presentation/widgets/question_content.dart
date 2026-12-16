@@ -109,6 +109,8 @@ class QuestionContent extends StatelessWidget {
               QuestionPrompt(
                 prompt: question.prompt,
                 category: question.category ?? run.quiz.title,
+                claim: question.claim,
+                pattern: question.pattern,
               ),
               const SizedBox(height: blockGap),
               QuestionOptions(

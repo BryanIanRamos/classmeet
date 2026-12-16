@@ -5,12 +5,19 @@ import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/core/widgets/selection/app_chip.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle.dart';
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
+import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
+import 'package:classmeet/data/repositories/quiz_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/application/quiz_formats.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
@@ -26,8 +33,16 @@ import '../home/home_test_helpers.dart';
 const _tall = Size(428, 1300);
 final _setup = Routes.quizSetup('intro-computing');
 
+typedef _Start = ({
+  String quizId,
+  GameMode mode,
+  GameSettings settings,
+  QuizFormat? format,
+  int? total,
+});
+
 class _Attempts implements AttemptRepository {
-  final starts = <({String quizId, GameMode mode, GameSettings settings})>[];
+  final starts = <_Start>[];
   bool fail = false;
   Completer<void>? gate;
 
@@ -37,8 +52,16 @@ class _Attempts implements AttemptRepository {
     required GameMode mode,
     required GameSettings settings,
     AttemptKind kind = AttemptKind.game,
+    QuizFormat? format,
+    int? total,
   }) async {
-    starts.add((quizId: quizId, mode: mode, settings: settings));
+    starts.add((
+      quizId: quizId,
+      mode: mode,
+      settings: settings,
+      format: format,
+      total: total,
+    ));
     await gate?.future;
     if (fail) throw const RepositoryException('start');
     return Attempt(
@@ -58,10 +81,23 @@ class _Attempts implements AttemptRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// The sample quiz with only its true or false statements: nothing to ask
+/// as multiple choice or identification.
+class _StatementsOnly extends FakeQuizRepository {
+  _StatementsOnly() : super(FakeConfig.instant);
+
+  @override
+  Future<List<Question>> fetchQuestions(String quizId) async => [
+    for (final q in await super.fetchQuestions(quizId))
+      if (q.type == QuestionType.trueOrFalse) q,
+  ];
+}
+
 Future<_Attempts> _open(
   WidgetTester tester, {
   String? location,
   Size size = _tall,
+  QuizRepository? quizzes,
 }) async {
   final attempts = _Attempts();
   await pumpHome(
@@ -71,10 +107,20 @@ Future<_Attempts> _open(
     overrides: <Override>[
       attemptRepositoryProvider.overrideWithValue(attempts),
       streakRunClockProvider.overrideWithValue(false),
+      if (quizzes != null) quizRepositoryProvider.overrideWithValue(quizzes),
     ],
   );
   return attempts;
 }
+
+/// The question type chosen on the setup (D-37).
+Iterable<QuizFormat> _formats(WidgetTester tester) => [
+  for (final format in QuizFormat.values)
+    if (tester
+        .widget<AppChip>(find.byKey(QuizSetupScreen.formatKey(format)))
+        .selected)
+      format,
+];
 
 Iterable<GameMode> _selected(WidgetTester tester) => tester
     .widgetList<QuizModeRow>(find.byType(QuizModeRow))
@@ -140,11 +186,102 @@ void main() {
       expect(_selected(tester), [GameMode.standard]);
     });
 
+    group('question type (D-37)', () {
+      int count(QuizFormat format) =>
+          QuizFormats.countOf(sampleIntroComputingQuestions, format);
+
+      testWidgets('Standard shows each type with its count, All first', (
+        tester,
+      ) async {
+        await _open(tester);
+        expect(find.text(QuizSetupScreen.formatHeading), findsOneWidget);
+        for (final format in QuizFormat.values) {
+          expect(
+            find.text(QuizSetupScreen.formatLabelOf(format, count(format))),
+            findsOneWidget,
+            reason: format.name,
+          );
+        }
+        expect(find.text('Multiple choice · 15'), findsOneWidget);
+        expect(find.text('All (shuffled) · 20'), findsOneWidget);
+        expect(_formats(tester), [QuizFormat.all]);
+      });
+
+      testWidgets('a type in the route is chosen first', (tester) async {
+        await _open(
+          tester,
+          location: Routes.quizSetup(
+            'intro-computing',
+            format: QuizFormat.identification.name,
+          ),
+        );
+        expect(_formats(tester), [QuizFormat.identification]);
+      });
+
+      testWidgets('the types belong to Standard', (tester) async {
+        await _open(tester);
+        await tester.tap(find.text('Reviewer Quest'));
+        await tester.pumpAndSettle();
+        expect(find.text(QuizSetupScreen.formatHeading), findsNothing);
+        expect(
+          find.byKey(QuizSetupScreen.formatKey(QuizFormat.all)),
+          findsNothing,
+        );
+      });
+
+      testWidgets('the chosen type starts the run with its count', (
+        tester,
+      ) async {
+        final attempts = await _open(tester);
+        await tester.tap(
+          find.byKey(QuizSetupScreen.formatKey(QuizFormat.trueOrFalse)),
+        );
+        await tester.pumpAndSettle();
+        expect(_formats(tester), [QuizFormat.trueOrFalse]);
+        await tester.tap(find.text('Start playing'));
+        await tester.pumpAndSettle();
+        final start = attempts.starts.single;
+        expect(start.mode, GameMode.standard);
+        expect(start.format, QuizFormat.trueOrFalse);
+        expect(start.total, count(QuizFormat.trueOrFalse));
+        expect(location(tester), Routes.question('attempt-9'));
+      });
+
+      testWidgets('another mode starts with no type', (tester) async {
+        final attempts = await _open(tester);
+        await tester.tap(find.text('Reviewer Quest'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Start playing'));
+        await tester.pumpAndSettle();
+        expect(attempts.starts.single.format, isNull);
+        expect(attempts.starts.single.total, isNull);
+      });
+
+      testWidgets('a type the quiz cannot ask is greyed out', (tester) async {
+        await _open(tester, quizzes: _StatementsOnly());
+        AppChip chip(QuizFormat format) => tester.widget<AppChip>(
+          find.byKey(QuizSetupScreen.formatKey(format)),
+        );
+        expect(chip(QuizFormat.trueOrFalse).enabled, isTrue);
+        expect(chip(QuizFormat.all).enabled, isTrue);
+        expect(chip(QuizFormat.multipleChoice).enabled, isFalse);
+        expect(chip(QuizFormat.identification).enabled, isFalse);
+        expect(find.text('Multiple choice · 0'), findsOneWidget);
+        await tester.tap(
+          find.byKey(QuizSetupScreen.formatKey(QuizFormat.multipleChoice)),
+        );
+        await tester.pumpAndSettle();
+        expect(_formats(tester), [QuizFormat.all]);
+      });
+    });
+
     testWidgets('Start playing starts the run with the choices', (
       tester,
     ) async {
       final attempts = await _open(tester);
       await tester.tap(find.text('Reviewer Quest'));
+      // Standard's question types leave, so the toggles move up.
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(AppToggle).at(0));
       await tester.tap(find.byType(AppToggle).at(1));
       await tester.tap(find.byType(AppToggle).at(2));

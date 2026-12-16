@@ -49,12 +49,16 @@ class QuizSetupScreen extends ConsumerWidget {
     super.key,
     required this.quizId,
     this.mode = GameMode.standard,
+    this.format,
   });
 
   final String quizId;
 
   /// The mode chosen at first.
   final GameMode mode;
+
+  /// The question type a Standard game starts with (D-37); null: All.
+  final QuizFormat? format;
 
   /// Space around the page and between its parts (spec 123, "Frame 1147").
   static const gap = AppSpacing.md;
@@ -96,6 +100,14 @@ class QuizSetupScreen extends ConsumerWidget {
   static Key rushClassmatesKey(int count) => ValueKey('rush-classmates-$count');
   static Key rushLevelKey(RushLevel level) =>
       ValueKey('rush-level-${level.name}');
+
+  /// Standard's question types (D-37): "True or false · 12"; without a
+  /// count while the questions load or when they fail.
+  static const formatHeading = 'Question type';
+  static String formatLabelOf(QuizFormat format, int? count) =>
+      count == null ? format.label : '${format.label} · $count';
+  static Key formatKey(QuizFormat format) =>
+      ValueKey('quiz-format-${format.name}');
   static const shareLabel = 'Share quiz';
   static const shareKey = ValueKey('quiz-setup-share');
   static const insightsLabel = 'Quiz insights';
@@ -206,7 +218,7 @@ class QuizSetupScreen extends ConsumerWidget {
 
   Widget _content(BuildContext context, WidgetRef ref, Quiz quiz) {
     final colors = context.colors;
-    final args = (quizId: quizId, mode: mode);
+    final args = (quizId: quizId, mode: mode, format: format);
     final setup = ref.watch(quizSetupControllerProvider(args));
     final controller = ref.read(quizSetupControllerProvider(args).notifier);
     final settings = setup.settings;
@@ -257,6 +269,14 @@ class QuizSetupScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: gap),
+                if (setup.mode == GameMode.standard) ...[
+                  _FormatChips(
+                    quizId: quizId,
+                    selected: setup.format,
+                    onSelect: controller.selectFormat,
+                  ),
+                  const SizedBox(height: gap),
+                ],
                 if (setup.mode == GameMode.semesterRush)
                   _RushSettings(setup: setup, controller: controller)
                 else ...[
@@ -416,8 +436,54 @@ class _QuizCard extends StatelessWidget {
   }
 }
 
-/// The note under the settings (frame 123, "Frame 1173"): an info icon and C3
-/// text on Sage-50 (radius 16, padding 12).
+/// Standard's question types (D-37): a choice chip per [QuizFormat] with
+/// how many questions it asks; a type the quiz can't ask is greyed out.
+class _FormatChips extends ConsumerWidget {
+  const _FormatChips({
+    required this.quizId,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String quizId;
+  final QuizFormat selected;
+  final ValueChanged<QuizFormat> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final counts = ref.watch(quizFormatCountsProvider(quizId)).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            QuizSetupScreen.formatHeading,
+            style: AppTypography.b2.copyWith(color: colors.textPrimary),
+          ),
+        ),
+        const SizedBox(height: QuizSetupScreen.gap),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final format in QuizFormat.values)
+              AppChip.choice(
+                key: QuizSetupScreen.formatKey(format),
+                label: QuizSetupScreen.formatLabelOf(format, counts?[format]),
+                selected: selected == format,
+                onSelected: counts?[format] == 0
+                    ? null
+                    : (_) => onSelect(format),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Semester Rush's match settings (D-34): the length, how many computer
 /// classmates play, and their level, each a row of choice chips.
 class _RushSettings extends StatelessWidget {
@@ -508,6 +574,8 @@ class _RushSettings extends StatelessWidget {
   }
 }
 
+/// The note under the settings (frame 123, "Frame 1173"): an info icon and C3
+/// text on Sage-50 (radius 16, padding 12).
 class _Note extends StatelessWidget {
   const _Note({required this.text});
 

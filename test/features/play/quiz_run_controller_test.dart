@@ -9,6 +9,7 @@ import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/quiz_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/play/application/mistake_bank_controller.dart';
+import 'package:classmeet/features/play/application/quiz_formats.dart';
 import 'package:classmeet/features/play/application/quiz_run_controller.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -475,6 +476,68 @@ void main() {
     expect(done.percent, 100);
     expect(done.studyPointsEarned, 10);
     expect(done.xpEarned, 50);
+  });
+
+  group('a Standard game in one question type (D-37)', () {
+    Future<(ProviderContainer, String)> start(QuizFormat format) async {
+      final fake = ProviderContainer(
+        overrides: [fakeConfigProvider.overrideWithValue(FakeConfig.instant)],
+        retry: (_, _) => null,
+      );
+      addTearDown(fake.dispose);
+      final questions = await fake
+          .read(quizRepositoryProvider)
+          .fetchQuestions('intro-computing');
+      final attempt = await fake
+          .read(attemptRepositoryProvider)
+          .startAttempt(
+            quizId: 'intro-computing',
+            mode: GameMode.standard,
+            settings: const GameSettings(askBeforeReveal: false),
+            format: format,
+            total: QuizFormats.countOf(questions, format),
+          );
+      fake.listen(quizRunControllerProvider(attempt.id), (_, _) {});
+      await fake.read(quizRunControllerProvider(attempt.id).future);
+      return (fake, attempt.id);
+    }
+
+    test('asks every question turned into the type', () async {
+      final (fake, id) = await start(QuizFormat.trueOrFalse);
+      final current = fake.read(quizRunControllerProvider(id)).requireValue;
+      expect(current.attempt.format, QuizFormat.trueOrFalse);
+      expect(current.total, 20);
+      for (final q in current.questions) {
+        expect(q.type, QuestionType.trueOrFalse);
+        expect(q.options, hasLength(2));
+      }
+      // The first question was multiple choice: it asks about an answer.
+      expect(current.question.claim, isNotNull);
+    });
+
+    test('identification is typed and checked against the answer', () async {
+      final (fake, id) = await start(QuizFormat.identification);
+      final provider = quizRunControllerProvider(id);
+      final current = fake.read(provider).requireValue;
+      expect(current.isTyped, isTrue);
+      expect(current.total, current.questions.length);
+      fake.read(provider.notifier).setTyped(current.question.options.single);
+      await fake.read(provider.notifier).check();
+      expect(fake.read(provider).requireValue.phase, QuizRunPhase.correct);
+    });
+
+    test('opening the attempt again asks the same run', () async {
+      final (fake, id) = await start(QuizFormat.all);
+      String shape(List<Question> qs) => [
+        for (final q in qs) '${q.id}/${q.type.name}/${q.claim}/${q.options}',
+      ].join('|');
+      final first = shape(
+        fake.read(quizRunControllerProvider(id)).requireValue.questions,
+      );
+      fake.invalidate(quizRunControllerProvider(id));
+      final again = await fake.read(quizRunControllerProvider(id).future);
+      expect(shape(again.questions), first);
+    });
   });
 
   group('runs without hearts', () {

@@ -8,7 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// The game settings on the quiz setup (123) are remembered on the device
 /// (D-22); the mode is not.
 void main() {
-  const args = (quizId: 'intro-computing', mode: GameMode.streakRun);
+  const args = (
+    quizId: 'intro-computing',
+    mode: GameMode.streakRun,
+    format: null,
+  );
   final setup = quizSetupControllerProvider(args);
 
   ProviderContainer open(MemoryDevicePrefs prefs) {
