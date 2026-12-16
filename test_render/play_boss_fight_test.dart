@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_round.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
@@ -15,11 +16,21 @@ const _quiz = 'intro-computing';
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(BossFightScreen)));
 
-BossFightController _ctl(WidgetTester tester) =>
-    _container(tester).read(bossFightControllerProvider(_quiz).notifier);
+BossFightController _ctl(WidgetTester tester) => _container(tester).read(
+  bossFightControllerProvider((
+    quizId: _quiz,
+    level: BossFightLevel.normal,
+  )).notifier,
+);
 
-BossFightState _fight(WidgetTester tester) =>
-    _container(tester).read(bossFightControllerProvider(_quiz)).requireValue;
+BossFightState _fight(WidgetTester tester) => _container(tester)
+    .read(
+      bossFightControllerProvider((
+        quizId: _quiz,
+        level: BossFightLevel.normal,
+      )),
+    )
+    .requireValue;
 
 /// Answers the round on screen, right or wrong.
 void _answer(WidgetTester tester, {required bool right}) {

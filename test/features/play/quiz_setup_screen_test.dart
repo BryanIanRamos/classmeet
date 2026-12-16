@@ -17,6 +17,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/quiz_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/quiz_formats.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
@@ -308,6 +309,58 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(_formats(tester), [QuizFormat.all]);
+      });
+    });
+
+    group('Boss Fight level (D-37)', () {
+      Future<void> chooseBossFight(WidgetTester tester) async {
+        await tester.tap(find.text('Boss Fight'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Easy, Normal and Hard, with the enemies\' hearts', (
+        tester,
+      ) async {
+        await _open(tester);
+        expect(find.text(QuizSetupScreen.bossLevelHeading), findsNothing);
+        await chooseBossFight(tester);
+        expect(find.text(QuizSetupScreen.bossLevelHeading), findsOneWidget);
+        AppChip chip(BossFightLevel level) => tester.widget<AppChip>(
+          find.byKey(QuizSetupScreen.bossLevelKey(level)),
+        );
+        expect(chip(BossFightLevel.normal).selected, isTrue);
+        // The sample quiz's 20 questions: 20 hearts at Normal.
+        expect(find.text('Enemies have 20 hearts in all'), findsOneWidget);
+        await tester.tap(
+          find.byKey(QuizSetupScreen.bossLevelKey(BossFightLevel.hard)),
+        );
+        await tester.pumpAndSettle();
+        expect(chip(BossFightLevel.hard).selected, isTrue);
+        expect(find.text('Enemies have 30 hearts in all'), findsOneWidget);
+        await tester.tap(
+          find.byKey(QuizSetupScreen.bossLevelKey(BossFightLevel.easy)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Enemies have 12 hearts in all'), findsOneWidget);
+      });
+
+      testWidgets('Hard opens the fight at its level', (tester) async {
+        await _open(tester);
+        await chooseBossFight(tester);
+        await tester.tap(
+          find.byKey(QuizSetupScreen.bossLevelKey(BossFightLevel.hard)),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Start playing'));
+        await tester.pumpAndSettle();
+        expect(
+          location(tester),
+          Routes.bossFight('intro-computing', level: 'hard'),
+        );
+        expect(
+          tester.widget<BossFightScreen>(find.byType(BossFightScreen)).level,
+          BossFightLevel.hard,
+        );
       });
     });
 

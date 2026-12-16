@@ -156,10 +156,31 @@ final class BossFightStage {
   bool get isBoss => enemy.isBoss;
 }
 
+/// How hard a Boss Fight is (D-37): the enemies' hearts in all for each
+/// question of the quiz, and the most they can have. Normal is D-32's (as
+/// many hearts as questions, at most 30); Hard brings questions round again,
+/// Easy ends sooner. The player's hearts stay the same.
+enum BossFightLevel {
+  easy('Easy', 0.6, 18),
+  normal('Normal', 1, 30),
+  hard('Hard', 1.5, 45);
+
+  const BossFightLevel(this.label, this.heartsPerQuestion, this.maxTotalHearts);
+
+  final String label;
+  final double heartsPerQuestion;
+  final int maxTotalHearts;
+
+  /// The enemies' hearts in all for [questionCount] questions, before each
+  /// enemy's minimum and [maxTotalHearts].
+  int heartsFor(int questionCount) =>
+      (questionCount * heartsPerQuestion).round();
+}
+
 /// Lays out an adventure for a quiz (D-32).
 abstract final class BossFightPlan {
   /// All the enemies' hearts together match the quiz's questions, within
-  /// these bounds.
+  /// these bounds, at [BossFightLevel.normal].
   static const maxTotalHearts = 30;
 
   /// A quiz with fewer questions meets at most two enemies before the boss:
@@ -175,11 +196,12 @@ abstract final class BossFightPlan {
   ];
 
   /// The fights for a quiz of [questionCount] questions that can be asked
-  /// in [modes]: each enemy whose type the quiz allows, then the boss. Empty
-  /// when the quiz has nothing to ask.
+  /// in [modes]: each enemy whose type the quiz allows, then the boss, with
+  /// hearts for the [level]. Empty when the quiz has nothing to ask.
   static List<BossFightStage> of({
     required int questionCount,
     required Set<QuestionType> modes,
+    BossFightLevel level = BossFightLevel.normal,
   }) {
     if (questionCount <= 0 || modes.isEmpty) return const [];
     final enemies = [
@@ -190,7 +212,7 @@ abstract final class BossFightPlan {
       enemies.remove(BossFightEnemy.fibSprite);
     }
     final foes = [...enemies, BossFightEnemy.examWarden];
-    final hearts = heartsOf(questionCount, foes);
+    final hearts = heartsOf(questionCount, foes, level: level);
     final bossMode = bossModes.firstWhere(modes.contains);
     return [
       for (var i = 0; i < foes.length; i++)
@@ -203,13 +225,20 @@ abstract final class BossFightPlan {
   }
 
   /// [foes]' hearts for a quiz of [questionCount] questions: together as
-  /// many as the questions (within each one's minimum and
-  /// [maxTotalHearts]), shared by weight. Rounding gives the leftover hearts
-  /// to the largest remainders, and a tie to the later fight.
-  static List<int> heartsOf(int questionCount, List<BossFightEnemy> foes) {
+  /// many as the [level] gives for them (within each one's minimum and the
+  /// level's most), shared by weight. Rounding gives the leftover hearts to
+  /// the largest remainders, and a tie to the later fight.
+  static List<int> heartsOf(
+    int questionCount,
+    List<BossFightEnemy> foes, {
+    BossFightLevel level = BossFightLevel.normal,
+  }) {
     if (foes.isEmpty) return const [];
     final least = foes.fold<int>(0, (sum, f) => sum + f.minHearts);
-    final total = min(max(questionCount, least), max(least, maxTotalHearts));
+    final total = min(
+      max(level.heartsFor(questionCount), least),
+      max(least, level.maxTotalHearts),
+    );
     final weights = foes.fold<int>(0, (sum, f) => sum + f.weight);
     final exact = [for (final f in foes) total * f.weight / weights];
     final hearts = [

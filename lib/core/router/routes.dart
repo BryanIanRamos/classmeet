@@ -222,7 +222,10 @@ abstract final class Routes {
 
   /// A Boss Fight on a quiz (D-31, no Figma frame), from its setup in the
   /// Boss Fight mode.
-  static String bossFight(String quizId) => '/play/boss-fight/$quizId';
+  /// A Boss Fight on [quizId] (D-31, D-32), at [level] (a BossFightLevel
+  /// name, D-37; none: Normal).
+  static String bossFight(String quizId, {String? level}) =>
+      '/play/boss-fight/$quizId${level == null ? '' : '?level=$level'}';
 
   /// Semester Rush on [quizId] (D-34); [query] holds the match setup
   /// (`length`, `classmates`).

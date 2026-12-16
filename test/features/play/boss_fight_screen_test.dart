@@ -36,7 +36,10 @@ import 'mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
 const _quiz = 'intro-computing';
 final _route = Routes.bossFight(_quiz);
-final _provider = bossFightControllerProvider(_quiz);
+final _provider = bossFightControllerProvider((
+  quizId: _quiz,
+  level: BossFightLevel.normal,
+));
 
 Future<void> _open(
   WidgetTester tester, {

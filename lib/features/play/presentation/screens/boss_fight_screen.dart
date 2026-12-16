@@ -46,9 +46,16 @@ import '../widgets/round_prompt.dart';
 /// then learn a spell or rest. The results follow the boss's fall or the
 /// player's: the tallies and the missed questions, "Fight again" and "Done".
 class BossFightScreen extends ConsumerStatefulWidget {
-  const BossFightScreen({super.key, required this.quizId});
+  const BossFightScreen({
+    super.key,
+    required this.quizId,
+    this.level = BossFightLevel.normal,
+  });
 
   final String quizId;
+
+  /// How hard the fight is (D-37), from the setup.
+  final BossFightLevel level;
 
   static const title = 'Boss Fight';
   static const closeLabel = 'Leave fight';
@@ -240,11 +247,13 @@ class BossFightScreen extends ConsumerStatefulWidget {
 }
 
 class _BossFightScreenState extends ConsumerState<BossFightScreen> {
+  BossFightArgs get _args => (quizId: widget.quizId, level: widget.level);
+
   /// Ticks the Hourglass; the controller ignores it on other rounds.
   Timer? _clock;
 
   BossFightController get _controller =>
-      ref.read(bossFightControllerProvider(widget.quizId).notifier);
+      ref.read(bossFightControllerProvider(_args).notifier);
 
   @override
   void initState() {
@@ -272,7 +281,7 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = bossFightControllerProvider(widget.quizId);
+    final provider = bossFightControllerProvider(_args);
     final view = ref.watch(provider);
     final fight = view.value;
     final controller = _controller;

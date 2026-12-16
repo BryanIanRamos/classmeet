@@ -359,9 +359,12 @@ final class BossFightState {
 /// a spell or [rest]. The adventure ends when the boss or the player is out
 /// of hearts. [next] moves on after a hit; [restart] goes back to the map.
 class BossFightController extends AsyncNotifier<BossFightState> {
-  BossFightController(this.quizId);
+  BossFightController(this.args);
 
-  final String quizId;
+  /// The quiz, and how hard the fight is (D-37).
+  final BossFightArgs args;
+
+  String get quizId => args.quizId;
 
   late BossFightRounds _rounds;
   late Random _random;
@@ -371,15 +374,15 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     _random = ref.watch(bossFightRandomProvider);
     final all = await ref.watch(quizRepositoryProvider).fetchQuestions(quizId);
     _rounds = BossFightRounds(all);
-    final questions = [
-      for (final q in all)
-        if (_rounds.modesOf(q).isNotEmpty) q,
-    ];
-    final modes = {for (final q in questions) ..._rounds.modesOf(q)};
+    final (:questions, :modes) = bossFightPoolOf(all, _rounds);
     return BossFightState(
       questions: questions,
       modes: modes,
-      stages: BossFightPlan.of(questionCount: questions.length, modes: modes),
+      stages: BossFightPlan.of(
+        questionCount: questions.length,
+        modes: modes,
+        level: args.level,
+      ),
     );
   }
 
@@ -728,10 +731,48 @@ class BossFightController extends AsyncNotifier<BossFightState> {
   void restart() => ref.invalidateSelf();
 }
 
+/// A Boss Fight on a quiz at a level (D-37).
+typedef BossFightArgs = ({String quizId, BossFightLevel level});
+
+/// The questions of [all] a Boss Fight can ask, and the types they allow
+/// together.
+({List<Question> questions, Set<QuestionType> modes}) bossFightPoolOf(
+  List<Question> all, [
+  BossFightRounds? rounds,
+]) {
+  final r = rounds ?? BossFightRounds(all);
+  final questions = [
+    for (final q in all)
+      if (r.modesOf(q).isNotEmpty) q,
+  ];
+  return (
+    questions: questions,
+    modes: {for (final q in questions) ...r.modesOf(q)},
+  );
+}
+
 final bossFightControllerProvider = AsyncNotifierProvider.autoDispose
-    .family<BossFightController, BossFightState, String>(
+    .family<BossFightController, BossFightState, BossFightArgs>(
       BossFightController.new,
     );
+
+/// The enemies' hearts in all of a quiz's Boss Fight at each level (the
+/// setup's level line, D-37).
+final bossFightHeartsProvider = FutureProvider.autoDispose
+    .family<Map<BossFightLevel, int>, String>((ref, quizId) async {
+      final all = await ref
+          .watch(quizRepositoryProvider)
+          .fetchQuestions(quizId);
+      final (:questions, :modes) = bossFightPoolOf(all);
+      return {
+        for (final level in BossFightLevel.values)
+          level: BossFightPlan.of(
+            questionCount: questions.length,
+            modes: modes,
+            level: level,
+          ).fold(0, (sum, stage) => sum + stage.hearts),
+      };
+    });
 
 /// The dice of a fight: the order of the questions, the wrong choices and
 /// the boss's next type. Tests seed it.

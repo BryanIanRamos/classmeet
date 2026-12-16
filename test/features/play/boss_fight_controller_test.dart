@@ -19,7 +19,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// enemies' spells shown a round ahead.
 
 const _quiz = sampleQuizId;
-final _provider = bossFightControllerProvider(_quiz);
+final _provider = bossFightControllerProvider((
+  quizId: _quiz,
+  level: BossFightLevel.normal,
+));
 
 Future<ProviderContainer> _open({
   FakeConfig config = FakeConfig.instant,
@@ -114,6 +117,32 @@ Future<Wallet> _wallet(ProviderContainer c) =>
     c.read(walletRepositoryProvider).fetchWallet();
 
 void main() {
+  test('the level sets the enemies\' hearts (D-37)', () async {
+    final container = ProviderContainer(
+      overrides: [fakeConfigProvider.overrideWithValue(FakeConfig.instant)],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    Future<int> hearts(BossFightLevel level) async {
+      final provider = bossFightControllerProvider((
+        quizId: _quiz,
+        level: level,
+      ));
+      container.listen(provider, (_, _) {});
+      final fight = await container.read(provider.future);
+      return fight.stages.fold<int>(0, (sum, s) => sum + s.hearts);
+    }
+
+    expect(await hearts(BossFightLevel.easy), 12);
+    expect(await hearts(BossFightLevel.normal), 20);
+    expect(await hearts(BossFightLevel.hard), 30);
+    expect(await container.read(bossFightHeartsProvider(_quiz).future), {
+      BossFightLevel.easy: 12,
+      BossFightLevel.normal: 20,
+      BossFightLevel.hard: 30,
+    });
+  });
+
   group('the map', () {
     test('an adventure opens on the map, nothing asked yet', () async {
       final c = await _open();

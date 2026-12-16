@@ -24,6 +24,8 @@ import '../../../../data/models/create.dart';
 import '../../../../data/models/quiz.dart';
 import '../../../friends/application/sharing_providers.dart';
 import '../../../friends/presentation/widgets/share_sheet.dart';
+import '../../application/boss_fight_adventure.dart';
+import '../../application/boss_fight_controller.dart';
 import '../../application/play_providers.dart';
 import '../../application/quiz_setup_controller.dart';
 import '../../application/semester_rush_rules.dart';
@@ -77,8 +79,16 @@ class QuizSetupScreen extends ConsumerWidget {
       'Complete chapters and earn progress toward a boss challenge.';
   static const bossNote =
       'An adventure through this quiz: beat an enemy for each question '
-      'type, then the boss. Their hearts follow the number of questions, '
-      'and right answers charge your spells.';
+      'type, then the boss. Their hearts follow the number of questions and '
+      'the level, and right answers charge your spells.';
+
+  /// Boss Fight's level (D-37): chips, and the enemies' hearts in all
+  /// ("Enemies have 20 hearts in all").
+  static const bossLevelHeading = 'Level';
+  static Key bossLevelKey(BossFightLevel level) =>
+      ValueKey('boss-level-${level.name}');
+  static String bossHeartsOf(int hearts) =>
+      'Enemies have ${countNoun(hearts, 'heart')} in all';
   static const rushNote =
       'A board game on this quiz for up to 6 players. Create a room, invite '
       'friends or share its code, and fill empty seats with computer '
@@ -141,9 +151,15 @@ class QuizSetupScreen extends ConsumerWidget {
       context.pushReplacement(Routes.streakRun(args.quizId));
       return;
     }
-    // So does Boss Fight (D-31).
+    // So does Boss Fight (D-31), at its level (D-37).
     if (ref.read(provider).mode == GameMode.bossFight) {
-      context.pushReplacement(Routes.bossFight(args.quizId));
+      final level = ref.read(provider).bossLevel;
+      context.pushReplacement(
+        Routes.bossFight(
+          args.quizId,
+          level: level == BossFightLevel.normal ? null : level.name,
+        ),
+      );
       return;
     }
     // And Semester Rush (D-34): online, a room first (D-36); in practice,
@@ -284,6 +300,14 @@ class QuizSetupScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: gap),
+                if (setup.mode == GameMode.bossFight) ...[
+                  _BossLevel(
+                    quizId: quizId,
+                    selected: setup.bossLevel,
+                    onSelect: controller.setBossLevel,
+                  ),
+                  const SizedBox(height: gap),
+                ],
                 if (setup.mode == GameMode.standard) ...[
                   _FormatChips(
                     quizId: quizId,
@@ -494,6 +518,59 @@ class _FormatChips extends ConsumerWidget {
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// Boss Fight's level (D-37): Easy, Normal and Hard chips, and the
+/// enemies' hearts in all at the chosen one once the questions are in.
+class _BossLevel extends ConsumerWidget {
+  const _BossLevel({
+    required this.quizId,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String quizId;
+  final BossFightLevel selected;
+  final ValueChanged<BossFightLevel> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final hearts = ref.watch(bossFightHeartsProvider(quizId)).value?[selected];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            QuizSetupScreen.bossLevelHeading,
+            style: AppTypography.b2.copyWith(color: colors.textPrimary),
+          ),
+        ),
+        const SizedBox(height: QuizSetupScreen.gap),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final level in BossFightLevel.values)
+              AppChip.choice(
+                key: QuizSetupScreen.bossLevelKey(level),
+                label: level.label,
+                selected: selected == level,
+                onSelected: (_) => onSelect(level),
+              ),
+          ],
+        ),
+        if (hearts != null && hearts > 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            QuizSetupScreen.bossHeartsOf(hearts),
+            style: AppTypography.b3.copyWith(color: colors.textSecondary),
+          ),
+        ],
       ],
     );
   }

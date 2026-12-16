@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
+import 'application/boss_fight_adventure.dart';
 import 'application/semester_rush_controller.dart';
 import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/battle_lobby_screen.dart';
@@ -101,8 +102,14 @@ final playBranch = StatefulShellBranch(
         GoRoute(
           path: 'boss-fight/:quizId',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (_, state) =>
-              BossFightScreen(quizId: state.pathParameters['quizId']!),
+          builder: (_, state) => BossFightScreen(
+            quizId: state.pathParameters['quizId']!,
+            level:
+                BossFightLevel.values
+                    .where((l) => l.name == state.uri.queryParameters['level'])
+                    .firstOrNull ??
+                BossFightLevel.normal,
+          ),
         ),
         GoRoute(
           path: 'semester-rush/:quizId',

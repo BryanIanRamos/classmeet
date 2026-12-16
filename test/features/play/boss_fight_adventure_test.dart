@@ -149,6 +149,54 @@ void main() {
     });
   });
 
+  group('levels (D-37)', () {
+    int total(int questions, BossFightLevel level) => BossFightPlan.of(
+      questionCount: questions,
+      modes: _all,
+      level: level,
+    ).fold(0, (sum, s) => sum + s.hearts);
+
+    test('Normal is the plan as before', () {
+      for (final n in [1, 7, 13, 20, 50]) {
+        expect(
+          total(n, BossFightLevel.normal),
+          _hearts(n).fold(0, (sum, h) => sum + h),
+          reason: '$n questions',
+        );
+      }
+    });
+
+    test('Hard gives half as many hearts again, Easy about 60%', () {
+      expect(total(20, BossFightLevel.easy), 12);
+      expect(total(20, BossFightLevel.normal), 20);
+      expect(total(20, BossFightLevel.hard), 30);
+      expect(total(13, BossFightLevel.easy), 8);
+      expect(total(13, BossFightLevel.hard), 20);
+    });
+
+    test('each level has its own most', () {
+      expect(total(200, BossFightLevel.easy), 18);
+      expect(total(200, BossFightLevel.normal), 30);
+      expect(total(200, BossFightLevel.hard), 45);
+    });
+
+    test('a tiny quiz keeps each enemy\'s minimum at every level', () {
+      for (final level in BossFightLevel.values) {
+        expect(total(2, level), 4, reason: level.name);
+      }
+    });
+
+    test('Easy never has more hearts than Normal, Hard never fewer', () {
+      for (var n = 1; n <= 60; n++) {
+        final easy = total(n, BossFightLevel.easy);
+        final normal = total(n, BossFightLevel.normal);
+        final hard = total(n, BossFightLevel.hard);
+        expect(easy, lessThanOrEqualTo(normal), reason: '$n questions');
+        expect(hard, greaterThanOrEqualTo(normal), reason: '$n questions');
+      }
+    });
+  });
+
   group('enemy spells', () {
     test('an enemy casts on every third question', () {
       const fib = BossFightEnemy.fibSprite;

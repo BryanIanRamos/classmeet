@@ -7,6 +7,7 @@ import '../../../data/models/attempt.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/models/rush_room.dart';
 import '../../../data/providers.dart';
+import 'boss_fight_adventure.dart';
 import 'quiz_formats.dart';
 import 'semester_rush_controller.dart';
 import 'semester_rush_rules.dart';
@@ -23,6 +24,7 @@ final class QuizSetupState {
     this.rushOnline = true,
     this.rushClassmates = 3,
     this.rushLevel = RushLevel.sophomore,
+    this.bossLevel = BossFightLevel.normal,
   });
 
   final GameMode mode;
@@ -38,6 +40,9 @@ final class QuizSetupState {
   final bool rushOnline;
   final int rushClassmates;
   final RushLevel rushLevel;
+
+  /// How hard a Boss Fight is (D-37).
+  final BossFightLevel bossLevel;
 
   /// The Semester Rush match these choices set up for [quizId].
   RushSetup rushSetup(String quizId) => RushSetup(
@@ -62,6 +67,7 @@ final class QuizSetupState {
     bool? rushOnline,
     int? rushClassmates,
     RushLevel? rushLevel,
+    BossFightLevel? bossLevel,
   }) => QuizSetupState(
     mode: mode ?? this.mode,
     format: format ?? this.format,
@@ -72,6 +78,7 @@ final class QuizSetupState {
     rushOnline: rushOnline ?? this.rushOnline,
     rushClassmates: rushClassmates ?? this.rushClassmates,
     rushLevel: rushLevel ?? this.rushLevel,
+    bossLevel: bossLevel ?? this.bossLevel,
   );
 }
 
@@ -151,6 +158,10 @@ class QuizSetupController extends Notifier<QuizSetupState> {
 
   void setRushLevel(RushLevel level) =>
       state = state.copyWith(rushLevel: level);
+
+  /// Boss Fight's level (D-37).
+  void setBossLevel(BossFightLevel level) =>
+      state = state.copyWith(bossLevel: level);
 
   void _save(String key, bool on) {
     final prefs = ref.read(devicePrefsProvider);
