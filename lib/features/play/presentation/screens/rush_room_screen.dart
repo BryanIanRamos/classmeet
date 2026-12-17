@@ -27,11 +27,12 @@ import '../../../../data/models/rush_room.dart';
 import '../../../friends/application/friends_providers.dart';
 import '../../application/rush_room_controller.dart';
 
-/// A Semester Rush room (D-36, no Figma frame; built from the CF13 battle
-/// lobby's parts): the quiz and length, the room code with "Copy invite",
-/// the seats two to a row (host, ready, not ready, invited, can't join,
-/// computer · level), and for the host: invite friends, add a computer
-/// classmate, remove a seat, the length, and "Start match (n of m ready)";
+/// A room for a game with friends (D-36, D-37; no Figma frame; built from
+/// the CF13 battle lobby's parts): the quiz and the game (Semester Rush:
+/// its length), the room code with "Copy invite", the seats two to a row
+/// (host, ready, not ready, invited, can't join, computer · level), and for
+/// the host: invite friends, add a computer classmate and the length
+/// (Semester Rush only), remove a seat, and "Start match (n of m ready)";
 /// for a guest: Ready and whom they wait for.
 ///
 /// Once the room starts, the page hands over to the match. Back asks
@@ -53,6 +54,22 @@ class RushRoomScreen extends ConsumerStatefulWidget {
   static const notReadyLabel = 'Not ready';
   static const needMoreNote =
       'Invite a friend or add a computer classmate to start.';
+  static const needFriendNote = 'Invite a friend to start.';
+
+  /// "Quiz Battle room".
+  static String titleOf(RoomGame game) => '${game.label} room';
+
+  /// The line under the quiz: Semester Rush's length ("Quick · 8
+  /// rounds"), or the game and its players ("Quiz Battle · 1 on 1").
+  static String detailOf(RushRoom room) => switch (room.game) {
+    RoomGame.semesterRush => lengthOf(room.length),
+    RoomGame.streakRace ||
+    RoomGame.quizBattle => '${room.game.label} · ${_sizeOf(room.game)}',
+  };
+
+  /// "up to 6 players", "1 on 1".
+  static String _sizeOf(RoomGame game) =>
+      game.maxSeats == 2 ? '1 on 1' : 'up to ${game.maxSeats} players';
   static const notReadyNote = 'The match starts once everyone in is ready.';
   static const fullNote = 'The room is full.';
   static const leaveTitle = 'Leave the room?';
@@ -78,7 +95,7 @@ class RushRoomScreen extends ConsumerStatefulWidget {
 
   /// "Players (3 of 6)".
   static String playersTitleOf(RushRoom room) =>
-      'Players (${room.taken.length} of ${RushRoom.maxSeats})';
+      'Players (${room.taken.length} of ${room.game.maxSeats})';
 
   /// "Start match (2 of 3 ready)".
   static String startLabelOf(RushRoom room) =>
@@ -89,10 +106,14 @@ class RushRoomScreen extends ConsumerStatefulWidget {
       'Waiting for ${room.host.name.split(' ').first} to start.';
 
   /// What "Copy invite" copies.
-  static String inviteTextOf(RushRoom room) =>
-      'Play Semester Rush with me on ClassMeet: ${room.quizTitle}, '
-      '${lengthOf(room.length).toLowerCase()}. Join with the code '
-      '${room.code} (classmeet.app/rush/${room.code}).';
+  static String inviteTextOf(RushRoom room) {
+    final detail = room.game.hasLength
+        ? lengthOf(room.length).toLowerCase()
+        : _sizeOf(room.game);
+    return 'Play ${room.game.label} with me on ClassMeet: '
+        '${room.quizTitle}, $detail. Join with the code ${room.code} '
+        '(classmeet.app/rush/${room.code}).';
+  }
 
   /// The line under a seat's name.
   static String stateOf(RushRoom room, RushSeat seat) {
@@ -121,6 +142,15 @@ class RushRoomScreen extends ConsumerStatefulWidget {
     RushRoomAction.join => "Couldn't join the room",
   };
   static const failureBody = 'Please check your connection and try again.';
+
+  /// Where the room's match plays once it starts; null for a game whose
+  /// match is not built yet.
+  static String? matchRouteOf(RushRoom room) => switch (room.game) {
+    RoomGame.semesterRush => Routes.semesterRush(room.quizId, {
+      'room': room.code,
+    }),
+    RoomGame.streakRace || RoomGame.quizBattle => null,
+  };
 
   static Key seatKeyOf(String id) => ValueKey('rush-seat-$id');
   static Key removeKeyOf(String id) => ValueKey('rush-seat-remove-$id');
@@ -188,10 +218,10 @@ class _RushRoomScreenState extends ConsumerState<RushRoomScreen> {
       if (_handedOver || room == null) return;
       if (room.status != RushRoomStatus.playing) return;
       if (room.me?.state != RushSeatState.playing) return;
+      final route = RushRoomScreen.matchRouteOf(room);
+      if (route == null) return;
       _handedOver = true;
-      context.pushReplacement(
-        Routes.semesterRush(room.quizId, {'room': room.code}),
-      );
+      context.pushReplacement(route);
     });
     final view = ref.watch(provider);
     final actions = ref.watch(rushRoomControllerProvider(widget.code));
@@ -261,7 +291,9 @@ class _RushRoomScreenState extends ConsumerState<RushRoomScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppNavbarTop(
-                title: RushRoomScreen.title,
+                title: room == null
+                    ? RushRoomScreen.title
+                    : RushRoomScreen.titleOf(room.game),
                 onBack: () => unawaited(_back()),
               ),
               Expanded(child: body),
@@ -339,7 +371,7 @@ class _Room extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xxs),
         Text(
-          RushRoomScreen.lengthOf(room.length),
+          RushRoomScreen.detailOf(room),
           style: AppTypography.b3.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -401,24 +433,26 @@ class _Room extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  key: RushRoomScreen.addComputerKey,
-                  label: RushRoomScreen.addComputerLabel,
-                  size: AppButtonSize.medium,
-                  style: AppButtonStyle.outline,
-                  leadingIcon: AppIcons.bot,
-                  expand: true,
-                  onPressed: room.isFull
-                      ? null
-                      : () => showAppSheet<void>(
-                          context,
-                          builder: (_) =>
-                              _ComputerSheet(controller: controller),
-                        ),
+              if (room.game.allowsComputers) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppButton(
+                    key: RushRoomScreen.addComputerKey,
+                    label: RushRoomScreen.addComputerLabel,
+                    size: AppButtonSize.medium,
+                    style: AppButtonStyle.outline,
+                    leadingIcon: AppIcons.bot,
+                    expand: true,
+                    onPressed: room.isFull
+                        ? null
+                        : () => showAppSheet<void>(
+                            context,
+                            builder: (_) =>
+                                _ComputerSheet(controller: controller),
+                          ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           if (room.isFull) ...[
@@ -428,25 +462,27 @@ class _Room extends StatelessWidget {
               style: AppTypography.c1.copyWith(color: colors.textSecondary),
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            RushRoomScreen.lengthLabel,
-            style: AppTypography.b3.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final length in RushLength.values)
-                AppChip.choice(
-                  key: RushRoomScreen.lengthKeyOf(length),
-                  label: RushRoomScreen.lengthOf(length),
-                  selected: room.length == length,
-                  onSelected: (_) => controller.setLength(length),
-                ),
-            ],
-          ),
+          if (room.game.hasLength) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              RushRoomScreen.lengthLabel,
+              style: AppTypography.b3.copyWith(color: colors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final length in RushLength.values)
+                  AppChip.choice(
+                    key: RushRoomScreen.lengthKeyOf(length),
+                    label: RushRoomScreen.lengthOf(length),
+                    selected: room.length == length,
+                    onSelected: (_) => controller.setLength(length),
+                  ),
+              ],
+            ),
+          ],
         ],
       ],
     );
@@ -617,8 +653,10 @@ class _Actions extends StatelessWidget {
     final String note;
     final Widget button;
     if (room.iAmHost) {
-      note = room.players.length < RushRoom.minSeats
-          ? RushRoomScreen.needMoreNote
+      note = room.players.length < room.game.minSeats
+          ? (room.game.allowsComputers
+                ? RushRoomScreen.needMoreNote
+                : RushRoomScreen.needFriendNote)
           : RushRoomScreen.notReadyNote;
       button = AppButton(
         key: RushRoomScreen.startKey,

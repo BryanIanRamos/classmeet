@@ -207,6 +207,73 @@ void main() {
     expect(find.text('Full · 12 rounds'), findsWidgets);
   });
 
+  group('other games (D-37)', () {
+    Future<RushRoom> openFor(RoomGame game) => _rooms.createRoom(
+      quizId: sampleQuizId,
+      quizTitle: 'Intro to Computing Quiz',
+      length: RushLength.quick,
+      game: game,
+    );
+
+    testWidgets('a Quiz Battle room: one friend, no computers, no length', (
+      tester,
+    ) async {
+      final room = await openFor(RoomGame.quizBattle);
+      await _pump(tester, location: Routes.rushRoom(room.code));
+      expect(find.text('Quiz Battle room'), findsOneWidget);
+      expect(find.text('Quiz Battle · 1 on 1'), findsOneWidget);
+      expect(find.text('Players (1 of 2)'), findsOneWidget);
+      expect(find.byKey(RushRoomScreen.addComputerKey), findsNothing);
+      expect(find.text(RushRoomScreen.lengthLabel), findsNothing);
+      expect(
+        find.byKey(RushRoomScreen.lengthKeyOf(RushLength.quick)),
+        findsNothing,
+      );
+      expect(find.text(RushRoomScreen.needFriendNote), findsOneWidget);
+      expect(find.text(RushRoomScreen.needMoreNote), findsNothing);
+
+      await _tap(tester, find.byKey(RushRoomScreen.inviteKey));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey('rush-invite-ara-dela-cruz')),
+      );
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('Players (2 of 2)'), findsOneWidget);
+      expect(find.text(RushRoomScreen.fullNote), findsOneWidget);
+      await _waits.release(tester);
+      expect(_inSeat('ara-dela-cruz', 'Ready'), findsOneWidget);
+      expect(find.text('Start match (2 of 2 ready)'), findsOneWidget);
+    });
+
+    testWidgets('a race room: up to six friends, no computers', (tester) async {
+      final room = await openFor(RoomGame.streakRace);
+      await _pump(tester, location: Routes.rushRoom(room.code));
+      expect(find.text('Streak Run race room'), findsOneWidget);
+      expect(find.text('Streak Run race · up to 6 players'), findsOneWidget);
+      expect(find.text('Players (1 of 6)'), findsOneWidget);
+      expect(find.byKey(RushRoomScreen.addComputerKey), findsNothing);
+      expect(find.text(RushRoomScreen.lengthLabel), findsNothing);
+      expect(find.text(RushRoomScreen.needFriendNote), findsOneWidget);
+    });
+
+    test('the invite text names the game', () async {
+      final room = await openFor(RoomGame.quizBattle);
+      expect(
+        RushRoomScreen.inviteTextOf(room),
+        'Play Quiz Battle with me on ClassMeet: Intro to Computing Quiz, '
+        '1 on 1. Join with the code ${room.code} '
+        '(classmeet.app/rush/${room.code}).',
+      );
+      final rush = await _hostRoom();
+      expect(RushRoomScreen.inviteTextOf(rush), contains('quick · 8 rounds'));
+      expect(
+        RushRoomScreen.titleOf(RoomGame.semesterRush),
+        RushRoomScreen.title,
+      );
+    });
+  });
+
   testWidgets('Copy invite copies the code and the link', (tester) async {
     final room = await _hostRoom();
     String? copied;

@@ -1,4 +1,4 @@
-/// Semester Rush rooms (D-36): where friends gather online before a match,
+/// Rooms (D-36, D-37): where friends gather online before a match,
 /// and the settings the room shares. The match itself is played by the
 /// game's rules (`semester_rush_rules.dart`), which re-export [RushLength]
 /// and [RushLevel].
@@ -31,6 +31,29 @@ enum RushLevel {
 
   final String label;
   final double accuracy;
+}
+
+/// The game a room plays (D-37): Semester Rush (D-36), a Streak Run race
+/// or a Quiz Battle. Each has its own number of players; computer
+/// classmates and a match length belong to Semester Rush.
+enum RoomGame {
+  semesterRush('Semester Rush', 2, 6),
+  streakRace('Streak Run race', 2, 6),
+  quizBattle('Quiz Battle', 2, 2);
+
+  const RoomGame(this.label, this.minSeats, this.maxSeats);
+
+  final String label;
+
+  /// Players in a match, the host included.
+  final int minSeats;
+  final int maxSeats;
+
+  /// The host can fill seats with computer classmates.
+  bool get allowsComputers => this == semesterRush;
+
+  /// The host chooses how long the match runs ([RushLength]).
+  bool get hasLength => this == semesterRush;
 }
 
 /// Where a room is.
@@ -111,8 +134,9 @@ final class RushSeat {
   );
 }
 
-/// A Semester Rush room: the quiz, the length, the host and the seats in
-/// the order they were taken (the host first).
+/// A room for a game with friends (D-36, D-37): the [game], the quiz, the
+/// length (Semester Rush), the host and the seats in the order they were
+/// taken (the host first).
 final class RushRoom {
   const RushRoom({
     required this.code,
@@ -122,11 +146,15 @@ final class RushRoom {
     required this.hostId,
     required this.seats,
     this.status = RushRoomStatus.open,
+    this.game = RoomGame.semesterRush,
   });
 
-  /// Players in a match, the host included.
+  /// Players in a Semester Rush match, the host included
+  /// ([RoomGame.semesterRush]'s).
   static const minSeats = 2;
   static const maxSeats = 6;
+
+  final RoomGame game;
 
   /// Five capitals and digits, without the look-alikes 0, O, 1 and I.
   final String code;
@@ -139,8 +167,8 @@ final class RushRoom {
   final List<RushSeat> seats;
   final RushRoomStatus status;
 
-  /// The seats taken or held for an invite, which count against
-  /// [maxSeats].
+  /// The seats taken or held for an invite, which count against the game's
+  /// [RoomGame.maxSeats].
   List<RushSeat> get taken => [
     for (final seat in seats)
       if (seat.state.isIn || seat.state == RushSeatState.invited) seat,
@@ -152,7 +180,7 @@ final class RushRoom {
       if (seat.state.isIn) seat,
   ];
 
-  bool get isFull => taken.length >= maxSeats;
+  bool get isFull => taken.length >= game.maxSeats;
 
   RushSeat? seatOf(String id) {
     for (final seat in seats) {
@@ -178,11 +206,12 @@ final class RushRoom {
       if (seat.state == RushSeatState.ready) seat,
   ].length;
 
-  /// The host can start: the room is open, at least [minSeats] are in and
-  /// every one of them is ready. Invites still out are dropped.
+  /// The host can start: the room is open, at least the game's
+  /// [RoomGame.minSeats] are in and every one of them is ready. Invites
+  /// still out are dropped.
   bool get canStart =>
       status == RushRoomStatus.open &&
-      players.length >= minSeats &&
+      players.length >= game.minSeats &&
       readyCount == players.length;
 
   RushRoom copyWith({
@@ -197,6 +226,7 @@ final class RushRoom {
     hostId: hostId,
     seats: seats ?? this.seats,
     status: status ?? this.status,
+    game: game,
   );
 }
 
@@ -208,9 +238,13 @@ final class RushInvite {
     required this.fromName,
     required this.quizTitle,
     required this.length,
+    this.game = RoomGame.semesterRush,
   });
 
   final String code;
+
+  /// The room's game (D-37).
+  final RoomGame game;
 
   /// The host who invited the student.
   final String fromId;

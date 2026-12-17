@@ -1,7 +1,8 @@
 import '../models/rush_request.dart';
 import '../models/rush_room.dart';
 
-/// Semester Rush rooms (D-36): the host opens a room on a quiz, invites
+/// Rooms for the games with friends (D-36, D-37: Semester Rush, a Streak
+/// Run race, a Quiz Battle): the host opens a room on a quiz, invites
 /// friends or shares the code, fills seats with computer classmates, and
 /// starts once everyone in is ready. Calls on an unknown room, or a host's
 /// call from a guest, throw a `RepositoryException`.
@@ -16,11 +17,12 @@ import '../models/rush_room.dart';
 /// after a few seconds and get ready by themselves; at the table they take
 /// their time, answer at their own rate, and some drift away or leave.
 abstract interface class RushRoomRepository {
-  /// Opens a room on [quizId] with the student as host (ready).
+  /// Opens a room for [game] on [quizId] with the student as host (ready).
   Future<RushRoom> createRoom({
     required String quizId,
     required String quizTitle,
     required RushLength length,
+    RoomGame game = RoomGame.semesterRush,
   });
 
   /// Joins the room [code] (capitals, no spaces) as not ready. Throws when
@@ -33,7 +35,8 @@ abstract interface class RushRoomRepository {
   /// Host: holds a seat for [personId] and sends them an invite.
   Future<RushRoom> invite(String code, String personId);
 
-  /// Host: a computer classmate at [level] takes a free seat.
+  /// Host: a computer classmate at [level] takes a free seat. Throws when
+  /// the game has none ([RoomGame.allowsComputers]).
   Future<RushRoom> addComputer(String code, RushLevel level);
 
   /// Host: takes a seat back (a computer, an invite, or a person, who

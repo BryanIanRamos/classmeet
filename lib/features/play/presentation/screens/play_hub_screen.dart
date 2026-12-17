@@ -366,7 +366,7 @@ class _Sections extends StatelessWidget {
             ),
           ],
         ],
-        // Semester Rush rooms (D-36, not in frame 122, so after it): join
+        // Rooms with friends (D-36, D-37, not in frame 122, so after it): join
         // with a code, and invites.
         const SizedBox(height: PlayHubScreen.sectionGap),
         PlayHubRushRooms(onOpen: onOpen),

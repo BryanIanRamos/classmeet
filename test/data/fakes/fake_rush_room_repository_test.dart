@@ -163,6 +163,74 @@ void main() {
     );
   });
 
+  group('other games (D-37)', () {
+    Future<RushRoom> openFor(RoomGame game) => repo.createRoom(
+      quizId: sampleQuizId,
+      quizTitle: 'Intro to Computing Quiz',
+      length: RushLength.quick,
+      game: game,
+    );
+
+    test('a new room is for Semester Rush unless the host says', () async {
+      expect((await open()).game, RoomGame.semesterRush);
+      expect((await openFor(RoomGame.streakRace)).game, RoomGame.streakRace);
+    });
+
+    test('a Quiz Battle room is one on one, without computers', () async {
+      final room = await openFor(RoomGame.quizBattle);
+      expect(room.isFull, isFalse);
+      expect(room.canStart, isFalse);
+      await expectLater(
+        repo.addComputer(room.code, RushLevel.senior),
+        throwsA(isA<RepositoryException>()),
+      );
+      final held = await repo.invite(room.code, 'ara-dela-cruz');
+      expect(held.isFull, isTrue);
+      await expectLater(
+        repo.invite(room.code, 'eya-santos'),
+        throwsA(isA<RepositoryException>()),
+      );
+      await waits.releaseAll();
+      final ready = await repo.watchRoom(room.code).first;
+      expect(statesOf(ready)['ara-dela-cruz'], RushSeatState.ready);
+      expect(ready.canStart, isTrue);
+      final started = await repo.start(room.code);
+      expect(started.status, RushRoomStatus.playing);
+      expect(started.game, RoomGame.quizBattle);
+    });
+
+    test('a race room takes up to six friends, without computers', () async {
+      final room = await openFor(RoomGame.streakRace);
+      await expectLater(
+        repo.addComputer(room.code, RushLevel.freshman),
+        throwsA(isA<RepositoryException>()),
+      );
+      for (final id in [
+        'ara-dela-cruz',
+        'joshua-reyes',
+        'eya-santos',
+        'jomar-villanueva',
+        'bea-lim',
+      ]) {
+        await repo.invite(room.code, id);
+      }
+      final full = await repo.watchRoom(room.code).first;
+      expect(full.taken, hasLength(RoomGame.streakRace.maxSeats));
+      expect(full.isFull, isTrue);
+      await waits.releaseAll();
+      final after = await repo.watchRoom(room.code).first;
+      expect(after.isFull, isFalse, reason: 'Bea declined');
+      expect(after.game, RoomGame.streakRace);
+    });
+
+    test("Ara's invite is to a Semester Rush room", () async {
+      final invites = await repo.fetchInvites();
+      expect(invites.single.game, RoomGame.semesterRush);
+      final room = await repo.joinRoom(invites.single.code);
+      expect(room.game, invites.single.game);
+    });
+  });
+
   test(
     'the host takes seats back; an answer after it changes nothing',
     () async {

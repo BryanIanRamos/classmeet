@@ -301,7 +301,7 @@ class DevCatalog extends StatelessWidget {
       Routes.quizSetup('intro-computing', mode: 'semesterRush'),
     ),
     (
-      "Semester Rush rooms: Ara's invite and Join with a code (Play tab)",
+      "Rooms with friends: Ara's invite and Join with a code (Play tab)",
       Routes.play,
     ),
     (

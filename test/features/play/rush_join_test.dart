@@ -116,6 +116,21 @@ void main() {
     );
   });
 
+  test('an invite to another game names the game, not a length', () {
+    const invite = RushInvite(
+      code: 'QB7K2',
+      fromId: 'ara-dela-cruz',
+      fromName: 'Ara Dela Cruz',
+      quizTitle: 'Intro to Computing Quiz',
+      length: RushLength.quick,
+      game: RoomGame.quizBattle,
+    );
+    expect(
+      PlayHubRushRooms.lineOf(invite),
+      'Intro to Computing Quiz · Quiz Battle',
+    );
+  });
+
   testWidgets('Join takes a seat in the room and opens it', (tester) async {
     await _pump(tester);
     await _tap(

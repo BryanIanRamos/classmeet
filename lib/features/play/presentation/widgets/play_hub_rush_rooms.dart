@@ -20,18 +20,19 @@ import '../../application/rush_room_controller.dart';
 import 'play_hub_section_header.dart';
 import 'rush_join_sheet.dart';
 
-/// "Semester Rush rooms" on the Play hub (D-36, no Figma frame): the
+/// "Rooms with friends" on the Play hub (D-36, D-37, no Figma frame): the
 /// header's "Join with a code" opens [RushJoinSheet], and each invite to a
-/// room reads "Ara Dela Cruz invited you", the quiz and length, with
-/// Decline and Join. Joining opens the room. The invites are an extra, as
-/// the hub's other extras: left out while they load or when they fail.
+/// room reads "Ara Dela Cruz invited you", the quiz and the game (Semester
+/// Rush: its length), with Decline and Join. Joining opens the room. The
+/// invites are an extra, as the hub's other extras: left out while they
+/// load or when they fail.
 class PlayHubRushRooms extends ConsumerStatefulWidget {
   const PlayHubRushRooms({super.key, required this.onOpen});
 
   /// Opens a route (the hub reloads when the user comes back).
   final ValueChanged<String> onOpen;
 
-  static const title = 'Semester Rush rooms';
+  static const title = 'Rooms with friends';
   static const joinWithCodeLabel = 'Join with a code';
   static const joinLabel = 'Join';
   static const declineLabel = 'Decline';
@@ -42,10 +43,12 @@ class PlayHubRushRooms extends ConsumerStatefulWidget {
   static String invitedByOf(RushInvite invite) =>
       '${invite.fromName} invited you';
 
-  /// "Intro to Computing Quiz · Full · 12 rounds".
-  static String lineOf(RushInvite invite) =>
-      '${invite.quizTitle} · ${invite.length.label} · '
-      '${invite.length.rounds} rounds';
+  /// "Intro to Computing Quiz · Full · 12 rounds" (Semester Rush), or
+  /// "Intro to Computing Quiz · Quiz Battle".
+  static String lineOf(RushInvite invite) => invite.game.hasLength
+      ? '${invite.quizTitle} · ${invite.length.label} · '
+            '${invite.length.rounds} rounds'
+      : '${invite.quizTitle} · ${invite.game.label}';
 
   static Key inviteKeyOf(String code) => ValueKey('rush-hub-invite-$code');
   static Key joinKeyOf(String code) => ValueKey('rush-hub-join-$code');

@@ -38,6 +38,7 @@ class FakeRushRoomRepository implements RushRoomRepository {
         fromName: invite.host.name,
         quizTitle: invite.quizTitle,
         length: invite.length,
+        game: invite.game,
       ),
     );
   }
@@ -116,6 +117,7 @@ class FakeRushRoomRepository implements RushRoomRepository {
     required String quizId,
     required String quizTitle,
     required RushLength length,
+    RoomGame game = RoomGame.semesterRush,
   }) => _config.answer(
     'createRoom',
     () => _put(
@@ -126,6 +128,7 @@ class FakeRushRoomRepository implements RushRoomRepository {
         length: length,
         hostId: _me,
         seats: [_mySeat.copyWith(state: RushSeatState.ready)],
+        game: game,
       ),
     ),
   );
@@ -250,6 +253,9 @@ class FakeRushRoomRepository implements RushRoomRepository {
   Future<RushRoom> addComputer(String code, RushLevel level) =>
       _config.answer('addComputer', () {
         final room = _hostedRoomOf(code);
+        if (!room.game.allowsComputers) {
+          throw RepositoryException('${room.game.label} has no computers');
+        }
         if (room.isFull) throw RepositoryException('Room $code is full');
         final firstNames = {
           for (final seat in room.seats) seat.name.split(' ').first,
