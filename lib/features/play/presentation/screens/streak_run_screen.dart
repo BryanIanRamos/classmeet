@@ -24,6 +24,7 @@ import '../../../../core/widgets/layout/app_sheet.dart';
 import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/streak_run_controller.dart';
+import '../widgets/streak_run_parts.dart';
 
 /// Streak Run (v2 PP6, `/play/streak-run/:quizId`), from the quiz setup in
 /// the Streak Run mode, and its results (PP7) on the same page.
@@ -64,15 +65,6 @@ class StreakRunScreen extends ConsumerStatefulWidget {
 
   /// How long an answer shows before the next question.
   static const feedbackDelay = Duration(milliseconds: 700);
-
-  /// A life dot (PP6: 22).
-  static const lifeSize = 22.0;
-
-  /// The clock bar's height (PP6: 10).
-  static const barHeight = 10.0;
-
-  /// An answer box's height (PP6: 110).
-  static const answerHeight = 110.0;
 
   /// The picture box on the results (PP7: 160).
   static const pictureHeight = 160.0;
@@ -288,8 +280,6 @@ class _Run extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final q = run.question;
-    const total = StreakRunRules.secondsPerQuestion;
-    final fraction = (run.secondsLeft / total).clamp(0.0, 1.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -306,49 +296,11 @@ class _Run extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Semantics(
-                      label: '${countNoun(run.lives, 'life', 'lives')} left',
-                      excludeSemantics: true,
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < StreakRunRules.lives; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.xxs),
-                            Container(
-                              width: StreakRunScreen.lifeSize,
-                              height: StreakRunScreen.lifeSize,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: i < run.lives
-                                    ? AppColors.sage500
-                                    : AppColors.sage100,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                    StreakLives(lives: run.lives),
                     Expanded(
                       child: Center(
                         child: run.combo >= 2
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm,
-                                  vertical: AppSpacing.xxs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.sage500,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadii.md,
-                                  ),
-                                ),
-                                child: Text(
-                                  'Combo x${run.combo}',
-                                  style: AppTypography.b4.copyWith(
-                                    color: AppColors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              )
+                            ? StreakComboBadge(combo: run.combo)
                             : const SizedBox.shrink(),
                       ),
                     ),
@@ -361,29 +313,9 @@ class _Run extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Semantics(
+                StreakClockBar(
+                  secondsLeft: run.secondsLeft,
                   label: StreakRunScreen.clockLineOf(run),
-                  excludeSemantics: true,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadii.xs),
-                    child: SizedBox(
-                      height: StreakRunScreen.barHeight,
-                      child: Stack(
-                        children: [
-                          const Positioned.fill(
-                            child: ColoredBox(color: AppColors.grey50),
-                          ),
-                          Positioned.fill(
-                            child: FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: fraction,
-                              child: const ColoredBox(color: AppColors.sage500),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 ExcludeSemantics(
@@ -395,42 +327,13 @@ class _Run extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.grey300),
-                  ),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      q.prompt,
-                      style: AppTypography.s1.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
+                StreakQuestionCard(prompt: q.prompt),
                 const SizedBox(height: AppSpacing.md),
-                for (var row = 0; row < q.options.length; row += 2) ...[
-                  if (row > 0) const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [
-                      for (var i = row; i < row + 2; i++) ...[
-                        if (i > row) const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: i < q.options.length
-                              ? _Answer(
-                                  text: q.options[i],
-                                  state: _stateOf(i),
-                                  onTap: () => onAnswer(i),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+                StreakAnswerGrid(
+                  options: q.options,
+                  stateOf: _stateOf,
+                  onAnswer: onAnswer,
+                ),
               ],
             ),
           ),
@@ -461,77 +364,12 @@ class _Run extends StatelessWidget {
     );
   }
 
-  _AnswerState _stateOf(int i) {
-    if (run.hidden.contains(i)) return _AnswerState.hidden;
-    if (!run.answered) return _AnswerState.idle;
-    if (i == run.question.correctIndex) return _AnswerState.correct;
-    if (i == run.picked) return _AnswerState.wrong;
-    return _AnswerState.idle;
-  }
-}
-
-enum _AnswerState { idle, correct, wrong, hidden }
-
-/// An answer box: outlined, green when right, red when picked and wrong,
-/// faded when 50/50 took it away.
-class _Answer extends StatelessWidget {
-  const _Answer({required this.text, required this.state, required this.onTap});
-
-  final String text;
-  final _AnswerState state;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final (fill, border) = switch (state) {
-      _AnswerState.correct => (AppColors.sprout50, AppColors.sprout500),
-      _AnswerState.wrong => (AppColors.ember50, AppColors.ember500),
-      _AnswerState.hidden => (AppColors.grey50, AppColors.grey200),
-      _AnswerState.idle => (AppColors.white, AppColors.grey300),
-    };
-    final hidden = state == _AnswerState.hidden;
-    return Semantics(
-      button: !hidden,
-      enabled: !hidden,
-      label: switch (state) {
-        _AnswerState.correct => '$text, correct',
-        _AnswerState.wrong => '$text, wrong',
-        _AnswerState.hidden => '$text, removed',
-        _AnswerState.idle => text,
-      },
-      excludeSemantics: true,
-      child: Material(
-        color: fill,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          side: BorderSide(color: border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: hidden ? null : onTap,
-          splashFactory: NoSplash.splashFactory,
-          highlightColor: AppColors.grey50,
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: StreakRunScreen.answerHeight,
-            ),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: AppTypography.b2.copyWith(
-                color: hidden ? colors.textDisabled : colors.textPrimary,
-                fontWeight: state == _AnswerState.idle || hidden
-                    ? null
-                    : FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  StreakAnswerState _stateOf(int i) {
+    if (run.hidden.contains(i)) return StreakAnswerState.hidden;
+    if (!run.answered) return StreakAnswerState.idle;
+    if (i == run.question.correctIndex) return StreakAnswerState.correct;
+    if (i == run.picked) return StreakAnswerState.wrong;
+    return StreakAnswerState.idle;
   }
 }
 
@@ -638,21 +476,21 @@ class _Results extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _Tile(
+                    child: StreakTile(
                       value: StreakRunScreen.grouped(run.score),
                       label: StreakRunScreen.scoreLabel,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: _Tile(
+                    child: StreakTile(
                       value: 'x${run.bestCombo}',
                       label: StreakRunScreen.comboLabel,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: _Tile(
+                    child: StreakTile(
                       value: '+${run.xp}',
                       label: StreakRunScreen.xpLabel,
                     ),
@@ -741,49 +579,6 @@ class _Results extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// A result over its label on Grey-50 (PP7 "Score", "Best combo", "XP").
-class _Tile extends StatelessWidget {
-  const _Tile({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      label: '$value $label',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: AppColors.grey50,
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.s1.copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: AppSpacing.xxs / 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.c1.copyWith(color: colors.textSecondary),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -29,6 +29,10 @@ abstract final class StreakRunRules {
   static const pointsPerCorrect = 50;
   static const comboCap = 5;
 
+  /// Points for a right answer that makes the combo [combo].
+  static int pointsFor(int combo) =>
+      pointsPerCorrect * (combo < comboCap ? combo : comboCap);
+
   static const powerCost = 10;
   static const moreTimeSeconds = 10;
 
@@ -188,12 +192,7 @@ class StreakRunController extends AsyncNotifier<StreakRunState> {
           picked: option,
           combo: combo,
           bestCombo: combo > run.bestCombo ? combo : run.bestCombo,
-          score:
-              run.score +
-              StreakRunRules.pointsPerCorrect *
-                  (combo < StreakRunRules.comboCap
-                      ? combo
-                      : StreakRunRules.comboCap),
+          score: run.score + StreakRunRules.pointsFor(combo),
         ),
       );
     } else {
