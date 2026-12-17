@@ -11,10 +11,19 @@ import '../../application/boss_fight_adventure.dart';
 /// Ember-700 rectangle arms and feet, and eyes that look at the boss.
 ///
 /// [punch] (0 to 1) raises the front arm toward the boss, for the attack.
+/// A Quiz Battle's rival (D-37) is the same fighter in [rivalBody] and
+/// [rivalLimb].
 class BossFightHero extends StatelessWidget {
-  const BossFightHero({super.key, this.punch = 0});
+  const BossFightHero({
+    super.key,
+    this.punch = 0,
+    this.body = bodyColor,
+    this.limb = limbColor,
+  });
 
   final double punch;
+  final Color body;
+  final Color limb;
 
   static const bodySize = 56.0;
   static const armWidth = 12.0;
@@ -36,6 +45,8 @@ class BossFightHero extends StatelessWidget {
 
   static const bodyColor = AppColors.ember500;
   static const limbColor = AppColors.ember700;
+  static const rivalBody = AppColors.sky500;
+  static const rivalLimb = AppColors.sky700;
 
   @override
   Widget build(BuildContext context) {
@@ -52,26 +63,22 @@ class BossFightHero extends StatelessWidget {
             Positioned(
               left: left,
               bottom: 0,
-              child: const _Block(
-                width: footWidth,
-                height: footHeight,
-                color: limbColor,
-              ),
+              child: _Block(width: footWidth, height: footHeight, color: limb),
             ),
           // Back arm.
-          const Positioned(
+          Positioned(
             left: 0,
             top: bodySize / 2 - armLength / 2,
-            child: _Block(width: armWidth, height: armLength, color: limbColor),
+            child: _Block(width: armWidth, height: armLength, color: limb),
           ),
           // Body.
-          const Positioned(
+          Positioned(
             left: armWidth,
             top: 0,
             child: _Block(
               width: bodySize,
               height: bodySize,
-              color: bodyColor,
+              color: body,
               radius: AppRadii.xs,
             ),
           ),
@@ -96,11 +103,7 @@ class BossFightHero extends StatelessWidget {
             child: Transform.rotate(
               angle: -punch * pi / 2,
               alignment: Alignment.topCenter,
-              child: const _Block(
-                width: armWidth,
-                height: armLength,
-                color: limbColor,
-              ),
+              child: _Block(width: armWidth, height: armLength, color: limb),
             ),
           ),
         ],

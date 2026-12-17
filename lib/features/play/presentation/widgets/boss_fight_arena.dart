@@ -25,11 +25,14 @@ enum BossFightAttacker { player, enemy }
 /// and swings its front arm, the other one shakes, flashes and shows "−1".
 /// A side out of hearts is squashed flat. With reduced motion the attack is
 /// skipped and only the hearts change.
+///
+/// [BossFightArena.duel] is a Quiz Battle's stage (D-37): the user against
+/// a friend, the same fighter facing them in Sky, both with hearts.
 class BossFightArena extends StatefulWidget {
   const BossFightArena({
     super.key,
     required this.playerHearts,
-    required this.enemy,
+    required BossFightEnemy this.enemy,
     required this.enemyHearts,
     required this.enemyMax,
     required this.strikes,
@@ -37,10 +40,31 @@ class BossFightArena extends StatefulWidget {
     this.intent,
     this.armored = false,
     this.shielded = false,
-  });
+  }) : rivalName = null;
+
+  /// The user against [rivalName], both with [BossFightRules.playerHearts]
+  /// at most.
+  const BossFightArena.duel({
+    super.key,
+    required this.playerHearts,
+    required String this.rivalName,
+    required int rivalHearts,
+    required this.strikes,
+    required this.attacker,
+  }) : enemy = null,
+       enemyHearts = rivalHearts,
+       enemyMax = BossFightRules.playerHearts,
+       intent = null,
+       armored = false,
+       shielded = false;
 
   final int playerHearts;
-  final BossFightEnemy enemy;
+
+  /// The enemy; null in a duel.
+  final BossFightEnemy? enemy;
+
+  /// The friend a duel is against; null in a Boss Fight.
+  final String? rivalName;
   final int enemyHearts;
 
   /// The enemy's hearts at the start of its fight.
@@ -158,7 +182,9 @@ class _BossFightArenaState extends State<BossFightArena>
                 width -
                 2 * AppSpacing.lg -
                 BossFightHero.size.width -
-                BossFightFoe.sizeOf(widget.enemy).width;
+                (widget.enemy == null
+                    ? BossFightHero.size.width
+                    : BossFightFoe.sizeOf(widget.enemy!).width);
             final reach = max(0.0, gap) * BossFightArena.lungeShare;
             return Stack(
               children: [
@@ -186,11 +212,16 @@ class _BossFightArenaState extends State<BossFightArena>
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: _Side(
-                          label: widget.enemy.label,
-                          hearts: _HeartCount(
-                            left: widget.enemyHearts,
-                            max: widget.enemyMax,
-                          ),
+                          label: widget.rivalName ?? widget.enemy!.label,
+                          hearts: widget.enemy == null
+                              ? QuestionHearts(
+                                  left: widget.enemyHearts,
+                                  max: widget.enemyMax,
+                                )
+                              : _HeartCount(
+                                  left: widget.enemyHearts,
+                                  max: widget.enemyMax,
+                                ),
                           alignment: Alignment.centerRight,
                         ),
                       ),
@@ -244,10 +275,21 @@ class _BossFightArenaState extends State<BossFightArena>
                               fallDuration: fallDuration,
                               guard: widget.armored ? AppColors.sky500 : null,
                               intent: widget.intent,
-                              child: BossFightFoe(
-                                enemy: widget.enemy,
-                                punch: byPlayer ? 0 : lunge,
-                              ),
+                              child: switch (widget.enemy) {
+                                final enemy? => BossFightFoe(
+                                  enemy: enemy,
+                                  punch: byPlayer ? 0 : lunge,
+                                ),
+                                // The rival faces the user.
+                                null => Transform.flip(
+                                  flipX: true,
+                                  child: BossFightHero(
+                                    punch: byPlayer ? 0 : lunge,
+                                    body: BossFightHero.rivalBody,
+                                    limb: BossFightHero.rivalLimb,
+                                  ),
+                                ),
+                              },
                             ),
                           ],
                         );
