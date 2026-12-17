@@ -150,7 +150,7 @@ class RushRoomScreen extends ConsumerStatefulWidget {
       'room': room.code,
     }),
     RoomGame.streakRace => Routes.streakRace(room.code),
-    RoomGame.quizBattle => null,
+    RoomGame.quizBattle => Routes.quizBattleRoom(room.code),
   };
 
   static Key seatKeyOf(String id) => ValueKey('rush-seat-$id');

@@ -490,16 +490,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Quiz Battle opens its coming-soon page (GAP-15)', (
-      tester,
-    ) async {
+    testWidgets('Quiz Battle opens a one-on-one room (D-37)', (tester) async {
       final attempts = await _open(tester);
       await tester.tap(find.text('Quiz Battle'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Start playing'));
+      expect(find.text(QuizSetupScreen.battleNote), findsOneWidget);
+      expect(find.text('Start playing'), findsNothing);
+      final create = find.text(QuizSetupScreen.createRoomLabel);
+      await tester.ensureVisible(create);
+      await tester.pumpAndSettle();
+      await tester.tap(create);
       await tester.pumpAndSettle();
       expect(attempts.starts, isEmpty);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(ComingSoonScreen), findsNothing);
+      expect(find.text('Quiz Battle room'), findsOneWidget);
+      expect(find.text('Players (1 of 2)'), findsOneWidget);
     });
 
     testWidgets('an unknown quiz shows an error state', (tester) async {

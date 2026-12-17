@@ -223,6 +223,9 @@ abstract final class Routes {
   /// A Streak Run race in the room [code] (D-37), once its host starts.
   static String streakRace(String code) => '/play/streak-race/$code';
 
+  /// A Quiz Battle in the room [code] (D-37), once its host starts.
+  static String quizBattleRoom(String code) => '/play/quiz-battle/$code';
+
   /// A Boss Fight on a quiz (D-31, no Figma frame), from its setup in the
   /// Boss Fight mode.
   /// A Boss Fight on [quizId] (D-31, D-32), at [level] (a BossFightLevel

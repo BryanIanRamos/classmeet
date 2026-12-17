@@ -134,8 +134,9 @@ enum QuizFormat {
   final String label;
 }
 
-/// Game mode cards and rows (122, 123). Quiz Battle is not designed (GAP-15);
-/// Boss Fight (D-31, D-32) and Semester Rush (D-34) are ClassMeet's own.
+/// Game mode cards and rows (122, 123). Quiz Battle has no frame (GAP-15)
+/// and is played as a one-on-one boss fight (D-37); Boss Fight (D-31, D-32)
+/// and Semester Rush (D-34) are ClassMeet's own.
 enum GameMode {
   standard(
     'Standard',
@@ -158,8 +159,8 @@ enum GameMode {
   quizBattle(
     'Quiz Battle',
     'Challenge friends',
-    'Practice and challenge with friends',
-    false,
+    'A boss fight against a friend, one on one',
+    true,
   ),
 
   /// ClassMeet's own mode, with no Figma frame (D-31): it is playable, so

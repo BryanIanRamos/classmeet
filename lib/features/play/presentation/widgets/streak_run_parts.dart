@@ -62,17 +62,20 @@ class StreakClockBar extends StatelessWidget {
     super.key,
     required this.secondsLeft,
     required this.label,
+    this.total = StreakRunRules.secondsPerQuestion,
   });
 
   final int secondsLeft;
   final String label;
+
+  /// The seconds on a full clock.
+  final int total;
 
   /// The bar's height (PP6: 10).
   static const height = 10.0;
 
   @override
   Widget build(BuildContext context) {
-    const total = StreakRunRules.secondsPerQuestion;
     final fraction = (secondsLeft / total).clamp(0.0, 1.0);
     return Semantics(
       label: label,

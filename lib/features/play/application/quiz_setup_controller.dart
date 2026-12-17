@@ -54,6 +54,7 @@ final class QuizSetupState {
   bool get opensRoom => switch (mode) {
     GameMode.semesterRush => rushOnline,
     GameMode.streakRun => streakOnline,
+    GameMode.quizBattle => true,
     _ => false,
   };
 

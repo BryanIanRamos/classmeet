@@ -1,0 +1,312 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
+import 'package:classmeet/data/models/rush_request.dart';
+import 'package:classmeet/data/models/rush_room.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/application/quiz_battle_controller.dart';
+import 'package:classmeet/features/play/application/streak_run_controller.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_battle_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../home/home_test_helpers.dart';
+import 'mistake_bank_test_helpers.dart' show setTextScale, useSize;
+
+/// A Quiz Battle on screen (D-37): the handoff from the room, a round in
+/// the arena, waiting for the friend, what the round did, the results,
+/// play again and leaving.
+
+/// Waits the test ends when it likes.
+class _Waits {
+  final pending = <Completer<void>>[];
+
+  Future<void> call(Duration delay) {
+    final done = Completer<void>();
+    pending.add(done);
+    return done.future;
+  }
+
+  Future<void> release(WidgetTester tester) async {
+    while (pending.isNotEmpty) {
+      final now = [...pending];
+      pending.clear();
+      for (final done in now) {
+        done.complete();
+      }
+      await tester.pumpAndSettle();
+    }
+  }
+}
+
+/// Ara answers as the test says, in four seconds, once released.
+class _Scripted extends FakeRushRoomRepository {
+  _Scripted(super.config, {required this.waits}) : super(wait: waits.call);
+
+  final _Waits waits;
+  bool right = true;
+
+  @override
+  Future<RushReply?> request(String code, RushRequest request) async {
+    await waits(Duration.zero);
+    const took = Duration(seconds: 4);
+    if (request.typed) {
+      return RushReply(text: right ? request.rightText : 'nope', took: took);
+    }
+    final correct = request.correctOption!;
+    return RushReply(
+      option: right ? correct : (correct == 0 ? 1 : 0),
+      took: took,
+    );
+  }
+}
+
+late _Waits _waits;
+late _Scripted _rooms;
+
+/// A battle room with Ara in it, ready; started when [start].
+Future<String> _room({bool start = true}) async {
+  final room = await _rooms.createRoom(
+    quizId: sampleQuizId,
+    quizTitle: 'Intro to Computing Quiz',
+    length: RushLength.quick,
+    game: RoomGame.quizBattle,
+  );
+  await _rooms.invite(room.code, 'ara-dela-cruz');
+  while (_waits.pending.isNotEmpty) {
+    final now = [..._waits.pending];
+    _waits.pending.clear();
+    for (final done in now) {
+      done.complete();
+    }
+    // Not pumpEventQueue: it never ends in a widget test's fake time.
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.value();
+    }
+  }
+  if (start) await _rooms.start(room.code);
+  return room.code;
+}
+
+Future<void> _pump(
+  WidgetTester tester, {
+  required String location,
+  Size size = const Size(428, 926),
+}) async {
+  useSize(tester, size);
+  await tester.pumpWidget(const SizedBox.shrink());
+  await pumpHome(
+    tester,
+    location: location,
+    size: size,
+    overrides: [
+      rushRoomRepositoryProvider.overrideWithValue(_rooms),
+      streakRunClockProvider.overrideWithValue(false),
+      quizBattleRandomProvider.overrideWithValue(Random(1)),
+    ],
+  );
+}
+
+QuizBattleState _battle(WidgetTester tester, String code) =>
+    ProviderScope.containerOf(
+      tester.element(find.byType(QuizBattleScreen)),
+    ).read(quizBattleControllerProvider(code)).requireValue;
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Answers the round on screen ([right] or not), typed or picked.
+Future<void> _answer(
+  WidgetTester tester,
+  String code, {
+  required bool right,
+}) async {
+  final round = _battle(tester, code).round!;
+  if (round.isTyped) {
+    final box = find.byType(TextField);
+    await tester.ensureVisible(box);
+    await tester.enterText(box, right ? round.answer : 'not it');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+  } else {
+    final wrong = round.correctIndex == 0 ? 1 : 0;
+    await _tap(
+      tester,
+      find.byKey(
+        QuizBattleScreen.optionKey(right ? round.correctIndex : wrong),
+      ),
+    );
+  }
+}
+
+/// Lets Ara answer, then waits out the reveal.
+Future<void> _reveal(WidgetTester tester) async {
+  await _waits.release(tester);
+  await tester.pump(QuizBattleScreen.revealDelay);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    _waits = _Waits();
+    _rooms = _Scripted(FakeConfig.instant, waits: _waits);
+  });
+
+  testWidgets('Start in a battle room opens the battle', (tester) async {
+    final code = await _room(start: false);
+    await _pump(tester, location: Routes.rushRoom(code));
+    expect(find.text('Quiz Battle room'), findsOneWidget);
+    await _tap(tester, find.byKey(RushRoomScreen.startKey));
+    expect(find.byType(QuizBattleScreen), findsOneWidget);
+    expect(find.text(QuizBattleScreen.title), findsOneWidget);
+    expect(find.text('Round 1 · 20 seconds left'), findsOneWidget);
+    expect(find.text('Ara'), findsOneWidget, reason: 'the arena tag');
+  });
+
+  testWidgets('a round: waiting for Ara, then who was faster', (tester) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _answer(tester, code, right: true);
+    expect(find.text('Waiting for Ara'), findsOneWidget);
+    await _waits.release(tester);
+    expect(find.text('Waiting for Ara'), findsNothing);
+    expect(find.text('You were faster!'), findsOneWidget);
+    expect(find.text('Ara loses a heart.'), findsOneWidget);
+    expect(_battle(tester, code).rivalHearts, QuizBattleRules.hearts - 1);
+
+    await tester.pump(QuizBattleScreen.revealDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('Round 2 · 20 seconds left'), findsOneWidget);
+
+    // Wrong: Ara hits.
+    await _answer(tester, code, right: false);
+    await _waits.release(tester);
+    expect(find.text('Ara got it right'), findsOneWidget);
+    expect(find.text('You lose a heart.'), findsOneWidget);
+  });
+
+  testWidgets('nobody right shows the answer', (tester) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    _rooms.right = false;
+    await _answer(tester, code, right: false);
+    await _waits.release(tester);
+    final answer = _battle(tester, code).round!.correctText;
+    expect(find.text('Nobody got it right'), findsOneWidget);
+    expect(find.text('The answer was "$answer".'), findsOneWidget);
+  });
+
+  testWidgets('five hits win; Play again goes back to the room', (
+    tester,
+  ) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    _rooms.right = false;
+    for (var i = 0; i < QuizBattleRules.hearts; i++) {
+      await _answer(tester, code, right: true);
+      await _reveal(tester);
+    }
+    expect(find.text('You won the battle!'), findsOneWidget);
+    expect(find.text('After 5 rounds.'), findsOneWidget);
+    expect(find.text('You 5 · Ara 0'), findsOneWidget);
+    expect(find.text('Missed (0)'), findsOneWidget);
+    expect(
+      (await _rooms.watchRoom(code).first).status,
+      RushRoomStatus.finished,
+    );
+    await _tap(tester, find.text(QuizBattleScreen.playAgainLabel));
+    expect(find.byType(RushRoomScreen), findsOneWidget);
+  });
+
+  testWidgets('losing every heart: Ara won', (tester) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    for (var i = 0; i < QuizBattleRules.hearts; i++) {
+      await _answer(tester, code, right: false);
+      await _reveal(tester);
+    }
+    expect(find.text('Ara won the battle'), findsOneWidget);
+    expect(find.text('Missed (5)'), findsOneWidget);
+  });
+
+  testWidgets('leaving asks first; Leave takes the user out of the room', (
+    tester,
+  ) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _tap(tester, find.byTooltip(QuizBattleScreen.closeLabel));
+    expect(find.text(QuizBattleScreen.leaveBody), findsOneWidget);
+    await _tap(tester, find.byKey(RushLeaveSheet.stayKey));
+    expect(find.byType(QuizBattleScreen), findsOneWidget);
+    await _tap(tester, find.byTooltip(QuizBattleScreen.closeLabel));
+    await _tap(tester, find.byKey(RushLeaveSheet.leaveKey));
+    expect(find.byType(QuizBattleScreen), findsNothing);
+  });
+
+  test('copy', () {
+    const base = QuizBattleState(
+      rivalId: 'a',
+      rivalName: 'Ara Dela Cruz',
+      round: null,
+      roundNo: 7,
+      secondsLeft: 12,
+    );
+    expect(QuizBattleScreen.clockLineOf(base), 'Round 7 · 12 seconds left');
+    expect(QuizBattleScreen.waitingOf(base), 'Waiting for Ara');
+    expect(
+      QuizBattleScreen.outcomeTitleOf(
+        base.copyWith(
+          myRight: true,
+          rivalRight: true,
+          outcome: BattleOutcome.rivalHit,
+        ),
+      ),
+      'Ara was faster',
+    );
+    expect(
+      QuizBattleScreen.outcomeMessageOf(
+        base.copyWith(mySeconds: 3, outcome: BattleOutcome.tie),
+      ),
+      'You both answered in 3 seconds. Nobody is hit.',
+    );
+    expect(
+      QuizBattleScreen.resultTitleOf(base.copyWith(rivalLeft: true)),
+      'You won the battle!',
+    );
+    expect(
+      QuizBattleScreen.resultLineOf(base.copyWith(rivalLeft: true)),
+      'Ara left the battle.',
+    );
+    expect(QuizBattleScreen.resultTitleOf(base), "It's a draw");
+    expect(
+      QuizBattleScreen.resultLineOf(base),
+      'Time ran out after 7 rounds: the most hearts left wins.',
+    );
+  });
+
+  for (final (width, scale) in const [(360.0, 1.3), (428.0, 1.0)]) {
+    testWidgets('the battle fits $width at ×$scale', (tester) async {
+      setTextScale(tester, scale);
+      final code = await _room();
+      await _pump(
+        tester,
+        location: Routes.quizBattleRoom(code),
+        size: Size(width, 760),
+      );
+      await _answer(tester, code, right: true);
+      await _waits.release(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

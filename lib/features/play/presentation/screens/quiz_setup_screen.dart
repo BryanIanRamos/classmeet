@@ -111,6 +111,10 @@ class QuizSetupScreen extends ConsumerWidget {
       'A timed run of up to 20 questions with 3 lives. Right answers in a '
       'row build a combo for bonus points.';
   static const streakSoloLabel = 'Solo run';
+  static const battleNote =
+      'A boss fight against a friend: you both answer the same questions, '
+      "and the faster right answer takes one of the other's 5 hearts. "
+      'Create a room and invite a friend or share its code.';
   static Key streakOnlineKey({required bool online}) =>
       ValueKey('streak-online-$online');
   static const startLabel = 'Start playing';
@@ -380,6 +384,10 @@ class QuizSetupScreen extends ConsumerWidget {
                   _Note(
                     text: setup.streakOnline ? streakRaceNote : streakSoloNote,
                   ),
+                ],
+                if (setup.mode == GameMode.quizBattle) ...[
+                  const SizedBox(height: gap),
+                  const _Note(text: battleNote),
                 ],
                 if (setup.mode == GameMode.semesterRush) ...[
                   const SizedBox(height: gap),

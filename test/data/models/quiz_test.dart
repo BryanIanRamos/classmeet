@@ -73,18 +73,12 @@ void main() {
       'Practice with explanations after every answer',
       'Race friends on the same questions, or run solo',
       'Clear challenges and reach the chapter boss',
-      'Practice and challenge with friends',
+      'A boss fight against a friend, one on one',
       'Beat an enemy for each question type, then the boss. Spells help',
       'Race around campus with classmates. Most Credits wins',
     ]);
-    expect(GameMode.values.map((e) => e.isDesigned), [
-      true,
-      true,
-      true,
-      false,
-      true,
-      true,
-    ]);
+    // Quiz Battle is played as a one-on-one boss fight (D-37).
+    expect(GameMode.values.every((e) => e.isDesigned), isTrue);
   });
 
   test('GameSettings', () {
