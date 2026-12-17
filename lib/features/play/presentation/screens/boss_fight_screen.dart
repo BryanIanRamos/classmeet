@@ -23,6 +23,7 @@ import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
 import '../widgets/boss_fight_arena.dart';
+import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
 import '../widgets/boss_fight_spell_bar.dart';
@@ -286,6 +287,8 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     final fight = view.value;
     final controller = _controller;
     final colors = context.colors;
+    // Loads the fighters while the map is on screen.
+    ref.watch(bossFightArtProvider);
 
     final Widget body;
     if (fight != null && fight.isEmpty) {
@@ -618,6 +621,9 @@ class _Arena extends StatelessWidget {
       intent: fight.intent?.glyph,
       armored: fight.armor,
       shielded: fight.shield,
+      outcome: fight.outcome,
+      casts: fight.casts,
+      spell: fight.effect,
     );
   }
 }

@@ -11,6 +11,7 @@ import 'data/device/local_study_reminders.dart';
 import 'data/device/tts_speech_engine.dart';
 import 'data/local/shared_device_prefs.dart';
 import 'data/providers.dart';
+import 'features/play/presentation/widgets/boss_fight_art.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,6 +43,8 @@ Future<void> main() async {
         notePickerProvider.overrideWith(
           (ref) => DeviceNotePicker(hasCamera: isPhone),
         ),
+        // The animated Boss Fight characters (Rive) need its native library.
+        bossFightArtProvider.overrideWith(loadBossFightArt),
       ],
       // A failed load shows its error state within a second (see appRetry).
       retry: appRetry,

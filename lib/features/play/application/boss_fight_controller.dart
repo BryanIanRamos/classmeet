@@ -41,6 +41,7 @@ final class BossFightOutcome {
     required this.right,
     this.damage = 0,
     this.armorBroken = false,
+    this.powered = false,
     this.taken = 0,
     this.shielded = false,
     this.regenerated = false,
@@ -57,6 +58,9 @@ final class BossFightOutcome {
 
   /// The enemy's armor took a hit and broke.
   final bool armorBroken;
+
+  /// The player's Power strike was on: two hits instead of one.
+  final bool powered;
 
   /// Hearts the player lost.
   final int taken;
@@ -606,6 +610,7 @@ class BossFightController extends AsyncNotifier<BossFightState> {
             right: true,
             damage: damage,
             armorBroken: fight.armor,
+            powered: fight.powerStrike,
             charged: charged,
             switchedTo: mode == fight.mode ? null : mode,
             anchored: anchored,
