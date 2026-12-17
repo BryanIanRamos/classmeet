@@ -290,7 +290,7 @@ class DevCatalog extends StatelessWidget {
       Routes.bossFight('intro-computing', level: 'easy'),
     ),
     (
-      'Play hub by quiz type (D-37): Classic, Solo and With friends sheets',
+      'Play hub by quiz type (D-37), choose a quiz (D-39): the sheets',
       Routes.play,
     ),
     (
