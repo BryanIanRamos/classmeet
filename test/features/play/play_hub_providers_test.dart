@@ -8,24 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'play_hub_test_helpers.dart';
 
 void main() {
-  group('playHubQuiz: the quiz the modes play', () {
-    final a = quiz('a');
-    final b = quiz('b');
-
-    test('the banner\'s quiz comes first', () {
-      expect(playHubQuiz(b, [a, b]), b);
-      expect(playHubQuiz(b, const []), b);
-    });
-
-    test('without one, the newest quiz', () {
-      expect(playHubQuiz(null, [a, b]), a);
-    });
-
-    test('without any quiz, none', () {
-      expect(playHubQuiz(null, const []), isNull);
-    });
-  });
-
   group('invalidatePlayHub', () {
     test('reloads the balances, the week, the banner and the list', () async {
       final wallet = StubWallet();
