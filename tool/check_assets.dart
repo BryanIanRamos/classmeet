@@ -5,9 +5,12 @@
 //   (provisional entries only warn)
 // - every image and icon file is registered in pubspec.yaml `flutter: assets:`
 // - every file under assets/images is a WebP listed in AppImages.all
+// - every AppAnimations entry exists and is registered, and every file under
+//   assets/rive is listed there
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:classmeet/core/assets/app_animations.dart';
 import 'package:classmeet/core/assets/app_images.dart';
 
 final errors = <String>[];
@@ -53,6 +56,19 @@ void main() {
   for (final path in _filesUnder('assets/icons')) {
     if (!_isRegistered(path, registered)) {
       errors.add('$path: not registered in pubspec.yaml');
+    }
+  }
+
+  for (final path in AppAnimations.all) {
+    if (!File(path).existsSync()) {
+      errors.add('$path: file missing');
+    } else if (!_isRegistered(path, registered)) {
+      errors.add('$path: not registered in pubspec.yaml');
+    }
+  }
+  for (final path in _filesUnder('assets/rive')) {
+    if (!AppAnimations.all.contains(path)) {
+      errors.add('$path: not listed in AppAnimations.all');
     }
   }
 
