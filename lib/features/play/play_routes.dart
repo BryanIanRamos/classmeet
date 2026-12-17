@@ -15,6 +15,7 @@ import 'presentation/screens/quiz_results_screen.dart';
 import 'presentation/screens/quiz_setup_screen.dart';
 import 'presentation/screens/rush_room_screen.dart';
 import 'presentation/screens/semester_rush_screen.dart';
+import 'presentation/screens/streak_race_screen.dart';
 import 'presentation/screens/streak_run_screen.dart';
 
 /// The game mode of a `?mode=` value; Standard for none or an unknown one.
@@ -98,6 +99,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               StreakRunScreen(quizId: state.pathParameters['quizId']!),
+        ),
+        GoRoute(
+          path: 'streak-race/:code',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              StreakRaceScreen(code: state.pathParameters['code']!),
         ),
         GoRoute(
           path: 'boss-fight/:quizId',

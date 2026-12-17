@@ -99,12 +99,21 @@ class RushAwayPanel extends StatelessWidget {
 }
 
 /// "Leave the match?" with Stay and Leave: true when the user leaves.
-Future<bool> showRushLeaveSheet(BuildContext context) async =>
-    await showAppSheet<bool>(context, builder: (_) => const RushLeaveSheet()) ??
+/// [body] says what leaving costs (Semester Rush's by default).
+Future<bool> showRushLeaveSheet(
+  BuildContext context, {
+  String body = RushCopy.leaveBody,
+}) async =>
+    await showAppSheet<bool>(
+      context,
+      builder: (_) => RushLeaveSheet(body: body),
+    ) ??
     false;
 
 class RushLeaveSheet extends StatelessWidget {
-  const RushLeaveSheet({super.key});
+  const RushLeaveSheet({super.key, this.body = RushCopy.leaveBody});
+
+  final String body;
 
   static const leaveKey = ValueKey('rush-leave-match');
   static const stayKey = ValueKey('rush-stay');
@@ -136,7 +145,7 @@ class RushLeaveSheet extends StatelessWidget {
       ],
     ),
     child: Text(
-      RushCopy.leaveBody,
+      body,
       style: AppTypography.b3.copyWith(color: context.colors.textSecondary),
     ),
   );

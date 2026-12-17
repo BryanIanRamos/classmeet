@@ -71,7 +71,7 @@ void main() {
     ]);
     expect(GameMode.values.map((e) => e.longCaption), [
       'Practice with explanations after every answer',
-      'Earn bonus points for consecutive correct answers',
+      'Race friends on the same questions, or run solo',
       'Clear challenges and reach the chapter boss',
       'Practice and challenge with friends',
       'Beat an enemy for each question type, then the boss. Spells help',

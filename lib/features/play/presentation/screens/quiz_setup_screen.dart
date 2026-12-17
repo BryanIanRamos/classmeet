@@ -102,6 +102,17 @@ class QuizSetupScreen extends ConsumerWidget {
   static const rushPracticeLabel = 'Computer classmates';
   static Key rushOnlineKey({required bool online}) =>
       ValueKey('rush-online-$online');
+  static const streakRaceNote =
+      'Race up to 5 friends on this quiz: everyone answers the same '
+      'questions at once, with 3 lives each. Create a room and invite '
+      'friends or share its code. The best score when everyone is out or the '
+      'questions end wins.';
+  static const streakSoloNote =
+      'A timed run of up to 20 questions with 3 lives. Right answers in a '
+      'row build a combo for bonus points.';
+  static const streakSoloLabel = 'Solo run';
+  static Key streakOnlineKey({required bool online}) =>
+      ValueKey('streak-online-$online');
   static const startLabel = 'Start playing';
   static const createRoomLabel = 'Create room';
   static const roomFailedTitle = "Couldn't open a room";
@@ -146,6 +157,14 @@ class QuizSetupScreen extends ConsumerWidget {
       unawaited(context.push(Routes.quizBattle));
       return;
     }
+    // Games with friends online open a room first (D-36, D-37).
+    if (ref.read(provider).opensRoom) {
+      final title = ref.read(quizProvider(args.quizId)).value?.title ?? '';
+      final room = await ref.read(provider.notifier).createRoom(title);
+      if (room == null || !context.mounted) return;
+      context.pushReplacement(Routes.rushRoom(room.code));
+      return;
+    }
     // Streak Run plays the quiz's questions itself (PP6), with no attempt.
     if (ref.read(provider).mode == GameMode.streakRun) {
       context.pushReplacement(Routes.streakRun(args.quizId));
@@ -162,16 +181,7 @@ class QuizSetupScreen extends ConsumerWidget {
       );
       return;
     }
-    // And Semester Rush (D-34): online, a room first (D-36); in practice,
-    // the match with its setup in the link.
-    if (ref.read(provider).mode == GameMode.semesterRush &&
-        ref.read(provider).rushOnline) {
-      final title = ref.read(quizProvider(args.quizId)).value?.title ?? '';
-      final room = await ref.read(provider.notifier).createRoom(title);
-      if (room == null || !context.mounted) return;
-      context.pushReplacement(Routes.rushRoom(room.code));
-      return;
-    }
+    // And Semester Rush (D-34) in practice, with its setup in the link.
     if (ref.read(provider).mode == GameMode.semesterRush) {
       final setup = ref.read(provider).rushSetup(args.quizId);
       context.pushReplacement(
@@ -308,6 +318,13 @@ class QuizSetupScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: gap),
                 ],
+                if (setup.mode == GameMode.streakRun) ...[
+                  _StreakPlayWith(
+                    online: setup.streakOnline,
+                    onSelect: controller.setStreakOnline,
+                  ),
+                  const SizedBox(height: gap),
+                ],
                 if (setup.mode == GameMode.standard) ...[
                   _FormatChips(
                     quizId: quizId,
@@ -358,6 +375,12 @@ class QuizSetupScreen extends ConsumerWidget {
                   const SizedBox(height: gap),
                   const _Note(text: bossNote),
                 ],
+                if (setup.mode == GameMode.streakRun) ...[
+                  const SizedBox(height: gap),
+                  _Note(
+                    text: setup.streakOnline ? streakRaceNote : streakSoloNote,
+                  ),
+                ],
                 if (setup.mode == GameMode.semesterRush) ...[
                   const SizedBox(height: gap),
                   _Note(text: setup.rushOnline ? rushNote : rushPracticeNote),
@@ -365,8 +388,7 @@ class QuizSetupScreen extends ConsumerWidget {
                 if (setup.failed) ...[
                   const SizedBox(height: gap),
                   AppAlert(
-                    title:
-                        setup.mode == GameMode.semesterRush && setup.rushOnline
+                    title: setup.opensRoom
                         ? roomFailedTitle
                         : "Couldn't start the quiz",
                     message: 'Please check your connection and try again.',
@@ -386,9 +408,7 @@ class QuizSetupScreen extends ConsumerWidget {
             _inset + gap + MediaQuery.paddingOf(context).bottom,
           ),
           child: AppButton(
-            label: setup.mode == GameMode.semesterRush && setup.rushOnline
-                ? createRoomLabel
-                : startLabel,
+            label: setup.opensRoom ? createRoomLabel : startLabel,
             expand: true,
             onPressed: setup.starting ? null : () => _start(context, ref, args),
           ),
@@ -524,6 +544,44 @@ class _FormatChips extends ConsumerWidget {
 }
 
 /// Boss Fight's level (D-37): Easy, Normal and Hard chips, and the
+/// Streak Run's "Play with" (D-37): a race with friends online, or a
+/// solo run.
+class _StreakPlayWith extends StatelessWidget {
+  const _StreakPlayWith({required this.online, required this.onSelect});
+
+  final bool online;
+  final ValueChanged<bool> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+        child: Text(
+          QuizSetupScreen.rushPlayWithLabel,
+          style: AppTypography.b3.copyWith(color: context.colors.textSecondary),
+        ),
+      ),
+      Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: [
+          for (final choice in const [true, false])
+            AppChip.choice(
+              key: QuizSetupScreen.streakOnlineKey(online: choice),
+              label: choice
+                  ? QuizSetupScreen.rushOnlineLabel
+                  : QuizSetupScreen.streakSoloLabel,
+              selected: online == choice,
+              onSelected: (_) => onSelect(choice),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
 /// enemies' hearts in all at the chosen one once the questions are in.
 class _BossLevel extends ConsumerWidget {
   const _BossLevel({

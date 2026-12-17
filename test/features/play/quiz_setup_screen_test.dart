@@ -23,6 +23,7 @@ import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_run_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/quiz_mode_row.dart';
 import 'package:flutter/material.dart';
@@ -391,11 +392,37 @@ void main() {
       expect(location(tester), Routes.home);
     });
 
-    testWidgets('Streak Run opens the run itself, with no attempt', (
+    testWidgets('Streak Run races friends in a room by default (D-37)', (
       tester,
     ) async {
       final attempts = await _open(tester);
       await tester.tap(find.text('Streak Run'));
+      await tester.pumpAndSettle();
+      expect(find.text(QuizSetupScreen.streakRaceNote), findsOneWidget);
+      final create = find.text(QuizSetupScreen.createRoomLabel);
+      await tester.ensureVisible(create);
+      await tester.pumpAndSettle();
+      await tester.tap(create);
+      await tester.pumpAndSettle();
+      expect(attempts.starts, isEmpty);
+      expect(find.byType(RushRoomScreen), findsOneWidget);
+      expect(find.text('Streak Run race room'), findsOneWidget);
+      expect(find.text('Streak Run race · up to 6 players'), findsOneWidget);
+    });
+
+    testWidgets('a solo Streak Run opens the run itself, with no attempt', (
+      tester,
+    ) async {
+      final attempts = await _open(tester);
+      await tester.tap(find.text('Streak Run'));
+      await tester.pumpAndSettle();
+      final solo = find.byKey(QuizSetupScreen.streakOnlineKey(online: false));
+      await tester.ensureVisible(solo);
+      await tester.pumpAndSettle();
+      await tester.tap(solo);
+      await tester.pumpAndSettle();
+      expect(find.text(QuizSetupScreen.streakSoloNote), findsOneWidget);
+      await tester.ensureVisible(find.text('Start playing'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Start playing'));
       await tester.pumpAndSettle();
@@ -487,8 +514,7 @@ void main() {
       expect(
         tester.getSemantics(find.byKey(const ValueKey('mode-streakRun'))),
         isSemantics(
-          label:
-              'Streak Run, Earn bonus points for consecutive correct answers',
+          label: 'Streak Run, Race friends on the same questions, or run solo',
           isButton: true,
           hasCheckedState: true,
           isChecked: false,

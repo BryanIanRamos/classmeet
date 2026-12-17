@@ -20,7 +20,6 @@ import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
-import '../../../../core/widgets/layout/app_sheet.dart';
 import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/streak_run_controller.dart';
@@ -60,8 +59,8 @@ class StreakRunScreen extends ConsumerStatefulWidget {
   static const noQuestionsTitle = 'No questions to play';
   static const noQuestionsMessage =
       'This quiz has no questions yet. Pick another quiz.';
-  static const answerTitle = 'Answer';
-  static const explanationTitle = 'Why';
+  static const answerTitle = StreakMissedSheet.answerTitle;
+  static const explanationTitle = StreakMissedSheet.explanationTitle;
 
   /// How long an answer shows before the next question.
   static const feedbackDelay = Duration(milliseconds: 700);
@@ -137,53 +136,7 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
     }
   }
 
-  void _showMissed(Question q) => showAppSheet<void>(
-    context,
-    builder: (context) {
-      final colors = context.colors;
-      return AppSheet(
-        title: StreakRunScreen.missedTitleOf(q),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                q.prompt,
-                style: AppTypography.s2.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                StreakRunScreen.answerTitle,
-                style: AppTypography.c2.copyWith(color: colors.textSecondary),
-              ),
-              Text(
-                q.options[q.correctIndex],
-                style: AppTypography.b2.copyWith(color: colors.textPrimary),
-              ),
-              if (q.explanation != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  StreakRunScreen.explanationTitle,
-                  style: AppTypography.c2.copyWith(color: colors.textSecondary),
-                ),
-                Text(
-                  q.explanation!,
-                  style: AppTypography.b3.copyWith(color: colors.textPrimary),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    },
-  );
+  void _showMissed(Question q) => showStreakMissedSheet(context, q);
 
   @override
   Widget build(BuildContext context) {

@@ -146,7 +146,7 @@ enum GameMode {
   streakRun(
     'Streak Run',
     'Keep the combo alive',
-    'Earn bonus points for consecutive correct answers',
+    'Race friends on the same questions, or run solo',
     true,
   ),
   reviewerQuest(
