@@ -147,7 +147,7 @@ enum GameMode {
   streakRun(
     'Streak Run',
     'Keep the combo alive',
-    'Race friends on the same questions, or run solo',
+    'Race friends or run solo',
     true,
   ),
   reviewerQuest(
@@ -159,7 +159,7 @@ enum GameMode {
   quizBattle(
     'Quiz Battle',
     'Challenge friends',
-    'A boss fight against a friend, one on one',
+    'A one-on-one boss fight',
     true,
   ),
 

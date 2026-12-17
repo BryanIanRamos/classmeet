@@ -71,9 +71,9 @@ void main() {
     ]);
     expect(GameMode.values.map((e) => e.longCaption), [
       'Practice with explanations after every answer',
-      'Race friends on the same questions, or run solo',
+      'Race friends or run solo',
       'Clear challenges and reach the chapter boss',
-      'A boss fight against a friend, one on one',
+      'A one-on-one boss fight',
       'Beat an enemy for each question type, then the boss. Spells help',
       'Race around campus with classmates. Most Credits wins',
     ]);

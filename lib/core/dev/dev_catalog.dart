@@ -282,6 +282,34 @@ class DevCatalog extends StatelessWidget {
       Routes.bossFight('ite13-quiz-4'),
     ),
     (
+      'Boss Fight Hard (D-37): enemies have 1.5 hearts a question',
+      Routes.bossFight('intro-computing', level: 'hard'),
+    ),
+    (
+      'Boss Fight Easy (D-37): fewer hearts, questions asked once',
+      Routes.bossFight('intro-computing', level: 'easy'),
+    ),
+    (
+      'Play hub by quiz type (D-37): Classic, Solo and With friends sheets',
+      Routes.play,
+    ),
+    (
+      'Standard in one question type (D-37): true or false only',
+      Routes.quizSetup(
+        'intro-computing',
+        mode: 'standard',
+        format: 'trueOrFalse',
+      ),
+    ),
+    (
+      'Streak Run race (D-37): create a race room from the quiz setup',
+      Routes.quizSetup('intro-computing', mode: 'streakRun'),
+    ),
+    (
+      'Quiz Battle (D-37): create a one-on-one room from the quiz setup',
+      Routes.quizSetup('intro-computing', mode: 'quizBattle'),
+    ),
+    (
       'Semester Rush (D-34): quick match, 3 Sophomores',
       Routes.semesterRush('intro-computing'),
     ),

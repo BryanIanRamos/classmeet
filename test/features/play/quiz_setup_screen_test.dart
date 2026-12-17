@@ -519,7 +519,7 @@ void main() {
       expect(
         tester.getSemantics(find.byKey(const ValueKey('mode-streakRun'))),
         isSemantics(
-          label: 'Streak Run, Race friends on the same questions, or run solo',
+          label: 'Streak Run, Race friends or run solo',
           isButton: true,
           hasCheckedState: true,
           isChecked: false,
