@@ -35,6 +35,18 @@ enum BossFightPhase {
   lost,
 }
 
+/// A round answered wrong and what the player answered, so the miss card
+/// and the results can set it beside the right answer.
+final class BossFightMiss {
+  const BossFightMiss(this.round, {this.given});
+
+  final BossFightRound round;
+
+  /// The option the player tapped or the text they typed (trimmed); null
+  /// when the Hourglass ran out first.
+  final String? given;
+}
+
 /// What the last answer did, for the outcome card and the arena.
 final class BossFightOutcome {
   const BossFightOutcome({
@@ -159,8 +171,8 @@ final class BossFightState {
   /// Right answers so far.
   final int rights;
 
-  /// The rounds answered wrong, in order.
-  final List<BossFightRound> missed;
+  /// The rounds answered wrong, in order, with what the player answered.
+  final List<BossFightMiss> missed;
 
   /// Every type a round came in.
   final Set<QuestionType> modesFaced;
@@ -293,7 +305,7 @@ final class BossFightState {
     Object? picked = _keep,
     String? typed,
     int? rights,
-    List<BossFightRound>? missed,
+    List<BossFightMiss>? missed,
     Set<QuestionType>? modesFaced,
     int? strikes,
     List<int>? deck,
@@ -629,7 +641,10 @@ class BossFightController extends AsyncNotifier<BossFightState> {
           playerHearts: fight.playerHearts - taken,
           shield: false,
           enemyHearts: fight.enemyHearts + (regenerated ? 1 : 0),
-          missed: [...fight.missed, round],
+          missed: [
+            ...fight.missed,
+            BossFightMiss(round, given: timedOut ? null : _givenOf(fight)),
+          ],
           weakSpots: fight.weakSpots.contains(index)
               ? fight.weakSpots
               : [...fight.weakSpots, index],
@@ -644,6 +659,15 @@ class BossFightController extends AsyncNotifier<BossFightState> {
         ),
       );
     }
+  }
+
+  /// What the player answered on the round on screen: the option tapped
+  /// or the text typed, trimmed.
+  static String? _givenOf(BossFightState fight) {
+    final round = fight.round!;
+    if (round.isTyped) return fight.typed.trim();
+    final picked = fight.picked;
+    return picked == null ? null : round.options[picked];
   }
 
   /// After a hit: the next round, camp, or the end of the adventure.

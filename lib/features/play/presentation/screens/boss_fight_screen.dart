@@ -83,6 +83,7 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const effectKey = ValueKey('boss-fight-effect');
   static const armorKey = ValueKey('boss-fight-armor');
   static const intentLineKey = ValueKey('boss-fight-intent-line');
+  static const yourAnswerKey = ValueKey('boss-fight-your-answer');
 
   // The results.
   static const wonTitle = 'Adventure complete!';
@@ -92,6 +93,7 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const mistakesLabel = 'Mistakes';
   static const enemiesLabel = 'Enemies defeated';
   static const missedHeading = 'Review your mistakes';
+  static const noAnswer = 'Your answer: none, time ran out';
   static const rewardFailed =
       "Couldn't save this adventure. Your XP and study points weren't added.";
   static const rewardKey = ValueKey('boss-fight-reward');
@@ -202,6 +204,18 @@ class BossFightScreen extends ConsumerStatefulWidget {
       parts.add('The type stays ${fight.mode.label}.');
     }
     return parts.join(' ');
+  }
+
+  /// What the player answered, beside the right answer after a miss:
+  /// "Your answer: Monitor".
+  static String yourAnswerOf(String given) => 'Your answer: $given';
+
+  /// The miss card's line with what the player answered; null when the
+  /// Hourglass ran out before an answer.
+  static String? missedAnswerOf(BossFightState fight) {
+    if (fight.outcome!.timedOut || fight.missed.isEmpty) return null;
+    final given = fight.missed.last.given;
+    return given == null ? null : yourAnswerOf(given);
   }
 
   /// The line under the arena for the spell the enemy casts next.
@@ -857,6 +871,7 @@ class _Outcome extends StatelessWidget {
         : (AppColors.ember50, AppColors.ember700);
     final toCamp =
         fight.isFinalBlow && fight.enemyHearts <= 0 && !fight.current.isBoss;
+    final given = hit ? null : BossFightScreen.missedAnswerOf(fight);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -878,6 +893,14 @@ class _Outcome extends StatelessWidget {
                       : BossFightScreen.missTitleOf(fight),
                   style: AppTypography.b2.copyWith(color: ink),
                 ),
+                if (given != null) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    given,
+                    key: BossFightScreen.yourAnswerKey,
+                    style: AppTypography.c1.copyWith(color: ink),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   hit
@@ -1000,9 +1023,9 @@ class _Results extends StatelessWidget {
               style: AppTypography.s2.copyWith(color: colors.textPrimary),
             ),
           ),
-          for (final round in fight.missed) ...[
+          for (final miss in fight.missed) ...[
             const SizedBox(height: AppSpacing.sm),
-            _Missed(round: round),
+            _Missed(miss: miss),
           ],
         ],
       ],
@@ -1086,13 +1109,15 @@ class _Tally extends StatelessWidget {
 
 /// A missed question: its prompt, the type it came in, and the answer.
 class _Missed extends StatelessWidget {
-  const _Missed({required this.round});
+  const _Missed({required this.miss});
 
-  final BossFightRound round;
+  final BossFightMiss miss;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final round = miss.round;
+    final given = miss.given;
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -1113,6 +1138,13 @@ class _Missed extends StatelessWidget {
               style: AppTypography.c1.copyWith(
                 color: colors.textSecondaryAccent,
               ),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              given == null
+                  ? BossFightScreen.noAnswer
+                  : BossFightScreen.yourAnswerOf(given),
+              style: AppTypography.c1.copyWith(color: AppColors.ember700),
             ),
           ],
         ),

@@ -298,6 +298,11 @@ void main() {
       final round = _fight(tester).round!;
       await _answer(tester, right: false);
       expect(find.text('Fib Sprite hits back!'), findsOneWidget);
+      final tapped = round.options[_fight(tester).picked!];
+      expect(
+        tester.widget<Text>(find.byKey(BossFightScreen.yourAnswerKey)).data,
+        'Your answer: $tapped',
+      );
       expect(
         find.text('Correct answer: ${round.correctText}.'),
         findsOneWidget,
@@ -350,6 +355,32 @@ void main() {
       expect(_fight(tester).phase, BossFightPhase.playerHit);
       expect(
         find.text(BossFightScreen.hitMessageOf(_fight(tester))),
+        findsOneWidget,
+      );
+      expect(find.byKey(BossFightScreen.yourAnswerKey), findsNothing);
+    });
+
+    testWidgets('a typed miss shows what was typed beside the answer', (
+      tester,
+    ) async {
+      await _start(tester);
+      await _clear(tester);
+      _ctl(tester).rest();
+      await _clear(tester);
+      _ctl(tester).rest();
+      await tester.pumpAndSettle();
+      final round = _fight(tester).round!;
+      expect(round.isTyped, isTrue);
+      await tester.enterText(find.byType(EditableText), ' Keybord ');
+      await tester.pump();
+      final attack = find.byKey(BossFightScreen.attackKey);
+      await tester.ensureVisible(attack);
+      await tester.tap(attack);
+      await tester.pumpAndSettle();
+      expect(_fight(tester).phase, BossFightPhase.enemyHit);
+      expect(find.text('Your answer: Keybord'), findsOneWidget);
+      expect(
+        find.text('Correct answer: ${round.correctText}.'),
         findsOneWidget,
       );
     });
@@ -534,6 +565,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text("Time's up!"), findsOneWidget);
+      expect(find.byKey(BossFightScreen.yourAnswerKey), findsNothing);
     });
 
     testWidgets('the Hourglass ticks by itself', (tester) async {
@@ -748,9 +780,12 @@ void main() {
     ) async {
       await _start(tester);
       final missed = <String>[];
+      final given = <String>[];
       for (var i = 0; i < BossFightRules.playerHearts; i++) {
-        missed.add(_fight(tester).round!.question.prompt);
+        final round = _fight(tester).round!;
+        missed.add(round.question.prompt);
         await _answer(tester, right: false);
+        given.add(round.options[_fight(tester).picked!]);
         await _continue(tester);
       }
       expect(find.text('Fib Sprite stopped you'), findsOneWidget);
@@ -762,6 +797,9 @@ void main() {
       for (final prompt in missed.toSet()) {
         await tester.ensureVisible(find.text(prompt).first);
         expect(find.text(prompt), findsWidgets);
+      }
+      for (final answer in given.toSet()) {
+        expect(find.text('Your answer: $answer'), findsWidgets);
       }
     });
 

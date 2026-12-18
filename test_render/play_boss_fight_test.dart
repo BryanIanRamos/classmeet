@@ -136,6 +136,14 @@ void main() {
     await render(tester, '08_boss', (t) => _toStage(t, 3));
   });
 
+  testWidgets('boss fight: a typed miss shows what was typed', (tester) async {
+    await render(tester, '11_typed_miss', (t) {
+      _toStage(t, 3);
+      _ctl(t).type('Central unit');
+      _ctl(t).submit();
+    });
+  });
+
   testWidgets('boss fight: won', (tester) async {
     await render(tester, '09_won', (t) {
       _toStage(t, 3);

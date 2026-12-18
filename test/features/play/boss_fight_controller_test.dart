@@ -216,7 +216,7 @@ void main() {
       expect(fight.playerHearts, BossFightRules.playerHearts - 1);
       expect(fight.enemyHearts, 3);
       expect(fight.charge, 0);
-      expect(fight.missed.single, same(before));
+      expect(fight.missed.single.round, same(before));
       expect(fight.outcome!.taken, 1);
       expect(fight.weakSpots, [fight.questions.indexOf(before.question)]);
     });
@@ -271,6 +271,26 @@ void main() {
       expect(_fight(c).phase, BossFightPhase.lost);
       expect(_fight(c).finished, isTrue);
       expect(_fight(c).defeated, 0);
+    });
+
+    test('a miss keeps what the player answered', () async {
+      final c = await _start();
+      final picked = _fight(c).round!;
+      _answer(c, right: false);
+      final tapped = _fight(c).picked!;
+      expect(_fight(c).missed.single.round, picked);
+      expect(_fight(c).missed.single.given, picked.options[tapped]);
+      _ctl(c).next();
+      _clear(c);
+      _ctl(c).rest();
+      _clear(c);
+      _ctl(c).rest();
+      final typed = _fight(c).round!;
+      expect(typed.isTyped, isTrue);
+      _ctl(c).type('  cpu unit ');
+      _ctl(c).submit();
+      expect(_fight(c).missed.last.round, typed);
+      expect(_fight(c).missed.last.given, 'cpu unit');
     });
   });
 
@@ -632,6 +652,7 @@ void main() {
       _ctl(c).tick();
       expect(_fight(c).phase, BossFightPhase.enemyHit);
       expect(_fight(c).outcome!.timedOut, isTrue);
+      expect(_fight(c).missed.last.given, isNull);
       expect(_fight(c).playerHearts, hearts - 1);
     });
   });
