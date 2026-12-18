@@ -5,8 +5,9 @@ import 'fake_config.dart';
 import 'samples/reader_samples.dart';
 
 /// In-memory [ReaderRepository]. Content exists for the materials in
-/// `sampleSections`; any other id throws. Highlights added at runtime are kept
-/// for the life of the repository.
+/// `sampleSections` and for reviewers written at runtime ([putSections]);
+/// any other id throws. Highlights added at runtime are kept for the life of
+/// the repository.
 final class FakeReaderRepository implements ReaderRepository {
   FakeReaderRepository(this._config);
 
@@ -15,7 +16,33 @@ final class FakeReaderRepository implements ReaderRepository {
   final List<Highlight> _highlights = [...sampleHighlights];
   int _nextHighlight = 2;
 
+  /// Sections of reviewers the student wrote (D-41), and their titles (the
+  /// root of their mind map).
+  final Map<String, List<ReaderSection>> _written = {};
+  final Map<String, String> _writtenLabels = {};
+
+  /// Serves [sections] for [materialId] from now on, titled [label] (a
+  /// written reviewer, D-41). Highlights that no longer match their
+  /// section's text are dropped. Fake-only.
+  void putSections(
+    String materialId,
+    List<ReaderSection> sections, {
+    required String label,
+  }) {
+    _written[materialId] = List.of(sections);
+    _writtenLabels[materialId] = label;
+    final texts = {for (final s in sections) s.id: s.text};
+    _highlights.removeWhere((h) {
+      if (h.materialId != materialId) return false;
+      final text = texts[h.sectionId];
+      return text == null ||
+          h.end > text.length ||
+          text.substring(h.start, h.end) != h.text;
+    });
+  }
+
   List<ReaderSection> _sections(String materialId) =>
+      _written[materialId] ??
       sampleSections[materialId] ??
       (throw RepositoryException('Unknown material "$materialId"'));
 
@@ -65,7 +92,10 @@ final class FakeReaderRepository implements ReaderRepository {
       materialId: materialId,
       root: MindMapNode(
         id: 'root',
-        label: sampleMaterialLabels[materialId] ?? materialId,
+        label:
+            _writtenLabels[materialId] ??
+            sampleMaterialLabels[materialId] ??
+            materialId,
         children: [
           for (final s in sections) MindMapNode(id: s.id, label: s.title),
         ],

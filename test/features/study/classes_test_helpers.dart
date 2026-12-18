@@ -10,6 +10,7 @@ import 'package:classmeet/data/fakes/fake_class_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/models/material.dart';
+import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/class_repository.dart';
@@ -243,6 +244,12 @@ class ScriptedMaterials implements MaterialRepository {
   @override
   Stream<UploadItem> upload(String fileName, int totalBytes) =>
       _inner.upload(fileName, totalBytes);
+
+  @override
+  Future<StudyMaterial> saveWrittenReviewer(
+    ReviewerDraft draft, {
+    String? materialId,
+  }) => _inner.saveWrittenReviewer(draft, materialId: materialId);
 
   @override
   Future<StudyMaterial> createReviewer({

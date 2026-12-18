@@ -178,9 +178,17 @@ final peopleRepositoryProvider = Provider<PeopleRepository>(
 
 // Study. The AI fake spends talons from the shared wallet.
 // "Create flashcards" writes a new deck into the shared flashcard and
-// material fakes, so the Study screens see it.
+// material fakes, so the Study screens see it; a written reviewer (D-41)
+// writes its sections into the shared reader fake, so the reader serves it.
+final _fakeReader = Provider<FakeReaderRepository>(
+  (ref) => FakeReaderRepository(_fakeConfig(ref)),
+);
 final _fakeMaterials = Provider<FakeMaterialRepository>(
-  (ref) => FakeMaterialRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) => FakeMaterialRepository(
+    _fakeConfig(ref),
+    clock: _clock(ref),
+    reader: ref.watch(_fakeReader),
+  ),
 );
 final _fakeFlashcards = Provider<FakeFlashcardRepository>(
   (ref) => FakeFlashcardRepository(_fakeConfig(ref)),
@@ -189,7 +197,7 @@ final materialRepositoryProvider = Provider<MaterialRepository>(
   (ref) => ref.watch(_fakeMaterials),
 );
 final readerRepositoryProvider = Provider<ReaderRepository>(
-  (ref) => FakeReaderRepository(_fakeConfig(ref)),
+  (ref) => ref.watch(_fakeReader),
 );
 final flashcardRepositoryProvider = Provider<FlashcardRepository>(
   (ref) => ref.watch(_fakeFlashcards),

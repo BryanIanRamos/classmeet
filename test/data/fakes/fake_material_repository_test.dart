@@ -1,7 +1,10 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
+import 'package:classmeet/data/fakes/fake_reader_repository.dart';
 import 'package:classmeet/data/fakes/samples/classroom_samples.dart';
 import 'package:classmeet/data/models/material.dart';
+import 'package:classmeet/data/models/reader.dart';
+import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -204,6 +207,121 @@ void main() {
       expect(
         r.createReviewer(classId: 'ite13', title: 'x', uploads: const []),
         throwsRepo,
+      );
+    });
+  });
+
+  group('saveWrittenReviewer (D-41)', () {
+    late FakeReaderRepository reader;
+    const draft = ReviewerDraft(
+      title: ' Computer Basics ',
+      classId: 'ite13',
+      sections: [
+        ReviewerSectionDraft(heading: 'Input', body: 'Keyboard.\n\nMouse.'),
+        ReviewerSectionDraft(heading: 'Output', body: 'Monitor.'),
+      ],
+    );
+
+    setUp(() {
+      reader = FakeReaderRepository(FakeConfig.instant);
+      repo = FakeMaterialRepository(
+        FakeConfig.instant,
+        clock: () => _now,
+        reader: reader,
+      );
+    });
+
+    test('a new reviewer joins the library; the reader serves it', () async {
+      final saved = await repo.saveWrittenReviewer(draft);
+      expect(saved.id, 'written-1');
+      expect(saved.title, 'Computer Basics');
+      expect((saved.classId, saved.kind), ('ite13', MaterialKind.reviewer));
+      expect(saved.source, MaterialSource.written);
+      expect(saved.sourceNote, '2 sections');
+      expect(saved.createdAt, _now);
+      expect(
+        saved.sizeBytes,
+        'Input\nKeyboard.\nMouse.\nOutput\nMonitor.'.length,
+      );
+      expect((await repo.fetchMaterial(saved.id)).title, 'Computer Basics');
+      expect((await repo.fetchRecent()).first.id, saved.id);
+      expect(
+        (await repo.fetchMaterials(classId: 'ite13')).map((m) => m.id),
+        contains(saved.id),
+      );
+
+      final sections = await reader.fetchSections(saved.id);
+      expect([for (final s in sections) s.title], ['Input', 'Output']);
+      expect(sections.first.paragraphs, ['Keyboard.', 'Mouse.']);
+      expect((await reader.fetchMindMap(saved.id)).root.label, saved.title);
+      expect((await repo.saveWrittenReviewer(draft)).id, 'written-2');
+    });
+
+    test('an edit replaces it in place and drops stale highlights', () async {
+      final saved = await repo.saveWrittenReviewer(draft);
+      final kept = await reader.addHighlight(
+        Highlight(
+          id: '',
+          materialId: saved.id,
+          sectionId: '${saved.id}-s2',
+          start: 0,
+          end: 7,
+          text: 'Monitor',
+        ),
+      );
+      await reader.addHighlight(
+        Highlight(
+          id: '',
+          materialId: saved.id,
+          sectionId: '${saved.id}-s1',
+          start: 0,
+          end: 8,
+          text: 'Keyboard',
+        ),
+      );
+      final edited = await repo.saveWrittenReviewer(
+        draft.copyWith(
+          title: 'Computer Basics 2',
+          sections: [
+            const ReviewerSectionDraft(heading: 'Input', body: 'Scanners.'),
+            draft.sections.last,
+          ],
+        ),
+        materialId: saved.id,
+      );
+      expect(edited.id, saved.id);
+      expect(edited.title, 'Computer Basics 2');
+      expect(edited.createdAt, saved.createdAt);
+      final library = await repo.fetchMaterials();
+      expect(library.where((m) => m.id == saved.id), hasLength(1));
+      expect((await reader.fetchSections(saved.id)).first.paragraphs, [
+        'Scanners.',
+      ]);
+      expect((await reader.fetchHighlights(saved.id)).map((h) => h.id), [
+        kept.id,
+      ]);
+    });
+
+    test('refuses an incomplete draft or a reviewer it did not write', () {
+      expect(
+        repo.saveWrittenReviewer(draft.copyWith(title: '')),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(
+        repo.saveWrittenReviewer(draft, materialId: 'week-1'),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(
+        repo.saveWrittenReviewer(draft, materialId: 'nope'),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+
+    test('the error scenario saves nothing', () async {
+      final r = FakeMaterialRepository(_error, clock: () => _now);
+      await expectLater(
+        r.saveWrittenReviewer(draft),
+        throwsA(isA<RepositoryException>()),
       );
     });
   });

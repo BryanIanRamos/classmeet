@@ -12,6 +12,7 @@ import 'package:classmeet/data/fakes/fake_class_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/models/material.dart';
+import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/class_repository.dart';
@@ -105,6 +106,12 @@ class StubMaterials implements MaterialRepository {
     handles.add(handle);
     return handle.controller.stream;
   }
+
+  @override
+  Future<StudyMaterial> saveWrittenReviewer(
+    ReviewerDraft draft, {
+    String? materialId,
+  }) => _fake.saveWrittenReviewer(draft, materialId: materialId);
 
   @override
   Future<StudyMaterial> createReviewer({

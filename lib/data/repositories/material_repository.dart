@@ -1,4 +1,5 @@
 import '../models/material.dart';
+import '../models/reviewer_draft.dart';
 
 /// Study materials: the library (92), a class's weekly reviewers (85) and
 /// adding a reviewer from uploads (86).
@@ -24,5 +25,15 @@ abstract interface class MaterialRepository {
     required String classId,
     required String title,
     required List<UploadItem> uploads,
+  });
+
+  /// Saves the reviewer the student wrote ([draft], D-41) and returns it:
+  /// a new reviewer in the draft's class, or with [materialId] the student's
+  /// written reviewer it replaces (same id). The reader then serves its
+  /// sections. Throws for an incomplete draft, and for a [materialId] that
+  /// is unknown or not written by the student.
+  Future<StudyMaterial> saveWrittenReviewer(
+    ReviewerDraft draft, {
+    String? materialId,
   });
 }

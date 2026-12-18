@@ -9,13 +9,15 @@ enum MaterialKind {
   final String label;
 }
 
-/// Where a material was imported from (85, 86).
+/// Where a material was imported from (85, 86), or [written] by the student
+/// in the reviewer editor (D-41).
 enum MaterialSource {
   pdf('PDF'),
   photo('Photo of handout'),
   powerPoint('PowerPoint'),
   word('Word document'),
-  text('Pasted text');
+  text('Pasted text'),
+  written('Written by you');
 
   const MaterialSource(this.label);
   final String label;
