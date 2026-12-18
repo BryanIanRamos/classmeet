@@ -10,6 +10,7 @@ void main() {
       'Step-by-step explanations',
       'Reading summaries',
       'Manual quiz',
+      'Manual reviewer',
     ]);
     expect(CreateTool.values.map((e) => e.caption), [
       'Test your knowledge as you go',
@@ -18,8 +19,17 @@ void main() {
       'Break down difficult topics',
       'Review the key points quickly',
       "Create and test what you've learned",
+      'Write your own notes into a reviewer',
     ]);
-    expect(CreateTool.values.map((e) => e.talonCost), [2, 1, 1, 1, null, null]);
+    expect(CreateTool.values.map((e) => e.talonCost), [
+      2,
+      1,
+      1,
+      1,
+      null,
+      null,
+      null,
+    ]);
     expect(CreateTool.values.where((e) => e.isDesigned), [CreateTool.quizzes]);
   });
 

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert' show utf8;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -199,8 +198,8 @@ const fallbackReviewerTitle = 'New reviewer';
 /// out adds nothing; one picker is open at a time; a picker that fails is
 /// reported and adds nothing. Tests and renders pick the design's samples
 /// (`IMG_2042.jpg`, 2 MB; `Lecture_notes.pdf`, 3 MB; the names count up).
-/// [addText] adds pasted text as a finished file at once (provisional,
-/// GAP-13).
+/// "Paste text" opens the reviewer editor instead (D-41), so typed notes
+/// are kept.
 ///
 /// **Uploads.** Each [UploadEntry] listens to its own `upload` stream.
 /// [remove] cancels a file still going up or drops a finished or failed one;
@@ -227,7 +226,6 @@ const fallbackReviewerTitle = 'New reviewer';
 class AddReviewerController extends Notifier<AddReviewerState> {
   final _subscriptions = <int, StreamSubscription<UploadItem>>{};
   int _nextId = 1;
-  int _pasted = 0;
   late NotePicker _picker;
 
   /// A picker is open: another tap waits for it.
@@ -239,7 +237,6 @@ class AddReviewerController extends Notifier<AddReviewerState> {
   @override
   AddReviewerState build() {
     _nextId = 1;
-    _pasted = 0;
     _picking = false;
     // Watched, so a fresh screen gets a fresh picker (the samples restart).
     _picker = ref.watch(notePickerProvider);
@@ -339,32 +336,6 @@ class AddReviewerController extends Notifier<AddReviewerState> {
       ],
     );
     _listen(id);
-  }
-
-  /// Adds pasted [text] as a finished file ("Pasted text.txt"). Blank text
-  /// adds nothing. Provisional (GAP-13): the text itself is not kept, since
-  /// the repository takes file names and sizes only.
-  void addText(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
-    final bytes = utf8.encode(trimmed).length;
-    final number = ++_pasted;
-    state = state.copyWith(
-      source: AddReviewerSource.pasteText,
-      uploads: [
-        ...state.uploads,
-        UploadEntry(
-          id: _nextId++,
-          item: UploadItem(
-            fileName: number == 1
-                ? 'Pasted text.txt'
-                : 'Pasted text $number.txt',
-            sentBytes: bytes,
-            totalBytes: bytes,
-          ),
-        ),
-      ],
-    );
   }
 
   /// Starts (or restarts) the upload of the row [id].

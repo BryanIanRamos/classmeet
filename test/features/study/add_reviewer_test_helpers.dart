@@ -349,6 +349,7 @@ class ScreenHarness {
               builder: (_, state) =>
                   StubPage('reader ${state.pathParameters['materialId']}'),
             ),
+            GoRoute(path: 'write', builder: (_, _) => const StubPage('write')),
           ],
         ),
         GoRoute(

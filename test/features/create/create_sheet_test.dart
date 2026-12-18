@@ -28,6 +28,7 @@ final _routes = {
   CreateTool.stepByStep: Routes.createExplain,
   CreateTool.readingSummaries: Routes.createReadingSummary,
   CreateTool.manualQuiz: Routes.manualQuiz,
+  CreateTool.manualReviewer: Routes.writeReviewer,
 };
 
 /// One row, [width] wide, at the top left of a plain screen.
@@ -127,6 +128,7 @@ void main() {
     for (final (tool, label) in [
       (CreateTool.readingSummaries, 'free today'),
       (CreateTool.manualQuiz, 'free'),
+      (CreateTool.manualReviewer, 'free'),
     ]) {
       testWidgets('${tool.label} reads "$label", with no coins', (
         tester,
@@ -348,7 +350,7 @@ void main() {
         final cost = switch (tool) {
           CreateTool.quizzes => 'costs 2 talons',
           CreateTool.readingSummaries => 'free today',
-          CreateTool.manualQuiz => 'free',
+          CreateTool.manualQuiz || CreateTool.manualReviewer => 'free',
           _ => 'costs 1 talon',
         };
         expect(
@@ -399,7 +401,7 @@ void main() {
   });
 
   group('the Create sheet, in the app shell', () {
-    testWidgets('shows the title, the balance and the six tools', (
+    testWidgets('shows the title, the balance and the seven tools', (
       tester,
     ) async {
       await pumpCreateSheet(tester);
@@ -410,11 +412,14 @@ void main() {
         expect(find.text(tool.label), findsOneWidget, reason: tool.label);
         expect(find.text(tool.caption), findsOneWidget, reason: tool.label);
       }
-      expect(find.byType(CreateToolRow), findsNWidgets(6));
-      // 2, 1, 1, 1 talons; two tools are free.
+      expect(
+        find.byType(CreateToolRow),
+        findsNWidgets(CreateTool.values.length),
+      );
+      // 2, 1, 1, 1 talons; three tools are free.
       expect(find.byIcon(AppIcons.coins), findsNWidgets(4));
       expect(find.text('free today'), findsOneWidget);
-      expect(find.text('free'), findsOneWidget);
+      expect(find.text('free'), findsNWidgets(2));
       // The rows come in the design's order, top to bottom.
       final tops = [
         for (final tool in CreateTool.values)
@@ -547,7 +552,10 @@ void main() {
         );
         expect(find.byType(AppBadge), findsNothing);
         expect(find.text('Create something'), findsOneWidget);
-        expect(find.byType(CreateToolRow), findsNWidgets(6));
+        expect(
+          find.byType(CreateToolRow),
+          findsNWidgets(CreateTool.values.length),
+        );
         // It appears when the wallet arrives.
         pending.complete(const Wallet(talons: 7));
         await tester.pumpAndSettle();
@@ -563,14 +571,20 @@ void main() {
           find.byKey(const ValueKey('create-sheet-balance')),
           findsNothing,
         );
-        expect(find.byType(CreateToolRow), findsNWidgets(6));
+        expect(
+          find.byType(CreateToolRow),
+          findsNWidgets(CreateTool.values.length),
+        );
         expect(tester.takeException(), isNull);
       });
 
       testWidgets('shows in the empty scenario', (tester) async {
         await pumpCreateSheet(tester, config: emptyConfig);
         expect(find.text('24 talons'), findsOneWidget);
-        expect(find.byType(CreateToolRow), findsNWidgets(6));
+        expect(
+          find.byType(CreateToolRow),
+          findsNWidgets(CreateTool.values.length),
+        );
       });
     });
 

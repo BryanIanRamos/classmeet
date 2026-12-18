@@ -161,7 +161,9 @@ class AiToolSetupScreen extends ConsumerWidget {
         context.go(Routes.readerExample(id));
       case CreateTool.readingSummaries:
         context.go(Routes.readerSummary(id));
-      case CreateTool.quizzes || CreateTool.manualQuiz:
+      case CreateTool.quizzes ||
+          CreateTool.manualQuiz ||
+          CreateTool.manualReviewer:
         break;
     }
   }

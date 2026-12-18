@@ -13,7 +13,6 @@ import '../../application/add_reviewer_controller.dart';
 import '../widgets/add_reviewer_footer.dart';
 import '../widgets/add_reviewer_interrupted.dart';
 import '../widgets/add_reviewer_more_ways.dart';
-import '../widgets/add_reviewer_paste_sheet.dart';
 import '../widgets/add_reviewer_recap_card.dart';
 import '../widgets/add_reviewer_save_to.dart';
 import '../widgets/add_reviewer_source_tiles.dart';
@@ -24,7 +23,8 @@ import '../widgets/add_reviewer_uploads_section.dart';
 ///
 /// "Bring in your notes" has three source tiles. Take photo opens the camera
 /// and Upload file the file chooser (task 10.3), and what is picked starts
-/// uploading; Paste text opens a sheet for the text (provisional, GAP-13).
+/// uploading; Paste text opens the reviewer editor (D-41), where typed or
+/// pasted notes are kept.
 /// "More ways to import" opens a coming-soon page (GAP-13). Every file gets a row
 /// under "Uploads" with its progress, a ✕ to cancel it, and a trash once it is
 /// done; the tile used last shows selected.
@@ -72,11 +72,8 @@ class _AddReviewerScreenState extends ConsumerState<AddReviewerScreen> {
     }
   }
 
-  Future<void> _pasteText() async {
-    final text = await showAddReviewerPasteSheet(context);
-    if (text == null || !mounted) return;
-    _controller.addText(text);
-  }
+  /// Typed or pasted notes are written in the reviewer editor (D-41).
+  Future<void> _pasteText() => context.push<void>(Routes.writeReviewer);
 
   Future<void> _continue() async {
     final material = await _controller.create();
@@ -113,7 +110,7 @@ class _AddReviewerScreenState extends ConsumerState<AddReviewerScreen> {
   Widget _page(AddReviewerState state) {
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
-      // The page has no field; the paste sheet handles the keyboard itself.
+      // The page has no field.
       resizeToAvoidBottomInset: false,
       body: Column(
         children: [

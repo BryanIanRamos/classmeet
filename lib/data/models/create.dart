@@ -22,7 +22,15 @@ enum CreateTool {
     null,
     false,
   ),
-  manualQuiz('Manual quiz', "Create and test what you've learned", null, false);
+  manualQuiz('Manual quiz', "Create and test what you've learned", null, false),
+
+  /// Write a reviewer by hand (D-41; no frame).
+  manualReviewer(
+    'Manual reviewer',
+    'Write your own notes into a reviewer',
+    null,
+    false,
+  );
 
   const CreateTool(this.label, this.caption, this.talonCost, this.isDesigned);
   final String label;
