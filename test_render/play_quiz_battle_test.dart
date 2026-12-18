@@ -6,6 +6,7 @@ import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/rush_room.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/application/battle_cards.dart';
 import 'package:classmeet/features/play/application/quiz_battle_controller.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_battle_screen.dart';
@@ -104,14 +105,26 @@ void main() {
     }
   }
 
-  /// [rounds] rounds answered right, each revealed and moved on from.
+  /// At a stop: Ready, Ara's cards, and on.
+  Future<void> pass(WidgetTester t) async {
+    if (!state(t).atStop || state(t).finished) return;
+    ctl(t).ready();
+    await _waits.release(t);
+    await ctl(t).next();
+    await t.pump();
+  }
+
+  /// [rounds] rounds answered right, each revealed and moved on from,
+  /// through the stops on the way.
   Future<void> play(WidgetTester t, int rounds) async {
     for (var i = 0; i < rounds && !state(t).finished; i++) {
+      await pass(t);
       answer(t, right: true);
       await _waits.release(t);
       await ctl(t).next();
       await t.pump();
     }
+    await pass(t);
   }
 
   final overrides = [
@@ -168,11 +181,59 @@ void main() {
   testWidgets('quiz battle: the results', (tester) async {
     await render(tester, '04_results', (t) async {
       for (var i = 0; i < 40 && !state(t).finished; i++) {
+        await pass(t);
+        if (state(t).finished) break;
         answer(t, right: i.isEven);
         await _waits.release(t);
         await ctl(t).next();
         await t.pump();
       }
+    }, fullPage: true);
+  });
+
+  testWidgets('quiz battle: the free card stop', (tester) async {
+    await render(tester, '06_free_stop', (t) async {
+      ctl(t)
+        ..buy(0)
+        ..choose(BattleCard.shield);
+      await t.pump();
+    }, fullPage: true);
+  });
+
+  testWidgets('quiz battle: a card stop with points', (tester) async {
+    await render(tester, '07_stop', (t) async {
+      ctl(t).buy(2);
+      await pass(t);
+      // Three rounds to the second stop.
+      for (var i = 0; i < 3; i++) {
+        answer(t, right: true);
+        await _waits.release(t);
+        await ctl(t).next();
+        await t.pump();
+      }
+      final stop = state(t).stop!;
+      for (var i = 0; i < stop.offers.length; i++) {
+        if (ctl(t).canBuy(i)) {
+          ctl(t).buy(i);
+          break;
+        }
+      }
+      final card = state(t).me.hand.last;
+      ctl(t).choose(card);
+      for (var i = 0; i < 4; i++) {
+        ctl(t).tick();
+      }
+      await t.pump();
+    }, fullPage: true);
+  });
+
+  testWidgets('quiz battle: both cards revealed', (tester) async {
+    await render(tester, '08_stop_revealed', (t) async {
+      ctl(t)
+        ..buy(1)
+        ..choose(BattleCard.freeze)
+        ..ready();
+      await _waits.release(t);
     }, fullPage: true);
   });
 

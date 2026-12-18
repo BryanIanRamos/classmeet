@@ -306,7 +306,7 @@ class DevCatalog extends StatelessWidget {
       Routes.quizSetup('intro-computing', mode: 'streakRun'),
     ),
     (
-      'Quiz Battle (D-37): create a one-on-one room from the quiz setup',
+      'Quiz Battle (D-37, D-40): a one-on-one room, card stops between rounds',
       Routes.quizSetup('intro-computing', mode: 'quizBattle'),
     ),
     (
