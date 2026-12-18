@@ -105,6 +105,12 @@ abstract final class Routes {
   static const studyClasses = '/study?tab=classes';
   static const addReviewer = '/study/add';
 
+  /// Write a reviewer (D-41), and edit the student's written reviewer from
+  /// its reader.
+  static const writeReviewer = '/study/write';
+  static String editReviewer(String materialId) =>
+      '/study/reader/$materialId/edit';
+
   /// "More ways to import" in Add reviewer (GAP-13, ComingSoon).
   static const addReviewerMore = '/study/add/more';
   static const downloads = '/study/downloads';

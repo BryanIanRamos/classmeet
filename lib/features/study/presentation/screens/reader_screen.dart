@@ -13,6 +13,7 @@ import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_item.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../core/widgets/navigation/app_tabs.dart';
+import '../../../../data/models/material.dart';
 import '../../../../data/models/reader.dart';
 import '../../../friends/application/sharing_providers.dart';
 import '../../../friends/presentation/widgets/share_sheet.dart';
@@ -57,7 +58,9 @@ enum ReaderMode {
 /// the sentence for Quiz me (RQ1, [ReaderQuizStartScreen]), or saves a
 /// highlight.
 ///
-/// A reviewer the student made has a share action on the bar (D-35): it
+/// A reviewer the student wrote has an edit action on the bar (D-41: the
+/// reviewer editor). A reviewer the student made has a share action on the
+/// bar (D-35): it
 /// opens "Share reviewer" ([ShareSheet]); others' reviewers have none, and
 /// credit their maker under the title block instead ("By Ara Matias",
 /// [ReaderOwnerCredit], → their profile).
@@ -77,6 +80,10 @@ class ReaderScreen extends ConsumerStatefulWidget {
   final String? tab;
 
   static const shareLabel = 'Share reviewer';
+
+  /// "Edit reviewer" on a reviewer the student wrote (D-41).
+  static const editLabel = 'Edit reviewer';
+  static const editKey = ValueKey('reader-edit');
   static const shareKey = ValueKey('reader-share');
 
   @override
@@ -128,6 +135,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               title: title,
               onBack: () => Navigator.maybePop(context),
               trailing: [
+                if (material != null &&
+                    material.source == MaterialSource.written &&
+                    material.ownerId == null)
+                  AppNavbarItem.icon(
+                    key: ReaderScreen.editKey,
+                    icon: AppIcons.squarePen,
+                    semanticLabel: ReaderScreen.editLabel,
+                    onTap: () =>
+                        context.push(Routes.editReviewer(widget.materialId)),
+                  ),
                 if (canShare)
                   AppNavbarItem.icon(
                     key: ReaderScreen.shareKey,

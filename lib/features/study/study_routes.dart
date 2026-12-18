@@ -16,6 +16,7 @@ import 'presentation/screens/reader_summary_screen.dart';
 import 'presentation/screens/review_center_screen.dart';
 import 'presentation/screens/study_screen.dart';
 import 'presentation/screens/worked_example_screen.dart';
+import 'presentation/screens/write_reviewer_screen.dart';
 import 'presentation/screens/your_materials_screen.dart';
 import 'presentation/screens/your_quizzes_screen.dart';
 
@@ -39,6 +40,11 @@ final studyBranch = StatefulShellBranch(
               parentNavigatorKey: rootNavigatorKey,
             ),
           ],
+        ),
+        GoRoute(
+          path: 'write',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, _) => const WriteReviewerScreen(),
         ),
         GoRoute(
           path: 'downloads',
@@ -104,6 +110,13 @@ final studyBranch = StatefulShellBranch(
             tab: state.uri.queryParameters['tab'],
           ),
           routes: [
+            GoRoute(
+              path: 'edit',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => WriteReviewerScreen(
+                materialId: state.pathParameters['materialId'],
+              ),
+            ),
             GoRoute(
               path: 'quiz-me',
               parentNavigatorKey: rootNavigatorKey,

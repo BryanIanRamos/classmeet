@@ -14,7 +14,11 @@ import '../../../../core/widgets/layout/app_tap_target.dart';
 /// 12/14 padding, 3 between. A long text wraps and the row grows; a tap
 /// anywhere on the row puts the cursor in the field.
 ///
-/// Feature-local: only CP1 edits inside a status row.
+/// [multiline] takes line breaks (the Enter key adds one) and shows at least
+/// [minLines] lines: the notes of a written reviewer (D-41).
+///
+/// Feature-local: CP1 and the question page edit inside a status row; the
+/// reviewer editor (study, D-41) uses it too.
 class ManualQuizFieldRow extends StatefulWidget {
   const ManualQuizFieldRow({
     super.key,
@@ -24,6 +28,8 @@ class ManualQuizFieldRow extends StatefulWidget {
     required this.onChanged,
     this.textInputAction = TextInputAction.next,
     this.textCapitalization = TextCapitalization.sentences,
+    this.multiline = false,
+    this.minLines = 1,
   });
 
   final String label;
@@ -32,6 +38,8 @@ class ManualQuizFieldRow extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final TextInputAction textInputAction;
   final TextCapitalization textCapitalization;
+  final bool multiline;
+  final int minLines;
 
   @override
   State<ManualQuizFieldRow> createState() => _ManualQuizFieldRowState();
@@ -81,10 +89,14 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
                   controller: widget.controller,
                   focusNode: _focus,
                   onChanged: widget.onChanged,
-                  minLines: 1,
+                  minLines: widget.minLines,
                   maxLines: null,
-                  keyboardType: TextInputType.text,
-                  textInputAction: widget.textInputAction,
+                  keyboardType: widget.multiline
+                      ? TextInputType.multiline
+                      : TextInputType.text,
+                  textInputAction: widget.multiline
+                      ? TextInputAction.newline
+                      : widget.textInputAction,
                   textCapitalization: widget.textCapitalization,
                   style: AppTypography.c1.copyWith(color: colors.textSecondary),
                   cursorColor: AppColors.sage500,
