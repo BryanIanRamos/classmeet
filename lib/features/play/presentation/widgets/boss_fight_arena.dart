@@ -53,10 +53,14 @@ class BossFightArena extends ConsumerStatefulWidget {
     this.outcome,
     this.casts = 0,
     this.spell,
-  }) : rivalName = null;
+  }) : rivalName = null,
+       playerMax = BossFightRules.playerHearts;
 
-  /// The user against [rivalName], both with [BossFightRules.playerHearts]
-  /// at most.
+  /// The user against [rivalName], both with [maxHearts] at most (D-40: a
+  /// Quiz Battle has its own number). [shielded] and [rivalShielded] ring
+  /// a side whose Shield is up; [outcome] tells the animated fighters how
+  /// many hearts a strike took (none when blocked); [casts] counts the
+  /// user's cards played.
   const BossFightArena.duel({
     super.key,
     required this.playerHearts,
@@ -64,17 +68,23 @@ class BossFightArena extends ConsumerStatefulWidget {
     required int rivalHearts,
     required this.strikes,
     required this.attacker,
+    int maxHearts = BossFightRules.playerHearts,
+    this.shielded = false,
+    bool rivalShielded = false,
+    this.outcome,
+    this.casts = 0,
   }) : enemy = null,
        enemyHearts = rivalHearts,
-       enemyMax = BossFightRules.playerHearts,
+       enemyMax = maxHearts,
+       playerMax = maxHearts,
        intent = null,
-       armored = false,
-       shielded = false,
-       outcome = null,
-       casts = 0,
+       armored = rivalShielded,
        spell = null;
 
   final int playerHearts;
+
+  /// The player's hearts at the start.
+  final int playerMax;
 
   /// The enemy; null in a duel.
   final BossFightEnemy? enemy;
@@ -226,7 +236,7 @@ class _BossFightArenaState extends ConsumerState<BossFightArena>
                           label: BossFightArena.playerLabel,
                           hearts: QuestionHearts(
                             left: widget.playerHearts,
-                            max: BossFightRules.playerHearts,
+                            max: widget.playerMax,
                           ),
                           alignment: Alignment.centerLeft,
                         ),
@@ -321,7 +331,11 @@ class _BossFightArenaState extends ConsumerState<BossFightArena>
                                     : null,
                                 fallen: widget.enemyHearts <= 0,
                                 fallDuration: fallDuration,
-                                guard: widget.armored ? AppColors.sky500 : null,
+                                guard: widget.armored
+                                    ? (widget.enemy == null
+                                          ? AppColors.sage300
+                                          : AppColors.sky500)
+                                    : null,
                                 intent: widget.intent,
                                 child: switch (widget.enemy) {
                                   final enemy? => BossFightFoe(
