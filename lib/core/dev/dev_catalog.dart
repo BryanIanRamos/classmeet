@@ -360,6 +360,11 @@ class DevCatalog extends StatelessWidget {
       'Share and follow: a reviewer by someone else credits them',
       Routes.reader('data-structures-algorithms'),
     ),
+    (
+      'Quiz builder (D-41): a question page; any type, many questions',
+      Routes.manualQuestion(1),
+    ),
+    ('Reviewer editor (D-41): write a reviewer by hand', Routes.writeReviewer),
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
