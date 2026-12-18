@@ -8,7 +8,7 @@ import '../../play/application/play_providers.dart';
 /// "Monitor · Printer · Speaker": the wrong choices as the student writes
 /// them, split at commas, middle dots and line breaks. Blank parts, repeats
 /// and the [correctAnswer] itself (case ignored) are left out, and at most
-/// [ManualQuizDraft.maxOtherOptions] are kept.
+/// [ManualQuestion.maxWrongChoices] are kept.
 List<String> parseOtherOptions(String text, {String correctAnswer = ''}) {
   final seen = {correctAnswer.trim().toLowerCase()};
   final options = <String>[];
@@ -16,7 +16,7 @@ List<String> parseOtherOptions(String text, {String correctAnswer = ''}) {
     final option = part.trim();
     if (option.isEmpty || !seen.add(option.toLowerCase())) continue;
     options.add(option);
-    if (options.length == ManualQuizDraft.maxOtherOptions) break;
+    if (options.length == ManualQuestion.maxWrongChoices) break;
   }
   return options;
 }
@@ -47,11 +47,14 @@ final class ManualQuizState {
   final bool saveFailed;
 
   /// The quiz as it would be saved.
-  ManualQuizDraft get draft => ManualQuizDraft(
-    title: title,
+  ManualQuizDraft get draft =>
+      ManualQuizDraft(title: title, questions: [question]);
+
+  /// The one question the fields write.
+  ManualQuestion get question => ManualQuestion(
     prompt: prompt,
-    correctAnswer: correctAnswer,
-    otherOptions: parseOtherOptions(
+    answer: correctAnswer,
+    wrongChoices: parseOtherOptions(
       otherOptionsText,
       correctAnswer: correctAnswer,
     ),

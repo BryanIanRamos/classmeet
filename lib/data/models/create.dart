@@ -1,3 +1,5 @@
+import 'quiz.dart';
+
 /// A tool in the Create sheet and screen (119, 121). Only quizzes is designed.
 enum CreateTool {
   quizzes('Quizzes', 'Test your knowledge as you go', 2, true),
@@ -52,54 +54,237 @@ enum QuestionType {
   final String label;
 }
 
-/// What the manual quiz editor (CP1) holds: a title and one multiple-choice
-/// question, written by the user (CP1 edits one question, INC-48).
-final class ManualQuizDraft {
-  const ManualQuizDraft({
-    this.title = '',
+/// What keeps a [ManualQuestion] from being playable, in the order the
+/// editor asks for the fields (D-41). [message] is the editor's caption.
+enum ManualQuestionIssue {
+  noPrompt('Write the question'),
+  noBlank('Mark the blank with ____'),
+  noAnswer('Add the correct answer'),
+  answerTooLong('Keep the answer to 40 characters'),
+  noWrongChoice('Add a wrong choice');
+
+  const ManualQuestionIssue(this.message);
+  final String message;
+}
+
+/// A question as the student writes it in the manual quiz builder (D-41):
+/// its [type], the [prompt], and the answer the type needs.
+///
+/// - Multiple choice: the correct [answer] and one to three [wrongChoices].
+/// - True or false: the [prompt] is a statement, [isTrue] its answer.
+/// - Identification: the [answer] is typed, so it stays short
+///   ([maxTypedAnswerLength], as the games type it).
+/// - Fill in the blank: the [prompt] marks the blank with underscores
+///   ("Binary uses the digits 0 and ____.") and [answer] fills it.
+///
+/// [explanation] is optional; the player shows it after an answer. Fields
+/// keep what was typed: [wrongChoices] holds the editor's three boxes, blank
+/// ones included.
+final class ManualQuestion {
+  const ManualQuestion({
+    this.type = QuestionType.multipleChoice,
     this.prompt = '',
-    this.correctAnswer = '',
-    this.otherOptions = const [],
+    this.answer = '',
+    this.wrongChoices = const [],
+    this.isTrue = true,
+    this.explanation = '',
   });
 
-  final String title;
+  /// [question] as the builder edits it: the inverse of [toQuestion].
+  factory ManualQuestion.fromQuestion(Question question) {
+    final options = question.options;
+    final correct = options.isEmpty
+        ? 0
+        : question.correctIndex.clamp(0, options.length - 1);
+    final explanation = question.explanation ?? '';
+    return switch (question.type) {
+      QuestionType.multipleChoice => ManualQuestion(
+        prompt: question.prompt,
+        answer: options.isEmpty ? '' : options[correct],
+        wrongChoices: [
+          for (var i = 0; i < options.length; i++)
+            if (i != correct) options[i],
+        ],
+        explanation: explanation,
+      ),
+      QuestionType.trueOrFalse => ManualQuestion(
+        type: QuestionType.trueOrFalse,
+        prompt: question.prompt,
+        isTrue: correct == 0,
+        explanation: explanation,
+      ),
+      QuestionType.identification ||
+      QuestionType.fillInTheBlanks => ManualQuestion(
+        type: question.type,
+        prompt: question.prompt,
+        answer: options.isEmpty ? '' : options[correct],
+        explanation: explanation,
+      ),
+    };
+  }
+
+  final QuestionType type;
   final String prompt;
-  final String correctAnswer;
+  final String answer;
+  final List<String> wrongChoices;
+  final bool isTrue;
+  final String explanation;
 
-  /// The wrong choices ("Monitor · Printer · Speaker"), at most
-  /// [maxOtherOptions].
-  final List<String> otherOptions;
+  /// A multiple-choice question has at most four choices (A–D, CP2).
+  static const maxWrongChoices = 3;
 
-  /// A question has at most four choices (A–D, CP2).
-  static const maxOtherOptions = 3;
+  /// The longest typed answer, as the games accept it (Boss Fight's 40).
+  static const maxTypedAnswerLength = 40;
 
-  /// Everything a playable question needs is written.
+  /// What a fill-in-the-blank prompt marks the blank with; two or more
+  /// underscores count.
+  static const blank = '____';
+  static final _blankPattern = RegExp('_{2,}');
+
+  /// The choices of a true or false question.
+  static const trueLabel = 'True';
+  static const falseLabel = 'False';
+
+  /// The wrong choices as played: trimmed, blanks, repeats and the answer
+  /// itself (case ignored) left out, at most [maxWrongChoices].
+  List<String> get filledWrongChoices {
+    final seen = {answer.trim().toLowerCase()};
+    final choices = <String>[];
+    for (final choice in wrongChoices) {
+      final trimmed = choice.trim();
+      if (trimmed.isEmpty || !seen.add(trimmed.toLowerCase())) continue;
+      choices.add(trimmed);
+      if (choices.length == maxWrongChoices) break;
+    }
+    return choices;
+  }
+
+  /// The first thing missing, or null when the question can be played.
+  ManualQuestionIssue? get issue {
+    if (prompt.trim().isEmpty) return ManualQuestionIssue.noPrompt;
+    switch (type) {
+      case QuestionType.trueOrFalse:
+        return null;
+      case QuestionType.fillInTheBlanks:
+        if (!_blankPattern.hasMatch(prompt)) return ManualQuestionIssue.noBlank;
+      case QuestionType.multipleChoice || QuestionType.identification:
+        break;
+    }
+    final answer = this.answer.trim();
+    if (answer.isEmpty) return ManualQuestionIssue.noAnswer;
+    if (type == QuestionType.multipleChoice) {
+      return filledWrongChoices.isEmpty
+          ? ManualQuestionIssue.noWrongChoice
+          : null;
+    }
+    return answer.length > maxTypedAnswerLength
+        ? ManualQuestionIssue.answerTooLong
+        : null;
+  }
+
+  bool get isComplete => issue == null;
+
+  /// Nothing written yet: the builder drops such a question when the
+  /// student leaves it.
+  bool get isBlank =>
+      prompt.trim().isEmpty &&
+      answer.trim().isEmpty &&
+      explanation.trim().isEmpty &&
+      wrongChoices.every((c) => c.trim().isEmpty);
+
+  /// The choices as the question shows them. Multiple choice puts the
+  /// answer at [correctIndex] among the wrong choices; true or false is
+  /// "True", "False"; a typed question holds only its answer.
+  List<String> get options => switch (type) {
+    QuestionType.multipleChoice => [
+      ...filledWrongChoices,
+    ]..insert(correctIndex, answer.trim()),
+    QuestionType.trueOrFalse => const [trueLabel, falseLabel],
+    QuestionType.identification ||
+    QuestionType.fillInTheBlanks => [answer.trim()],
+  };
+
+  /// Where the answer is among [options]. A multiple-choice answer goes at a
+  /// place picked from the question's text: the same each time, but not
+  /// always the same place across a quiz (D-41).
+  int get correctIndex => switch (type) {
+    QuestionType.multipleChoice => _placeOf(
+      '${prompt.trim()}|${answer.trim()}',
+      filledWrongChoices.length + 1,
+    ),
+    QuestionType.trueOrFalse => isTrue ? 0 : 1,
+    QuestionType.identification || QuestionType.fillInTheBlanks => 0,
+  };
+
+  /// A stable place in 0..[count] for [text] (a 31-multiplier string hash).
+  static int _placeOf(String text, int count) {
+    var hash = 0;
+    for (final unit in text.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return hash % count;
+  }
+
+  /// The question as the quiz [Question] [id] stores it.
+  Question toQuestion(String id) {
+    final explanation = this.explanation.trim();
+    return Question(
+      id: id,
+      prompt: prompt.trim(),
+      type: type,
+      options: options,
+      correctIndex: correctIndex,
+      explanation: explanation.isEmpty ? null : explanation,
+    );
+  }
+
+  ManualQuestion copyWith({
+    QuestionType? type,
+    String? prompt,
+    String? answer,
+    List<String>? wrongChoices,
+    bool? isTrue,
+    String? explanation,
+  }) => ManualQuestion(
+    type: type ?? this.type,
+    prompt: prompt ?? this.prompt,
+    answer: answer ?? this.answer,
+    wrongChoices: wrongChoices ?? this.wrongChoices,
+    isTrue: isTrue ?? this.isTrue,
+    explanation: explanation ?? this.explanation,
+  );
+}
+
+/// A manual quiz as the builder holds it (CP1, D-41): a title and its
+/// questions, in order.
+final class ManualQuizDraft {
+  const ManualQuizDraft({this.title = '', this.questions = const []});
+
+  final String title;
+  final List<ManualQuestion> questions;
+
+  /// The most questions a manual quiz holds.
+  static const maxQuestions = 50;
+
+  /// A title and at least one question, every one of them playable.
   bool get isComplete =>
       title.trim().isNotEmpty &&
-      prompt.trim().isNotEmpty &&
-      correctAnswer.trim().isNotEmpty &&
-      otherOptions.isNotEmpty;
+      questions.isNotEmpty &&
+      questions.every((q) => q.isComplete);
 
-  /// Where the correct answer goes among the choices: the middle, rounded
-  /// down the list ("C. Keyboard" of four, CP2). Provisional (INC-79).
-  int get correctIndex => (otherOptions.length + 1) ~/ 2;
+  /// The question types the quiz asks in.
+  Set<QuestionType> get types => {for (final q in questions) q.type};
 
-  /// The choices as the question shows them, the correct answer at
-  /// [correctIndex].
-  List<String> get options =>
-      [...otherOptions]..insert(correctIndex, correctAnswer.trim());
+  /// The questions as quiz [quizId] stores them: ids "quizId-q1", "quizId-q2", …
+  List<Question> toQuestions(String quizId) => [
+    for (final (i, q) in questions.indexed) q.toQuestion('$quizId-q${i + 1}'),
+  ];
 
-  ManualQuizDraft copyWith({
-    String? title,
-    String? prompt,
-    String? correctAnswer,
-    List<String>? otherOptions,
-  }) => ManualQuizDraft(
-    title: title ?? this.title,
-    prompt: prompt ?? this.prompt,
-    correctAnswer: correctAnswer ?? this.correctAnswer,
-    otherOptions: otherOptions ?? this.otherOptions,
-  );
+  ManualQuizDraft copyWith({String? title, List<ManualQuestion>? questions}) =>
+      ManualQuizDraft(
+        title: title ?? this.title,
+        questions: questions ?? this.questions,
+      );
 }
 
 /// An unfinished item under "Continue creating" (121).

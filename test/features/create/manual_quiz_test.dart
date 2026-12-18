@@ -102,8 +102,8 @@ void main() {
         correctAnswer: 'B',
         otherOptionsText: 'A, B, C',
       );
-      expect(state.draft.otherOptions, ['A', 'C']);
-      expect(state.draft.options, ['A', 'B', 'C']);
+      expect(state.question.filledWrongChoices, ['A', 'C']);
+      expect(state.question.options, unorderedEquals(['A', 'B', 'C']));
       expect(state.canSave, isTrue);
       expect(state.copyWith(saving: true).canSave, isFalse);
       expect(state.copyWith(otherOptionsText: 'B').canSave, isFalse);

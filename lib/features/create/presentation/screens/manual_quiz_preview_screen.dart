@@ -102,13 +102,14 @@ class ManualQuizPreviewScreen extends ConsumerWidget {
             message: ManualQuizEditorScreen.saveFailedMessage,
           ),
         AppInfoRow(
-          title: draft.prompt.trim(),
-          caption: choicesOf(draft.options),
+          title: state.question.prompt.trim(),
+          caption: choicesOf(state.question.options),
         ),
         AppInfoRow(
           title: correctLabel,
           caption:
-              '${letterOf(draft.correctIndex)}. ${draft.correctAnswer.trim()}',
+              '${letterOf(state.question.correctIndex)}. '
+              '${state.question.answer.trim()}',
         ),
       ],
     );

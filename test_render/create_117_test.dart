@@ -28,6 +28,10 @@ class _Reading implements CreateRepository {
       throw UnimplementedError();
 
   @override
+  Future<Quiz> updateManualQuiz(String quizId, ManualQuizDraft draft) =>
+      throw UnimplementedError();
+
+  @override
   Future<void> discardQuiz(String quizId) => throw UnimplementedError();
 
   @override

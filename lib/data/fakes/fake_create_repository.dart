@@ -116,31 +116,42 @@ class FakeCreateRepository implements CreateRepository {
   Future<void> discardQuiz(String quizId) =>
       _config.answer('discardQuiz', () => _quizzes.removeQuiz(quizId));
 
-  /// The quiz joins the [FakeQuizRepository] with its one question, as
-  /// "Manual quiz · 1 question" (no class).
+  /// The quiz joins the [FakeQuizRepository] with its questions, as
+  /// "Manual quiz · N questions" (no class).
   @override
   Future<Quiz> saveManualQuiz(ManualQuizDraft draft) =>
       _config.answer('saveManualQuiz', () {
-        final quizId = 'manual-${_nextManual++}';
-        final quiz = Quiz(
-          id: quizId,
-          title: draft.title.trim(),
-          classCode: '',
-          questionCount: 1,
-          difficulty: Difficulty.mixed,
-          types: const {QuestionType.multipleChoice},
-          isManual: true,
-        );
-        _quizzes.addQuiz(quiz, [
-          Question(
-            id: '$quizId-q1',
-            prompt: draft.prompt.trim(),
-            options: draft.options,
-            correctIndex: draft.correctIndex,
-          ),
-        ]);
+        final quiz = _manualQuiz('manual-${_nextManual++}', draft);
+        _quizzes.addQuiz(quiz, draft.toQuestions(quiz.id));
         return quiz;
       });
+
+  /// The quiz and its questions are replaced in place; its best score
+  /// stays.
+  @override
+  Future<Quiz> updateManualQuiz(String quizId, ManualQuizDraft draft) =>
+      _config.answer('updateManualQuiz', () {
+        final old = _quizzes.findListed(quizId);
+        if (old == null || !old.isManual) {
+          throw RepositoryException('No manual quiz "$quizId"');
+        }
+        final quiz = _manualQuiz(
+          quizId,
+          draft,
+        ).copyWith(bestPercent: old.bestPercent);
+        _quizzes.replaceQuiz(quiz, draft.toQuestions(quizId));
+        return quiz;
+      });
+
+  static Quiz _manualQuiz(String quizId, ManualQuizDraft draft) => Quiz(
+    id: quizId,
+    title: draft.title.trim(),
+    classCode: '',
+    questionCount: draft.questions.length,
+    difficulty: Difficulty.mixed,
+    types: draft.types,
+    isManual: true,
+  );
 
   /// Ten cards on the source's key terms ([sampleGeneratedCards]), as
   /// "<source title> Flashcards" in the source's class and week. An unknown

@@ -17,9 +17,14 @@ abstract interface class CreateRepository {
   /// cost are not returned.
   Future<void> discardQuiz(String quizId);
 
-  /// Saves the manual quiz [draft] (CP1–CP3) to the user's quizzes, newest
-  /// first, and returns it. Free: no Talons are spent.
+  /// Saves the manual quiz [draft] (CP1–CP3, D-41) to the user's quizzes,
+  /// newest first, and returns it. Free: no Talons are spent.
   Future<Quiz> saveManualQuiz(ManualQuizDraft draft);
+
+  /// Replaces the title and questions of the user's manual quiz [quizId]
+  /// with [draft] ("Edit quiz", D-41) and returns it; it keeps its place in
+  /// the list. Throws for an unknown quiz or one not written by hand.
+  Future<Quiz> updateManualQuiz(String quizId, ManualQuizDraft draft);
 
   /// Makes a flashcard deck from the reviewer [sourceMaterialId] ("Create
   /// flashcards", CP4) and returns it; it joins the decks and the user's

@@ -35,6 +35,23 @@ class FakeQuizRepository implements QuizRepository {
     _questions.remove(quizId);
   }
 
+  /// Replaces the listed quiz with [quiz]'s id, in its place, and its
+  /// questions. Fake-only (editing a manual quiz).
+  void replaceQuiz(Quiz quiz, List<Question> questions) {
+    final index = _quizzes.indexWhere((q) => q.id == quiz.id);
+    if (index < 0) throw RepositoryException('Quiz "${quiz.id}" not found');
+    _quizzes[index] = quiz;
+    _questions[quiz.id] = List.of(questions);
+  }
+
+  /// The listed quiz [quizId], or null. Fake-only.
+  Quiz? findListed(String quizId) {
+    for (final q in _quizzes) {
+      if (q.id == quizId) return q;
+    }
+    return null;
+  }
+
   /// Adds a practice set: [fetchQuiz] and [fetchQuestions] serve it, but
   /// [fetchQuizzes] does not list it. Fake-only (the attempt fake's mistake
   /// practice).
