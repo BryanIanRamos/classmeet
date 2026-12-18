@@ -10,10 +10,14 @@ import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/features/create/application/manual_quiz_controller.dart';
 import 'package:classmeet/features/create/application/quiz_generation_controller.dart';
+import 'package:classmeet/features/create/presentation/screens/manual_question_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_editor_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_saved_screen.dart';
+import 'package:classmeet/features/create/presentation/widgets/manual_question_actions_sheet.dart';
+import 'package:classmeet/features/create/presentation/widgets/manual_question_tile.dart';
 import 'package:classmeet/features/create/presentation/widgets/manual_quiz_field_row.dart';
+import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,32 +30,13 @@ const _design = (
   title: 'Computer Basics Practice',
   prompt: 'Which device is used to enter text?',
   correct: 'Keyboard',
-  others: 'Monitor · Printer · Speaker',
+  wrong: ['Monitor', 'Printer', 'Speaker'],
 );
 
-Finder _field(String key) => find.descendant(
-  of: find.byKey(ValueKey('manual-$key')),
-  matching: find.byType(TextField),
-);
+Finder _in(Key key) =>
+    find.descendant(of: find.byKey(key), matching: find.byType(TextField));
 
-/// Writes CP1's values into the editor.
-Future<void> _fill(
-  WidgetTester tester, {
-  String title = 'Computer Basics Practice',
-  String prompt = 'Which device is used to enter text?',
-  String correct = 'Keyboard',
-  String others = 'Monitor · Printer · Speaker',
-}) async {
-  for (final (key, text) in [
-    ('title', title),
-    ('prompt', prompt),
-    ('correct', correct),
-    ('others', others),
-  ]) {
-    await tester.enterText(_field(key), text);
-  }
-  await tester.pump();
-}
+Finder get _title => _in(const ValueKey('manual-title'));
 
 AppButton _button(WidgetTester tester, String label) => tester.widget(
   find.byWidgetPredicate((w) => w is AppButton && w.label == label),
@@ -63,58 +48,137 @@ Future<void> _tap(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapKey(WidgetTester tester, Key key) async {
+  await tester.ensureVisible(find.byKey(key));
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enter(WidgetTester tester, Finder field, String text) async {
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
+  await tester.pump();
+}
+
 List<(String, String?)> _rows(WidgetTester tester) => [
   for (final row in tester.widgetList<AppInfoRow>(find.byType(AppInfoRow)))
     (row.title, row.caption),
 ];
 
-ManualQuizController _controller(WidgetTester tester) =>
-    container(tester).read(manualQuizControllerProvider.notifier);
+List<String> _tiles(WidgetTester tester) => [
+  for (final tile in tester.widgetList<ManualQuestionTile>(
+    find.byType(ManualQuestionTile),
+  ))
+    ManualQuestionTile.titleOf(tile.number, tile.question),
+];
+
+ManualQuizController _controller(WidgetTester tester, [String? quizId]) =>
+    container(tester).read(manualQuizControllerProvider(quizId).notifier);
+
+/// On the question page: picks [type] and writes the fields it has.
+Future<void> _write(
+  WidgetTester tester, {
+  QuestionType type = QuestionType.multipleChoice,
+  required String prompt,
+  String answer = '',
+  List<String> wrong = const [],
+  bool? isTrue,
+}) async {
+  await _tapKey(tester, ValueKey(type));
+  await _enter(tester, _in(ManualQuestionScreen.promptKey), prompt);
+  if (answer.isNotEmpty) {
+    await _enter(tester, _in(ManualQuestionScreen.answerKey), answer);
+  }
+  for (final (i, text) in wrong.indexed) {
+    await _enter(tester, _in(ManualQuestionScreen.wrongKeyOf(i)), text);
+  }
+  if (isTrue != null) {
+    await _tapKey(tester, ValueKey('manual-question-$isTrue'));
+  }
+}
+
+/// "Add question", [_write] it, "Done".
+Future<void> _add(
+  WidgetTester tester, {
+  QuestionType type = QuestionType.multipleChoice,
+  required String prompt,
+  String answer = '',
+  List<String> wrong = const [],
+  bool? isTrue,
+}) async {
+  await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+  await _write(
+    tester,
+    type: type,
+    prompt: prompt,
+    answer: answer,
+    wrong: wrong,
+    isTrue: isTrue,
+  );
+  await _tap(tester, ManualQuestionScreen.doneLabel);
+}
+
+/// CP1's quiz: its title and its one question.
+Future<void> _fill(
+  WidgetTester tester, {
+  String title = 'Computer Basics Practice',
+}) async {
+  await _enter(tester, _title, title);
+  await _add(
+    tester,
+    prompt: _design.prompt,
+    answer: _design.correct,
+    wrong: _design.wrong,
+  );
+}
+
+/// CP1's quiz and two more questions of other types.
+Future<void> _fillMixed(WidgetTester tester) async {
+  await _fill(tester);
+  await _add(
+    tester,
+    type: QuestionType.trueOrFalse,
+    prompt: 'RAM keeps data when the power is off.',
+    isTrue: false,
+  );
+  await _add(
+    tester,
+    type: QuestionType.identification,
+    prompt: 'The brain of the computer',
+    answer: 'CPU',
+  );
+}
 
 void main() {
   setUpAll(loadAppFonts);
 
-  group('parseOtherOptions', () {
-    test('splits at commas, middle dots and line breaks, trimmed', () {
-      expect(parseOtherOptions(_design.others), [
-        'Monitor',
-        'Printer',
-        'Speaker',
-      ]);
-      expect(parseOtherOptions(' a, b\nc '), ['a', 'b', 'c']);
-    });
-
-    test('drops blanks, repeats and the correct answer; keeps three', () {
-      expect(parseOtherOptions(',, a ,A, b'), ['a', 'b']);
-      expect(parseOtherOptions('Keyboard, Mouse', correctAnswer: ' keyboard'), [
-        'Mouse',
-      ]);
-      expect(parseOtherOptions('a, b, c, d, e'), ['a', 'b', 'c']);
-      expect(parseOtherOptions(''), isEmpty);
-    });
-  });
-
   group('ManualQuizState', () {
-    test('the draft reads the fields; complete enables saving', () {
-      const state = ManualQuizState(
-        title: 'T',
-        prompt: 'Q?',
-        correctAnswer: 'B',
-        otherOptionsText: 'A, B, C',
-      );
-      expect(state.question.filledWrongChoices, ['A', 'C']);
-      expect(state.question.options, unorderedEquals(['A', 'B', 'C']));
+    const q = ManualQuestion(prompt: 'Q?', answer: 'B', wrongChoices: ['A']);
+
+    test('saving needs a title and only playable questions', () {
+      const state = ManualQuizState(title: 'T', questions: [q]);
       expect(state.canSave, isTrue);
       expect(state.copyWith(saving: true).canSave, isFalse);
-      expect(state.copyWith(otherOptionsText: 'B').canSave, isFalse);
+      expect(state.copyWith(title: ' ').canSave, isFalse);
+      expect(
+        state.copyWith(questions: [q, const ManualQuestion()]).canSave,
+        isFalse,
+      );
       expect(const ManualQuizState().canSave, isFalse);
+    });
+
+    test('a full quiz takes no more questions', () {
+      final full = ManualQuizState(
+        questions: List.filled(ManualQuizDraft.maxQuestions, q),
+      );
+      expect(full.canAddQuestion, isFalse);
+      expect(const ManualQuizState().canAddQuestion, isTrue);
     });
   });
 
   group('CP1 editor', () {
-    testWidgets('the copy, four empty fields, both buttons waiting', (
-      tester,
-    ) async {
+    testWidgets('the copy, the title field, no questions yet, both buttons '
+        'waiting', (tester) async {
       await pumpHome(tester, location: Routes.manualQuiz);
       expect(find.byType(ManualQuizEditorScreen), findsOneWidget);
       for (final text in [
@@ -124,13 +188,9 @@ void main() {
         'Write the question, add answer choices, and mark the correct '
             'option.',
         'Quiz title',
-        'Question 1 · Multiple choice',
-        'Correct answer',
-        'Other options',
         ManualQuizEditorScreen.titleHint,
-        ManualQuizEditorScreen.promptHint,
-        ManualQuizEditorScreen.correctHint,
-        ManualQuizEditorScreen.othersHint,
+        ManualQuizEditorScreen.noQuestionsTitle,
+        'Add question',
         'Preview quiz',
         'Save draft',
       ]) {
@@ -140,71 +200,225 @@ void main() {
       expect((card.tone, card.icon), (AppStatusTone.sage, AppIcons.penLine));
       expect(_button(tester, 'Preview quiz').onPressed, isNull);
       expect(_button(tester, 'Save draft').onPressed, isNull);
+      expect(find.text(ManualQuizEditorScreen.unfinishedNote), findsNothing);
     });
 
-    testWidgets('geometry at 428 matches the spec, filled or not', (
+    testWidgets('geometry at 428: the card, then the title row', (
       tester,
     ) async {
       await pumpHome(tester, location: Routes.manualQuiz);
-      Future<void> check() async {
-        final card = tester.getRect(find.byType(AppStatusCard));
-        expect(card.topLeft, const Offset(24, 48 + 18));
-        expect(card.size, const Size(380, 126));
-        final rows = find.byType(ManualQuizFieldRow);
-        var top = card.bottom + 20;
-        for (var i = 0; i < 4; i++) {
-          final rect = tester.getRect(rows.at(i));
-          expect(rect.top, top, reason: 'row $i');
-          expect(rect.size, const Size(380, 69), reason: 'row $i');
-          top = rect.bottom + 10;
-        }
+      final card = tester.getRect(find.byType(AppStatusCard));
+      expect(card.topLeft, const Offset(24, 48 + 18));
+      expect(card.size, const Size(380, 126));
+      final row = tester.getRect(find.byType(ManualQuizFieldRow));
+      expect(row.top, card.bottom + 20);
+      expect(row.size, const Size(380, 69));
+    });
+
+    testWidgets('Add question opens it; Done lists it with its answer', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      expect(location(tester), Routes.manualQuestion(1));
+      expect(find.byType(ManualQuestionScreen), findsOneWidget);
+      for (final text in [
+        'QUESTION 1 OF 1',
+        'Question type',
+        'Question',
+        'Correct answer',
+        'Wrong choice 1',
+        'Wrong choice 2 (optional)',
+        'Wrong choice 3 (optional)',
+        'Explanation (optional)',
+        'Done',
+        'Remove question',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
       }
-
-      await check();
-      await _fill(tester);
-      await check();
-    });
-
-    testWidgets('a complete question enables Preview and Save draft', (
-      tester,
-    ) async {
-      await pumpHome(tester, location: Routes.manualQuiz);
-      await _fill(tester, others: '');
-      expect(_button(tester, 'Preview quiz').onPressed, isNull);
-      await tester.enterText(_field('others'), 'Keyboard');
-      await tester.pump();
-      expect(
-        _button(tester, 'Preview quiz').onPressed,
-        isNull,
-        reason: 'the correct answer is not another option',
+      // The card names the type; so does its chip.
+      expect(find.text('Multiple choice'), findsNWidgets(2));
+      await _write(
+        tester,
+        prompt: _design.prompt,
+        answer: _design.correct,
+        wrong: _design.wrong,
       );
-      await tester.enterText(_field('others'), 'Monitor');
-      await tester.pump();
+      await _tap(tester, 'Done');
+      expect(location(tester), Routes.manualQuiz);
+      expect(_tiles(tester), ['Question 1 · Multiple choice']);
+      expect(find.text(_design.prompt), findsOneWidget);
+      expect(find.text('Answer: Keyboard · 3 wrong choices'), findsOneWidget);
+      expect(_button(tester, 'Preview quiz').onPressed, isNull);
+      expect(find.text(ManualQuizEditorScreen.unfinishedNote), findsOneWidget);
+      await _enter(tester, _title, _design.title);
       expect(_button(tester, 'Preview quiz').onPressed, isNotNull);
       expect(_button(tester, 'Save draft').onPressed, isNotNull);
+      expect(find.text(ManualQuizEditorScreen.unfinishedNote), findsNothing);
     });
 
-    testWidgets('a tap on a row puts the cursor in its field', (tester) async {
+    testWidgets('a question left blank is dropped; one started stays with '
+        'what it misses', (tester) async {
       await pumpHome(tester, location: Routes.manualQuiz);
-      await tester.tap(find.text('Correct answer'));
-      await tester.pump();
-      final field = tester.widget<TextField>(_field('correct'));
-      expect(field.focusNode!.hasFocus, isTrue);
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _tap(tester, 'Done');
+      expect(_tiles(tester), isEmpty);
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await tester.tap(find.byIcon(AppIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      expect(_tiles(tester), isEmpty, reason: 'Back drops it too');
+
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _write(tester, prompt: 'Half done');
+      expect(find.text('Add the correct answer'), findsOneWidget);
+      await _tap(tester, 'Done');
+      expect(_tiles(tester), ['Question 1 · Multiple choice']);
+      expect(find.text('Add the correct answer'), findsOneWidget);
     });
 
-    testWidgets('a long question wraps and the row grows', (tester) async {
+    testWidgets('a new question takes the last one\'s type', (tester) async {
       await pumpHome(tester, location: Routes.manualQuiz);
-      await tester.enterText(
-        _field('prompt'),
-        'Which device is used to enter text into a computer, and which one '
-        'shows it back to you on the screen as you type?',
+      await _add(
+        tester,
+        type: QuestionType.trueOrFalse,
+        prompt: 'RAM keeps data when the power is off.',
+        isTrue: false,
       );
-      await tester.pump();
+      expect(find.text('Answer: False'), findsOneWidget);
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      expect(find.text('QUESTION 2 OF 2'), findsOneWidget);
+      expect(find.text('Statement'), findsOneWidget);
       expect(
-        tester.getSize(find.byKey(const ValueKey('manual-prompt'))).height,
-        greaterThan(69),
+        find.text(
+          'Write a statement, then mark whether it is true or '
+          'false.',
+        ),
+        findsOneWidget,
       );
-      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('identification and fill in the blank type their answer', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _write(
+        tester,
+        type: QuestionType.identification,
+        prompt: 'The brain of the computer',
+        answer: 'a' * 41,
+      );
+      expect(find.text('Keep the answer to 40 characters'), findsOneWidget);
+      await _enter(tester, _in(ManualQuestionScreen.answerKey), 'CPU');
+      expect(find.text('Keep the answer to 40 characters'), findsNothing);
+
+      await _tapKey(tester, const ValueKey(QuestionType.fillInTheBlanks));
+      expect(find.text('Sentence'), findsOneWidget);
+      expect(find.text('Missing word'), findsOneWidget);
+      await _enter(tester, _in(ManualQuestionScreen.promptKey), 'Binary uses');
+      expect(find.text('Mark the blank with ____'), findsOneWidget);
+      await _tap(tester, 'Insert blank');
+      final field = tester.widget<TextField>(
+        _in(ManualQuestionScreen.promptKey),
+      );
+      expect(field.controller!.text, 'Binary uses ____');
+      expect(find.text('Mark the blank with ____'), findsNothing);
+      await _tap(tester, 'Done');
+      expect(_tiles(tester), ['Question 1 · Fill-in-the-Blanks']);
+      expect(find.text('Answer: CPU'), findsOneWidget);
+    });
+
+    testWidgets('more moves a question up or down, or removes it', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _fillMixed(tester);
+      expect(_tiles(tester), [
+        'Question 1 · Multiple choice',
+        'Question 2 · True or false',
+        'Question 3 · Identification',
+      ]);
+
+      await tester.tap(
+        find.bySemanticsLabel(ManualQuestionTile.moreLabelOf(1)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ManualQuestionActionsSheet), findsOneWidget);
+      expect(find.text('Move up'), findsNothing, reason: 'the first');
+      await _tap(tester, 'Move down');
+      expect(_tiles(tester), [
+        'Question 1 · True or false',
+        'Question 2 · Multiple choice',
+        'Question 3 · Identification',
+      ]);
+
+      await tester.ensureVisible(find.byType(ManualQuestionTile).last);
+      await tester.tap(
+        find.bySemanticsLabel(ManualQuestionTile.moreLabelOf(3)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Move down'), findsNothing, reason: 'the last');
+      await _tap(tester, 'Move up');
+      expect(_tiles(tester).last, 'Question 3 · Multiple choice');
+
+      await tester.tap(
+        find.bySemanticsLabel(ManualQuestionTile.moreLabelOf(1)),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, 'Remove question');
+      expect(_tiles(tester), [
+        'Question 1 · Identification',
+        'Question 2 · Multiple choice',
+      ]);
+    });
+
+    testWidgets('Remove question on its page removes it', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _fillMixed(tester);
+      await tester.tap(find.text('RAM keeps data when the power is off.'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.manualQuestion(2));
+      expect(find.text('QUESTION 2 OF 3'), findsOneWidget);
+      await _tap(tester, 'Remove question');
+      expect(location(tester), Routes.manualQuiz);
+      expect(_tiles(tester), [
+        'Question 1 · Multiple choice',
+        'Question 2 · Identification',
+      ]);
+    });
+
+    testWidgets('a full quiz offers no more questions', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      for (var i = 0; i < ManualQuizDraft.maxQuestions; i++) {
+        _controller(tester).addQuestion();
+      }
+      await tester.pump();
+      expect(_controller(tester).addQuestion(), isNull);
+      expect(
+        tester
+            .widget<AppButton>(
+              find.byKey(ManualQuizEditorScreen.addQuestionKey),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(find.text(ManualQuizEditorScreen.fullNote), findsOneWidget);
+    });
+
+    testWidgets('a question page with no question says so', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuestion(4));
+      expect(find.text(ManualQuestionScreen.missingTitle), findsOneWidget);
+      await _tap(tester, ManualQuestionScreen.backLabel);
+      expect(location(tester), Routes.manualQuiz);
+    });
+
+    testWidgets('a tap on the title row puts the cursor in its field', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await tester.tap(find.text('Quiz title'));
+      await tester.pump();
+      expect(tester.widget<TextField>(_title).focusNode!.hasFocus, isTrue);
     });
 
     testWidgets('Back returns to where it was opened', (tester) async {
@@ -216,7 +430,7 @@ void main() {
   });
 
   group('CP2 preview', () {
-    testWidgets('Preview shows the question with lettered choices', (
+    testWidgets('one question shows as drawn, with lettered choices', (
       tester,
     ) async {
       await pumpHome(tester, location: Routes.manualQuiz);
@@ -260,7 +474,41 @@ void main() {
       expect(tester.getSize(rows.at(1)), const Size(380, 69));
     });
 
-    test('choices: two a line, lettered', () {
+    testWidgets('more questions are numbered, each with its answer', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _fillMixed(tester);
+      await _tap(tester, 'Preview quiz');
+      for (final text in [
+        '3 QUESTIONS · MIXED TYPES',
+        'Review your questions before saving.',
+        'Edit questions',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(_rows(tester), [
+        (
+          '1. Which device is used to enter text?',
+          'A. Monitor   B. Printer\nC. Keyboard   D. Speaker\n'
+              'Answer: C. Keyboard',
+        ),
+        (
+          '2. RAM keeps data when the power is off.',
+          'True or false\nAnswer: False',
+        ),
+        ('3. The brain of the computer', 'Identification\nAnswer: CPU'),
+      ]);
+    });
+
+    test('eyebrow and choices', () {
+      const tf = ManualQuestion(type: QuestionType.trueOrFalse, prompt: 'S');
+      expect(
+        ManualQuizPreviewScreen.eyebrowOf(
+          const ManualQuizDraft(questions: [tf, tf]),
+        ),
+        '2 QUESTIONS · TRUE OR FALSE',
+      );
       expect(
         ManualQuizPreviewScreen.choicesOf(['No', 'Yes']),
         'A. No   B. Yes',
@@ -281,9 +529,12 @@ void main() {
       await _tap(tester, 'Edit question');
       expect(location(tester), Routes.manualQuiz);
       expect(find.text(_design.prompt), findsOneWidget);
-      await tester.enterText(_field('correct'), 'Mouse');
+      await tester.tap(find.text(_design.prompt));
+      await tester.pumpAndSettle();
+      await _enter(tester, _in(ManualQuestionScreen.answerKey), 'Mouse');
+      await _tap(tester, 'Done');
       await _tap(tester, 'Preview quiz');
-      expect(find.text('C. Mouse'), findsOneWidget);
+      expect(find.textContaining('Mouse'), findsWidgets);
       // Back on the bar goes to the editor too.
       await tester.tap(find.byIcon(AppIcons.chevronLeft));
       await tester.pumpAndSettle();
@@ -336,7 +587,7 @@ void main() {
       tester,
     ) async {
       await pumpHome(tester, location: Routes.manualQuiz);
-      await _fill(tester);
+      await _fillMixed(tester);
       await _tap(tester, 'Save draft');
       expect(location(tester), Routes.manualQuizSaved('manual-1'));
       await _tap(tester, 'Open quizzes');
@@ -344,7 +595,7 @@ void main() {
       expect(find.byType(YourQuizzesScreen), findsOneWidget);
       expect(_rows(tester).first, (
         'Computer Basics Practice',
-        'Manual quiz · 1 question',
+        'Manual quiz · 3 questions',
       ));
     });
 
@@ -373,8 +624,7 @@ void main() {
       expect(find.byType(AppAlert), findsOneWidget);
       expect(find.text(ManualQuizEditorScreen.saveFailedTitle), findsOneWidget);
       expect(_button(tester, 'Save draft').onPressed, isNotNull);
-      await tester.enterText(_field('title'), 'Computer Basics');
-      await tester.pump();
+      await _enter(tester, _title, 'Computer Basics');
       expect(find.byType(AppAlert), findsNothing);
     });
 
@@ -392,7 +642,12 @@ void main() {
       await pumpHome(tester, location: Routes.manualQuiz);
       await _fill(tester);
       final first = _controller(tester).save();
-      expect(container(tester).read(manualQuizControllerProvider).saving, true);
+      expect(
+        container(
+          tester,
+        ).read(manualQuizControllerProvider(null)).value!.saving,
+        isTrue,
+      );
       expect(await _controller(tester).save(), isNull);
       expect((await first)!.id, 'manual-1');
     });
@@ -422,10 +677,72 @@ void main() {
     });
   });
 
+  group('Edit quiz (D-41)', () {
+    testWidgets('the setup of a manual quiz edits it in place', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _fillMixed(tester);
+      await _tap(tester, 'Save draft');
+      router(tester).go(Routes.quizSetup('manual-1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizSetupScreen), findsOneWidget);
+
+      await _tapKey(tester, QuizSetupScreen.editKey);
+      expect(location(tester), Routes.manualQuizEdit('manual-1'));
+      expect(find.text('Edit manual quiz'), findsOneWidget);
+      expect(find.text('Save changes'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(_title).controller!.text,
+        'Computer Basics Practice',
+      );
+      expect(_tiles(tester), [
+        'Question 1 · Multiple choice',
+        'Question 2 · True or false',
+        'Question 3 · Identification',
+      ]);
+      expect(find.text('Answer: Keyboard · 3 wrong choices'), findsOneWidget);
+      expect(find.text('Answer: False'), findsOneWidget);
+
+      await tester.tap(find.text('The brain of the computer'));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.manualQuestion(3, quizId: 'manual-1'));
+      await _tap(tester, 'Remove question');
+      await _enter(tester, _title, 'Computer Basics Review');
+      await _tap(tester, 'Preview quiz');
+      expect(location(tester), Routes.manualQuizPreviewOf('manual-1'));
+      await _tap(tester, 'Save quiz');
+      expect(location(tester), Routes.manualQuizSaved('manual-1'));
+      expect(_rows(tester), [
+        ('Computer Basics Review', 'Manual quiz · 2 questions'),
+      ]);
+      await _tap(tester, 'Open quizzes');
+      expect(_rows(tester).where((r) => r.$1.startsWith('Computer Basics')), [
+        ('Computer Basics Review', 'Manual quiz · 2 questions'),
+      ]);
+    });
+
+    testWidgets('only a manual quiz has Edit quiz', (tester) async {
+      await pumpHome(tester, location: Routes.quizSetup('intro-computing'));
+      expect(find.byType(QuizSetupScreen), findsOneWidget);
+      expect(find.byKey(QuizSetupScreen.editKey), findsNothing);
+    });
+
+    testWidgets('editing a quiz not written by hand fails to load', (
+      tester,
+    ) async {
+      await pumpHome(
+        tester,
+        location: Routes.manualQuizEdit('intro-computing'),
+      );
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.byType(ManualQuizFieldRow), findsNothing);
+    });
+  });
+
   group('sizes', () {
     for (final size in const [Size(360, 640), Size(320, 568)]) {
-      testWidgets('the three pages fit ${size.width.round()} wide, large '
-          'text', (tester) async {
+      testWidgets('the pages fit ${size.width.round()} wide, large text', (
+        tester,
+      ) async {
         tester.platformDispatcher.textScaleFactorTestValue = 1.3;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await pumpHome(tester, size: size, location: Routes.manualQuiz);
@@ -435,6 +752,25 @@ void main() {
           title: 'Introduction to Computing: Week 12 Final Revision Practice',
         );
         expect(tester.takeException(), isNull, reason: 'editor, filled');
+        await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+        for (final type in QuestionType.values) {
+          await _tapKey(tester, ValueKey(type));
+          expect(tester.takeException(), isNull, reason: type.label);
+        }
+        await _write(
+          tester,
+          type: QuestionType.fillInTheBlanks,
+          prompt: 'Binary uses the digits 0 and ____ when it counts upward.',
+          answer: '1',
+        );
+        await _tap(tester, 'Done');
+        await tester.tap(
+          find.bySemanticsLabel(ManualQuestionTile.moreLabelOf(1)),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'actions sheet');
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
         await _tap(tester, 'Preview quiz');
         expect(tester.takeException(), isNull, reason: 'preview');
         await _tap(tester, 'Save quiz');

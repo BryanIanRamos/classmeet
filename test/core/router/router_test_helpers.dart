@@ -129,6 +129,7 @@ final allPaths = [
   Routes.quizReady('intro-computing'),
   Routes.manualQuiz,
   Routes.manualQuizPreview,
+  Routes.manualQuestion(1),
   Routes.manualQuizSaved('intro-computing'),
   Routes.createFlashcards,
   Routes.flashcardsReady('hardware-flashcards'),

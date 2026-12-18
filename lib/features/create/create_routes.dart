@@ -5,6 +5,7 @@ import '../../data/models/create.dart';
 import 'presentation/screens/ai_tool_setup_screen.dart';
 import 'presentation/screens/create_screen.dart';
 import 'presentation/screens/flashcards_ready_screen.dart';
+import 'presentation/screens/manual_question_screen.dart';
 import 'presentation/screens/manual_quiz_editor_screen.dart';
 import 'presentation/screens/manual_quiz_preview_screen.dart';
 import 'presentation/screens/manual_quiz_saved_screen.dart';
@@ -60,15 +61,17 @@ final createRoutes = <RouteBase>[
         builder: (_, state) =>
             ManualQuizSavedScreen(quizId: state.pathParameters['quizId']!),
       ),
+      // Before `manual`, so editing is not stacked over a new quiz's editor.
+      GoRoute(
+        path: 'manual/edit/:quizId',
+        builder: (_, state) =>
+            ManualQuizEditorScreen(quizId: state.pathParameters['quizId']),
+        routes: _manualQuizPages(edit: true),
+      ),
       GoRoute(
         path: 'manual',
         builder: (_, _) => const ManualQuizEditorScreen(),
-        routes: [
-          GoRoute(
-            path: 'preview',
-            builder: (_, _) => const ManualQuizPreviewScreen(),
-          ),
-        ],
+        routes: _manualQuizPages(edit: false),
       ),
       GoRoute(
         path: 'flashcards',
@@ -125,3 +128,23 @@ GoRoute _shortRoute(CreateTool tool) => GoRoute(
   path: 'short',
   builder: (_, _) => NotEnoughTalonsScreen(tool: tool),
 );
+
+/// The preview (CP2) and the question pages of the manual quiz builder,
+/// under a new quiz's editor or, with [edit], an edited quiz's.
+List<RouteBase> _manualQuizPages({required bool edit}) {
+  String? quizId(GoRouterState state) =>
+      edit ? state.pathParameters['quizId'] : null;
+  return [
+    GoRoute(
+      path: 'preview',
+      builder: (_, state) => ManualQuizPreviewScreen(quizId: quizId(state)),
+    ),
+    GoRoute(
+      path: 'question/:number',
+      builder: (_, state) => ManualQuestionScreen(
+        quizId: quizId(state),
+        number: int.tryParse(state.pathParameters['number']!) ?? 0,
+      ),
+    ),
+  ];
+}

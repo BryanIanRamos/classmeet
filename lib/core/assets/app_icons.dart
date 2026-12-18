@@ -25,6 +25,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 abstract final class AppIcons {
   static const accessibility = LucideIcons.accessibility;
   static const alignLeft = LucideIcons.alignLeft;
+  static const arrowDown = LucideIcons.arrowDown;
   static const arrowLeft = LucideIcons.arrowLeft;
   static const arrowRight = LucideIcons.arrowRight;
   static const arrowUp = LucideIcons.arrowUp;
@@ -47,6 +48,7 @@ abstract final class AppIcons {
   static const clipboardPaste = LucideIcons.clipboardPaste;
   static const clock7 = LucideIcons.clock7;
   static const coins = LucideIcons.coins;
+  static const ellipsisVertical = LucideIcons.ellipsisVertical;
   static const eye = LucideIcons.eye;
   static const eyeOff = LucideIcons.eyeOff;
   static const fileDown = LucideIcons.fileDown;

@@ -181,8 +181,18 @@ abstract final class Routes {
   static String talonsShort(String setupRoute) => '$setupRoute/short';
 
   /// The manual quiz editor (CP1), its preview (CP2) and the saved quiz
-  /// (CP3).
+  /// (CP3); a question's page (D-41). [manualQuizEdit] edits the student's
+  /// manual quiz; the `…Of` routes take its id, or null for a new quiz.
   static const manualQuiz = '/create/manual';
+  static String manualQuizEdit(String quizId) => '/create/manual/edit/$quizId';
+  static String manualQuizOf(String? quizId) =>
+      quizId == null ? manualQuiz : manualQuizEdit(quizId);
+  static String manualQuizPreviewOf(String? quizId) =>
+      '${manualQuizOf(quizId)}/preview';
+
+  /// The page of question [number] (1-based) of the builder.
+  static String manualQuestion(int number, {String? quizId}) =>
+      '${manualQuizOf(quizId)}/question/$number';
 
   /// "Create flashcards" (CP4) and the new deck's ready page (CP5).
   static const createFlashcards = '/create/flashcards';

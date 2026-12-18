@@ -138,6 +138,10 @@ class QuizSetupScreen extends ConsumerWidget {
       count == null ? format.label : '${format.label} · $count';
   static Key formatKey(QuizFormat format) =>
       ValueKey('quiz-format-${format.name}');
+
+  /// "Edit quiz" on a quiz the student wrote by hand (D-41).
+  static const editLabel = 'Edit quiz';
+  static const editKey = ValueKey('quiz-setup-edit');
   static const shareLabel = 'Share quiz';
   static const shareKey = ValueKey('quiz-setup-share');
   static const insightsLabel = 'Quiz insights';
@@ -228,6 +232,13 @@ class QuizSetupScreen extends ConsumerWidget {
               title: quiz.value?.title,
               onBack: () => _back(context),
               trailing: [
+                if (quiz.value?.isManual ?? false)
+                  AppNavbarItem.icon(
+                    key: editKey,
+                    icon: AppIcons.squarePen,
+                    semanticLabel: editLabel,
+                    onTap: () => context.push(Routes.manualQuizEdit(quizId)),
+                  ),
                 if (canShare)
                   AppNavbarItem.icon(
                     key: insightsKey,
