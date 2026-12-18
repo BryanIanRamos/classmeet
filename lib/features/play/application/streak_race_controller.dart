@@ -10,6 +10,7 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
+import 'missed_answer.dart';
 import 'streak_run_controller.dart';
 
 /// How a racer did on the question on screen (D-37).
@@ -135,8 +136,9 @@ final class StreakRaceState {
   /// The option the user tapped, or [noPick].
   final int picked;
 
-  /// The questions the user answered wrong or let run out, in order.
-  final List<Question> missed;
+  /// The questions the user answered wrong or let run out, in order, with
+  /// what they picked.
+  final List<MissedQuestion> missed;
   final bool finished;
 
   /// The user's best score after the race was saved; null until then.
@@ -200,7 +202,7 @@ final class StreakRaceState {
     int? secondsLeft,
     Map<String, RaceMark>? marks,
     int? picked,
-    List<Question>? missed,
+    List<MissedQuestion>? missed,
     bool? finished,
     int? best,
     bool? saveFailed,
@@ -363,6 +365,12 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
     }
   }
 
+  static String? _pickedText(StreakRaceState race) {
+    final options = race.question.options;
+    final picked = race.picked;
+    return picked >= 0 && picked < options.length ? options[picked] : null;
+  }
+
   StreakRaceState _marked(StreakRaceState race, String id, RaceMark mark) {
     final mine = race.me.id == id;
     return race.copyWith(
@@ -372,7 +380,13 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
       ],
       marks: {...race.marks, id: mark},
       missed: mine && mark != RaceMark.right
-          ? [...race.missed, race.question]
+          ? [
+              ...race.missed,
+              MissedQuestion(
+                race.question,
+                given: mark == RaceMark.wrong ? _pickedText(race) : null,
+              ),
+            ]
           : null,
     );
   }

@@ -122,6 +122,18 @@ void main() {
     }, fullPage: true);
   });
 
+  testWidgets('semester rush: a wrong typed answer', (tester) async {
+    await render(tester, '04b_typed_wrong', (t) async {
+      await _until(t, (s) => s.phase == RushPhase.choosing);
+      _ctl(t).choose(RushDifficulty.hard);
+      await t.pump();
+      _ctl(t)
+        ..type('Central unit')
+        ..submit();
+      await t.pump();
+    }, fullPage: true);
+  });
+
   testWidgets('semester rush: a hard question, typed', (tester) async {
     await render(tester, '04_typed', (t) async {
       await _until(t, (s) => s.phase == RushPhase.choosing);

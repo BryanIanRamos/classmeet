@@ -7,7 +7,7 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
-import '../../../../data/models/quiz.dart';
+import '../../application/missed_answer.dart';
 import '../../application/streak_run_controller.dart';
 
 /// The parts a Streak Run (PP6, PP7) and a Streak Run race (D-37) share:
@@ -313,18 +313,23 @@ class StreakComboBadge extends StatelessWidget {
   );
 }
 
-/// A missed question's answer and why (PP7), from the results.
+/// A missed question's answer, what the player answered and why (PP7),
+/// from the results.
 abstract final class StreakMissedSheet {
+  static const yourAnswerTitle = 'Your answer';
+  static const noAnswer = 'None, time ran out';
   static const answerTitle = 'Answer';
   static const explanationTitle = 'Why';
 }
 
-/// Opens [q]'s answer and explanation in a sheet titled by its topic.
-void showStreakMissedSheet(BuildContext context, Question q) =>
+/// Opens [miss]'s question with what the player answered, the answer and
+/// the explanation, in a sheet titled by its topic.
+void showStreakMissedSheet(BuildContext context, MissedQuestion miss) =>
     showAppSheet<void>(
       context,
       builder: (context) {
         final colors = context.colors;
+        final q = miss.question;
         return AppSheet(
           title: q.topic ?? q.prompt,
           child: Padding(
@@ -341,6 +346,15 @@ void showStreakMissedSheet(BuildContext context, Question q) =>
                 Text(
                   q.prompt,
                   style: AppTypography.s2.copyWith(color: colors.textPrimary),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  StreakMissedSheet.yourAnswerTitle,
+                  style: AppTypography.c2.copyWith(color: colors.textSecondary),
+                ),
+                Text(
+                  miss.given ?? StreakMissedSheet.noAnswer,
+                  style: AppTypography.b2.copyWith(color: AppColors.ember700),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(

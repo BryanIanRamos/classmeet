@@ -227,7 +227,15 @@ void main() {
       _answer(c, right: false);
       await pumpEventQueue();
       expect(_state(c).right, isFalse);
-      expect(_state(c).missed.last, same(asked));
+      final miss = _state(c).missed.last;
+      expect(miss.round, same(asked));
+      expect(
+        miss.given,
+        asked.isTyped
+            ? '${asked.answer} nope'
+            : asked.options[_state(c).picked!],
+      );
+      expect(miss.given, isNot(asked.correctText));
       _ctl(c).next();
       await pumpEventQueue();
       final moved = _state(c).match.log.lastWhere(

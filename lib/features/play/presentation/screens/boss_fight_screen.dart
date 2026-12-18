@@ -22,6 +22,7 @@ import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
+import '../../application/missed_answer.dart';
 import '../widgets/boss_fight_arena.dart';
 import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
@@ -31,6 +32,7 @@ import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
 import '../widgets/round_prompt.dart';
+import '../widgets/your_answer.dart';
 
 /// Boss Fight (`/play/boss-fight/:quizId`), ClassMeet's own game mode
 /// (D-31, D-32; no Figma frame), from the quiz setup in the Boss Fight mode:
@@ -93,7 +95,7 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const mistakesLabel = 'Mistakes';
   static const enemiesLabel = 'Enemies defeated';
   static const missedHeading = 'Review your mistakes';
-  static const noAnswer = 'Your answer: none, time ran out';
+  static const noAnswer = YourAnswer.none;
   static const rewardFailed =
       "Couldn't save this adventure. Your XP and study points weren't added.";
   static const rewardKey = ValueKey('boss-fight-reward');
@@ -206,16 +208,12 @@ class BossFightScreen extends ConsumerStatefulWidget {
     return parts.join(' ');
   }
 
-  /// What the player answered, beside the right answer after a miss:
-  /// "Your answer: Monitor".
-  static String yourAnswerOf(String given) => 'Your answer: $given';
-
   /// The miss card's line with what the player answered; null when the
   /// Hourglass ran out before an answer.
   static String? missedAnswerOf(BossFightState fight) {
     if (fight.outcome!.timedOut || fight.missed.isEmpty) return null;
     final given = fight.missed.last.given;
-    return given == null ? null : yourAnswerOf(given);
+    return given == null ? null : YourAnswer.of(given);
   }
 
   /// The line under the arena for the spell the enemy casts next.
@@ -1111,7 +1109,7 @@ class _Tally extends StatelessWidget {
 class _Missed extends StatelessWidget {
   const _Missed({required this.miss});
 
-  final BossFightMiss miss;
+  final MissedRound miss;
 
   @override
   Widget build(BuildContext context) {
@@ -1141,9 +1139,7 @@ class _Missed extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
-              given == null
-                  ? BossFightScreen.noAnswer
-                  : BossFightScreen.yourAnswerOf(given),
+              YourAnswer.lineOf(given),
               style: AppTypography.c1.copyWith(color: AppColors.ember700),
             ),
           ],

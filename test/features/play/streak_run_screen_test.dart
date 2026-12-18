@@ -10,6 +10,7 @@ import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_run_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/streak_run_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -239,6 +240,12 @@ void main() {
       await tester.tap(find.widgetWithText(PlanRow, q.topic ?? q.prompt).first);
       await tester.pumpAndSettle();
       expect(find.byType(AppSheet), findsOneWidget);
+      expect(find.text(StreakMissedSheet.yourAnswerTitle), findsOneWidget);
+      final picked = q.options[q.correctIndex == 0 ? 1 : 0];
+      expect(
+        find.descendant(of: find.byType(AppSheet), matching: find.text(picked)),
+        findsOneWidget,
+      );
       expect(find.text(q.options[q.correctIndex]), findsOneWidget);
       expect(find.text(q.explanation!), findsOneWidget);
     });

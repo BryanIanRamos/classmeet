@@ -12,6 +12,7 @@ import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
 import 'battle_cards.dart';
 import 'boss_fight_round.dart';
+import 'missed_answer.dart';
 import 'quiz_run_controller.dart';
 
 /// The rules of a Quiz Battle (D-37); its cards are in [BattleCardRules]
@@ -257,8 +258,15 @@ final class QuizBattleState {
   final int strikes;
   final BattleHit? lastHit;
 
-  /// The questions the user got wrong or let run out, in order.
-  final List<Question> missed;
+  /// The questions the user got wrong or let run out, in order, with what
+  /// they answered.
+  final List<MissedQuestion> missed;
+
+  /// What the user answered on the round on screen: the option tapped or
+  /// the text typed (trimmed); null without an answer.
+  String? get myGiven => mySeconds == null || round == null
+      ? null
+      : givenOf(round!, picked: picked, typed: typed);
 
   /// The friend left the room: the user wins.
   final bool rivalLeft;
@@ -349,7 +357,7 @@ final class QuizBattleState {
     BattleHit? hit,
     int? strikes,
     BattleHit? lastHit,
-    List<Question>? missed,
+    List<MissedQuestion>? missed,
     bool? rivalLeft,
     bool? finished,
     bool? saved,
@@ -807,7 +815,12 @@ class QuizBattleController extends AsyncNotifier<QuizBattleState> {
       hit: hit,
       strikes: hit == null ? null : battle.strikes + 1,
       lastHit: hit,
-      missed: mine ? null : [...battle.missed, battle.round!.question],
+      missed: mine
+          ? null
+          : [
+              ...battle.missed,
+              MissedQuestion(battle.round!.question, given: battle.myGiven),
+            ],
     );
   }
 

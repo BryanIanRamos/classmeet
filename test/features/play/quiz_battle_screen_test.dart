@@ -210,11 +210,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Round 2 · 20 seconds left'), findsOneWidget);
 
-    // Wrong: Ara hits.
+    // Wrong: Ara hits; what the user answered and the right answer show.
+    final round = _battle(tester, code).round!;
     await _answer(tester, code, right: false);
     await _waits.release(tester);
     expect(find.text('Ara got it right'), findsOneWidget);
     expect(find.text('You lose a heart.'), findsOneWidget);
+    final given = round.isTyped
+        ? 'not it'
+        : round.options[_battle(tester, code).picked];
+    expect(
+      tester.widget<Text>(find.byKey(QuizBattleScreen.yourAnswerKey)).data,
+      'Your answer: $given',
+    );
+    expect(find.text('Correct answer: ${round.correctText}.'), findsOneWidget);
   });
 
   testWidgets('nobody right shows the answer', (tester) async {

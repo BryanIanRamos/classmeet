@@ -9,10 +9,12 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/display/app_list_row.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
+import '../../application/missed_answer.dart';
 import '../../application/semester_rush_controller.dart';
 import 'rush_board.dart';
 import 'rush_copy.dart';
 import 'rush_panels.dart';
+import 'your_answer.dart';
 
 /// The end of a Semester Rush match (D-34): who won, the standings, the
 /// awards, the XP and study points the user earned (or that saving them
@@ -167,7 +169,7 @@ class RushResultsView extends StatelessWidget {
           title: RushCopy.reviewHeading,
           body: state.missed.isEmpty ? RushCopy.noMisses : null,
           children: [
-            for (final round in state.missed)
+            for (final MissedRound(:round, :given) in state.missed)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: MergeSemantics(
@@ -185,6 +187,12 @@ class RushResultsView extends StatelessWidget {
                         RushCopy.answerIs(round.answer),
                         style: AppTypography.c1.copyWith(
                           color: AppColors.sprout700,
+                        ),
+                      ),
+                      Text(
+                        YourAnswer.lineOf(given),
+                        style: AppTypography.c1.copyWith(
+                          color: AppColors.ember700,
                         ),
                       ),
                     ],

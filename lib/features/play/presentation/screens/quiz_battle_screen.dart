@@ -19,10 +19,10 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
-import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/battle_cards.dart';
 import '../../application/boss_fight_controller.dart';
+import '../../application/missed_answer.dart';
 import '../../application/quiz_battle_controller.dart';
 import '../../application/streak_run_controller.dart';
 import '../widgets/battle_card_parts.dart';
@@ -32,6 +32,7 @@ import '../widgets/quiz_pill.dart';
 import '../widgets/round_prompt.dart';
 import '../widgets/rush_online.dart';
 import '../widgets/streak_run_parts.dart';
+import '../widgets/your_answer.dart';
 import 'streak_run_screen.dart';
 
 /// A Quiz Battle (D-37, `/play/quiz-battle/:code`; no Figma frame, built
@@ -74,6 +75,7 @@ class QuizBattleScreen extends ConsumerStatefulWidget {
   static const stopRevealDelay = Duration(milliseconds: 2500);
 
   static const outcomeKey = ValueKey('quiz-battle-outcome');
+  static const yourAnswerKey = ValueKey('quiz-battle-your-answer');
   static Key optionKey(int i) => ValueKey('quiz-battle-option-$i');
 
   /// "Round 3 · 12 seconds left".
@@ -111,6 +113,17 @@ class QuizBattleScreen extends ConsumerStatefulWidget {
       BattleOutcome.rivalHit => 'You lose a heart.',
     };
   }
+
+  /// After the user's miss, what they answered; null after a right one.
+  static String? yourAnswerOf(QuizBattleState b) =>
+      (b.myRight ?? true) ? null : YourAnswer.lineOf(b.myGiven);
+
+  /// The right answer after the user's miss when the message doesn't
+  /// already give it (the friend got it right); null else.
+  static String? correctAnswerOf(QuizBattleState b) =>
+      (b.myRight ?? true) || b.outcome == BattleOutcome.bothMissed
+      ? null
+      : 'Correct answer: ${b.round!.correctText}.';
 
   /// "Points: you +2 · Ara +1".
   static String pointsLineOf(QuizBattleState b) =>
@@ -261,7 +274,7 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
     } else if (b != null && b.finished) {
       body = _Results(
         battle: b,
-        onMissed: (q) => showStreakMissedSheet(context, q),
+        onMissed: (miss) => showStreakMissedSheet(context, miss),
         onPlayAgain: () => unawaited(_playAgain()),
         onReview: () => context.push(Routes.mistakeBank),
       );
@@ -464,6 +477,8 @@ class _Outcome extends StatelessWidget {
       BattleOutcome.tie ||
       BattleOutcome.bothMissed => (AppColors.grey50, AppColors.grey900),
     };
+    final given = QuizBattleScreen.yourAnswerOf(battle);
+    final correct = QuizBattleScreen.correctAnswerOf(battle);
     return Semantics(
       key: QuizBattleScreen.outcomeKey,
       liveRegion: true,
@@ -485,6 +500,19 @@ class _Outcome extends StatelessWidget {
               QuizBattleScreen.outcomeMessageOf(battle),
               style: AppTypography.c1.copyWith(color: AppColors.grey900),
             ),
+            if (given != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                given,
+                key: QuizBattleScreen.yourAnswerKey,
+                style: AppTypography.c1.copyWith(color: AppColors.ember700),
+              ),
+            ],
+            if (correct != null)
+              Text(
+                correct,
+                style: AppTypography.c1.copyWith(color: AppColors.grey900),
+              ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
               QuizBattleScreen.pointsLineOf(battle),
@@ -507,7 +535,7 @@ class _Results extends StatelessWidget {
   });
 
   final QuizBattleState battle;
-  final ValueChanged<Question> onMissed;
+  final ValueChanged<MissedQuestion> onMissed;
   final VoidCallback onPlayAgain;
   final VoidCallback onReview;
 
@@ -593,12 +621,12 @@ class _Results extends StatelessWidget {
                   StreakRunScreen.noMissed,
                   style: AppTypography.b3.copyWith(color: colors.textSecondary),
                 ),
-              for (final q in missed)
+              for (final miss in missed)
                 PlanRow(
                   icon: AppIcons.bookOpen,
-                  title: StreakRunScreen.missedTitleOf(q),
+                  title: StreakRunScreen.missedTitleOf(miss.question),
                   subtitle: StreakRunScreen.missedLine,
-                  onTap: () => onMissed(q),
+                  onTap: () => onMissed(miss),
                 ),
               const SizedBox(height: AppSpacing.md),
             ],

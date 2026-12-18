@@ -22,6 +22,7 @@ import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../application/missed_answer.dart';
 import '../../application/streak_run_controller.dart';
 import '../widgets/streak_run_parts.dart';
 
@@ -136,7 +137,7 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
     }
   }
 
-  void _showMissed(Question q) => showStreakMissedSheet(context, q);
+  void _showMissed(MissedQuestion miss) => showStreakMissedSheet(context, miss);
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +391,7 @@ class _Results extends StatelessWidget {
   });
 
   final StreakRunState run;
-  final ValueChanged<Question> onMissed;
+  final ValueChanged<MissedQuestion> onMissed;
   final VoidCallback onPlayAgain;
   final VoidCallback onReview;
 
@@ -492,12 +493,12 @@ class _Results extends StatelessWidget {
                   StreakRunScreen.noMissed,
                   style: AppTypography.b3.copyWith(color: colors.textSecondary),
                 ),
-              for (final q in missed)
+              for (final miss in missed)
                 PlanRow(
                   icon: AppIcons.bookOpen,
-                  title: StreakRunScreen.missedTitleOf(q),
+                  title: StreakRunScreen.missedTitleOf(miss.question),
                   subtitle: StreakRunScreen.missedLine,
-                  onTap: () => onMissed(q),
+                  onTap: () => onMissed(miss),
                 ),
               const SizedBox(height: AppSpacing.md),
             ],

@@ -78,7 +78,10 @@ void main() {
     expect(run.lives, 2);
     expect(run.combo, 0);
     expect(run.bestCombo, 1);
-    expect(run.missed.single.id, sampleIntroComputingQuestions[1].id);
+    final q = sampleIntroComputingQuestions[1];
+    expect(run.missed.single.question.id, q.id);
+    // _play picks option 0, or 1 when 0 is right.
+    expect(run.missed.single.given, q.options[q.correctIndex == 0 ? 1 : 0]);
   });
 
   test('the clock running out counts as a miss', () async {
@@ -91,6 +94,7 @@ void main() {
     expect(run.timedOut, isTrue);
     expect(run.lives, 2);
     expect(run.missed, hasLength(1));
+    expect(run.missed.single.given, isNull);
     _ctl(c).tick();
     expect(_run(c).lives, 2, reason: 'the clock stops once answered');
   });

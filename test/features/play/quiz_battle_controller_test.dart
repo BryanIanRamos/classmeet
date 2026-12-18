@@ -243,6 +243,12 @@ void main() {
     final b = _state(c, code);
     expect(b.outcome, BattleOutcome.rivalHit);
     expect(b.missed, hasLength(1));
+    final round = b.round!;
+    expect(b.missed.single.question, round.question);
+    expect(
+      b.missed.single.given,
+      round.isTyped ? 'not it' : round.options[b.picked],
+    );
   });
 
   test('both wrong, or no reply: nobody is hit', () async {
@@ -262,6 +268,7 @@ void main() {
     expect(b.outcome, BattleOutcome.bothMissed);
     expect(b.myRight, isFalse);
     expect(b.missed, hasLength(1));
+    expect(b.missed.single.given, isNull);
     // Ara's late reply changes nothing.
     await _waits.releaseAll();
     b = _state(c, code);

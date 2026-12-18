@@ -4,6 +4,7 @@ import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../profile/application/profile_providers.dart';
+import 'missed_answer.dart';
 
 /// A Streak Run power-up (PP6): each costs [StreakRunRules.powerCost] run
 /// points and is used at most once a run.
@@ -88,8 +89,9 @@ final class StreakRunState {
   final Set<int> hidden;
   final Set<StreakPower> used;
 
-  /// Questions answered wrong or timed out, in order.
-  final List<Question> missed;
+  /// Questions answered wrong or timed out, in order, with what was
+  /// picked.
+  final List<MissedQuestion> missed;
   final bool finished;
 
   /// The best score after the run was saved; null until then.
@@ -127,7 +129,7 @@ final class StreakRunState {
     bool? timedOut,
     Set<int>? hidden,
     Set<StreakPower>? used,
-    List<Question>? missed,
+    List<MissedQuestion>? missed,
     bool? finished,
     int? best,
     bool? saveFailed,
@@ -196,7 +198,8 @@ class StreakRunController extends AsyncNotifier<StreakRunState> {
         ),
       );
     } else {
-      state = AsyncData(_miss(run).copyWith(picked: option));
+      final given = run.question.options[option];
+      state = AsyncData(_miss(run, given).copyWith(picked: option));
     }
   }
 
@@ -208,14 +211,17 @@ class StreakRunController extends AsyncNotifier<StreakRunState> {
     state = AsyncData(
       left > 0
           ? run.copyWith(secondsLeft: left)
-          : _miss(run).copyWith(secondsLeft: 0, timedOut: true),
+          : _miss(run, null).copyWith(secondsLeft: 0, timedOut: true),
     );
   }
 
-  StreakRunState _miss(StreakRunState run) => run.copyWith(
+  StreakRunState _miss(StreakRunState run, String? given) => run.copyWith(
     lives: run.lives - 1,
     combo: 0,
-    missed: [...run.missed, run.question],
+    missed: [
+      ...run.missed,
+      MissedQuestion(run.question, given: given),
+    ],
   );
 
   /// After an answer: the next question, or the results.

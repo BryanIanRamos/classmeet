@@ -14,6 +14,7 @@ import 'package:classmeet/features/play/presentation/widgets/rush_copy.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_panels.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_question_view.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_results_view.dart';
+import 'package:classmeet/features/play/presentation/widgets/your_answer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -187,6 +188,28 @@ void main() {
     final wrong = round.correctIndex == 0 ? 1 : 0;
     await _tap(tester, find.byKey(RushQuestionView.optionKey(wrong)));
     expect(find.text(RushCopy.wrong), findsOneWidget);
+    expect(
+      find.textContaining(YourAnswer.of(round.options[wrong])),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(RushCopy.answerIs(round.correctText)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a wrong typed answer shows what was typed', (tester) async {
+    await _reach(tester, _yourTurn);
+    await _tap(
+      tester,
+      find.byKey(RushChoosePanel.difficultyKey(RushDifficulty.hard)),
+    );
+    final round = _state(tester).ask!.round;
+    await tester.enterText(find.byType(EditableText), ' not it ');
+    await tester.pump();
+    await _tap(tester, find.byKey(RushQuestionView.submitKey));
+    expect(find.text(RushCopy.wrong), findsOneWidget);
+    expect(find.textContaining(YourAnswer.of('not it')), findsOneWidget);
     expect(
       find.textContaining(RushCopy.answerIs(round.correctText)),
       findsOneWidget,

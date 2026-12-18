@@ -10,6 +10,7 @@ import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
 import 'boss_fight_round.dart';
+import 'missed_answer.dart';
 import 'semester_rush_board.dart';
 import 'semester_rush_bots.dart';
 import 'semester_rush_deck.dart';
@@ -260,8 +261,9 @@ final class RushState {
   /// Where this turn's notes start in [RushMatch.log].
   final int turnStart;
 
-  /// Questions the user missed, for the review at the end.
-  final List<BossFightRound> missed;
+  /// Questions the user missed and what they answered, for the review at
+  /// the end.
+  final List<MissedRound> missed;
   final bool rewardFailed;
 
   /// Online with other people (D-36): the user's steps have clocks.
@@ -329,7 +331,7 @@ final class RushState {
     Object? pick = _keep,
     Object? card = _keep,
     int? turnStart,
-    List<BossFightRound>? missed,
+    List<MissedRound>? missed,
     bool? rewardFailed,
     Set<String>? away,
     Set<String>? left,
@@ -1191,7 +1193,18 @@ class SemesterRushController extends AsyncNotifier<RushState> {
     final right = await _wait<bool>();
     final now = _s;
     if (!right) {
-      _put(now.copyWith(missed: [...now.missed, now.ask!.round]));
+      final round = now.ask!.round;
+      final given = now.timedOut
+          ? null
+          : givenOf(round, picked: now.picked, typed: now.typed);
+      _put(
+        now.copyWith(
+          missed: [
+            ...now.missed,
+            MissedRound(round, given: given),
+          ],
+        ),
+      );
     }
     final used = ask.timeLimit - (now.secondsLeft ?? 0);
     return (right, Duration(seconds: used));

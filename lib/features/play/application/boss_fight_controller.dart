@@ -10,6 +10,7 @@ import '../../../data/repositories/repository_exception.dart';
 import '../../profile/application/profile_providers.dart';
 import 'boss_fight_adventure.dart';
 import 'boss_fight_round.dart';
+import 'missed_answer.dart';
 
 /// Where a Boss Fight adventure stands.
 enum BossFightPhase {
@@ -33,18 +34,6 @@ enum BossFightPhase {
 
   /// The player is out of hearts.
   lost,
-}
-
-/// A round answered wrong and what the player answered, so the miss card
-/// and the results can set it beside the right answer.
-final class BossFightMiss {
-  const BossFightMiss(this.round, {this.given});
-
-  final BossFightRound round;
-
-  /// The option the player tapped or the text they typed (trimmed); null
-  /// when the Hourglass ran out first.
-  final String? given;
 }
 
 /// What the last answer did, for the outcome card and the arena.
@@ -172,7 +161,7 @@ final class BossFightState {
   final int rights;
 
   /// The rounds answered wrong, in order, with what the player answered.
-  final List<BossFightMiss> missed;
+  final List<MissedRound> missed;
 
   /// Every type a round came in.
   final Set<QuestionType> modesFaced;
@@ -305,7 +294,7 @@ final class BossFightState {
     Object? picked = _keep,
     String? typed,
     int? rights,
-    List<BossFightMiss>? missed,
+    List<MissedRound>? missed,
     Set<QuestionType>? modesFaced,
     int? strikes,
     List<int>? deck,
@@ -643,7 +632,12 @@ class BossFightController extends AsyncNotifier<BossFightState> {
           enemyHearts: fight.enemyHearts + (regenerated ? 1 : 0),
           missed: [
             ...fight.missed,
-            BossFightMiss(round, given: timedOut ? null : _givenOf(fight)),
+            MissedRound(
+              round,
+              given: timedOut
+                  ? null
+                  : givenOf(round, picked: fight.picked, typed: fight.typed),
+            ),
           ],
           weakSpots: fight.weakSpots.contains(index)
               ? fight.weakSpots
@@ -659,15 +653,6 @@ class BossFightController extends AsyncNotifier<BossFightState> {
         ),
       );
     }
-  }
-
-  /// What the player answered on the round on screen: the option tapped
-  /// or the text typed, trimmed.
-  static String? _givenOf(BossFightState fight) {
-    final round = fight.round!;
-    if (round.isTyped) return fight.typed.trim();
-    final picked = fight.picked;
-    return picked == null ? null : round.options[picked];
   }
 
   /// After a hit: the next round, camp, or the end of the adventure.
