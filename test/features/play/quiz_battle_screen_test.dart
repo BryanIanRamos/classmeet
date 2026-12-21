@@ -14,7 +14,7 @@ import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_battle_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/battle_card_parts.dart';
-import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -281,10 +281,10 @@ void main() {
     await _passStop(tester);
     await _tap(tester, find.byTooltip(QuizBattleScreen.closeLabel));
     expect(find.text(QuizBattleScreen.leaveBody), findsOneWidget);
-    await _tap(tester, find.byKey(RushLeaveSheet.stayKey));
+    await _tap(tester, find.byKey(LeaveGameSheet.stayKey));
     expect(find.byType(QuizBattleScreen), findsOneWidget);
     await _tap(tester, find.byTooltip(QuizBattleScreen.closeLabel));
-    await _tap(tester, find.byKey(RushLeaveSheet.leaveKey));
+    await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
     expect(find.byType(QuizBattleScreen), findsNothing);
   });
 

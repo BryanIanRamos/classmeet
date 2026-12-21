@@ -13,6 +13,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../application/semester_rush_controller.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/rush_board.dart';
 import '../widgets/rush_copy.dart';
 import '../widgets/rush_online.dart';
@@ -95,7 +96,12 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
   Future<void> _leave() async {
     final s = ref.read(semesterRushControllerProvider(widget.setup)).value;
     if (_asksToLeave(s)) {
-      if (!await showRushLeaveSheet(context) || !mounted) return;
+      final leave = await showLeaveGameSheet(
+        context,
+        title: RushCopy.leaveTitle,
+        body: RushCopy.leaveBody,
+      );
+      if (!leave || !mounted) return;
       await _controller.leave();
       if (!mounted) return;
     }

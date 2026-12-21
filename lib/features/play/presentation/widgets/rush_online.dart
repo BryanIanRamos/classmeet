@@ -5,7 +5,6 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
-import '../../../../core/widgets/layout/app_sheet.dart';
 import '../../application/semester_rush_controller.dart';
 import 'rush_board.dart';
 import 'rush_copy.dart';
@@ -95,58 +94,5 @@ class RushAwayPanel extends StatelessWidget {
         onPressed: onBack,
       ),
     ],
-  );
-}
-
-/// "Leave the match?" with Stay and Leave: true when the user leaves.
-/// [body] says what leaving costs (Semester Rush's by default).
-Future<bool> showRushLeaveSheet(
-  BuildContext context, {
-  String body = RushCopy.leaveBody,
-}) async =>
-    await showAppSheet<bool>(
-      context,
-      builder: (_) => RushLeaveSheet(body: body),
-    ) ??
-    false;
-
-class RushLeaveSheet extends StatelessWidget {
-  const RushLeaveSheet({super.key, this.body = RushCopy.leaveBody});
-
-  final String body;
-
-  static const leaveKey = ValueKey('rush-leave-match');
-  static const stayKey = ValueKey('rush-stay');
-
-  @override
-  Widget build(BuildContext context) => AppSheet(
-    title: RushCopy.leaveTitle,
-    footer: Row(
-      children: [
-        Expanded(
-          child: AppButton(
-            key: stayKey,
-            label: RushCopy.stayLabel,
-            style: AppButtonStyle.outline,
-            tone: AppButtonTone.neutral,
-            expand: true,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: AppButton(
-            key: leaveKey,
-            label: RushCopy.leaveMatchLabel,
-            expand: true,
-            onPressed: () => Navigator.of(context).pop(true),
-          ),
-        ),
-      ],
-    ),
-    child: Text(
-      body,
-      style: AppTypography.b3.copyWith(color: context.colors.textSecondary),
-    ),
   );
 }

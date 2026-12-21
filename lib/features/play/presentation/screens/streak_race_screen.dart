@@ -22,7 +22,7 @@ import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/missed_answer.dart';
 import '../../application/streak_race_controller.dart';
 import '../../application/streak_run_controller.dart';
-import '../widgets/rush_online.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/streak_run_parts.dart';
 import 'streak_run_screen.dart';
 
@@ -48,6 +48,7 @@ class StreakRaceScreen extends ConsumerStatefulWidget {
 
   static const title = 'Streak Run race';
   static const closeLabel = 'Leave race';
+  static const leaveTitle = 'Leave the race?';
   static const leaveBody =
       "You'll be out of the race and won't get XP or study points for it.";
   static const watchingTitle = 'Out of lives';
@@ -177,8 +178,9 @@ class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen> {
   Future<void> _leave() async {
     final race = ref.read(streakRaceControllerProvider(widget.code)).value;
     if (_asksToLeave(race)) {
-      final leave = await showRushLeaveSheet(
+      final leave = await showLeaveGameSheet(
         context,
+        title: StreakRaceScreen.leaveTitle,
         body: StreakRaceScreen.leaveBody,
       );
       if (!leave || !mounted) return;

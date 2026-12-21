@@ -11,7 +11,7 @@ import 'package:classmeet/features/play/application/streak_race_controller.dart'
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_race_screen.dart';
-import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -297,11 +297,11 @@ void main() {
 
     await _tap(tester, find.byTooltip(StreakRaceScreen.closeLabel));
     expect(find.text(StreakRaceScreen.leaveBody), findsOneWidget);
-    await _tap(tester, find.byKey(RushLeaveSheet.stayKey));
+    await _tap(tester, find.byKey(LeaveGameSheet.stayKey));
     expect(find.byType(StreakRaceScreen), findsOneWidget);
 
     await _tap(tester, find.byTooltip(StreakRaceScreen.closeLabel));
-    await _tap(tester, find.byKey(RushLeaveSheet.leaveKey));
+    await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
     expect(find.byType(StreakRaceScreen), findsNothing);
     final room = await _rooms.watchRoom(code).first;
     expect(room.me?.state ?? RushSeatState.left, RushSeatState.left);

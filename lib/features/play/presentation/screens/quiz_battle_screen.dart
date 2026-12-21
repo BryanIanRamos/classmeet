@@ -27,10 +27,10 @@ import '../../application/quiz_battle_controller.dart';
 import '../../application/streak_run_controller.dart';
 import '../widgets/battle_card_parts.dart';
 import '../widgets/boss_fight_arena.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
 import '../widgets/round_prompt.dart';
-import '../widgets/rush_online.dart';
 import '../widgets/streak_run_parts.dart';
 import '../widgets/your_answer.dart';
 import 'streak_run_screen.dart';
@@ -65,6 +65,7 @@ class QuizBattleScreen extends ConsumerStatefulWidget {
 
   static const title = 'Quiz Battle';
   static const closeLabel = 'Leave battle';
+  static const leaveTitle = 'Leave the battle?';
   static const leaveBody =
       "You'll lose the battle and won't get XP or study points for it.";
   static const playAgainLabel = 'Play again';
@@ -216,8 +217,9 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
   Future<void> _leave() async {
     final b = ref.read(quizBattleControllerProvider(widget.code)).value;
     if (_asksToLeave(b)) {
-      final leave = await showRushLeaveSheet(
+      final leave = await showLeaveGameSheet(
         context,
+        title: QuizBattleScreen.leaveTitle,
         body: QuizBattleScreen.leaveBody,
       );
       if (!leave || !mounted) return;

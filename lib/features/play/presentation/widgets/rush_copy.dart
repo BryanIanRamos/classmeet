@@ -306,8 +306,6 @@ abstract final class RushCopy {
   static const leaveBody =
       "A computer plays your seat for the rest of the match. You won't get "
       'XP or study points for it.';
-  static const stayLabel = 'Stay';
-  static const leaveMatchLabel = 'Leave';
 
   static const unplayableTitle = 'Not enough questions';
   static const unplayableBody =
