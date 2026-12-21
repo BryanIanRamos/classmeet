@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../data/models/styled_text.dart';
+import 'note_styles.dart';
 
 /// One paragraph of a reviewer in Read mode (frame 87): B3 grey text whose
 /// sentences can be tapped to pick them.
@@ -23,6 +25,9 @@ import '../../../../core/theme/app_typography.dart';
 ///   it.
 /// - Tapping a sentence calls [onSentenceTap] with its range (without the
 ///   space after it).
+/// - [styles] (a written reviewer's bold, italic, colour and size, D-42)
+///   count in the section's text too; [NoteStyles] draws them. A highlight
+///   or a picked sentence keeps them.
 class ReaderParagraph extends StatefulWidget {
   const ReaderParagraph({
     super.key,
@@ -32,11 +37,13 @@ class ReaderParagraph extends StatefulWidget {
     this.highlights = const [],
     this.selected,
     this.toolbar,
+    this.styles = const [],
   });
 
   final String text;
   final int offset;
   final List<TextRange> highlights;
+  final List<StyleRun> styles;
   final TextRange? selected;
   final ValueChanged<TextRange> onSentenceTap;
 
@@ -124,6 +131,13 @@ class _ReaderParagraphState extends State<ReaderParagraph> {
   bool _highlightedAt(int index) =>
       widget.highlights.any((h) => h.start <= index && index < h.end);
 
+  TextMarks _marksAt(int index) {
+    for (final s in widget.styles) {
+      if (s.start <= index && index < s.end) return s.marks;
+    }
+    return plainMarks;
+  }
+
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
@@ -194,6 +208,11 @@ class _ReaderParagraphState extends State<ReaderParagraph> {
           ..add(h.end);
       }
     }
+    for (final s in widget.styles) {
+      edges
+        ..add(s.start)
+        ..add(s.end);
+    }
     final cuts = edges.where((e) => e >= start && e <= end).toList()..sort();
     final spans = <InlineSpan>[];
     for (var i = 0; i < cuts.length - 1; i++) {
@@ -203,12 +222,16 @@ class _ReaderParagraphState extends State<ReaderParagraph> {
       final sentence = _sentences
           .where((s) => s.start <= a && a < s.end)
           .firstOrNull;
+      final look = NoteStyles.of(_marksAt(a));
+      final highlighted = marks && _highlightedAt(a);
       spans.add(
         TextSpan(
           text: widget.text.substring(a - widget.offset, b - widget.offset),
-          style: marks && _highlightedAt(a)
-              ? const TextStyle(backgroundColor: AppColors.plume50)
-              : null,
+          style: highlighted
+              ? (look ?? const TextStyle()).copyWith(
+                  backgroundColor: AppColors.plume50,
+                )
+              : look,
           recognizer: sentence == null ? null : _recognizerFor(sentence),
         ),
       );

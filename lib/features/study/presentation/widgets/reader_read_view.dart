@@ -205,6 +205,7 @@ class _ReaderReadViewState extends State<ReaderReadView> {
           text: text,
           offset: offset,
           highlights: highlights,
+          styles: section.styles,
           selected: pick?.range,
           toolbar: ReaderSelectionToolbar(onAction: _onAction),
           onSentenceTap: (range) => _onSentenceTap(section, range),
