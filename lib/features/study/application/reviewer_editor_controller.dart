@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/material.dart';
 import '../../../data/models/reviewer_draft.dart';
 import '../../../data/models/study_class.dart';
+import '../../../data/models/styled_text.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import 'classes_providers.dart';
@@ -103,9 +104,37 @@ class ReviewerEditorController extends AsyncNotifier<ReviewerEditorState> {
     (list) => list[index] = list[index].copyWith(heading: heading),
   );
 
-  void setBody(int index, String body) => _editSections(
+  /// Block [block] of section [index]'s notes is now [notes].
+  void setNotes(int index, int block, StyledText notes) =>
+      _editSections(index, (list) {
+        final section = list[index];
+        if (block < 0 || block >= section.notes.length) return;
+        list[index] = section.copyWith(
+          notes: [...section.notes]..[block] = notes,
+        );
+      });
+
+  /// Puts [photo] in section [index] at [at] in block [block] (the end of
+  /// the notes when not given; see [ReviewerSectionDraft.withPhoto]).
+  /// False when the section is full or not there.
+  bool addPhoto(int index, ReviewerPhoto photo, {int? block, int? at}) {
+    final sections = state.value?.draft.sections;
+    if (sections == null || index < 0 || index >= sections.length) {
+      return false;
+    }
+    if (!sections[index].canAddPhoto) return false;
+    _editSections(
+      index,
+      (list) =>
+          list[index] = list[index].withPhoto(photo, block: block, at: at),
+    );
+    return true;
+  }
+
+  /// Takes photo [photo] out of section [index]; the notes around it join.
+  void removePhoto(int index, int photo) => _editSections(
     index,
-    (list) => list[index] = list[index].copyWith(body: body),
+    (list) => list[index] = list[index].withoutPhoto(photo),
   );
 
   /// Adds an empty section at the end and returns its index; null when the

@@ -16,6 +16,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/layout/status_scaffold.dart';
 import '../../../../data/models/reviewer_draft.dart';
+import '../../../../data/models/styled_text.dart';
 import '../../../create/presentation/widgets/manual_quiz_field_row.dart';
 import '../../application/add_reviewer_controller.dart';
 import '../../application/reviewer_editor_controller.dart';
@@ -102,7 +103,7 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
 final class _SectionFields {
   _SectionFields(this.id, ReviewerSectionDraft section)
     : heading = TextEditingController(text: section.heading),
-      notes = TextEditingController(text: section.body);
+      notes = TextEditingController(text: section.notes.first.text);
 
   final int id;
   final TextEditingController heading;
@@ -279,7 +280,7 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
               index: i,
               fields: fields,
               onHeading: (text) => _controller.setHeading(i, text),
-              onNotes: (text) => _controller.setBody(i, text),
+              onNotes: (text) => _controller.setNotes(i, 0, StyledText(text)),
               onMore: () => _more(i),
             ),
           AppButton(

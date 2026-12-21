@@ -5,6 +5,7 @@ import 'package:classmeet/data/fakes/samples/classroom_samples.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/models/reviewer_draft.dart';
+import 'package:classmeet/data/models/styled_text.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -217,8 +218,14 @@ void main() {
       title: ' Computer Basics ',
       classId: 'ite13',
       sections: [
-        ReviewerSectionDraft(heading: 'Input', body: 'Keyboard.\n\nMouse.'),
-        ReviewerSectionDraft(heading: 'Output', body: 'Monitor.'),
+        ReviewerSectionDraft(
+          heading: 'Input',
+          notes: [StyledText('Keyboard.\n\nMouse.')],
+        ),
+        ReviewerSectionDraft(
+          heading: 'Output',
+          notes: [StyledText('Monitor.')],
+        ),
       ],
     );
 
@@ -283,7 +290,10 @@ void main() {
         draft.copyWith(
           title: 'Computer Basics 2',
           sections: [
-            const ReviewerSectionDraft(heading: 'Input', body: 'Scanners.'),
+            const ReviewerSectionDraft(
+              heading: 'Input',
+              notes: [StyledText('Scanners.')],
+            ),
             draft.sections.last,
           ],
         ),

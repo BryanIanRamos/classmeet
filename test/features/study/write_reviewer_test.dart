@@ -6,6 +6,7 @@ import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/reviewer_draft.dart';
+import 'package:classmeet/data/models/styled_text.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/material_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -96,7 +97,9 @@ void main() {
       const draft = ReviewerDraft(
         title: 'T',
         classId: 'ite13',
-        sections: [ReviewerSectionDraft(body: 'x')],
+        sections: [
+          ReviewerSectionDraft(notes: [StyledText('x')]),
+        ],
       );
       const state = ReviewerEditorState(draft: draft);
       expect(state.canSave, isTrue);

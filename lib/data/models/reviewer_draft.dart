@@ -1,37 +1,129 @@
 import 'reader.dart';
+import 'styled_text.dart';
 
-/// A section of a reviewer the student writes (D-41): a [heading] and its
-/// [body], where blank lines split the paragraphs.
+/// A photo the student adds to a reviewer section (D-42): the picked file
+/// on this device, or an `assets/` path for the samples.
+final class ReviewerPhoto {
+  const ReviewerPhoto(this.path);
+
+  final String path;
+}
+
+/// A section of a reviewer the student writes (D-41): a [heading], then its
+/// notes, which may be styled and hold photos (D-42).
+///
+/// The notes are [notes] blocks with a photo between each two:
+/// `notes[0]`, `photos[0]`, `notes[1]`, …, the last block after the last
+/// photo, so there is always one more block than photos (a block may be
+/// empty). In each block blank lines split the paragraphs.
 final class ReviewerSectionDraft {
-  const ReviewerSectionDraft({this.heading = '', this.body = ''});
+  const ReviewerSectionDraft({
+    this.heading = '',
+    this.notes = const [StyledText()],
+    this.photos = const [],
+  });
 
-  /// The section as the reader serves it, back in the editor.
-  factory ReviewerSectionDraft.fromSection(ReaderSection section) =>
-      ReviewerSectionDraft(
-        heading: section.title,
-        body: section.paragraphs.join(ReaderSection.paragraphBreak),
-      );
+  /// The section as the reader serves it, back in the editor: its
+  /// paragraphs as blocks around the photos, with their styles.
+  factory ReviewerSectionDraft.fromSection(ReaderSection section) {
+    final text = section.styledText;
+    final paragraphs = section.paragraphs;
+    final starts = <int>[];
+    var offset = 0;
+    for (final p in paragraphs) {
+      starts.add(offset);
+      offset += p.length + ReaderSection.paragraphBreak.length;
+    }
+    // The block of the paragraphs from [from] up to [to].
+    StyledText block(int from, int to) => from >= to
+        ? const StyledText()
+        : text.slice(starts[from], starts[to - 1] + paragraphs[to - 1].length);
+    final photos = [...section.photos]
+      ..sort((a, b) => a.after.compareTo(b.after));
+    final notes = <StyledText>[];
+    var from = 0;
+    for (final photo in photos) {
+      final to = photo.after.clamp(from, paragraphs.length);
+      notes.add(block(from, to));
+      from = to;
+    }
+    notes.add(block(from, paragraphs.length));
+    return ReviewerSectionDraft(
+      heading: section.title,
+      notes: notes,
+      photos: [for (final p in photos) ReviewerPhoto(p.path)],
+    );
+  }
 
   final String heading;
-  final String body;
+  final List<StyledText> notes;
+  final List<ReviewerPhoto> photos;
 
-  static final _paragraphBreak = RegExp(r'\n\s*\n');
+  /// The most photos a section holds.
+  static const maxPhotos = 10;
 
-  /// The body's paragraphs: split at blank lines, trimmed, empty ones left
-  /// out. Single line breaks stay inside a paragraph.
-  List<String> get paragraphs => [
-    for (final part in body.split(_paragraphBreak))
-      if (part.trim().isNotEmpty) part.trim(),
+  /// The notes as plain text, the blocks a blank line apart.
+  String get body => StyledText.join(
+    notes.where((n) => !n.isBlank),
+    ReaderSection.paragraphBreak,
+  ).text;
+
+  /// The paragraphs of every block, in order, with their styles.
+  List<StyledText> get styledParagraphs => [
+    for (final n in notes) ...n.paragraphs,
   ];
 
-  /// Nothing written in it.
-  bool get isBlank => heading.trim().isEmpty && body.trim().isEmpty;
+  /// The paragraphs as plain text.
+  List<String> get paragraphs => [for (final p in styledParagraphs) p.text];
 
-  ReviewerSectionDraft copyWith({String? heading, String? body}) =>
-      ReviewerSectionDraft(
-        heading: heading ?? this.heading,
-        body: body ?? this.body,
-      );
+  /// Nothing written in it and no photo.
+  bool get isBlank =>
+      heading.trim().isEmpty && photos.isEmpty && notes.every((n) => n.isBlank);
+
+  /// Another photo fits ([maxPhotos]).
+  bool get canAddPhoto => photos.length < maxPhotos;
+
+  /// The section with [photo] at [at] in block [block] (the end of the last
+  /// block when not given): the block is cut there, the photo goes between
+  /// its two halves and the white space at the cut is dropped.
+  ReviewerSectionDraft withPhoto(ReviewerPhoto photo, {int? block, int? at}) {
+    final index = (block ?? notes.length - 1).clamp(0, notes.length - 1);
+    final cut = notes[index];
+    final offset = (at ?? cut.length).clamp(0, cut.length);
+    return copyWith(
+      notes: [
+        ...notes.take(index),
+        cut.slice(0, offset).trimRight(),
+        cut.slice(offset).trimLeft(),
+        ...notes.skip(index + 1),
+      ],
+      photos: [...photos.take(index), photo, ...photos.skip(index)],
+    );
+  }
+
+  /// The section without photo [index]: the blocks before and after it
+  /// become one, a blank line apart.
+  ReviewerSectionDraft withoutPhoto(int index) {
+    if (index < 0 || index >= photos.length) return this;
+    final joined = StyledText.join(
+      [notes[index], notes[index + 1]].where((n) => !n.isBlank),
+      ReaderSection.paragraphBreak,
+    );
+    return copyWith(
+      notes: [...notes.take(index), joined, ...notes.skip(index + 2)],
+      photos: [...photos.take(index), ...photos.skip(index + 1)],
+    );
+  }
+
+  ReviewerSectionDraft copyWith({
+    String? heading,
+    List<StyledText>? notes,
+    List<ReviewerPhoto>? photos,
+  }) => ReviewerSectionDraft(
+    heading: heading ?? this.heading,
+    notes: notes ?? this.notes,
+    photos: photos ?? this.photos,
+  );
 }
 
 /// A reviewer as the student writes it (D-41): a [title], the class it is
@@ -67,19 +159,40 @@ final class ReviewerDraft {
 
   /// The kept sections as the reader serves them for [materialId]:
   /// numbered from 1, ids "materialId-s1", …, a missing heading
-  /// [defaultHeadingOf] its number.
+  /// [defaultHeadingOf] its number. Each photo sits after the paragraphs
+  /// of the blocks before it; the styles count in the section's text.
   List<ReaderSection> toSections(String materialId) => [
-    for (final (i, s) in filledSections.indexed)
-      ReaderSection(
-        id: '$materialId-s${i + 1}',
-        materialId: materialId,
-        number: '${i + 1}',
-        title: s.heading.trim().isEmpty
-            ? defaultHeadingOf(i + 1)
-            : s.heading.trim(),
-        paragraphs: s.paragraphs,
-      ),
+    for (final (i, s) in filledSections.indexed) _toSection(materialId, i, s),
   ];
+
+  static ReaderSection _toSection(
+    String materialId,
+    int index,
+    ReviewerSectionDraft section,
+  ) {
+    final paragraphs = <StyledText>[];
+    final photos = <ReaderPhoto>[];
+    for (final (b, block) in section.notes.indexed) {
+      paragraphs.addAll(block.paragraphs);
+      if (b < section.photos.length) {
+        photos.add(
+          ReaderPhoto(path: section.photos[b].path, after: paragraphs.length),
+        );
+      }
+    }
+    final text = StyledText.join(paragraphs, ReaderSection.paragraphBreak);
+    return ReaderSection(
+      id: '$materialId-s${index + 1}',
+      materialId: materialId,
+      number: '${index + 1}',
+      title: section.heading.trim().isEmpty
+          ? defaultHeadingOf(index + 1)
+          : section.heading.trim(),
+      paragraphs: [for (final p in paragraphs) p.text],
+      styles: text.runs,
+      photos: photos,
+    );
+  }
 
   ReviewerDraft copyWith({
     String? title,

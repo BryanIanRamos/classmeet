@@ -1,13 +1,23 @@
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/models/reviewer_draft.dart';
+import 'package:classmeet/data/models/styled_text.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+const TextMarks bold = (
+  bold: true,
+  italic: false,
+  tint: TextTint.plain,
+  size: TextSize.normal,
+);
 
 void main() {
   group('ReviewerSectionDraft', () {
     test('blank lines split paragraphs; single breaks stay', () {
       const section = ReviewerSectionDraft(
         heading: 'Input',
-        body: '  Keyboard\nand mouse.  \n\n \n\nThey send data in.\n\n',
+        notes: [
+          StyledText('  Keyboard\nand mouse.  \n\n \n\nThey send data in.\n\n'),
+        ],
       );
       expect(section.paragraphs, [
         'Keyboard\nand mouse.',
@@ -17,9 +27,15 @@ void main() {
     });
 
     test('blank until a heading or text is written', () {
-      expect(const ReviewerSectionDraft(body: ' \n ').isBlank, isTrue);
+      expect(
+        const ReviewerSectionDraft(notes: [StyledText(' \n ')]).isBlank,
+        isTrue,
+      );
       expect(const ReviewerSectionDraft(heading: 'H').isBlank, isFalse);
-      expect(const ReviewerSectionDraft(body: 'x').isBlank, isFalse);
+      expect(
+        const ReviewerSectionDraft(notes: [StyledText('x')]).isBlank,
+        isFalse,
+      );
     });
 
     test('fromSection joins the paragraphs back', () {
@@ -34,6 +50,89 @@ void main() {
       expect(draft.heading, 'Output');
       expect(draft.body, 'Monitors.\n\nSpeakers.');
       expect(draft.paragraphs, section.paragraphs);
+      expect(draft.photos, isEmpty);
+    });
+
+    test('blank until a heading, text or photo is in it', () {
+      expect(
+        const ReviewerSectionDraft(
+          notes: [StyledText(), StyledText()],
+          photos: [ReviewerPhoto('a.jpg')],
+        ).isBlank,
+        isFalse,
+      );
+    });
+
+    group('photos (D-42)', () {
+      const section = ReviewerSectionDraft(
+        notes: [
+          StyledText('One.\n\nTwo.', [
+            StyleRun(start: 6, end: 10, marks: bold),
+          ]),
+        ],
+      );
+
+      test('a photo cuts the block at the cursor', () {
+        final s = section.withPhoto(const ReviewerPhoto('a.jpg'), at: 5);
+        expect([for (final n in s.notes) n.text], ['One.', 'Two.']);
+        expect(s.notes[1].runs.single.start, 0);
+        expect(s.notes[1].runs.single.end, 4);
+        expect([for (final p in s.photos) p.path], ['a.jpg']);
+        expect(s.paragraphs, ['One.', 'Two.']);
+      });
+
+      test('without a place it goes after the notes', () {
+        final s = section
+            .withPhoto(const ReviewerPhoto('a.jpg'))
+            .withPhoto(const ReviewerPhoto('b.jpg'));
+        expect([for (final n in s.notes) n.text], ['One.\n\nTwo.', '', '']);
+        expect([for (final p in s.photos) p.path], ['a.jpg', 'b.jpg']);
+      });
+
+      test('removing a photo joins the notes around it', () {
+        final s = section
+            .withPhoto(const ReviewerPhoto('a.jpg'), at: 5)
+            .withoutPhoto(0);
+        expect([for (final n in s.notes) n.text], ['One.\n\nTwo.']);
+        expect(s.notes.single.runs.single.start, 6);
+        expect(s.photos, isEmpty);
+        expect(identical(s.withoutPhoto(3), s), isTrue);
+      });
+
+      test('a section holds up to ${ReviewerSectionDraft.maxPhotos}', () {
+        var s = section;
+        for (var i = 0; i < ReviewerSectionDraft.maxPhotos; i++) {
+          expect(s.canAddPhoto, isTrue);
+          s = s.withPhoto(ReviewerPhoto('$i.jpg'));
+        }
+        expect(s.canAddPhoto, isFalse);
+      });
+
+      test('toSections places photos and styles; fromSection reads them', () {
+        final draft = ReviewerDraft(
+          title: 'T',
+          classId: 'c',
+          sections: [
+            section
+                .withPhoto(const ReviewerPhoto('a.jpg'), at: 5)
+                .withPhoto(const ReviewerPhoto('b.jpg')),
+          ],
+        );
+        final read = draft.toSections('m').single;
+        expect(read.paragraphs, ['One.', 'Two.']);
+        expect(
+          [for (final p in read.photos) (p.path, p.after)],
+          [('a.jpg', 1), ('b.jpg', 2)],
+        );
+        expect(
+          [for (final r in read.styles) (r.start, r.end, r.marks)],
+          [(6, 10, bold)],
+        );
+        final back = ReviewerSectionDraft.fromSection(read);
+        expect([for (final n in back.notes) n.text], ['One.', 'Two.', '']);
+        expect([for (final p in back.photos) p.path], ['a.jpg', 'b.jpg']);
+        expect(back.notes[1].runs.single.marks, bold);
+      });
     });
   });
 
@@ -42,9 +141,12 @@ void main() {
       title: ' Computer Basics ',
       classId: 'ite13',
       sections: [
-        ReviewerSectionDraft(heading: ' Input ', body: 'Keyboard.\n\nMouse.'),
+        ReviewerSectionDraft(
+          heading: ' Input ',
+          notes: [StyledText('Keyboard.\n\nMouse.')],
+        ),
         ReviewerSectionDraft(),
-        ReviewerSectionDraft(body: 'The CPU runs instructions.'),
+        ReviewerSectionDraft(notes: [StyledText('The CPU runs instructions.')]),
       ],
     );
 
@@ -60,7 +162,9 @@ void main() {
       expect(
         const ReviewerDraft(
           title: 'T',
-          sections: [ReviewerSectionDraft(body: 'x')],
+          sections: [
+            ReviewerSectionDraft(notes: [StyledText('x')]),
+          ],
         ).isComplete,
         isFalse,
         reason: 'no class',
