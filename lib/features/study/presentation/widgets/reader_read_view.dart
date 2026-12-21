@@ -10,6 +10,7 @@ import '../../../../data/models/reader.dart';
 import '../../application/reader_controller.dart';
 import 'reader_paragraph.dart';
 import 'reader_selection_toolbar.dart';
+import 'reviewer_photo.dart';
 
 /// A sentence the student picked in Read mode.
 typedef ReaderPick = ({String sectionId, TextRange range, String text});
@@ -23,6 +24,9 @@ typedef ReaderPick = ({String sectionId, TextRange range, String text});
 /// anywhere off the text, lets it go. A toolbar action also lets it go.
 /// Highlighted text has a Plume-50 background (the band of frame 87); a
 /// highlight that could not be saved shows a notice above the text.
+///
+/// A written reviewer's photos (D-42) sit between the paragraphs where the
+/// student put them, 8 apart like paragraphs; a tap opens one full screen.
 ///
 /// Sizes (spec 87): the line and the text are 12 in from the page's content
 /// edge, 12 above and below "Section N of M", 12 between sections, 4 under a
@@ -54,6 +58,13 @@ class ReaderReadView extends StatefulWidget {
 
   /// Space between two paragraphs.
   static const paragraphGap = AppSpacing.xs;
+
+  /// "Photo 1 of section 2", read by screen readers.
+  static String photoLabelOf(int photo, String section) =>
+      'Photo $photo of section $section';
+
+  static ValueKey<String> photoKeyOf(String sectionId, int photo) =>
+      ValueKey('reader-photo-$sectionId-$photo');
 
   @override
   State<ReaderReadView> createState() => _ReaderReadViewState();
@@ -195,9 +206,34 @@ class _ReaderReadViewState extends State<ReaderReadView> {
     final pick = _pick?.sectionId == section.id ? _pick : null;
     var offset = 0;
     final paragraphs = <Widget>[];
+    var photo = 0;
+    void addPhotos(int upTo) {
+      while (photo < section.photos.length &&
+          (section.photos[photo].after <= upTo ||
+              upTo >= section.paragraphs.length)) {
+        final path = section.photos[photo].path;
+        if (paragraphs.isNotEmpty) {
+          paragraphs.add(const SizedBox(height: ReaderReadView.paragraphGap));
+        }
+        paragraphs.add(
+          ReviewerPhotoImage(
+            key: ReaderReadView.photoKeyOf(section.id, photo),
+            path: path,
+            semanticLabel: ReaderReadView.photoLabelOf(
+              photo + 1,
+              section.number,
+            ),
+            onTap: () => showReviewerPhoto(context, path),
+          ),
+        );
+        photo++;
+      }
+    }
+
     for (var i = 0; i < section.paragraphs.length; i++) {
+      addPhotos(i);
       final text = section.paragraphs[i];
-      if (i > 0) {
+      if (paragraphs.isNotEmpty) {
         paragraphs.add(const SizedBox(height: ReaderReadView.paragraphGap));
       }
       paragraphs.add(
@@ -213,6 +249,7 @@ class _ReaderReadViewState extends State<ReaderReadView> {
       );
       offset += text.length + ReaderSection.paragraphBreak.length;
     }
+    addPhotos(section.paragraphs.length);
     return Column(
       key: _keyFor(section.id),
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -15,6 +15,7 @@ import 'package:classmeet/features/study/presentation/screens/reader_screen.dart
 import 'package:classmeet/features/study/presentation/screens/write_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_save_to.dart';
 import 'package:classmeet/features/study/presentation/widgets/note_format_bar.dart';
+import 'package:classmeet/features/study/presentation/widgets/reader_read_view.dart';
 import 'package:classmeet/features/study/presentation/widgets/reviewer_photo.dart';
 import 'package:classmeet/features/study/presentation/widgets/reviewer_section_actions_sheet.dart';
 import 'package:flutter/material.dart';
@@ -394,6 +395,33 @@ void main() {
       expect(find.byKey(WriteReviewerScreen.photoKeyOf(0, 1)), findsNothing);
       expect(notesOf(tester).text, 'One.\n\nTwo.');
       expect(firstSection(tester).photos, hasLength(1));
+    });
+
+    testWidgets('the reader shows the photo where it was put; Edit keeps '
+        'it', (tester) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await _enter(tester, WriteReviewerScreen.titleKey, 'Computer Basics');
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'One.\n\nTwo.');
+      notesOf(tester).selection = const TextSelection.collapsed(offset: 5);
+      await tester.pump();
+      await addPhoto(tester);
+      await _tap(tester, find.text('Save reviewer'));
+
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      final photo = find.byKey(ReaderReadView.photoKeyOf('written-1-s1', 0));
+      expect(photo, findsOneWidget);
+      expect(
+        find.bySemanticsLabel(ReaderReadView.photoLabelOf(1, '1')),
+        findsOneWidget,
+      );
+      final top = tester.getRect(photo);
+      expect(tester.getRect(find.text('One.')).bottom, lessThan(top.top));
+      expect(tester.getRect(find.text('Two.')).top, greaterThan(top.bottom));
+
+      await _tap(tester, find.byKey(ReaderScreen.editKey));
+      expect(find.byKey(WriteReviewerScreen.photoKeyOf(0, 0)), findsOneWidget);
+      expect(notesOf(tester).text, 'One.');
+      expect(notesOf(tester, 1).text, 'Two.');
     });
 
     testWidgets('a photo opens full screen; x closes it', (tester) async {
