@@ -21,6 +21,7 @@ import 'package:classmeet/features/play/presentation/widgets/boss_fight_arena.da
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_fighters.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_map.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_spell_bar.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -385,9 +386,42 @@ void main() {
       );
     });
 
-    testWidgets('the close button leaves the fight', (tester) async {
-      await _start(tester);
+    testWidgets('on the map the close button leaves at once', (tester) async {
+      await _open(tester);
       await tester.tap(find.byTooltip(BossFightScreen.closeLabel));
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('in a fight the close button asks first', (tester) async {
+      await _start(tester);
+      await _answer(tester, right: true);
+      final before = _fight(tester);
+      await tester.tap(find.byTooltip(BossFightScreen.closeLabel));
+      await tester.pumpAndSettle();
+      expect(find.text(BossFightScreen.leaveTitle), findsOneWidget);
+      expect(find.text(BossFightScreen.leaveBody), findsOneWidget);
+
+      await tester.tap(find.byKey(LeaveGameSheet.stayKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(_fight(tester).phase, before.phase);
+      expect(location(tester), _route);
+
+      await tester.tap(find.byTooltip(BossFightScreen.closeLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('Back asks too', (tester) async {
+      await _start(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
+      await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.home);
     });
@@ -595,6 +629,13 @@ void main() {
       await tester.pump();
       expect(_fight(tester).secondsLeft, BossFightRules.hourglassSeconds);
       await tester.pump(const Duration(seconds: 1));
+      expect(_fight(tester).secondsLeft, BossFightRules.hourglassSeconds - 1);
+
+      // It waits while "Leave the fight?" is open.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
       expect(_fight(tester).secondsLeft, BossFightRules.hourglassSeconds - 1);
       // Leave, so the clock stops with the screen.
       await tester.pumpWidget(const SizedBox.shrink());

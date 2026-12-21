@@ -28,6 +28,7 @@ import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
 import '../widgets/boss_fight_spell_bar.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
@@ -48,6 +49,10 @@ import '../widgets/your_answer.dart';
 /// moves on. An enemy down before the boss leads to camp: a heart back,
 /// then learn a spell or rest. The results follow the boss's fall or the
 /// player's: the tallies and the missed questions, "Fight again" and "Done".
+///
+/// Once the adventure has started, the close button or Back asks "Leave the
+/// fight?" first (the Hourglass waits meanwhile): leaving ends it without
+/// its XP and study points. The map and the results leave at once.
 class BossFightScreen extends ConsumerStatefulWidget {
   const BossFightScreen({
     super.key,
@@ -62,6 +67,10 @@ class BossFightScreen extends ConsumerStatefulWidget {
 
   static const title = 'Boss Fight';
   static const closeLabel = 'Leave fight';
+  static const leaveTitle = 'Leave the fight?';
+  static const leaveBody =
+      "Your adventure ends here, and you won't get XP or study points for "
+      'it.';
 
   // The map.
   static const mapTitle = 'Your adventure';
@@ -265,6 +274,9 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   /// Ticks the Hourglass; the controller ignores it on other rounds.
   Timer? _clock;
 
+  /// "Leave the fight?" is open: the Hourglass waits.
+  bool _asking = false;
+
   BossFightController get _controller =>
       ref.read(bossFightControllerProvider(_args).notifier);
 
@@ -273,7 +285,7 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     super.initState();
     if (ref.read(bossFightClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        _controller.tick();
+        if (!_asking) _controller.tick();
       });
     }
   }
@@ -290,6 +302,35 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     } else {
       context.go(Routes.play);
     }
+  }
+
+  /// An adventure under way (in a fight or at camp) asks before it is left.
+  bool _asksToLeave(BossFightState? fight) =>
+      fight != null &&
+      !fight.isEmpty &&
+      switch (fight.phase) {
+        BossFightPhase.ready ||
+        BossFightPhase.won ||
+        BossFightPhase.lost => false,
+        BossFightPhase.camp ||
+        BossFightPhase.answering ||
+        BossFightPhase.playerHit ||
+        BossFightPhase.enemyHit => true,
+      };
+
+  Future<void> _leave() async {
+    if (_asking) return;
+    if (_asksToLeave(ref.read(bossFightControllerProvider(_args)).value)) {
+      _asking = true;
+      final leave = await showLeaveGameSheet(
+        context,
+        title: BossFightScreen.leaveTitle,
+        body: BossFightScreen.leaveBody,
+      );
+      _asking = false;
+      if (!leave || !mounted) return;
+    }
+    _close();
   }
 
   @override
@@ -341,40 +382,46 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
       body = const Center(child: AppLoader());
     }
 
-    return Scaffold(
-      backgroundColor: colors.surfaceWhite,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _close,
-                    tooltip: BossFightScreen.closeLabel,
-                    icon: Icon(AppIcons.x, color: colors.textSecondary),
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        BossFightScreen.title,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.s1.copyWith(
-                          color: colors.textPrimary,
+    return PopScope(
+      canPop: !_asksToLeave(fight),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        backgroundColor: colors.surfaceWhite,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => unawaited(_leave()),
+                      tooltip: BossFightScreen.closeLabel,
+                      icon: Icon(AppIcons.x, color: colors.textSecondary),
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          BossFightScreen.title,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.s1.copyWith(
+                            color: colors.textPrimary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  // Balances the close button, so the title stays centred.
-                  const SizedBox(width: kMinInteractiveDimension),
-                ],
+                    // Balances the close button, so the title stays centred.
+                    const SizedBox(width: kMinInteractiveDimension),
+                  ],
+                ),
               ),
-            ),
-            Expanded(child: body),
-          ],
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );
