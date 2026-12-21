@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -35,8 +36,15 @@ import '../widgets/manual_quiz_field_row.dart';
 /// (INC-48); the list is D-41's (INC-113). "Preview quiz" (→ CP2) over
 /// "Save draft" ("Save changes" when editing) are pinned at the bottom.
 ///
-/// Both buttons wait for a title and only playable questions; a line under
-/// the list says so. Saving opens "Quiz saved" (CP3), as the prototype
+/// Both need a title and only playable questions; a line under the list
+/// says so. Missing fields (INC-116): both buttons can always be tapped
+/// (not while a save runs); with something missing they do nothing but
+/// mark it: the title row gets an Ember border and [titleMissing] under it,
+/// no questions puts [questionsMissing] under "No questions yet", each
+/// unfinished question's tile turns Ember ([ManualQuestionTile.marked]),
+/// and the line under the list turns Ember; the page scrolls to the first
+/// (the cursor goes in the title). Marks go as things are filled. Saving
+/// opens "Quiz saved" (CP3), as the prototype
 /// links it (INC-79); a failed save shows a notice over the fields. Back
 /// returns to where the editor was opened, dropping what was written. An
 /// edited quiz loads under a loader; a failed load (or a quiz not written
@@ -74,6 +82,9 @@ class ManualQuizEditorScreen extends ConsumerStatefulWidget {
       'Give the quiz a title and finish every question to preview or save '
       'it.';
 
+  static const titleMissing = 'Add a title for your quiz.';
+  static const questionsMissing = 'Add at least one question.';
+
   /// Under the list when it is full.
   static const fullNote =
       'A quiz holds up to ${ManualQuizDraft.maxQuestions} questions.';
@@ -94,12 +105,20 @@ class _ManualQuizEditorScreenState
   /// Set once the quiz is loaded (at once for a new quiz).
   TextEditingController? _title;
 
+  final _titleFocus = FocusNode();
+
+  /// Where the page scrolls to for each missing thing.
+  final _titleAnchor = GlobalKey();
+  final _questionsAnchor = GlobalKey();
+  final _unfinishedAnchor = GlobalKey();
+
   ManualQuizController get _controller =>
       ref.read(manualQuizControllerProvider(widget.quizId).notifier);
 
   @override
   void dispose() {
     _title?.dispose();
+    _titleFocus.dispose();
     super.dispose();
   }
 
@@ -147,14 +166,48 @@ class _ManualQuizEditorScreenState
 
   void _preview() {
     FocusScope.of(context).unfocus();
+    if (_controller.markMissing()) {
+      unawaited(_showMissing());
+      return;
+    }
     unawaited(context.push<void>(Routes.manualQuizPreviewOf(widget.quizId)));
   }
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
     final quiz = await _controller.save();
-    if (quiz == null || !mounted) return;
+    if (!mounted) return;
+    if (quiz == null) return _showMissing();
     context.go(Routes.manualQuizSaved(quiz.id));
+  }
+
+  /// Scrolls to the first thing found missing; a missing title gets the
+  /// cursor.
+  Future<void> _showMissing() async {
+    final missing = ref
+        .read(manualQuizControllerProvider(widget.quizId))
+        .value
+        ?.missing;
+    if (missing == null || missing.isEmpty) return;
+    // The marks are drawn first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final first = missing.first;
+    final target = switch (first) {
+      ManualQuizDraftField.title => _titleAnchor,
+      ManualQuizDraftField.questions => _questionsAnchor,
+      ManualQuizDraftField.unfinished => _unfinishedAnchor,
+    }.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(
+        target,
+        alignment: 0.1,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+    if (mounted && first == ManualQuizDraftField.title) {
+      _titleFocus.requestFocus();
+    }
   }
 
   @override
@@ -188,8 +241,11 @@ class _ManualQuizEditorScreenState
       );
     }
     final title = _title ??= TextEditingController(text: state.title);
-    final canSave = state.canSave;
     final questions = state.questions;
+    final missing = state.missing;
+    final firstUnfinished = missing.contains(ManualQuizDraftField.unfinished)
+        ? questions.indexWhere((q) => !q.isComplete)
+        : -1;
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       body: StatusScaffold(
@@ -197,9 +253,9 @@ class _ManualQuizEditorScreenState
         onBack: _back,
         card: card,
         primaryLabel: ManualQuizEditorScreen.previewLabel,
-        onPrimary: canSave ? _preview : null,
+        onPrimary: state.saving ? null : _preview,
         secondaryLabel: saveLabel,
-        onSecondary: canSave ? _save : null,
+        onSecondary: state.saving ? null : _save,
         children: [
           if (state.saveFailed)
             const AppAlert(
@@ -207,27 +263,49 @@ class _ManualQuizEditorScreenState
               title: ManualQuizEditorScreen.saveFailedTitle,
               message: ManualQuizEditorScreen.saveFailedMessage,
             ),
-          ManualQuizFieldRow(
-            key: const ValueKey('manual-title'),
-            label: ManualQuizEditorScreen.titleLabel,
-            hint: ManualQuizEditorScreen.titleHint,
-            controller: title,
-            onChanged: _controller.setTitle,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
+          KeyedSubtree(
+            key: _titleAnchor,
+            child: ManualQuizFieldRow(
+              key: const ValueKey('manual-title'),
+              label: ManualQuizEditorScreen.titleLabel,
+              hint: ManualQuizEditorScreen.titleHint,
+              controller: title,
+              focusNode: _titleFocus,
+              onChanged: _controller.setTitle,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              errorText: missing.contains(ManualQuizDraftField.title)
+                  ? ManualQuizEditorScreen.titleMissing
+                  : null,
+            ),
           ),
           if (questions.isEmpty)
-            const EmptyState(
-              title: ManualQuizEditorScreen.noQuestionsTitle,
-              message: ManualQuizEditorScreen.noQuestionsMessage,
+            Column(
+              key: _questionsAnchor,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const EmptyState(
+                  title: ManualQuizEditorScreen.noQuestionsTitle,
+                  message: ManualQuizEditorScreen.noQuestionsMessage,
+                ),
+                if (missing.contains(ManualQuizDraftField.questions))
+                  const _Note(
+                    ManualQuizEditorScreen.questionsMissing,
+                    warning: true,
+                  ),
+              ],
             ),
           for (final (i, question) in questions.indexed)
-            ManualQuestionTile(
-              key: ValueKey('manual-question-$i'),
-              number: i + 1,
-              question: question,
-              onTap: () => _openQuestion(i),
-              onMore: () => _more(i, questions.length),
+            KeyedSubtree(
+              key: i == firstUnfinished ? _unfinishedAnchor : null,
+              child: ManualQuestionTile(
+                key: ValueKey('manual-question-$i'),
+                number: i + 1,
+                question: question,
+                onTap: () => _openQuestion(i),
+                onMore: () => _more(i, questions.length),
+                marked: firstUnfinished >= 0 && !question.isComplete,
+              ),
             ),
           AppButton(
             key: ManualQuizEditorScreen.addQuestionKey,
@@ -241,22 +319,29 @@ class _ManualQuizEditorScreenState
           if (!state.canAddQuestion)
             const _Note(ManualQuizEditorScreen.fullNote)
           else if (questions.isNotEmpty && !state.draft.isComplete)
-            const _Note(ManualQuizEditorScreen.unfinishedNote),
+            _Note(
+              ManualQuizEditorScreen.unfinishedNote,
+              warning: state.showMissing,
+            ),
         ],
       ),
     );
   }
 }
 
+/// A C1 line under the list: Grey-400, or Ember-700 as a [warning].
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {this.warning = false});
 
   final String text;
+  final bool warning;
 
   @override
   Widget build(BuildContext context) => Text(
     text,
     textAlign: TextAlign.center,
-    style: AppTypography.c1.copyWith(color: context.colors.textGrey),
+    style: AppTypography.c1.copyWith(
+      color: warning ? AppColors.ember700 : context.colors.textGrey,
+    ),
   );
 }

@@ -285,6 +285,17 @@ void main() {
       expect(ManualQuizDraft.maxQuestions, 50);
     });
 
+    test('missing lists what is still needed, in page order', () {
+      expect(draft.missing, isEmpty);
+      expect(const ManualQuizDraft().missing, [
+        ManualQuizDraftField.title,
+        ManualQuizDraftField.questions,
+      ]);
+      expect(draft.copyWith(questions: [q1, const ManualQuestion()]).missing, [
+        ManualQuizDraftField.unfinished,
+      ]);
+    });
+
     test('types and stored questions follow the order', () {
       expect(draft.types, {
         QuestionType.multipleChoice,

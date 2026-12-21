@@ -95,4 +95,17 @@ void main() {
       overrides: overrides(complete: true),
     );
   });
+
+  testWidgets('manual-builder/07_editor_missing', (tester) async {
+    await renderScreen(
+      tester,
+      'manual-builder/07_editor_missing',
+      const ManualQuizEditorScreen(),
+      overrides: overrides(),
+      prepare: (tester) async {
+        await tester.tap(find.text('Save draft'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }

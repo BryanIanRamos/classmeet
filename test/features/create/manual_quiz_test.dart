@@ -1,5 +1,6 @@
 import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_info_row.dart';
 import 'package:classmeet/core/widgets/display/app_status_card.dart';
@@ -178,7 +179,7 @@ void main() {
 
   group('CP1 editor', () {
     testWidgets('the copy, the title field, no questions yet, both buttons '
-        'waiting', (tester) async {
+        'ready', (tester) async {
       await pumpHome(tester, location: Routes.manualQuiz);
       expect(find.byType(ManualQuizEditorScreen), findsOneWidget);
       for (final text in [
@@ -198,9 +199,42 @@ void main() {
       }
       final card = tester.widget<AppStatusCard>(find.byType(AppStatusCard));
       expect((card.tone, card.icon), (AppStatusTone.sage, AppIcons.penLine));
-      expect(_button(tester, 'Preview quiz').onPressed, isNull);
-      expect(_button(tester, 'Save draft').onPressed, isNull);
+      // They say what is missing when tapped (INC-116).
+      expect(_button(tester, 'Preview quiz').onPressed, isNotNull);
+      expect(_button(tester, 'Save draft').onPressed, isNotNull);
       expect(find.text(ManualQuizEditorScreen.unfinishedNote), findsNothing);
+      expect(find.text(ManualQuizEditorScreen.titleMissing), findsNothing);
+    });
+
+    testWidgets('Preview or Save with things missing marks them and goes to '
+        'the first (INC-116)', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _tap(tester, 'Preview quiz');
+      expect(location(tester), Routes.manualQuiz);
+      expect(find.text(ManualQuizEditorScreen.titleMissing), findsOneWidget);
+      expect(
+        find.text(ManualQuizEditorScreen.questionsMissing),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(_title).focusNode!.hasFocus, isTrue);
+
+      await _enter(tester, _title, _design.title);
+      expect(find.text(ManualQuizEditorScreen.titleMissing), findsNothing);
+      // A question with only its prompt is not finished.
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _enter(tester, _in(ManualQuestionScreen.promptKey), _design.prompt);
+      await _tap(tester, 'Done');
+      expect(find.text(ManualQuizEditorScreen.questionsMissing), findsNothing);
+      // Marks stay on once shown, so the unfinished question is marked.
+      final tile = find.byType(ManualQuestionTile);
+      expect(tester.widget<ManualQuestionTile>(tile).marked, isTrue);
+      await _tap(tester, 'Save draft');
+      expect(location(tester), Routes.manualQuiz);
+      expect(tester.widget<ManualQuestionTile>(tile).marked, isTrue);
+      final note = tester.widget<Text>(
+        find.text(ManualQuizEditorScreen.unfinishedNote),
+      );
+      expect(note.style!.color, AppColors.ember700);
     });
 
     testWidgets('geometry at 428: the card, then the title row', (
@@ -249,12 +283,11 @@ void main() {
       expect(_tiles(tester), ['Question 1 · Multiple choice']);
       expect(find.text(_design.prompt), findsOneWidget);
       expect(find.text('Answer: Keyboard · 3 wrong choices'), findsOneWidget);
-      expect(_button(tester, 'Preview quiz').onPressed, isNull);
       expect(find.text(ManualQuizEditorScreen.unfinishedNote), findsOneWidget);
       await _enter(tester, _title, _design.title);
-      expect(_button(tester, 'Preview quiz').onPressed, isNotNull);
-      expect(_button(tester, 'Save draft').onPressed, isNotNull);
       expect(find.text(ManualQuizEditorScreen.unfinishedNote), findsNothing);
+      await _tap(tester, 'Preview quiz');
+      expect(find.byType(ManualQuizPreviewScreen), findsOneWidget);
     });
 
     testWidgets('a question left blank is dropped; one started stays with '

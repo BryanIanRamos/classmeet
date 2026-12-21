@@ -15,6 +15,7 @@ final class ManualQuizState {
     this.questions = const [],
     this.saving = false,
     this.saveFailed = false,
+    this.showMissing = false,
   });
 
   final String title;
@@ -25,6 +26,15 @@ final class ManualQuizState {
 
   /// The last save failed; the pages say so and saving works again.
   final bool saveFailed;
+
+  /// Preview or save was tapped while something was missing: the editor
+  /// marks what ([missing]) from then on.
+  final bool showMissing;
+
+  /// What the editor marks as missing: nothing until preview or save was
+  /// tapped.
+  List<ManualQuizDraftField> get missing =>
+      showMissing ? draft.missing : const [];
 
   /// The quiz as it would be saved.
   ManualQuizDraft get draft =>
@@ -41,11 +51,13 @@ final class ManualQuizState {
     List<ManualQuestion>? questions,
     bool? saving,
     bool? saveFailed,
+    bool? showMissing,
   }) => ManualQuizState(
     title: title ?? this.title,
     questions: questions ?? this.questions,
     saving: saving ?? this.saving,
     saveFailed: saveFailed ?? this.saveFailed,
+    showMissing: showMissing ?? this.showMissing,
   );
 }
 
@@ -145,9 +157,20 @@ class ManualQuizController extends AsyncNotifier<ManualQuizState> {
     state = AsyncData(change(current).copyWith(saveFailed: false));
   }
 
+  /// Tells the editor to mark what is missing; false when nothing is.
+  bool markMissing() {
+    final current = state.value;
+    if (current == null || current.draft.isComplete) return false;
+    state = AsyncData(current.copyWith(showMissing: true));
+    return true;
+  }
+
+  /// Saves the quiz. When something is missing nothing is saved and the
+  /// editor is told to mark it ([markMissing]).
   Future<Quiz?> save() async {
     final current = state.value;
-    if (current == null || !current.canSave) return null;
+    if (current == null || current.saving) return null;
+    if (markMissing()) return null;
     final keepAlive = ref.keepAlive();
     state = AsyncData(current.copyWith(saving: true, saveFailed: false));
     try {

@@ -16,6 +16,10 @@ import '../../../../data/models/create.dart';
 /// answer ("Answer: Keyboard · 3 wrong choices"), or what is missing with
 /// the warning glyph. A tap opens the question; the trailing "more" button
 /// ([onMore]) its actions (move, remove).
+///
+/// [marked] (preview or save was tapped while this question is not
+/// finished, INC-116): the border turns Ember-500 and the status line, glyph
+/// and text, Ember-700.
 class ManualQuestionTile extends StatelessWidget {
   const ManualQuestionTile({
     super.key,
@@ -23,6 +27,7 @@ class ManualQuestionTile extends StatelessWidget {
     required this.question,
     required this.onTap,
     required this.onMore,
+    this.marked = false,
   });
 
   /// 1-based.
@@ -30,6 +35,9 @@ class ManualQuestionTile extends StatelessWidget {
   final ManualQuestion question;
   final VoidCallback onTap;
   final VoidCallback onMore;
+
+  /// The editor marks this unfinished question as missing.
+  final bool marked;
 
   /// What a question with no text yet says.
   static const noPrompt = 'No question yet';
@@ -61,12 +69,15 @@ class ManualQuestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final issue = question.issue;
+    final alert = marked && issue != null;
     final prompt = question.prompt.trim();
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.grey50,
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
-        border: Border.all(color: AppColors.grey300),
+        border: Border.all(
+          color: alert ? AppColors.ember500 : AppColors.grey300,
+        ),
       ),
       child: Row(
         children: [
@@ -111,7 +122,9 @@ class ManualQuestionTile extends StatelessWidget {
                             size: statusIconSize,
                             color: issue == null
                                 ? colors.iconSuccess
-                                : colors.iconWarning,
+                                : (alert
+                                      ? AppColors.ember700
+                                      : colors.iconWarning),
                           ),
                           const SizedBox(width: AppSpacing.xxs),
                           Expanded(
@@ -122,7 +135,9 @@ class ManualQuestionTile extends StatelessWidget {
                               style: AppTypography.c1.copyWith(
                                 color: issue == null
                                     ? colors.textSecondary
-                                    : colors.textWarning,
+                                    : (alert
+                                          ? AppColors.ember700
+                                          : colors.textWarning),
                               ),
                             ),
                           ),

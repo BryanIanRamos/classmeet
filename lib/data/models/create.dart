@@ -265,6 +265,17 @@ final class ManualQuestion {
 
 /// A manual quiz as the builder holds it (CP1, D-41): a title and its
 /// questions, in order.
+/// What a manual quiz needs before it can be previewed or saved (D-41).
+enum ManualQuizDraftField {
+  title,
+
+  /// No question yet.
+  questions,
+
+  /// A question is not playable yet.
+  unfinished,
+}
+
 final class ManualQuizDraft {
   const ManualQuizDraft({this.title = '', this.questions = const []});
 
@@ -274,11 +285,15 @@ final class ManualQuizDraft {
   /// The most questions a manual quiz holds.
   static const maxQuestions = 50;
 
+  /// What is still missing, in the order the page shows it.
+  List<ManualQuizDraftField> get missing => [
+    if (title.trim().isEmpty) ManualQuizDraftField.title,
+    if (questions.isEmpty) ManualQuizDraftField.questions,
+    if (questions.any((q) => !q.isComplete)) ManualQuizDraftField.unfinished,
+  ];
+
   /// A title and at least one question, every one of them playable.
-  bool get isComplete =>
-      title.trim().isNotEmpty &&
-      questions.isNotEmpty &&
-      questions.every((q) => q.isComplete);
+  bool get isComplete => missing.isEmpty;
 
   /// The question types the quiz asks in.
   Set<QuestionType> get types => {for (final q in questions) q.type};
