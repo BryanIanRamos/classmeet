@@ -121,6 +121,8 @@ abstract final class AppIcons {
   static const imagePlus = LucideIcons.imagePlus;
   static const images = LucideIcons.images;
   static const italic = LucideIcons.italic;
+  static const list = LucideIcons.list;
+  static const listOrdered = LucideIcons.listOrdered;
   static const palette = LucideIcons.palette;
 
   // Boss Fight's own glyphs (D-32: no Figma frame, so none in

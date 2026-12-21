@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../data/models/note_lists.dart';
 import '../../../../data/models/styled_text.dart';
 import 'note_styles.dart';
 
@@ -11,6 +12,11 @@ import 'note_styles.dart';
 /// the one after it). The formatting bar changes the selected text; with
 /// nothing selected it sets how the next typed text looks, until the cursor
 /// moves. [onNotesChanged] hears every change of the text or its looks.
+///
+/// Lists ([NoteLists]): [toggleList] makes the selected lines bullets or
+/// numbers; a line break typed after an item starts the next one (after
+/// an empty item it ends the list); numbers are kept counting from 1 as
+/// lines come and go.
 class RichNotesController extends TextEditingController {
   RichNotesController({
     StyledText notes = const StyledText(),
@@ -35,12 +41,40 @@ class RichNotesController extends TextEditingController {
     if (newValue.text != old.text) {
       _marks = _marksAfter(old.text, newValue.text);
       _pending = null;
-      super.value = newValue;
+      super.value = _withLists(old, newValue);
       onNotesChanged?.call(notes);
       return;
     }
     if (newValue.selection != old.selection) _pending = null;
     super.value = newValue;
+  }
+
+  /// [next] with its lists kept in order: an item goes on after a typed
+  /// line break, and the numbers count again.
+  TextEditingValue _withLists(TextEditingValue old, TextEditingValue next) {
+    final selection = next.selection;
+    final start = selection.isValid ? selection.start : 0;
+    final end = selection.isValid ? selection.end : 0;
+    final typed = StyledText.fromMarks(next.text, _marks);
+    final brokeLine =
+        selection.isValid &&
+        selection.isCollapsed &&
+        start > 0 &&
+        next.text.length == old.text.length + 1 &&
+        next.text[start - 1] == '\n' &&
+        next.text.substring(0, start - 1) + next.text.substring(start) ==
+            old.text;
+    final edit =
+        (brokeLine ? NoteLists.afterBreak(typed, start) : null) ??
+        NoteLists.renumber(typed, start, end);
+    if (edit.notes.text == next.text) return next;
+    _marks = edit.notes.marks;
+    return TextEditingValue(
+      text: edit.notes.text,
+      selection: selection.isValid
+          ? TextSelection(baseOffset: edit.start, extentOffset: edit.end)
+          : selection,
+    );
   }
 
   /// The marks once [before] became [after]: the characters both keep at
@@ -116,6 +150,34 @@ class RichNotesController extends TextEditingController {
       _marks[i] = change(_marks[i]);
     }
     notifyListeners();
+    onNotesChanged?.call(notes);
+  }
+
+  /// The kind of list the selected lines are; null when they are not all
+  /// one.
+  ListKind? get currentList {
+    final s = selection;
+    final at = s.isValid ? s.start : text.length;
+    return NoteLists.kindAt(text, at, s.isValid ? s.end : at);
+  }
+
+  /// Makes the selected lines a [kind] list, or plain lines when they are
+  /// one already.
+  void toggleList(ListKind kind) {
+    final s = selection;
+    final start = s.isValid ? s.start : text.length;
+    final edit = NoteLists.toggle(
+      notes,
+      start,
+      s.isValid ? s.end : start,
+      kind,
+    );
+    _marks = edit.notes.marks;
+    _pending = null;
+    super.value = TextEditingValue(
+      text: edit.notes.text,
+      selection: TextSelection(baseOffset: edit.start, extentOffset: edit.end),
+    );
     onNotesChanged?.call(notes);
   }
 

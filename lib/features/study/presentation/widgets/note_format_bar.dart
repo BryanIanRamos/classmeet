@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/layout/app_tap_target.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
+import '../../../../data/models/note_lists.dart';
 import '../../../../data/models/styled_text.dart';
 import 'note_styles.dart';
 import 'rich_notes_controller.dart';
@@ -14,9 +15,10 @@ import 'rich_notes_controller.dart';
 /// The formatting bar of the reviewer editor (D-42, no frame, INC-115),
 /// pinned over the keyboard while a notes field is being written.
 ///
-/// A white bar with a Grey-200 line on top and four small icon buttons:
-/// Bold, Italic, Colour and Size. A button is filled Sage while its look is
-/// on for the selection (or for the next typed text, at a cursor). Colour
+/// A white bar with a Grey-200 line on top and six icon buttons: Bold,
+/// Italic, Colour, Size, Bullets and Numbers. A button is filled Sage while
+/// its look is on for the selection (or for the next typed text, at a
+/// cursor); a list button while the selected lines are that list. Colour
 /// opens a row of swatches over the buttons (Default and the five
 /// [NoteStyles] colours, 28 across, a check on the current one); Size opens
 /// Small / Normal / Large chips. Picking one closes the row.
@@ -32,12 +34,16 @@ class NoteFormatBar extends StatefulWidget {
   static const italicLabel = 'Italic';
   static const colourLabel = 'Text colour';
   static const sizeLabel = 'Text size';
+  static const bulletsLabel = 'Bullet list';
+  static const numbersLabel = 'Numbered list';
 
   static const barKey = ValueKey('note-format-bar');
   static const boldKey = ValueKey('note-format-bold');
   static const italicKey = ValueKey('note-format-italic');
   static const colourKey = ValueKey('note-format-colour');
   static const sizeKey = ValueKey('note-format-size');
+  static const bulletsKey = ValueKey('note-format-bullets');
+  static const numbersKey = ValueKey('note-format-numbers');
   static ValueKey<String> tintKeyOf(TextTint tint) =>
       ValueKey('note-tint-${tint.name}');
   static ValueKey<String> sizeKeyOf(TextSize size) =>
@@ -83,6 +89,7 @@ class _NoteFormatBarState extends State<NoteFormatBar> {
             listenable: controller,
             builder: (context, _) {
               final marks = controller.currentMarks;
+              final list = controller.currentList;
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,6 +125,21 @@ class _NoteFormatBarState extends State<NoteFormatBar> {
                         label: NoteFormatBar.sizeLabel,
                         on: _panel == _Panel.size,
                         onPressed: () => _toggle(_Panel.size),
+                      ),
+                      _button(
+                        key: NoteFormatBar.bulletsKey,
+                        icon: AppIcons.list,
+                        label: NoteFormatBar.bulletsLabel,
+                        on: list == ListKind.bullet,
+                        onPressed: () => controller.toggleList(ListKind.bullet),
+                      ),
+                      _button(
+                        key: NoteFormatBar.numbersKey,
+                        icon: AppIcons.listOrdered,
+                        label: NoteFormatBar.numbersLabel,
+                        on: list == ListKind.numbered,
+                        onPressed: () =>
+                            controller.toggleList(ListKind.numbered),
                       ),
                     ],
                   ),

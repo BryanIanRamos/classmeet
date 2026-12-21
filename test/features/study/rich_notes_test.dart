@@ -1,5 +1,6 @@
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
+import 'package:classmeet/data/models/note_lists.dart';
 import 'package:classmeet/data/models/styled_text.dart';
 import 'package:classmeet/features/study/presentation/widgets/note_format_bar.dart';
 import 'package:classmeet/features/study/presentation/widgets/rich_notes_controller.dart';
@@ -84,6 +85,52 @@ void main() {
         ..setTint(TextTint.green);
       expect(c.currentMarks.size, TextSize.large);
       expect(c.currentMarks.tint, TextTint.green);
+    });
+
+    test('Enter goes on with a list; an empty item ends it', () {
+      final heard = <String>[];
+      final c = RichNotesController(
+        notes: const StyledText('• Keyboard'),
+        onNotesChanged: (n) => heard.add(n.text),
+      );
+      c.value = const TextEditingValue(
+        text: '• Keyboard\n',
+        selection: TextSelection.collapsed(offset: 11),
+      );
+      expect(c.text, '• Keyboard\n• ');
+      expect(c.selection, const TextSelection.collapsed(offset: 13));
+      expect(heard.last, '• Keyboard\n• ');
+      c.value = const TextEditingValue(
+        text: '• Keyboard\n• \n',
+        selection: TextSelection.collapsed(offset: 14),
+      );
+      expect(c.text, '• Keyboard\n');
+      expect(c.selection, const TextSelection.collapsed(offset: 11));
+    });
+
+    test('numbers count again when a line goes', () {
+      final c = RichNotesController(
+        notes: const StyledText('1. Fetch\n2. Decode\n3. Execute'),
+      );
+      c.value = const TextEditingValue(
+        text: '1. Fetch\n3. Execute',
+        selection: TextSelection.collapsed(offset: 9),
+      );
+      expect(c.text, '1. Fetch\n2. Execute');
+      expect(c.selection, const TextSelection.collapsed(offset: 9));
+    });
+
+    test('toggleList makes the lines a list and back', () {
+      final c = RichNotesController(notes: const StyledText('Fetch\nDecode'))
+        ..selection = const TextSelection(baseOffset: 0, extentOffset: 12);
+      expect(c.currentList, isNull);
+      c.toggleList(ListKind.numbered);
+      expect(c.text, '1. Fetch\n2. Decode');
+      expect(c.currentList, ListKind.numbered);
+      c.toggleList(ListKind.bullet);
+      expect(c.text, '• Fetch\n• Decode');
+      c.toggleList(ListKind.bullet);
+      expect(c.text, 'Fetch\nDecode');
     });
 
     testWidgets('draws its looks in the field', (tester) async {
@@ -171,6 +218,31 @@ void main() {
       await tester.pump();
       expect(controller.notes.runs.single.marks.size, TextSize.large);
       expect(find.text('Large'), findsNothing);
+    });
+
+    testWidgets('the list buttons make bullets and numbers', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(NoteFormatBar.bulletsKey));
+      await tester.pump();
+      expect(controller.text, '• Hello');
+      expect(find.bySemanticsLabel(NoteFormatBar.bulletsLabel), findsOneWidget);
+      await tester.tap(find.byKey(NoteFormatBar.numbersKey));
+      await tester.pump();
+      expect(controller.text, '1. Hello');
+      expect(controller.currentList, ListKind.numbered);
+    });
+
+    testWidgets('all six buttons fit 320', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 568)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pump(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.byKey(NoteFormatBar.numbersKey)).right,
+        lessThanOrEqualTo(320),
+      );
     });
 
     testWidgets('no overflow at 360', (tester) async {

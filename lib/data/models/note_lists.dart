@@ -151,7 +151,7 @@ abstract final class NoteLists {
     }
     var edit = (notes: notes, start: start, end: end);
     for (final (from, to, digits) in fixes.reversed) {
-      edit = _replace(edit, from, to, digits);
+      edit = _replace(edit, from, to, digits, keepStart: true);
     }
     return edit;
   }
@@ -160,9 +160,18 @@ abstract final class NoteLists {
   static String spoken(String paragraph) =>
       paragraph.replaceAll(_bulletLine, '');
 
-  static ListEdit _replace(ListEdit edit, int from, int to, String text) {
+  /// [edit] with the text from [from] up to [to] replaced by [text]. A
+  /// cursor inside moves after the new text; one at [from] stays when
+  /// [keepStart] (a renumbered line keeps a cursor at its start).
+  static ListEdit _replace(
+    ListEdit edit,
+    int from,
+    int to,
+    String text, {
+    bool keepStart = false,
+  }) {
     int moved(int p) {
-      if (p < from) return p;
+      if (p < from || (keepStart && p == from)) return p;
       if (p > to) return p - (to - from) + text.length;
       return from + text.length;
     }
