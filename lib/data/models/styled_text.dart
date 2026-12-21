@@ -152,6 +152,18 @@ final class StyledText {
     return joined;
   }
 
+  /// The characters from [start] up to [end] replaced by [text], which looks
+  /// like [marks].
+  StyledText replace(
+    int start,
+    int end,
+    String text, [
+    TextMarks marks = plainMarks,
+  ]) =>
+      slice(0, start) +
+      StyledText.fromMarks(text, List.filled(text.length, marks)) +
+      slice(end);
+
   /// Gives [change] the marks of the characters from [start] up to [end]
   /// and keeps what it returns.
   StyledText restyle(
