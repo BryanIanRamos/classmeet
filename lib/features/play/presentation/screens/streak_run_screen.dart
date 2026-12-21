@@ -24,6 +24,7 @@ import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/missed_answer.dart';
 import '../../application/streak_run_controller.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/streak_run_parts.dart';
 
 /// Streak Run (v2 PP6, `/play/streak-run/:quizId`), from the quiz setup in
@@ -34,7 +35,9 @@ import '../widgets/streak_run_parts.dart';
 /// answer boxes, and the 50/50, +10 sec and Skip power-ups (10 run points
 /// each, once a run). An answer shows right or wrong for a moment, then the
 /// next question comes; a wrong answer or the clock running out costs a
-/// life and the combo. The close button (not drawn, INC-101) leaves.
+/// life and the combo. The close button (not drawn, INC-101) or Back asks
+/// "Quit the run?" first (the clock waits meanwhile); quitting drops the
+/// run, its XP and its study points.
 ///
 /// The results: "Run complete" (or "Out of lives"), the score, best combo
 /// and XP, the XP turned into study points and the best score to beat, the
@@ -46,6 +49,11 @@ class StreakRunScreen extends ConsumerStatefulWidget {
   final String quizId;
 
   static const closeLabel = 'Quit run';
+  static const leaveTitle = 'Quit the run?';
+  static const leaveBody =
+      "Your score so far won't count, and you won't get XP or study points "
+      'for it.';
+  static const quitLabel = 'Quit';
   static const completeTitle = 'Run complete';
   static const outOfLivesTitle = 'Out of lives';
   static const scoreLabel = 'Score';
@@ -109,6 +117,9 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
   Timer? _clock;
   Timer? _advance;
 
+  /// "Quit the run?" is open: the clock waits.
+  bool _asking = false;
+
   StreakRunController get _controller =>
       ref.read(streakRunControllerProvider(widget.quizId).notifier);
 
@@ -117,7 +128,7 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
     super.initState();
     if (ref.read(streakRunClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        _controller.tick();
+        if (!_asking) _controller.tick();
       });
     }
   }
@@ -135,6 +146,27 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
     } else {
       context.go(Routes.play);
     }
+  }
+
+  /// A run that is still on asks before it is left.
+  bool _asksToLeave(StreakRunState? run) =>
+      run != null && !run.finished && run.questions.isNotEmpty;
+
+  Future<void> _leave() async {
+    if (_asking) return;
+    final run = ref.read(streakRunControllerProvider(widget.quizId)).value;
+    if (_asksToLeave(run)) {
+      _asking = true;
+      final leave = await showLeaveGameSheet(
+        context,
+        title: StreakRunScreen.leaveTitle,
+        body: StreakRunScreen.leaveBody,
+        leaveLabel: StreakRunScreen.quitLabel,
+      );
+      _asking = false;
+      if (!leave || !mounted) return;
+    }
+    _close();
   }
 
   void _showMissed(MissedQuestion miss) => showStreakMissedSheet(context, miss);
@@ -193,25 +225,31 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
       body = const Center(child: AppLoader());
     }
 
-    return Scaffold(
-      backgroundColor: colors.surfaceWhite,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: AppSpacing.xs),
-                child: IconButton(
-                  onPressed: _close,
-                  tooltip: StreakRunScreen.closeLabel,
-                  icon: Icon(AppIcons.x, color: colors.textSecondary),
+    return PopScope(
+      canPop: !_asksToLeave(run),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        backgroundColor: colors.surfaceWhite,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.xs),
+                  child: IconButton(
+                    onPressed: () => unawaited(_leave()),
+                    tooltip: StreakRunScreen.closeLabel,
+                    icon: Icon(AppIcons.x, color: colors.textSecondary),
+                  ),
                 ),
               ),
-            ),
-            Expanded(child: body),
-          ],
+              Expanded(child: body),
+            ],
+          ),
         ),
       ),
     );
