@@ -133,6 +133,28 @@ void main() {
     );
   });
 
+  testWidgets('a footer sits full width between the content and actions', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      StatusScaffold(
+        title: 'T',
+        card: card,
+        primaryLabel: 'Go',
+        onPrimary: () {},
+        footer: const SizedBox(key: ValueKey('footer'), height: 40),
+      ),
+    );
+    final footer = tester.getRect(find.byKey(const ValueKey('footer')));
+    final primary = tester.getRect(
+      find.byKey(const ValueKey('status-primary')),
+    );
+    expect(footer.left, 0);
+    expect(footer.width, 428);
+    expect(primary.top - footer.bottom, 8);
+  });
+
   testWidgets('no actions: no buttons, only the indicator area', (
     tester,
   ) async {

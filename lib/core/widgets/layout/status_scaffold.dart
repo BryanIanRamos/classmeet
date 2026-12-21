@@ -19,6 +19,9 @@ import '../navigation/app_navbar_top.dart';
 /// then the home-indicator area: the larger of 24 (as drawn) and the bottom
 /// safe-area inset. The primary button is Large, filled Sage; the secondary
 /// Large, outlined Plume. A null [onPrimary] disables the primary button.
+///
+/// A [footer] goes full width between the content and the actions, pinned
+/// like them: the reviewer editor's formatting bar over the keyboard (D-42).
 class StatusScaffold extends StatelessWidget {
   const StatusScaffold({
     super.key,
@@ -30,6 +33,7 @@ class StatusScaffold extends StatelessWidget {
     this.onPrimary,
     this.secondaryLabel,
     this.onSecondary,
+    this.footer,
   }) : assert(secondaryLabel == null || primaryLabel != null);
 
   final String title;
@@ -40,6 +44,7 @@ class StatusScaffold extends StatelessWidget {
   final VoidCallback? onPrimary;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
+  final Widget? footer;
 
   /// Content inset at the sides and the top.
   static const sideInset = AppSpacing.xl;
@@ -89,6 +94,7 @@ class StatusScaffold extends StatelessWidget {
                 ),
               ),
             ),
+            ?footer,
             Padding(
               padding: EdgeInsets.fromLTRB(
                 sideInset,
