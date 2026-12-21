@@ -9,6 +9,7 @@ import 'package:classmeet/features/play/application/semester_rush_controller.dar
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_board.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_copy.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_panels.dart';
@@ -316,6 +317,37 @@ void main() {
     await _playUntil(tester, (_) => false);
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(RushResultsView.doneKey));
+    expect(find.byType(SemesterRushScreen), findsNothing);
+  });
+
+  testWidgets('leaving a match against the computer asks first', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.byTooltip(SemesterRushScreen.closeLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(RushCopy.leaveTitle), findsOneWidget);
+    expect(find.text(RushCopy.leaveSoloBody), findsOneWidget);
+
+    await _tap(tester, find.byKey(LeaveGameSheet.stayKey));
+    expect(find.byType(LeaveGameSheet), findsNothing);
+    expect(find.byType(SemesterRushScreen), findsOneWidget);
+
+    // Back asks too; Leave ends the match.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LeaveGameSheet), findsOneWidget);
+    await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
+    expect(find.byType(SemesterRushScreen), findsNothing);
+  });
+
+  testWidgets('a finished match leaves without asking', (tester) async {
+    await _open(tester);
+    await _playUntil(tester, (_) => false);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LeaveGameSheet), findsNothing);
     expect(find.byType(SemesterRushScreen), findsNothing);
   });
 

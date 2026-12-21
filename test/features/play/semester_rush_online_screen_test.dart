@@ -401,7 +401,9 @@ void main() {
       expect(room.me?.state, RushSeatState.left);
     });
 
-    testWidgets('practice closes without asking', (tester) async {
+    testWidgets('practice asks too, with what leaving costs there', (
+      tester,
+    ) async {
       useSize(tester, const Size(428, 926));
       await pumpHome(
         tester,
@@ -414,7 +416,9 @@ void main() {
       await _tap(tester, find.byTooltip(SemesterRushScreen.closeLabel));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(find.text(RushCopy.leaveSoloBody), findsOneWidget);
+      expect(find.text(RushCopy.leaveBody), findsNothing);
+      await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(find.byType(SemesterRushScreen), findsNothing);
     });
   });
