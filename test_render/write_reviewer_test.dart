@@ -174,6 +174,34 @@ void main() {
           ],
           photos: [ReviewerPhoto('assets/images/onboarding/splash_board.webp')],
         ),
+        ReviewerSectionDraft(
+          heading: 'Lists',
+          notes: [
+            StyledText(
+              'Input devices send data in:\n'
+              '• Keyboard\n'
+              '• Mouse\n'
+              '• Scanner, which turns paper pages into pictures the computer '
+              'can store\n\n'
+              'How the CPU runs an instruction:\n'
+              '1. Fetch the instruction from memory\n'
+              '2. Decode what it means\n'
+              '3. Execute it',
+              [
+                StyleRun(
+                  start: 30,
+                  end: 38,
+                  marks: (
+                    bold: true,
+                    italic: false,
+                    tint: TextTint.plain,
+                    size: TextSize.normal,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     );
     final reader = FakeReaderRepository(FakeConfig.instant)
@@ -182,6 +210,7 @@ void main() {
       tester,
       'write-reviewer/04_reader',
       const ReaderScreen(materialId: 'week-1'),
+      fullPage: true,
       overrides: [
         ...overrides,
         readerRepositoryProvider.overrideWithValue(reader),
