@@ -233,6 +233,9 @@ class StubPicker implements NotePicker {
   @override
   Future<PickedNote?> chooseFile() => _open('files');
 
+  @override
+  Future<PickedNote?> choosePhoto() => _open('gallery');
+
   /// The latest open picker returns [note] (null: the student backed out).
   Future<void> answer(PickedNote? note) async {
     _answers.last.complete(note);

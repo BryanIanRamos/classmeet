@@ -1,4 +1,5 @@
 import 'package:classmeet/data/device/device_note_picker.dart';
+import 'package:classmeet/data/device/note_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -36,6 +37,19 @@ void main() {
       final at = DateTime(2026, 12, 8, 9);
       expect(DeviceNotePicker.photoName(at, 'photo'), endsWith('.jpg'));
       expect(DeviceNotePicker.photoName(at, '.hidden'), endsWith('.jpg'));
+    });
+  });
+
+  group('SampleNotePicker', () {
+    test('photos from the camera and the gallery show the sample', () async {
+      final picker = SampleNotePicker();
+      final taken = await picker.takePhoto();
+      final chosen = await picker.choosePhoto();
+      expect(taken!.name, 'IMG_2042.jpg');
+      expect(chosen!.name, 'IMG_2043.jpg');
+      expect(taken.path, SampleNotePicker.samplePhotoPath);
+      expect(chosen.path, SampleNotePicker.samplePhotoPath);
+      expect((await picker.chooseFile())!.path, isNull);
     });
   });
 }
