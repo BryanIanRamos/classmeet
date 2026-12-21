@@ -21,6 +21,7 @@ import 'package:classmeet/features/play/presentation/screens/quiz_results_screen
 import 'package:classmeet/features/play/presentation/widgets/assigned_review.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_composer.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_comment_tile.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_discussion.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_footer.dart';
@@ -766,18 +767,59 @@ void main() {
   });
 
   group('leaving', () {
-    testWidgets('Back leaves the run for where it was opened', (tester) async {
+    testWidgets('Back asks first, then leaves for where it was opened', (
+      tester,
+    ) async {
       await openQuestion(tester);
       await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(find.text(QuestionScreen.leaveTitle), findsOneWidget);
+      expect(find.text(QuestionScreen.leaveScoredBody), findsOneWidget);
+
+      // Stay keeps the run where it was.
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.stayKey));
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      expect(location(tester), Routes.question(runId));
+
+      await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(location(tester), Routes.home);
       expect(find.byType(QuestionScreen), findsNothing);
+    });
+
+    testWidgets('the system Back asks too', (tester) async {
+      await openQuestion(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
+      expect(location(tester), Routes.question(runId));
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
+      expect(location(tester), Routes.home);
     });
 
     testWidgets('a run opened from a link goes back to Play', (tester) async {
       await openQuestion(tester, deepLink: true);
       expect(location(tester), Routes.question(runId));
       await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(location(tester), Routes.play);
+    });
+
+    test('the sheet says what leaving costs, by the kind of run', () {
+      expect(
+        QuestionScreen.leaveBodyOf(AttemptKind.game),
+        QuestionScreen.leaveScoredBody,
+      );
+      expect(
+        QuestionScreen.leaveBodyOf(AttemptKind.assigned),
+        QuestionScreen.leaveAssignedBody,
+      );
+      for (final kind in [AttemptKind.generated, AttemptKind.mistakePractice]) {
+        expect(
+          QuestionScreen.leaveBodyOf(kind),
+          QuestionScreen.leavePracticeBody,
+        );
+      }
     });
 
     testWidgets('leaving while an answer saves does not throw', (tester) async {
@@ -787,6 +829,8 @@ void main() {
       await tester.tap(button('Check answer'));
       await tester.pump();
       await tester.tap(find.byIcon(AppIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
       await tester.pumpAndSettle();
       attempts.gate!.complete();
       await tester.pumpAndSettle();
@@ -1468,6 +1512,13 @@ void main() {
       expect(location(tester), Routes.home, reason: 'the page under the run');
     });
 
+    testWidgets('Back leaves at once, without asking', (tester) async {
+      await openReaderQuiz(tester);
+      await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(location(tester), Routes.home);
+    });
+
     testWidgets('a wrong tap shows the answer at once, no sheet', (
       tester,
     ) async {
@@ -1583,8 +1634,10 @@ void main() {
       expect(find.text('Sample question 1 of 2'), findsOneWidget);
       expect(optionState(tester, q1Pick), _picked);
 
-      // From question 1, Back leaves the run.
+      // From question 1, Back asks, then leaves the run.
       await tapAndSettle(tester, find.bySemanticsLabel('Back'));
+      expect(find.text(QuestionScreen.leaveAssignedBody), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(find.byType(QuestionScreen), findsNothing);
       expect(location(tester), Routes.home);
     });

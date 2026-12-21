@@ -18,6 +18,7 @@ import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/play/application/generated_quiz_starter.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/study/presentation/screens/your_quizzes_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -194,6 +195,8 @@ void main() {
     expect(attempt.kind, AttemptKind.generated);
 
     await tester.tap(find.byIcon(AppIcons.chevronLeft));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
     await tester.pumpAndSettle();
     expect(location(container), Routes.studyQuizzes);
     expect(find.byType(YourQuizzesScreen), findsOneWidget);
