@@ -15,7 +15,10 @@ import '../../../../core/widgets/layout/app_tap_target.dart';
 /// anywhere on the row puts the cursor in the field.
 ///
 /// [multiline] takes line breaks (the Enter key adds one) and shows at least
-/// [minLines] lines: the notes of a written reviewer (D-41).
+/// [minLines] lines: the notes of a written reviewer (D-41). The reviewer's
+/// notes also give their own [focusNode] (the formatting bar follows it) and
+/// a [textStyle] in place of C1 Grey-500 (B3, as the reader shows them,
+/// D-42).
 ///
 /// Feature-local: CP1 and the question page edit inside a status row; the
 /// reviewer editor (study, D-41) uses it too.
@@ -30,6 +33,8 @@ class ManualQuizFieldRow extends StatefulWidget {
     this.textCapitalization = TextCapitalization.sentences,
     this.multiline = false,
     this.minLines = 1,
+    this.focusNode,
+    this.textStyle,
   });
 
   final String label;
@@ -41,22 +46,33 @@ class ManualQuizFieldRow extends StatefulWidget {
   final bool multiline;
   final int minLines;
 
+  /// The field's focus; the row makes its own when null.
+  final FocusNode? focusNode;
+
+  /// The text's style (the hint's size too); C1 Grey-500 when null.
+  final TextStyle? textStyle;
+
   @override
   State<ManualQuizFieldRow> createState() => _ManualQuizFieldRowState();
 }
 
 class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
-  final _focus = FocusNode();
+  FocusNode? _ownFocus;
+
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   @override
   void dispose() {
-    _focus.dispose();
+    _ownFocus?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final style =
+        widget.textStyle ??
+        AppTypography.c1.copyWith(color: colors.textSecondary);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focus.requestFocus,
@@ -98,13 +114,11 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
                       ? TextInputAction.newline
                       : widget.textInputAction,
                   textCapitalization: widget.textCapitalization,
-                  style: AppTypography.c1.copyWith(color: colors.textSecondary),
+                  style: style,
                   cursorColor: AppColors.sage500,
                   decoration: InputDecoration.collapsed(
                     hintText: widget.hint,
-                    hintStyle: AppTypography.c1.copyWith(
-                      color: colors.textGrey,
-                    ),
+                    hintStyle: style.copyWith(color: colors.textGrey),
                   ),
                 ),
               ],

@@ -113,6 +113,15 @@ abstract final class AppIcons {
   static const x = LucideIcons.x;
   static const zap = LucideIcons.zap;
 
+  // The reviewer editor's formatting bar and photos (D-42: no Figma frame,
+  // so none in [byFigmaName]).
+  static const aLargeSmall = LucideIcons.aLargeSmall;
+  static const bold = LucideIcons.bold;
+  static const imagePlus = LucideIcons.imagePlus;
+  static const images = LucideIcons.images;
+  static const italic = LucideIcons.italic;
+  static const palette = LucideIcons.palette;
+
   // Boss Fight's own glyphs (D-32: no Figma frame, so none in
   // [byFigmaName]): the enemies on the map, camp, and the spells.
   static const anchor = LucideIcons.anchor;
