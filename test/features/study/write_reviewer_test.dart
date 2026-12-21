@@ -424,6 +424,53 @@ void main() {
       expect(notesOf(tester, 1).text, 'Two.');
     });
 
+    testWidgets('lists from the bar reach the reader with a hanging '
+        'indent', (tester) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await _enter(tester, WriteReviewerScreen.titleKey, 'Computer Basics');
+      await _enter(
+        tester,
+        WriteReviewerScreen.notesKeyOf(0),
+        'Keyboard\nMouse\n\nFetch\nDecode',
+      );
+      notesOf(tester).selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 14,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(NoteFormatBar.bulletsKey));
+      await tester.pump();
+      final notes = notesOf(tester);
+      notes.selection = TextSelection.collapsed(offset: notes.text.length);
+      await tester.pump();
+      await tester.tap(find.byKey(NoteFormatBar.numbersKey));
+      await tester.pump();
+      expect(notesOf(tester).text, '• Keyboard\n• Mouse\n\nFetch\n1. Decode');
+      notesOf(tester).selection = const TextSelection(
+        baseOffset: 21,
+        extentOffset: 34,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(NoteFormatBar.numbersKey));
+      await tester.pump();
+      expect(
+        notesOf(tester).text,
+        '• Keyboard\n• Mouse\n\n1. Fetch\n2. Decode',
+      );
+
+      await _tap(tester, find.text('Save reviewer'));
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(find.text('•'), findsNWidgets(2));
+      expect(find.text('2.'), findsOneWidget);
+      final marker = tester.getRect(find.text('•').first);
+      final keyboard = tester.getRect(find.text('Keyboard'));
+      expect(
+        keyboard.left - marker.left,
+        moreOrLessEquals(ReaderReadView.listMarkerWidth),
+      );
+      expect(find.text('Decode'), findsOneWidget);
+    });
+
     testWidgets('a photo opens full screen; x closes it', (tester) async {
       await pumpHome(tester, location: Routes.writeReviewer);
       await addPhoto(tester);

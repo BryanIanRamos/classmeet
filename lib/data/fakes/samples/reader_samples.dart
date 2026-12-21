@@ -1,3 +1,4 @@
+import '../../models/note_lists.dart';
 import '../../models/reader.dart';
 import 'classroom_samples.dart';
 
@@ -375,6 +376,13 @@ const week1AudioLength = Duration(minutes: 6, seconds: 24);
 
 /// Splits the sections into sentences timed in proportion to their length;
 /// the last one ends at [total].
+/// Where a transcript splits a paragraph: after a sentence's end (not
+/// after a list number like "1." at a line's start) and at line breaks.
+final _sentenceBreak = RegExp(
+  r'(?<=[.!?])(?<!^\d{1,3}\.)\s+|\n+',
+  multiLine: true,
+);
+
 Transcript buildTranscript(
   String materialId,
   List<ReaderSection> sections, {
@@ -383,7 +391,11 @@ Transcript buildTranscript(
   final sentences = <String>[
     for (final section in sections)
       for (final paragraph in section.paragraphs)
-        ...paragraph.split(RegExp(r'(?<=[.!?])\s+')),
+        // A written list (D-42) is read a line at a time, bullets left out.
+        for (final sentence in NoteLists.spoken(
+          paragraph,
+        ).split(_sentenceBreak))
+          if (sentence.trim().isNotEmpty) sentence.trim(),
   ];
   final length = total ?? Duration(seconds: sentences.length * 12);
   final chars = sentences.fold<int>(0, (sum, s) => sum + s.length);

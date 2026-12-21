@@ -1,3 +1,4 @@
+import 'package:classmeet/data/fakes/samples/reader_samples.dart';
 import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/features/study/presentation/widgets/listen_paragraph.dart';
 import 'package:classmeet/features/study/presentation/widgets/listen_paragraphs.dart';
@@ -14,6 +15,34 @@ List<TranscriptSentence> _timed(List<String> texts) => [
 ];
 
 void main() {
+  test('a written list is read a line at a time, without bullets (D-42)', () {
+    const paragraphs = [
+      'Input devices:\n• Keyboard\n• Mouse',
+      '1. Fetch\n2. Decode',
+    ];
+    final transcript = buildTranscript('m', const [
+      ReaderSection(
+        id: 's',
+        materialId: 'm',
+        number: '1',
+        title: 'Input',
+        paragraphs: paragraphs,
+      ),
+    ]);
+    final texts = [for (final s in transcript.sentences) s.text];
+    expect(texts, [
+      'Input devices:',
+      'Keyboard',
+      'Mouse',
+      '1. Fetch',
+      '2. Decode',
+    ]);
+    expect(groupListenSentences(transcript.sentences, paragraphs), [
+      (start: 0, end: 3),
+      (start: 3, end: 5),
+    ]);
+  });
+
   group('groupListenSentences', () {
     test('as frame 89: one, one, then two sentences', () {
       final sentences = _timed([
