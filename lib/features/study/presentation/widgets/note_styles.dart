@@ -26,17 +26,19 @@ abstract final class NoteStyles {
   /// What [marks] change on the text around them; null when nothing.
   static TextStyle? of(TextMarks marks) {
     if (marks.isPlain) return null;
+    // A size brings its token's metrics; its weight stays Regular unless
+    // the text is bold (S1 is SemiBold on its own).
     final size = switch (marks.size) {
       TextSize.small => AppTypography.c1,
       TextSize.normal => null,
       TextSize.large => AppTypography.s1,
     };
-    return TextStyle(
-      fontWeight: marks.bold ? FontWeight.w700 : null,
+    return (size ?? const TextStyle()).copyWith(
+      fontWeight: marks.bold
+          ? FontWeight.w700
+          : (size == null ? null : FontWeight.w400),
       fontStyle: marks.italic ? FontStyle.italic : null,
       color: colorOf(marks.tint),
-      fontSize: size?.fontSize,
-      height: size?.height,
     );
   }
 }

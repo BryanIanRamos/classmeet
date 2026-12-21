@@ -15,13 +15,19 @@ import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/layout/status_scaffold.dart';
+import '../../../../data/device/note_picker.dart';
 import '../../../../data/models/reviewer_draft.dart';
 import '../../../../data/models/styled_text.dart';
+import '../../../../data/providers.dart';
 import '../../../create/presentation/widgets/manual_quiz_field_row.dart';
 import '../../application/add_reviewer_controller.dart';
 import '../../application/reviewer_editor_controller.dart';
 import '../widgets/add_reviewer_save_to.dart';
+import '../widgets/note_format_bar.dart';
+import '../widgets/reviewer_photo.dart';
+import '../widgets/reviewer_photo_source_sheet.dart';
 import '../widgets/reviewer_section_actions_sheet.dart';
+import '../widgets/rich_notes_controller.dart';
 
 /// Write a reviewer (D-41, no frame, INC-114; `/study/write`), and edit the
 /// student's written reviewer (`/study/reader/:id/edit`, from the reader's
@@ -37,6 +43,18 @@ import '../widgets/reviewer_section_actions_sheet.dart';
 /// (up to [ReviewerDraft.maxSections]). "Save reviewer" ("Save changes" when
 /// editing) is pinned at the bottom and waits for a title, a class and some
 /// notes; a line under the sections says so.
+///
+/// Styles and photos (D-42, INC-115): the notes are written in B3, as the
+/// reader shows them. While a notes field is being written the
+/// [NoteFormatBar] is pinned over the Save button (bold, italic, colour,
+/// size). "Add photo" under a section's notes asks for the camera or the
+/// gallery ([ReviewerPhotoSourceSheet]) and puts the photo at the cursor of
+/// the section's notes field written in last (after the notes when none
+/// was), cutting the notes there; a further "Notes" field follows each
+/// photo. A photo has a remove button (the notes around it join again) and
+/// opens full screen on a tap. A section holds up to
+/// [ReviewerSectionDraft.maxPhotos]. A photo that cannot be picked shows a
+/// notice.
 ///
 /// A new reviewer opens in the reader in the editor's place; an edited one
 /// returns to its reader, reloaded. A failed save shows a notice over the
@@ -54,26 +72,39 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
   static const eyebrow = 'WRITE YOUR OWN';
   static const heading = 'New reviewer';
   static const body =
-      'Type or paste your notes. Give each section a heading; a blank line '
-      'starts a new paragraph.';
+      'Type or paste your notes, style them and add photos. Give each '
+      'section a heading; a blank line starts a new paragraph.';
   static const titleLabel = 'Reviewer title';
   static const titleHint = 'Name your reviewer';
   static const headingLabel = 'Heading';
   static const headingHint = 'Input devices';
   static const notesLabel = 'Notes';
   static const notesHint = 'Type or paste your notes here';
+  static const moreNotesHint = 'Keep writing after the photo';
   static const addSectionLabel = 'Add section';
+  static const addPhotoLabel = 'Add photo';
   static const saveLabel = 'Save reviewer';
   static const saveChangesLabel = 'Save changes';
 
-  /// How many lines the notes field shows at least.
+  /// How many lines the first notes field shows at least.
   static const notesMinLines = 4;
+
+  /// How many lines a notes field after a photo shows at least.
+  static const moreNotesMinLines = 2;
 
   /// "Section 2".
   static String sectionLabelOf(int number) => 'Section $number';
 
   /// "Actions for section 2", read by screen readers on the more button.
   static String moreLabelOf(int number) => 'Actions for section $number';
+
+  /// "Photo 1 of section 2", read by screen readers on a photo.
+  static String photoLabelOf(int section, int photo) =>
+      'Photo $photo of section $section';
+
+  /// "Remove photo 1 of section 2".
+  static String removePhotoLabelOf(int section, int photo) =>
+      'Remove photo $photo of section $section';
 
   /// Under the sections while it cannot be saved. Provisional.
   static const unfinishedNote =
@@ -85,33 +116,63 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
 
   static const saveFailedTitle = "Couldn't save your reviewer";
   static const saveFailedMessage = 'Check your connection and try again.';
+  static const photoFailedTitle = "Couldn't add the photo";
+  static const photoFailedMessage = 'Try again, or choose another photo.';
 
   static const titleKey = ValueKey('reviewer-title');
   static const addSectionKey = ValueKey('reviewer-add-section');
   static ValueKey<String> headingKeyOf(int index) =>
       ValueKey('reviewer-heading-$index');
-  static ValueKey<String> notesKeyOf(int index) =>
-      ValueKey('reviewer-notes-$index');
+
+  /// Notes field [block] of section [index]: 0 before the first photo.
+  static ValueKey<String> notesKeyOf(int index, [int block = 0]) => ValueKey(
+    block == 0 ? 'reviewer-notes-$index' : 'reviewer-notes-$index-$block',
+  );
+  static ValueKey<String> addPhotoKeyOf(int index) =>
+      ValueKey('reviewer-add-photo-$index');
+  static ValueKey<String> photoKeyOf(int index, int photo) =>
+      ValueKey('reviewer-photo-$index-$photo');
+  static ValueKey<String> removePhotoKeyOf(int index, int photo) =>
+      ValueKey('reviewer-remove-photo-$index-$photo');
 
   @override
   ConsumerState<WriteReviewerScreen> createState() =>
       _WriteReviewerScreenState();
 }
 
-/// The text fields of one section; [id] keeps them with their section when
+/// A notes field of a section: its controller and focus.
+final class _NotesBlock {
+  _NotesBlock(StyledText notes)
+    : controller = RichNotesController(notes: notes),
+      focus = FocusNode();
+
+  final RichNotesController controller;
+  final FocusNode focus;
+
+  void dispose() {
+    controller.dispose();
+    focus.dispose();
+  }
+}
+
+/// The fields of one section; [id] keeps them with their section when
 /// sections move.
 final class _SectionFields {
   _SectionFields(this.id, ReviewerSectionDraft section)
-    : heading = TextEditingController(text: section.heading),
-      notes = TextEditingController(text: section.notes.first.text);
+    : heading = TextEditingController(text: section.heading);
 
   final int id;
   final TextEditingController heading;
-  final TextEditingController notes;
+  var blocks = <_NotesBlock>[];
+
+  /// The notes field written in last; null before any was.
+  _NotesBlock? lastWritten;
 
   void dispose() {
     heading.dispose();
-    notes.dispose();
+    for (final b in blocks) {
+      b.dispose();
+    }
   }
 }
 
@@ -121,20 +182,76 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
   List<_SectionFields>? _sections;
   var _nextId = 0;
 
+  /// The notes field being written; the formatting bar acts on it.
+  RichNotesController? _active;
+
+  /// The last photo could not be picked.
+  var _photoFailed = false;
+
   ReviewerEditorController get _controller =>
       ref.read(reviewerEditorControllerProvider(widget.materialId).notifier);
 
   @override
   void dispose() {
+    _disposeFields();
+    super.dispose();
+  }
+
+  void _disposeFields() {
     _title?.dispose();
     for (final s in _sections ?? const <_SectionFields>[]) {
       s.dispose();
     }
-    super.dispose();
   }
 
-  _SectionFields _fieldsOf(ReviewerSectionDraft section) =>
-      _SectionFields(_nextId++, section);
+  _SectionFields _fieldsOf(ReviewerSectionDraft section) {
+    final fields = _SectionFields(_nextId++, section);
+    _setBlocks(fields, section);
+    return fields;
+  }
+
+  /// Gives [fields] a notes field per block of [section].
+  void _setBlocks(_SectionFields fields, ReviewerSectionDraft section) {
+    for (final b in fields.blocks) {
+      if (identical(b.controller, _active)) _active = null;
+      b.dispose();
+    }
+    fields
+      ..lastWritten = null
+      ..blocks = [for (final notes in section.notes) _block(fields, notes)];
+  }
+
+  _NotesBlock _block(_SectionFields fields, StyledText notes) {
+    final block = _NotesBlock(notes);
+    block.controller.onNotesChanged = (notes) => _onNotes(block, notes);
+    block.focus.addListener(() {
+      if (!mounted) return;
+      if (block.focus.hasFocus) {
+        fields.lastWritten = block;
+        setState(() => _active = block.controller);
+      } else if (identical(_active, block.controller)) {
+        setState(() => _active = null);
+      }
+    });
+    return block;
+  }
+
+  void _onNotes(_NotesBlock block, StyledText notes) {
+    for (final (s, fields) in (_sections ?? const <_SectionFields>[]).indexed) {
+      final b = fields.blocks.indexOf(block);
+      if (b >= 0) return _controller.setNotes(s, b, notes);
+    }
+  }
+
+  ReviewerSectionDraft? _sectionAt(int index) {
+    final sections = ref
+        .read(reviewerEditorControllerProvider(widget.materialId))
+        .value
+        ?.draft
+        .sections;
+    if (sections == null || index >= sections.length) return null;
+    return sections[index];
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -151,13 +268,11 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
     if (!mounted) return;
     // The page starts again with the new classes: fields included.
     ref.invalidate(reviewerEditorControllerProvider(widget.materialId));
-    _title?.dispose();
-    for (final s in _sections ?? const <_SectionFields>[]) {
-      s.dispose();
-    }
+    _disposeFields();
     setState(() {
       _title = null;
       _sections = null;
+      _active = null;
     });
   }
 
@@ -186,12 +301,67 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
           sections.insert(index + 1, sections.removeAt(index));
         case ReviewerSectionAction.remove:
           _controller.removeSection(index);
-          sections.removeAt(index).dispose();
+          final removed = sections.removeAt(index);
+          if (removed.blocks.any((b) => identical(b.controller, _active))) {
+            _active = null;
+          }
+          removed.dispose();
           if (sections.isEmpty) {
             sections.add(_fieldsOf(const ReviewerSectionDraft()));
           }
       }
     });
+  }
+
+  /// Puts a photo at the cursor of the section's notes field written in
+  /// last, or after its notes.
+  Future<void> _addPhoto(int index) async {
+    final fields = _sections![index];
+    final last = fields.lastWritten;
+    final block = last == null ? -1 : fields.blocks.indexOf(last);
+    final selection = last?.controller.selection;
+    final at = selection != null && selection.isValid ? selection.end : null;
+    FocusScope.of(context).unfocus();
+    final source = await showReviewerPhotoSources(context);
+    if (!mounted || source == null) return;
+    final picker = ref.read(notePickerProvider);
+    PickedNote? picked;
+    try {
+      picked = switch (source) {
+        ReviewerPhotoSource.camera => await picker.takePhoto(),
+        ReviewerPhotoSource.gallery => await picker.choosePhoto(),
+      };
+    } on Object {
+      if (mounted) setState(() => _photoFailed = true);
+      return;
+    }
+    if (!mounted || picked == null) return;
+    final path = picked.path;
+    if (path == null) {
+      setState(() => _photoFailed = true);
+      return;
+    }
+    final i = _sections!.indexOf(fields);
+    if (i < 0) return;
+    final added = _controller.addPhoto(
+      i,
+      ReviewerPhoto(path),
+      block: block >= 0 ? block : null,
+      at: block >= 0 ? at : null,
+    );
+    if (!added) return;
+    setState(() {
+      _photoFailed = false;
+      _setBlocks(fields, _sectionAt(i)!);
+    });
+  }
+
+  void _removePhoto(int index, int photo) {
+    FocusScope.of(context).unfocus();
+    _controller.removePhoto(index, photo);
+    final section = _sectionAt(index);
+    if (section == null) return;
+    setState(() => _setBlocks(_sections![index], section));
   }
 
   Future<void> _save() async {
@@ -211,6 +381,8 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
   Widget build(BuildContext context) {
     final provider = reviewerEditorControllerProvider(widget.materialId);
     final async = ref.watch(provider);
+    // Kept for "Add photo" while the page is open.
+    ref.watch(notePickerProvider);
     final editing = widget.materialId != null;
     final pageTitle = editing
         ? WriteReviewerScreen.editTitle
@@ -234,6 +406,7 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
     final sections = _sections ??= [
       for (final s in draft.sections) _fieldsOf(s),
     ];
+    final active = _active;
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       body: StatusScaffold(
@@ -251,12 +424,22 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
             ? WriteReviewerScreen.saveChangesLabel
             : WriteReviewerScreen.saveLabel,
         onPrimary: state.canSave ? _save : null,
+        footer: active == null
+            ? null
+            : NoteFormatBar(key: ObjectKey(active), controller: active),
         children: [
           if (state.saveFailed)
             const AppAlert(
               tone: AppAlertTone.error,
               title: WriteReviewerScreen.saveFailedTitle,
               message: WriteReviewerScreen.saveFailedMessage,
+            ),
+          if (_photoFailed)
+            AppAlert(
+              tone: AppAlertTone.error,
+              title: WriteReviewerScreen.photoFailedTitle,
+              message: WriteReviewerScreen.photoFailedMessage,
+              onClose: () => setState(() => _photoFailed = false),
             ),
           ManualQuizFieldRow(
             key: WriteReviewerScreen.titleKey,
@@ -279,9 +462,15 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
               key: ValueKey(fields.id),
               index: i,
               fields: fields,
+              photos: i < draft.sections.length
+                  ? draft.sections[i].photos
+                  : const [],
+              canAddPhoto:
+                  i < draft.sections.length && draft.sections[i].canAddPhoto,
               onHeading: (text) => _controller.setHeading(i, text),
-              onNotes: (text) => _controller.setNotes(i, 0, StyledText(text)),
               onMore: () => _more(i),
+              onAddPhoto: () => _addPhoto(i),
+              onRemovePhoto: (photo) => _removePhoto(i, photo),
             ),
           AppButton(
             key: WriteReviewerScreen.addSectionKey,
@@ -302,27 +491,37 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
   }
 }
 
-/// One section: "Section 2" (S2) with the more button, the heading field
-/// and the notes field, 8 apart.
+/// One section: "Section 2" (S2) with the more button, the heading field,
+/// then its notes fields with a photo between each two, and "Add photo";
+/// 8 apart.
 class _Section extends StatelessWidget {
   const _Section({
     super.key,
     required this.index,
     required this.fields,
+    required this.photos,
+    required this.canAddPhoto,
     required this.onHeading,
-    required this.onNotes,
     required this.onMore,
+    required this.onAddPhoto,
+    required this.onRemovePhoto,
   });
 
   final int index;
   final _SectionFields fields;
+  final List<ReviewerPhoto> photos;
+  final bool canAddPhoto;
   final ValueChanged<String> onHeading;
-  final ValueChanged<String> onNotes;
   final VoidCallback onMore;
+  final VoidCallback onAddPhoto;
+  final ValueChanged<int> onRemovePhoto;
 
   @override
   Widget build(BuildContext context) {
     final number = index + 1;
+    final notesStyle = AppTypography.b3.copyWith(
+      color: context.colors.textSecondary,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -352,19 +551,96 @@ class _Section extends StatelessWidget {
           controller: fields.heading,
           onChanged: onHeading,
         ),
+        for (final (b, block) in fields.blocks.indexed) ...[
+          if (b > 0 && b - 1 < photos.length) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _Photo(
+              key: WriteReviewerScreen.photoKeyOf(index, b - 1),
+              section: number,
+              number: b,
+              path: photos[b - 1].path,
+              removeKey: WriteReviewerScreen.removePhotoKeyOf(index, b - 1),
+              onRemove: () => onRemovePhoto(b - 1),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          ManualQuizFieldRow(
+            key: WriteReviewerScreen.notesKeyOf(index, b),
+            label: WriteReviewerScreen.notesLabel,
+            hint: b == 0
+                ? WriteReviewerScreen.notesHint
+                : WriteReviewerScreen.moreNotesHint,
+            controller: block.controller,
+            focusNode: block.focus,
+            textStyle: notesStyle,
+            // The controller reports the text and its looks.
+            onChanged: (_) {},
+            multiline: true,
+            minLines: b == 0
+                ? WriteReviewerScreen.notesMinLines
+                : WriteReviewerScreen.moreNotesMinLines,
+          ),
+        ],
         const SizedBox(height: AppSpacing.xs),
-        ManualQuizFieldRow(
-          key: WriteReviewerScreen.notesKeyOf(index),
-          label: WriteReviewerScreen.notesLabel,
-          hint: WriteReviewerScreen.notesHint,
-          controller: fields.notes,
-          onChanged: onNotes,
-          multiline: true,
-          minLines: WriteReviewerScreen.notesMinLines,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppButton(
+            key: WriteReviewerScreen.addPhotoKeyOf(index),
+            label: WriteReviewerScreen.addPhotoLabel,
+            leadingIcon: AppIcons.imagePlus,
+            onPressed: canAddPhoto ? onAddPhoto : null,
+            size: AppButtonSize.small,
+            style: AppButtonStyle.outline,
+          ),
         ),
       ],
     );
   }
+}
+
+/// A photo in the editor: the [ReviewerPhotoImage] (a tap opens it full
+/// screen) with a small grey remove button 8 in from its top right.
+class _Photo extends StatelessWidget {
+  const _Photo({
+    super.key,
+    required this.section,
+    required this.number,
+    required this.path,
+    required this.removeKey,
+    required this.onRemove,
+  });
+
+  final int section;
+  final int number;
+  final String path;
+  final Key removeKey;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      ReviewerPhotoImage(
+        path: path,
+        semanticLabel: WriteReviewerScreen.photoLabelOf(section, number),
+        onTap: () => unawaited(showReviewerPhoto(context, path)),
+      ),
+      Positioned(
+        top: AppSpacing.xs,
+        right: AppSpacing.xs,
+        child: AppButton.icon(
+          key: removeKey,
+          icon: AppIcons.x,
+          semanticLabel: WriteReviewerScreen.removePhotoLabelOf(
+            section,
+            number,
+          ),
+          onPressed: onRemove,
+          size: AppButtonSize.small,
+          tone: AppButtonTone.neutral,
+        ),
+      ),
+    ],
+  );
 }
 
 class _Note extends StatelessWidget {

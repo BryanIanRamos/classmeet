@@ -117,6 +117,7 @@ abstract final class AppIcons {
   // so none in [byFigmaName]).
   static const aLargeSmall = LucideIcons.aLargeSmall;
   static const bold = LucideIcons.bold;
+  static const imageOff = LucideIcons.imageOff;
   static const imagePlus = LucideIcons.imagePlus;
   static const images = LucideIcons.images;
   static const italic = LucideIcons.italic;

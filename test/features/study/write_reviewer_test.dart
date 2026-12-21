@@ -14,12 +14,16 @@ import 'package:classmeet/features/study/application/reviewer_editor_controller.
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/write_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_save_to.dart';
+import 'package:classmeet/features/study/presentation/widgets/note_format_bar.dart';
+import 'package:classmeet/features/study/presentation/widgets/reviewer_photo.dart';
 import 'package:classmeet/features/study/presentation/widgets/reviewer_section_actions_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../home/home_test_helpers.dart';
+import 'add_reviewer_test_helpers.dart' show StubPicker;
 
 /// Saving always fails; nothing else is used by a new reviewer's editor.
 class _SaveFails implements MaterialRepository {
@@ -295,6 +299,138 @@ void main() {
     testWidgets('editing one by link fails to load', (tester) async {
       await pumpHome(tester, location: Routes.editReviewer('week-1'));
       expect(find.byType(ErrorState), findsOneWidget);
+    });
+  });
+
+  group('styles and photos (D-42)', () {
+    TextEditingController notesOf(WidgetTester tester, [int block = 0]) =>
+        tester
+            .widget<TextField>(_in(WriteReviewerScreen.notesKeyOf(0, block)))
+            .controller!;
+
+    ReviewerSectionDraft firstSection(WidgetTester tester) =>
+        ProviderScope.containerOf(
+              tester.element(find.byType(WriteReviewerScreen)),
+            )
+            .read(reviewerEditorControllerProvider(null))
+            .requireValue
+            .draft
+            .sections
+            .first;
+
+    Future<void> addPhoto(WidgetTester tester) async {
+      await _tap(tester, find.byKey(WriteReviewerScreen.addPhotoKeyOf(0)));
+      expect(find.text('Take photo'), findsOneWidget);
+      await _tap(tester, find.text('Choose from gallery'));
+    }
+
+    testWidgets('the bar shows while notes are written; bold reaches the '
+        'reader', (tester) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      expect(find.byKey(NoteFormatBar.barKey), findsNothing);
+      await _enter(tester, WriteReviewerScreen.titleKey, 'Computer Basics');
+      expect(find.byKey(NoteFormatBar.barKey), findsNothing, reason: 'title');
+      await _enter(
+        tester,
+        WriteReviewerScreen.notesKeyOf(0),
+        'Keyboards send data in.',
+      );
+      expect(find.byKey(NoteFormatBar.barKey), findsOneWidget);
+      notesOf(tester).selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 9,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(NoteFormatBar.boldKey));
+      await tester.pump();
+      final run = firstSection(tester).notes.first.runs.single;
+      expect((run.start, run.end, run.marks.bold), (0, 9, true));
+
+      await _tap(tester, find.text('Save reviewer'));
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      TextSpan? keyboards;
+      for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+        text.text.visitChildren((span) {
+          if (span is TextSpan && span.text == 'Keyboards') keyboards = span;
+          return true;
+        });
+      }
+      expect(keyboards?.style?.fontWeight, FontWeight.w700);
+    });
+
+    testWidgets('Add photo cuts the notes at the cursor; x joins them', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'One.\n\nTwo.');
+      notesOf(tester).selection = const TextSelection.collapsed(offset: 5);
+      await tester.pump();
+      await addPhoto(tester);
+      expect(find.byKey(WriteReviewerScreen.photoKeyOf(0, 0)), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(WriteReviewerScreen.photoLabelOf(1, 1)),
+        findsOneWidget,
+      );
+      expect(notesOf(tester).text, 'One.');
+      expect(notesOf(tester, 1).text, 'Two.');
+      final section = firstSection(tester);
+      expect(
+        section.photos.single.path,
+        'assets/images/onboarding/splash_board.webp',
+      );
+
+      // A second one, without a cursor in the section, goes after the notes.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await addPhoto(tester);
+      expect(find.byKey(WriteReviewerScreen.photoKeyOf(0, 1)), findsOneWidget);
+      expect(firstSection(tester).photos, hasLength(2));
+      expect(notesOf(tester, 2).text, isEmpty);
+
+      await _tap(
+        tester,
+        find.byKey(WriteReviewerScreen.removePhotoKeyOf(0, 0)),
+      );
+      expect(find.byKey(WriteReviewerScreen.photoKeyOf(0, 1)), findsNothing);
+      expect(notesOf(tester).text, 'One.\n\nTwo.');
+      expect(firstSection(tester).photos, hasLength(1));
+    });
+
+    testWidgets('a photo opens full screen; x closes it', (tester) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await addPhoto(tester);
+      await _tap(tester, find.byType(ReviewerPhotoImage));
+      expect(find.byType(ReviewerPhotoViewer), findsOneWidget);
+      await tester.tap(find.byTooltip(ReviewerPhotoViewer.closeLabel));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewerPhotoViewer), findsNothing);
+      expect(find.byType(WriteReviewerScreen), findsOneWidget);
+    });
+
+    testWidgets('a photo that cannot be picked shows a notice', (tester) async {
+      final picker = StubPicker()..failWith = Exception('no access');
+      await pumpHome(
+        tester,
+        location: Routes.writeReviewer,
+        overrides: [notePickerProvider.overrideWithValue(picker)],
+      );
+      await addPhoto(tester);
+      expect(picker.opened, ['gallery']);
+      expect(find.text(WriteReviewerScreen.photoFailedTitle), findsOneWidget);
+      expect(find.byType(ReviewerPhotoImage), findsNothing);
+    });
+
+    testWidgets('fits 360 with a photo and the bar', (tester) async {
+      await pumpHome(
+        tester,
+        size: const Size(360, 640),
+        location: Routes.writeReviewer,
+      );
+      await addPhoto(tester);
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0, 1), 'After.');
+      await tester.tap(find.byKey(NoteFormatBar.colourKey));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
   });
 
