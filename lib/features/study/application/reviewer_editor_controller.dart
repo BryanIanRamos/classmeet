@@ -18,6 +18,7 @@ final class ReviewerEditorState {
     this.classes = const [],
     this.saving = false,
     this.saveFailed = false,
+    this.showMissing = false,
   });
 
   final ReviewerDraft draft;
@@ -28,6 +29,14 @@ final class ReviewerEditorState {
 
   /// The last save failed; the page says so and saving works again.
   final bool saveFailed;
+
+  /// Save was tapped while something was missing: the page marks what
+  /// ([missing]) until the reviewer is saved.
+  final bool showMissing;
+
+  /// What the page marks as missing: nothing until Save was tapped.
+  List<ReviewerDraftField> get missing =>
+      showMissing ? draft.missing : const [];
 
   /// Saving needs a title, a class, some text and no save running.
   bool get canSave => !saving && draft.isComplete;
@@ -40,11 +49,13 @@ final class ReviewerEditorState {
     List<StudyClass>? classes,
     bool? saving,
     bool? saveFailed,
+    bool? showMissing,
   }) => ReviewerEditorState(
     draft: draft ?? this.draft,
     classes: classes ?? this.classes,
     saving: saving ?? this.saving,
     saveFailed: saveFailed ?? this.saveFailed,
+    showMissing: showMissing ?? this.showMissing,
   );
 }
 
@@ -56,7 +67,8 @@ final class ReviewerEditorState {
 ///
 /// Edits clear a failed save. [save] writes the reviewer through
 /// `MaterialRepository.saveWrittenReviewer` and returns it, or null when it
-/// is not complete, a save runs, or it failed. The provider stays alive
+/// is not complete (then the page marks what is missing), a save runs, or
+/// it failed. The provider stays alive
 /// until the write is done; the Study lists, the class pages and an open
 /// reader of it reload.
 class ReviewerEditorController extends AsyncNotifier<ReviewerEditorState> {
@@ -184,9 +196,15 @@ class ReviewerEditorController extends AsyncNotifier<ReviewerEditorState> {
     );
   }
 
+  /// Saves the reviewer. When something is missing nothing is saved and
+  /// the page is told to mark it ([ReviewerEditorState.showMissing]).
   Future<StudyMaterial?> save() async {
     final current = state.value;
-    if (current == null || !current.canSave) return null;
+    if (current == null || current.saving) return null;
+    if (!current.draft.isComplete) {
+      state = AsyncData(current.copyWith(showMissing: true));
+      return null;
+    }
     final keepAlive = ref.keepAlive();
     state = AsyncData(current.copyWith(saving: true, saveFailed: false));
     try {

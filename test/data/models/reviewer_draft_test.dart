@@ -179,6 +179,22 @@ void main() {
       );
     });
 
+    test('missing lists what is still needed, in page order', () {
+      expect(const ReviewerDraft().missing, [
+        ReviewerDraftField.title,
+        ReviewerDraftField.classId,
+        ReviewerDraftField.notes,
+      ]);
+      expect(draft.missing, isEmpty);
+      expect(draft.copyWith(title: ' ').missing, [ReviewerDraftField.title]);
+      expect(
+        draft
+            .copyWith(sections: [const ReviewerSectionDraft(heading: 'H')])
+            .missing,
+        [ReviewerDraftField.notes],
+      );
+    });
+
     test('toSections numbers the kept sections and names the unnamed', () {
       final sections = draft.toSections('written-1');
       expect(

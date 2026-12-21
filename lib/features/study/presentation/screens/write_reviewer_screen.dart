@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -41,8 +42,17 @@ import '../widgets/rich_notes_controller.dart';
 /// (move, remove), a "Heading" field and a "Notes" field that takes line
 /// breaks (a blank line starts a paragraph). "Add section" adds an empty one
 /// (up to [ReviewerDraft.maxSections]). "Save reviewer" ("Save changes" when
-/// editing) is pinned at the bottom and waits for a title, a class and some
-/// notes; a line under the sections says so.
+/// editing) is pinned at the bottom; a line under the sections says what a
+/// reviewer needs (a title, a class and some notes).
+///
+/// Missing fields (INC-116): Save can always be tapped (but not while a
+/// save runs). With something missing it saves nothing: the missing fields
+/// turn Ember with a line under each ([titleMissing], "Save to"'s
+/// [AddReviewerSaveTo.missingText] or its "Join a class first" notice in
+/// the error tone, [notesMissing] on the first section's notes), the line
+/// under the sections turns Ember, and the page scrolls to the first
+/// missing field and puts the cursor in it. Each mark goes as its field is
+/// filled.
 ///
 /// Styles and photos (D-42, INC-115): the notes are written in B3, as the
 /// reader shows them. While a notes field is being written the
@@ -113,6 +123,9 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
   /// Under the sections when they are full.
   static const fullNote =
       'A reviewer holds up to ${ReviewerDraft.maxSections} sections.';
+
+  static const titleMissing = 'Add a title for your reviewer.';
+  static const notesMissing = 'Write some notes in at least one section.';
 
   static const saveFailedTitle = "Couldn't save your reviewer";
   static const saveFailedMessage = 'Check your connection and try again.';
@@ -188,12 +201,20 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
   /// The last photo could not be picked.
   var _photoFailed = false;
 
+  final _titleFocus = FocusNode();
+
+  /// Where the page scrolls to when Save finds the field missing.
+  final _titleAnchor = GlobalKey();
+  final _classAnchor = GlobalKey();
+  final _notesAnchor = GlobalKey();
+
   ReviewerEditorController get _controller =>
       ref.read(reviewerEditorControllerProvider(widget.materialId).notifier);
 
   @override
   void dispose() {
     _disposeFields();
+    _titleFocus.dispose();
     super.dispose();
   }
 
@@ -356,6 +377,36 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
     });
   }
 
+  /// Scrolls to the first field Save found missing and puts the cursor in
+  /// it.
+  Future<void> _showMissing() async {
+    final missing = ref
+        .read(reviewerEditorControllerProvider(widget.materialId))
+        .value
+        ?.missing;
+    if (missing == null || missing.isEmpty) return;
+    // The marks are drawn first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final (anchor, focus) = switch (missing.first) {
+      ReviewerDraftField.title => (_titleAnchor, _titleFocus),
+      ReviewerDraftField.classId => (_classAnchor, null),
+      ReviewerDraftField.notes => (
+        _notesAnchor,
+        _sections?.firstOrNull?.blocks.firstOrNull?.focus,
+      ),
+    };
+    final target = anchor.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(
+        target,
+        alignment: 0.1,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+    if (mounted) focus?.requestFocus();
+  }
+
   void _removePhoto(int index, int photo) {
     FocusScope.of(context).unfocus();
     _controller.removePhoto(index, photo);
@@ -367,7 +418,8 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
     final material = await _controller.save();
-    if (material == null || !mounted) return;
+    if (!mounted) return;
+    if (material == null) return _showMissing();
     if (widget.materialId == null) {
       // The form is done: Back from the reader goes to where this was
       // opened.
@@ -407,6 +459,7 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
       for (final s in draft.sections) _fieldsOf(s),
     ];
     final active = _active;
+    final missing = state.missing;
     return Scaffold(
       backgroundColor: context.colors.surfaceWhite,
       body: StatusScaffold(
@@ -423,7 +476,7 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
         primaryLabel: editing
             ? WriteReviewerScreen.saveChangesLabel
             : WriteReviewerScreen.saveLabel,
-        onPrimary: state.canSave ? _save : null,
+        onPrimary: state.saving ? null : _save,
         footer: active == null
             ? null
             : NoteFormatBar(key: ObjectKey(active), controller: active),
@@ -441,21 +494,32 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
               message: WriteReviewerScreen.photoFailedMessage,
               onClose: () => setState(() => _photoFailed = false),
             ),
-          ManualQuizFieldRow(
-            key: WriteReviewerScreen.titleKey,
-            label: WriteReviewerScreen.titleLabel,
-            hint: WriteReviewerScreen.titleHint,
-            controller: title,
-            onChanged: _controller.setTitle,
-            textCapitalization: TextCapitalization.words,
+          KeyedSubtree(
+            key: _titleAnchor,
+            child: ManualQuizFieldRow(
+              key: WriteReviewerScreen.titleKey,
+              label: WriteReviewerScreen.titleLabel,
+              hint: WriteReviewerScreen.titleHint,
+              controller: title,
+              focusNode: _titleFocus,
+              onChanged: _controller.setTitle,
+              textCapitalization: TextCapitalization.words,
+              errorText: missing.contains(ReviewerDraftField.title)
+                  ? WriteReviewerScreen.titleMissing
+                  : null,
+            ),
           ),
-          AddReviewerSaveTo(
-            status: ClassesStatus.ready,
-            classes: state.classes,
-            selectedId: draft.classId,
-            onSelected: _controller.selectClass,
-            onRetry: () => ref.invalidate(provider),
-            onJoin: _joinClass,
+          KeyedSubtree(
+            key: _classAnchor,
+            child: AddReviewerSaveTo(
+              status: ClassesStatus.ready,
+              classes: state.classes,
+              selectedId: draft.classId,
+              onSelected: _controller.selectClass,
+              onRetry: () => ref.invalidate(provider),
+              onJoin: _joinClass,
+              missing: missing.contains(ReviewerDraftField.classId),
+            ),
           ),
           for (final (i, fields) in sections.indexed)
             _Section(
@@ -471,6 +535,10 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
               onMore: () => _more(i),
               onAddPhoto: () => _addPhoto(i),
               onRemovePhoto: (photo) => _removePhoto(i, photo),
+              notesAnchor: i == 0 ? _notesAnchor : null,
+              notesError: i == 0 && missing.contains(ReviewerDraftField.notes)
+                  ? WriteReviewerScreen.notesMissing
+                  : null,
             ),
           AppButton(
             key: WriteReviewerScreen.addSectionKey,
@@ -484,7 +552,10 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
           if (!state.canAddSection)
             const _Note(WriteReviewerScreen.fullNote)
           else if (!draft.isComplete)
-            const _Note(WriteReviewerScreen.unfinishedNote),
+            _Note(
+              WriteReviewerScreen.unfinishedNote,
+              warning: state.showMissing,
+            ),
         ],
       ),
     );
@@ -505,6 +576,8 @@ class _Section extends StatelessWidget {
     required this.onMore,
     required this.onAddPhoto,
     required this.onRemovePhoto,
+    this.notesAnchor,
+    this.notesError,
   });
 
   final int index;
@@ -515,6 +588,12 @@ class _Section extends StatelessWidget {
   final VoidCallback onMore;
   final VoidCallback onAddPhoto;
   final ValueChanged<int> onRemovePhoto;
+
+  /// Marks the first notes field, for the scroll to a missing field.
+  final Key? notesAnchor;
+
+  /// Shown under the first notes field.
+  final String? notesError;
 
   @override
   Widget build(BuildContext context) {
@@ -564,21 +643,25 @@ class _Section extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.xs),
-          ManualQuizFieldRow(
-            key: WriteReviewerScreen.notesKeyOf(index, b),
-            label: WriteReviewerScreen.notesLabel,
-            hint: b == 0
-                ? WriteReviewerScreen.notesHint
-                : WriteReviewerScreen.moreNotesHint,
-            controller: block.controller,
-            focusNode: block.focus,
-            textStyle: notesStyle,
-            // The controller reports the text and its looks.
-            onChanged: (_) {},
-            multiline: true,
-            minLines: b == 0
-                ? WriteReviewerScreen.notesMinLines
-                : WriteReviewerScreen.moreNotesMinLines,
+          KeyedSubtree(
+            key: b == 0 ? notesAnchor : null,
+            child: ManualQuizFieldRow(
+              errorText: b == 0 ? notesError : null,
+              key: WriteReviewerScreen.notesKeyOf(index, b),
+              label: WriteReviewerScreen.notesLabel,
+              hint: b == 0
+                  ? WriteReviewerScreen.notesHint
+                  : WriteReviewerScreen.moreNotesHint,
+              controller: block.controller,
+              focusNode: block.focus,
+              textStyle: notesStyle,
+              // The controller reports the text and its looks.
+              onChanged: (_) {},
+              multiline: true,
+              minLines: b == 0
+                  ? WriteReviewerScreen.notesMinLines
+                  : WriteReviewerScreen.moreNotesMinLines,
+            ),
           ),
         ],
         const SizedBox(height: AppSpacing.xs),
@@ -643,15 +726,19 @@ class _Photo extends StatelessWidget {
   );
 }
 
+/// A C1 line under the sections: Grey-400, or Ember-700 as a [warning].
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {this.warning = false});
 
   final String text;
+  final bool warning;
 
   @override
   Widget build(BuildContext context) => Text(
     text,
     textAlign: TextAlign.center,
-    style: AppTypography.c1.copyWith(color: context.colors.textGrey),
+    style: AppTypography.c1.copyWith(
+      color: warning ? AppColors.ember700 : context.colors.textGrey,
+    ),
   );
 }

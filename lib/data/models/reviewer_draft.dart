@@ -126,6 +126,9 @@ final class ReviewerSectionDraft {
   );
 }
 
+/// What a reviewer needs before it can be saved (D-41).
+enum ReviewerDraftField { title, classId, notes }
+
 /// A reviewer as the student writes it (D-41): a [title], the class it is
 /// saved to and its [sections], in order.
 final class ReviewerDraft {
@@ -151,11 +154,17 @@ final class ReviewerDraft {
       if (!s.isBlank) s,
   ];
 
+  /// What is still missing, in the order the page shows it: a title, a
+  /// class, some text to read.
+  List<ReviewerDraftField> get missing => [
+    if (title.trim().isEmpty) ReviewerDraftField.title,
+    if (classId == null) ReviewerDraftField.classId,
+    if (!filledSections.any((s) => s.paragraphs.isNotEmpty))
+      ReviewerDraftField.notes,
+  ];
+
   /// A title, a class and some text to read.
-  bool get isComplete =>
-      title.trim().isNotEmpty &&
-      classId != null &&
-      filledSections.any((s) => s.paragraphs.isNotEmpty);
+  bool get isComplete => missing.isEmpty;
 
   /// The kept sections as the reader serves them for [materialId]:
   /// numbered from 1, ids "materialId-s1", …, a missing heading

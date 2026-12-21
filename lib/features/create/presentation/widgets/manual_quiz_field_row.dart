@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/app_info_row.dart';
 import '../../../../core/widgets/layout/app_tap_target.dart';
@@ -18,7 +19,9 @@ import '../../../../core/widgets/layout/app_tap_target.dart';
 /// [minLines] lines: the notes of a written reviewer (D-41). The reviewer's
 /// notes also give their own [focusNode] (the formatting bar follows it) and
 /// a [textStyle] in place of C1 Grey-500 (B3, as the reader shows them,
-/// D-42).
+/// D-42). An [errorText] (a required field left empty) turns the border
+/// Ember-500 and shows under the row in C1 Ember-700, 4 below (no frame
+/// draws it, INC-116).
 ///
 /// Feature-local: CP1 and the question page edit inside a status row; the
 /// reviewer editor (study, D-41) uses it too.
@@ -35,6 +38,7 @@ class ManualQuizFieldRow extends StatefulWidget {
     this.minLines = 1,
     this.focusNode,
     this.textStyle,
+    this.errorText,
   });
 
   final String label;
@@ -51,6 +55,9 @@ class ManualQuizFieldRow extends StatefulWidget {
 
   /// The text's style (the hint's size too); C1 Grey-500 when null.
   final TextStyle? textStyle;
+
+  /// What is wrong with the field; null when nothing is.
+  final String? errorText;
 
   @override
   State<ManualQuizFieldRow> createState() => _ManualQuizFieldRowState();
@@ -73,7 +80,8 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
     final style =
         widget.textStyle ??
         AppTypography.c1.copyWith(color: colors.textSecondary);
-    return GestureDetector(
+    final errorText = widget.errorText;
+    final row = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focus.requestFocus,
       // The field's own node takes the box's taps for screen readers.
@@ -82,7 +90,9 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
         decoration: BoxDecoration(
           color: AppColors.grey50,
           borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
-          border: Border.all(color: AppColors.grey300),
+          border: Border.all(
+            color: errorText == null ? AppColors.grey300 : AppColors.ember500,
+          ),
         ),
         child: Padding(
           // The border is laid out, as in AppInfoRow (INC-14).
@@ -126,6 +136,19 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
           ),
         ),
       ),
+    );
+    if (errorText == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          errorText,
+          style: AppTypography.c1.copyWith(color: AppColors.ember700),
+        ),
+      ],
     );
   }
 }

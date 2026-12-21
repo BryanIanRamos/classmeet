@@ -217,4 +217,19 @@ void main() {
       ],
     );
   });
+
+  testWidgets('write-reviewer/05_missing', (tester) async {
+    await renderScreen(
+      tester,
+      'write-reviewer/05_missing',
+      const WriteReviewerScreen(),
+      overrides: overrides,
+      prepare: (tester) async {
+        await tester.tap(find.text('Save reviewer'));
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }

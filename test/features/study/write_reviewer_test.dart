@@ -1,5 +1,6 @@
 import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/display/app_status_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
@@ -125,7 +126,7 @@ void main() {
   });
 
   group('new reviewer', () {
-    testWidgets('the copy, the first class, one section, Save waiting', (
+    testWidgets('the copy, the first class, one section, Save ready', (
       tester,
     ) async {
       await pumpHome(tester, location: Routes.writeReviewer);
@@ -153,7 +154,12 @@ void main() {
         (card.tone, card.icon),
         (AppStatusTone.sage, AppIcons.notebookPen),
       );
-      expect(_save(tester).onPressed, isNull);
+      expect(
+        _save(tester).onPressed,
+        isNotNull,
+        reason: 'it says what is missing',
+      );
+      expect(find.text(WriteReviewerScreen.titleMissing), findsNothing);
       expect(_headings(tester), ['']);
     });
 
@@ -162,12 +168,17 @@ void main() {
     ) async {
       await pumpHome(tester, location: Routes.writeReviewer);
       await _enter(tester, WriteReviewerScreen.titleKey, 'Computer Basics');
-      expect(_save(tester).onPressed, isNull);
       await _enter(tester, WriteReviewerScreen.headingKeyOf(0), 'Input');
-      expect(_save(tester).onPressed, isNull, reason: 'a heading is no notes');
+      await _tap(tester, find.text('Save reviewer'));
+      expect(location(tester), Routes.writeReviewer);
+      expect(
+        find.text(WriteReviewerScreen.notesMissing),
+        findsOneWidget,
+        reason: 'a heading is no notes',
+      );
       await _fill(tester);
-      expect(_save(tester).onPressed, isNotNull);
       expect(find.text(WriteReviewerScreen.unfinishedNote), findsNothing);
+      expect(find.text(WriteReviewerScreen.notesMissing), findsNothing);
 
       await _tap(tester, find.text('Save reviewer'));
       expect(location(tester), Routes.reader('written-1'));
@@ -219,7 +230,48 @@ void main() {
       await _more(tester, 1);
       await _tap(tester, find.text('Remove section'));
       expect(_headings(tester), [''], reason: 'one empty section stays');
-      expect(_save(tester).onPressed, isNull);
+    });
+
+    testWidgets('Save with fields missing marks them and goes to the first; '
+        'filling clears them', (tester) async {
+      await pumpHome(
+        tester,
+        size: const Size(360, 640),
+        location: Routes.writeReviewer,
+      );
+      bool focused(Key key) =>
+          tester.widget<TextField>(_in(key)).focusNode!.hasFocus;
+
+      await _tap(tester, find.text('Save reviewer'));
+      expect(location(tester), Routes.writeReviewer);
+      expect(find.text(WriteReviewerScreen.titleMissing), findsOneWidget);
+      expect(find.text(WriteReviewerScreen.notesMissing), findsOneWidget);
+      expect(
+        find.text(AddReviewerSaveTo.missingText),
+        findsNothing,
+        reason: 'the first class is picked',
+      );
+      expect(focused(WriteReviewerScreen.titleKey), isTrue);
+      final note = tester.widget<Text>(
+        find.text(WriteReviewerScreen.unfinishedNote),
+      );
+      expect(note.style!.color, AppColors.ember700);
+
+      await _enter(tester, WriteReviewerScreen.titleKey, 'Computer Basics');
+      expect(find.text(WriteReviewerScreen.titleMissing), findsNothing);
+      await _tap(tester, find.text('Save reviewer'));
+      expect(location(tester), Routes.writeReviewer);
+      expect(focused(WriteReviewerScreen.notesKeyOf(0)), isTrue);
+      expect(
+        tester.getRect(find.text(WriteReviewerScreen.notesMissing)).bottom,
+        lessThan(640),
+        reason: 'scrolled into view',
+      );
+
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'Notes.');
+      expect(find.text(WriteReviewerScreen.notesMissing), findsNothing);
+      await _tap(tester, find.text('Save reviewer'));
+      expect(location(tester), Routes.reader('written-1'));
     });
 
     testWidgets('a failed save says so; an edit clears it', (tester) async {
@@ -247,7 +299,16 @@ void main() {
       expect(find.text(AddReviewerSaveTo.emptyTitle), findsOneWidget);
       await _enter(tester, WriteReviewerScreen.titleKey, 'T');
       await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'Notes');
-      expect(_save(tester).onPressed, isNull);
+      AppAlert join() => tester.widget<AppAlert>(
+        find.ancestor(
+          of: find.text(AddReviewerSaveTo.emptyTitle),
+          matching: find.byType(AppAlert),
+        ),
+      );
+      expect(join().tone, AppAlertTone.info);
+      await _tap(tester, find.text('Save reviewer'));
+      expect(location(tester), Routes.writeReviewer);
+      expect(join().tone, AppAlertTone.error);
     });
 
     testWidgets('a failed load retries', (tester) async {
