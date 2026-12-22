@@ -55,7 +55,7 @@ String _followLabel(WidgetTester tester, String personId) => tester
 
 void main() {
   group('person profile (D-35)', () {
-    testWidgets("their owl: look, motto, vibes, subject and traits (D-44)", (
+    testWidgets('their owl: look, motto, vibes, subject and traits (D-44)', (
       tester,
     ) async {
       await _openPerson(tester, 'ara-dela-cruz');
