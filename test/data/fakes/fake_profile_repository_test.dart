@@ -63,4 +63,51 @@ void main() {
       throwsA(isA<RepositoryException>()),
     );
   });
+
+  group('saveProfile', () {
+    test('stores the edits, trimmed, and later reads return them', () async {
+      final saved = await repo.saveProfile(
+        sampleUser.copyWith(
+          username: '  Bry ',
+          programLabel: ' BSCS 3B ',
+          schoolShort: 'FSUU',
+          yearLevel: YearLevel.third,
+          avatarAsset: () => null,
+          email: 'other@example.com',
+          nickname: 'Owl_1',
+        ),
+      );
+      expect(saved.username, 'Bry');
+      expect(saved.programLabel, 'BSCS 3B');
+      expect(saved.schoolShort, 'FSUU');
+      expect(saved.yearLevel, YearLevel.third);
+      expect(saved.avatarAsset, isNull);
+      // Not editable here.
+      expect(saved.email, sampleUser.email);
+      expect(saved.nickname, sampleUser.nickname);
+      expect((await repo.fetchProfile()).username, 'Bry');
+    });
+
+    test('refuses a short or long username and an empty program', () async {
+      for (final bad in [
+        sampleUser.copyWith(username: ' ab '),
+        sampleUser.copyWith(username: 'a' * 21),
+        sampleUser.copyWith(programLabel: '  '),
+        sampleUser.copyWith(programLabel: 'B' * 21),
+      ]) {
+        await expectLater(
+          repo.saveProfile(bad),
+          throwsA(isA<RepositoryException>()),
+        );
+      }
+      expect((await repo.fetchProfile()).username, sampleUser.username);
+    });
+
+    test('fails in the error scenario', () {
+      expect(
+        FakeProfileRepository(_error).saveProfile(sampleUser),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+  });
 }

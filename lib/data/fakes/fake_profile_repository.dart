@@ -2,6 +2,7 @@ import '../models/leaderboard.dart';
 import '../models/onboarding_prefs.dart';
 import '../models/profile.dart';
 import '../repositories/profile_repository.dart';
+import '../repositories/repository_exception.dart';
 import 'fake_config.dart';
 import 'samples/profile_samples.dart';
 
@@ -13,10 +14,32 @@ class FakeProfileRepository implements ProfileRepository {
   final FakeConfig _config;
   OnboardingPrefs _prefs = sampleOnboardingPrefs;
   RankingVisibility _visibility = sampleRankingVisibility;
+  UserProfile _user = sampleUser;
 
   @override
   Future<UserProfile> fetchProfile() =>
-      _config.answer('fetchProfile', () => sampleUser);
+      _config.answer('fetchProfile', () => _user);
+
+  @override
+  Future<UserProfile> saveProfile(UserProfile profile) =>
+      _config.answer('saveProfile', () {
+        final username = profile.username.trim();
+        final program = profile.programLabel.trim();
+        if (username.length < 3 ||
+            username.length > UserProfile.maxUsernameLength) {
+          throw const RepositoryException('That username does not fit');
+        }
+        if (program.isEmpty || program.length > UserProfile.maxProgramLength) {
+          throw const RepositoryException('That program does not fit');
+        }
+        return _user = _user.copyWith(
+          username: username,
+          avatarAsset: () => profile.avatarAsset,
+          programLabel: program,
+          schoolShort: profile.schoolShort,
+          yearLevel: profile.yearLevel,
+        );
+      });
 
   @override
   Future<OnboardingPrefs> fetchOnboardingPrefs() =>
