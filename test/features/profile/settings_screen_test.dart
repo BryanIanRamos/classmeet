@@ -13,6 +13,7 @@ import 'package:classmeet/features/profile/presentation/screens/accessibility_se
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ const _built = {
   SettingsLink.language: LanguageSettingsScreen,
   SettingsLink.notifications: NotificationSettingsScreen,
   SettingsLink.accessibility: AccessibilitySettingsScreen,
+  SettingsLink.privacy: PrivacySettingsScreen,
 };
 
 Finder _row(SettingsLink link) => find.widgetWithText(PlanRow, link.title);

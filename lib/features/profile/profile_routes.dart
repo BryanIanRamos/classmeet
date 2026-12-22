@@ -9,6 +9,7 @@ import 'presentation/screens/language_settings_screen.dart';
 import 'presentation/screens/mascot_editor_screen.dart';
 import 'presentation/screens/notification_settings_screen.dart';
 import 'presentation/screens/premium_screen.dart';
+import 'presentation/screens/privacy_settings_screen.dart';
 import 'presentation/screens/profile_screen.dart';
 import 'presentation/screens/settings_screen.dart';
 import 'presentation/screens/wallet_screen.dart';
@@ -41,6 +42,10 @@ final profileRoutes = <RouteBase>[
           GoRoute(
             path: 'accessibility',
             builder: (_, _) => const AccessibilitySettingsScreen(),
+          ),
+          GoRoute(
+            path: 'privacy',
+            builder: (_, _) => const PrivacySettingsScreen(),
           ),
           GoRoute(
             path: ':page',

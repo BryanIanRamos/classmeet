@@ -7,6 +7,7 @@ import 'package:classmeet/features/profile/presentation/screens/badges_screen.da
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +90,15 @@ void main() {
       overrides: reminding,
     );
   });
+
+  testWidgets('privacy settings', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/07_privacy',
+      const PrivacySettingsScreen(),
+      overrides: reminding,
+    );
+  });
 }
 
 /// A student with Taglish explanations and evening reminders on.
@@ -96,7 +106,8 @@ class _RoutineProfiles extends FakeProfileRepository {
   _RoutineProfiles() : super(FakeConfig.instant);
 
   @override
-  Future<OnboardingPrefs> fetchOnboardingPrefs() async => const OnboardingPrefs(
+  Future<OnboardingPrefs> fetchOnboardingPrefs() async => OnboardingPrefs(
+    consentedAt: DateTime(2026, 11, 19, 9),
     language: LearningLanguage.taglish,
     studyReminders: true,
     reminderTime: ReminderTime.evening,

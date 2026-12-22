@@ -217,6 +217,12 @@ class StubProfile implements ProfileRepository {
   Future<UserProfile> saveProfile(UserProfile profile) async => profile;
 
   @override
+  Future<void> requestDataCopy() async {}
+
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

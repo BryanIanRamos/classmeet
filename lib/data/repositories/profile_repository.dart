@@ -25,4 +25,11 @@ abstract interface class ProfileRepository {
 
   /// Reviewers made, best streak, who the student's work helped, badges.
   Future<ProfileSummary> fetchProfileSummary();
+
+  /// Asks for a copy of everything ClassMeet keeps about the student (RA
+  /// 10173), sent to their email.
+  Future<void> requestDataCopy();
+
+  /// Deletes the student's account and study data. The caller signs out.
+  Future<void> deleteAccount();
 }

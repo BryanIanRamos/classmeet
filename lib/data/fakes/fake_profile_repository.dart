@@ -57,6 +57,22 @@ class FakeProfileRepository implements ProfileRepository {
   Future<void> saveRankingVisibility(RankingVisibility visibility) =>
       _config.answer('saveRankingVisibility', () => _visibility = visibility);
 
+  /// How many copies were asked for, for tests.
+  int dataCopies = 0;
+
+  /// Whether the account was deleted, for tests.
+  bool deleted = false;
+
+  @override
+  Future<void> requestDataCopy() =>
+      _config.answer('requestDataCopy', () => dataCopies++);
+
+  /// Until the backend (D-18) nothing is stored, so deleting only marks it;
+  /// the caller signs out.
+  @override
+  Future<void> deleteAccount() =>
+      _config.answer('deleteAccount', () => deleted = true);
+
   @override
   Future<ProfileSummary> fetchProfileSummary() => _config.answer(
     'fetchProfileSummary',
