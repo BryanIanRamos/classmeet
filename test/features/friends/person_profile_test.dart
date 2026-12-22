@@ -96,11 +96,11 @@ void main() {
     });
 
     testWidgets('"Follows you" and nothing shared', (tester) async {
-      await _openPerson(tester, 'ara-dela-cruz');
+      await _openPerson(tester, 'kim-navarro');
       expect(find.byType(AppBadge), findsOneWidget);
       expect(find.text(PersonProfileScreen.followsYouLabel), findsOneWidget);
       expect(
-        find.text(PersonProfileScreen.emptyOf('Ara Dela Cruz')),
+        find.text(PersonProfileScreen.emptyOf('Kim Navarro')),
         findsOneWidget,
       );
     });

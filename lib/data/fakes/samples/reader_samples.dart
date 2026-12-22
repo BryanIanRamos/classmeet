@@ -202,6 +202,57 @@ const sampleSections = <String, List<ReaderSection>>{
       ],
     ),
   ],
+  // Shared by the student's friends (D-43): Ara Dela Cruz and Joshua Reyes.
+  'binary-hex-cheat-sheet': [
+    ReaderSection(
+      id: 'binary-hex-cheat-sheet-1',
+      materialId: 'binary-hex-cheat-sheet',
+      number: '1',
+      title: 'Binary to decimal',
+      paragraphs: [
+        'Write the place values under the bits from the right: 1, 2, 4, 8, '
+            '16. Add the values under each 1.',
+        'Example: 1101 is 8 + 4 + 1, which is 13.',
+      ],
+    ),
+    ReaderSection(
+      id: 'binary-hex-cheat-sheet-2',
+      materialId: 'binary-hex-cheat-sheet',
+      number: '2',
+      title: 'Binary to hexadecimal',
+      paragraphs: [
+        'Group the bits in fours from the right; each group is one hex '
+            'digit from 0 to F.',
+        'Example: 1010 1111 is AF, because 1010 is 10 (A) and 1111 is 15 '
+            '(F).',
+      ],
+    ),
+  ],
+  'sql-joins-notes': [
+    ReaderSection(
+      id: 'sql-joins-notes-1',
+      materialId: 'sql-joins-notes',
+      number: '1',
+      title: 'Inner join',
+      paragraphs: [
+        'An inner join keeps only the rows that match in both tables.',
+        'Students joined to Enrollments on student_id lists only students '
+            'who are enrolled in something.',
+      ],
+    ),
+    ReaderSection(
+      id: 'sql-joins-notes-2',
+      materialId: 'sql-joins-notes',
+      number: '2',
+      title: 'Left join',
+      paragraphs: [
+        'A left join keeps every row of the left table; where the right '
+            'table has no match, its columns are NULL.',
+        'Use it to find students with no enrollment: left join, then keep '
+            'the rows where enrollment_id IS NULL.',
+      ],
+    ),
+  ],
 };
 
 /// CS10: the week-1 reviewer's summary.
@@ -258,6 +309,8 @@ const sampleMaterialLabels = <String, String>{
   'data-structures-reviewer': 'Data Structures',
   'data-structures-algorithms': 'Data Structures and Algorithms',
   'visual-computing-fundamentals': 'Visual Computing Fundamentals',
+  'binary-hex-cheat-sheet': 'Binary and Hex Cheat Sheet',
+  'sql-joins-notes': 'SQL Joins Notes',
 };
 
 /// The text a [Highlight]'s `start`/`end` index into: the section's

@@ -1,9 +1,13 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_people_repository.dart';
+import 'package:classmeet/data/fakes/fake_sharing_repository.dart';
+import 'package:classmeet/data/fakes/samples/flashcard_samples.dart';
 import 'package:classmeet/data/fakes/samples/material_samples.dart';
 import 'package:classmeet/data/fakes/samples/people_samples.dart';
 import 'package:classmeet/data/fakes/samples/profile_samples.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/reader_samples.dart';
+import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
 import 'package:classmeet/data/models/sharing.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +37,13 @@ void main() {
 
     final friend = await repo.fetchPerson('ara-dela-cruz');
     expect(friend.followsMe, isTrue);
-    expect(friend.works, isEmpty);
+    // A friend shares one of each kind (D-43); another nothing.
+    expect(friend.works.map((w) => (w.kind, w.code)), [
+      (SharedKind.reviewer, 'R5BH'),
+      (SharedKind.quiz, 'Q6NB'),
+      (SharedKind.flashcards, 'F3OS'),
+    ]);
+    expect((await repo.fetchPerson('jomar-villanueva')).works, isEmpty);
 
     final rhea = await repo.fetchPerson(rheaSantosId);
     expect(rhea.works, hasLength(2));
@@ -48,6 +58,21 @@ void main() {
     expect(me.person.caption, 'BSIT 2A · CSU');
     expect(me.followers, 5);
     expect(me.following, 3);
+    // Without the sharing fake the student shares nothing.
+    expect(me.works, isEmpty);
+  });
+
+  test("the student's own works are their shares beyond Private", () async {
+    final sharing = FakeSharingRepository(FakeConfig.instant);
+    final people = FakePeopleRepository(
+      FakeConfig.instant,
+      myWorks: () => sharing.myWorks,
+    );
+    final me = await people.fetchPerson(sampleUser.id);
+    expect(me.works.map((w) => (w.kind, w.code, w.ownerId)), [
+      (SharedKind.quiz, sampleShareCode, sampleUser.id),
+      (SharedKind.reviewer, sampleReviewerShareCode, sampleUser.id),
+    ]);
   });
 
   test('lists: the student first, then by name', () async {
@@ -136,13 +161,35 @@ void main() {
     }
     final codes = {for (final w in sampleSharedWorks) w.code};
     expect(codes, hasLength(sampleSharedWorks.length));
+    final now = DateTime(2026, 12, 13);
+    final served = {
+      for (final m in [
+        ...classReviewerMaterials(now),
+        ...friendReviewerMaterials(now),
+      ])
+        m.id: m.ownerId,
+    };
     for (final work in sampleSharedWorks) {
       expect(ids, contains(work.ownerId));
-      // Each work opens in the reader on this phone.
-      expect(sampleSections, contains(work.itemId));
+      // Each work opens on this phone.
+      switch (work.kind) {
+        case SharedKind.reviewer:
+          expect(sampleSections, contains(work.itemId));
+        case SharedKind.quiz:
+          expect(sampleNetworkingBasicsQuiz.id, work.itemId);
+        case SharedKind.flashcards:
+          expect(sharedDecks.map((d) => d.id), contains(work.itemId));
+      }
+      // A friend's reviewer credits the friend in the reader.
+      if (served.containsKey(work.itemId) && work.ownerId != rheaSantosId) {
+        expect(served[work.itemId], work.ownerId);
+      }
     }
-    final now = DateTime(2026, 12, 13);
-    for (final m in [...sampleMaterials(now), ...classReviewerMaterials(now)]) {
+    for (final m in [
+      ...sampleMaterials(now),
+      ...classReviewerMaterials(now),
+      ...friendReviewerMaterials(now),
+    ]) {
       if (m.ownerId case final owner?) expect(ids, contains(owner));
     }
   });

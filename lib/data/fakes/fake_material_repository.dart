@@ -21,7 +21,10 @@ final class FakeMaterialRepository implements MaterialRepository {
        _reader = reader ?? FakeReaderRepository(_config) {
     final now = _clock();
     _materials = sampleMaterials(now);
-    _classReviewers = classReviewerMaterials(now);
+    _classReviewers = [
+      ...classReviewerMaterials(now),
+      ...friendReviewerMaterials(now),
+    ];
   }
 
   /// "Recently Created" shows items from the last week.
@@ -35,8 +38,8 @@ final class FakeMaterialRepository implements MaterialRepository {
   final FakeReaderRepository _reader;
   late final List<StudyMaterial> _materials;
 
-  /// Reviewers shared in a class: [fetchMaterial] finds them (the reader
-  /// opens them), the library lists do not.
+  /// Reviewers shared in a class or by friends: [fetchMaterial] finds them
+  /// (the reader opens them), the library lists do not.
   late final List<StudyMaterial> _classReviewers;
   int _nextId = 1;
   int _nextWritten = 1;

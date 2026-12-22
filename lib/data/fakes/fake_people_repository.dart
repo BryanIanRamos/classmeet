@@ -7,12 +7,14 @@ import 'samples/profile_samples.dart';
 
 /// In-memory [PeopleRepository] over the D-35 sample world: fifteen people,
 /// who follows whom ([sampleFollows]) and what others shared by link
-/// ([sampleSharedWorks]). Counts come from the follow graph, so following
+/// ([sampleSharedWorks]); the student's own works are what they share
+/// beyond Private ([myWorks], D-43). Counts come from the follow graph, so following
 /// someone shows at once in their followers. The empty scenario knows the
 /// same people with no follows and no shared work.
 class FakePeopleRepository implements PeopleRepository {
-  FakePeopleRepository(this._config)
-    : _follows = {
+  FakePeopleRepository(this._config, {List<SharedWork> Function()? myWorks})
+    : _myWorks = myWorks ?? (() => const []),
+      _follows = {
         for (final person in samplePersons)
           person.id: _config.isEmpty
               ? <String>{}
@@ -20,6 +22,9 @@ class FakePeopleRepository implements PeopleRepository {
       };
 
   final FakeConfig _config;
+
+  /// What the student shares beyond Private (D-43), read on each call.
+  final List<SharedWork> Function() _myWorks;
 
   /// A person's id → the ids they follow.
   final Map<String, Set<String>> _follows;
@@ -57,6 +62,8 @@ class FakePeopleRepository implements PeopleRepository {
           bestStreakDays: person.bestStreakDays,
           works: _config.isEmpty
               ? const []
+              : personId == _me
+              ? _myWorks()
               : [
                   for (final work in sampleSharedWorks)
                     if (work.ownerId == personId) work,

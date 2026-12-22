@@ -419,3 +419,77 @@ const List<Question> sampleNormalizationQuestions = [
     sourceLabel: 'ITE13 · Normalization',
   ),
 ];
+
+/// Id of Ara Dela Cruz's "Networking Basics Quiz" (D-43).
+const networkingBasicsQuizId = 'networking-basics';
+
+/// A friend's quiz, shared by link (D-43): served by id, never listed in
+/// the student's quizzes.
+const sampleNetworkingBasicsQuiz = Quiz(
+  id: networkingBasicsQuizId,
+  title: 'Networking Basics Quiz',
+  classCode: 'ITE13',
+  questionCount: 5,
+  difficulty: Difficulty.easy,
+  types: {QuestionType.multipleChoice},
+);
+
+const _networkingSource = 'Networking Basics';
+
+Question _nb(
+  int n,
+  String prompt,
+  List<String> options,
+  int correct,
+  String explanation,
+) => Question(
+  id: '$networkingBasicsQuizId-q$n',
+  prompt: prompt,
+  category: _networkingSource,
+  options: options,
+  correctIndex: correct,
+  explanation: explanation,
+  sourceLabel: _networkingSource,
+);
+
+/// The 5 questions of [sampleNetworkingBasicsQuiz].
+final List<Question> sampleNetworkingBasicsQuestions = [
+  _nb(
+    1,
+    'Which device connects different networks and forwards packets '
+        'between them?',
+    ['Switch', 'Router', 'Hub', 'Modem'],
+    1,
+    'A router reads each packet’s IP address and sends it on towards '
+        'the right network.',
+  ),
+  _nb(
+    2,
+    'What does DNS turn a domain name into?',
+    ['A MAC address', 'A port number', 'An IP address', 'A password'],
+    2,
+    'DNS looks up the IP address behind a name such as classmeet.app.',
+  ),
+  _nb(
+    3,
+    'Which network covers a single building or campus?',
+    ['LAN', 'WAN', 'MAN', 'PAN'],
+    0,
+    'A local area network (LAN) links devices close together, such as '
+        'one school.',
+  ),
+  _nb(
+    4,
+    'Which protocol gives devices an IP address automatically?',
+    ['HTTP', 'FTP', 'DHCP', 'SMTP'],
+    2,
+    'DHCP hands out IP addresses to devices as they join the network.',
+  ),
+  _nb(
+    5,
+    'Which port does HTTPS use by default?',
+    ['21', '80', '443', '8080'],
+    2,
+    'HTTPS uses port 443; plain HTTP uses port 80.',
+  ),
+];

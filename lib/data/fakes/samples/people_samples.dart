@@ -2,6 +2,7 @@ import '../../models/people.dart';
 import '../../models/sharing.dart';
 import 'friends_samples.dart';
 import 'profile_samples.dart';
+import 'quiz_samples.dart';
 
 /// A student (or teacher) of the sample world (D-35).
 typedef SamplePerson = ({
@@ -152,9 +153,45 @@ final Map<String, List<String>> sampleFollows = {
 };
 
 /// What other people shared by link, newest first; each opens on this
-/// phone (its reviewer has reader content). The student's own shares live
-/// in the sharing fake's settings.
+/// phone (a reviewer has reader content, a quiz and a deck are served by
+/// id). The student's own shares live in the sharing fake's settings.
+/// Ara Dela Cruz and Joshua Reyes are the student's friends (D-43).
 const List<SharedWork> sampleSharedWorks = [
+  SharedWork(
+    ownerId: 'ara-dela-cruz',
+    kind: SharedKind.reviewer,
+    itemId: 'binary-hex-cheat-sheet',
+    title: 'Binary and Hex Cheat Sheet',
+    code: 'R5BH',
+    classCode: 'ITE13',
+    itemCount: 4,
+  ),
+  SharedWork(
+    ownerId: 'ara-dela-cruz',
+    kind: SharedKind.quiz,
+    itemId: networkingBasicsQuizId,
+    title: 'Networking Basics Quiz',
+    code: 'Q6NB',
+    classCode: 'ITE13',
+    itemCount: 5,
+  ),
+  SharedWork(
+    ownerId: 'ara-dela-cruz',
+    kind: SharedKind.flashcards,
+    itemId: 'os-terms-flashcards',
+    title: 'Operating System Terms',
+    code: 'F3OS',
+    itemCount: 6,
+  ),
+  SharedWork(
+    ownerId: 'joshua-reyes',
+    kind: SharedKind.reviewer,
+    itemId: 'sql-joins-notes',
+    title: 'SQL Joins Notes',
+    code: 'R8SJ',
+    classCode: 'ITE13',
+    itemCount: 6,
+  ),
   SharedWork(
     ownerId: araMatiasId,
     kind: SharedKind.reviewer,

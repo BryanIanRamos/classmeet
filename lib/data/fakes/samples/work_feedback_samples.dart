@@ -12,6 +12,10 @@ const Map<String, int> sampleWorkLikes = {
   'R3VC': 15,
   'W3HW': 31,
   'W1CB': 40,
+  'R5BH': 9,
+  'Q6NB': 6,
+  'F3OS': 3,
+  'R8SJ': 4,
 };
 
 /// Comments and replies on shared work (D-43), dated back from [now].
@@ -142,5 +146,32 @@ List<WorkComment> sampleWorkComments(DateTime now) {
       likes: 3,
     ),
     c('wc-13', 'W1CB', 'bea-lim', ago(days: 6), 'Thank you, Prof!', likes: 9),
+    // Friends' work.
+    c(
+      'wc-14',
+      'R5BH',
+      'eya-santos',
+      ago(days: 2),
+      'Grouping the bits by four is such a fast trick.',
+      likes: 2,
+    ),
+    c(
+      'wc-15',
+      'R5BH',
+      'ara-dela-cruz',
+      ago(days: 1, hours: 20),
+      'Right? It works for octal too, in threes.',
+      replyTo: 'wc-14',
+      likes: 1,
+    ),
+    c('wc-16', 'Q6NB', 'mika-ramos', ago(hours: 9), 'Got 5 out of 5!'),
+    c(
+      'wc-17',
+      'R8SJ',
+      'kim-navarro',
+      ago(days: 3),
+      'The IS NULL example finally made left joins click for me.',
+      likes: 3,
+    ),
   ];
 }

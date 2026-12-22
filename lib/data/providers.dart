@@ -173,10 +173,15 @@ final sharingRepositoryProvider = Provider<SharingRepository>(
   (ref) => FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 
-/// Public profiles and following (D-35).
-final peopleRepositoryProvider = Provider<PeopleRepository>(
-  (ref) => FakePeopleRepository(_fakeConfig(ref)),
-);
+/// Public profiles and following (D-35); the student's own works are what
+/// the sharing fake shares beyond Private (D-43).
+final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
+  final sharing = ref.watch(sharingRepositoryProvider);
+  return FakePeopleRepository(
+    _fakeConfig(ref),
+    myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
+  );
+});
 
 /// Likes and comments on shared work (D-43). The student's own work is
 /// what the sharing fake shares beyond Private.

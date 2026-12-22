@@ -15,12 +15,15 @@ class FakeQuizRepository implements QuizRepository {
     sampleQuizId: sampleIntroComputingQuestions,
     numberSystemsQuizId: sampleNumberSystemsQuestions,
     normalizationQuizId: sampleNormalizationQuestions,
+    networkingBasicsQuizId: sampleNetworkingBasicsQuestions,
   };
 
   /// Quizzes served by id but never listed: practice sets (mistake practice,
-  /// reader quizzes) and class quizzes (the assigned quiz demo).
+  /// reader quizzes), class quizzes (the assigned quiz demo) and friends'
+  /// shared quizzes (D-43).
   final Map<String, Quiz> _practiceSets = {
     normalizationQuizId: sampleNormalizationQuiz,
+    networkingBasicsQuizId: sampleNetworkingBasicsQuiz,
   };
 
   /// Adds a new quiz at the top of "My quizzes". Fake-only.

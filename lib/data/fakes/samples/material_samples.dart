@@ -209,3 +209,31 @@ List<StudyMaterial> classReviewerMaterials(DateTime now) => [
     createdAt: now.subtract(const Duration(hours: 2)),
   ),
 ];
+
+/// Reviewers the student's friends share (D-43), readable in the reader but
+/// not part of the student's own library: Ara Dela Cruz's "Binary and Hex
+/// Cheat Sheet" and Joshua Reyes's "SQL Joins Notes".
+List<StudyMaterial> friendReviewerMaterials(DateTime now) => [
+  StudyMaterial(
+    id: 'binary-hex-cheat-sheet',
+    classId: ite13,
+    title: 'Binary and Hex Cheat Sheet',
+    kind: MaterialKind.reviewer,
+    source: MaterialSource.text,
+    pagesOrSlides: 4,
+    createdBy: 'Ara Dela Cruz',
+    ownerId: 'ara-dela-cruz',
+    createdAt: now.subtract(const Duration(days: 3)),
+  ),
+  StudyMaterial(
+    id: 'sql-joins-notes',
+    classId: ite13,
+    title: 'SQL Joins Notes',
+    kind: MaterialKind.reviewer,
+    source: MaterialSource.text,
+    pagesOrSlides: 6,
+    createdBy: 'Joshua Reyes',
+    ownerId: 'joshua-reyes',
+    createdAt: now.subtract(const Duration(days: 5)),
+  ),
+];
