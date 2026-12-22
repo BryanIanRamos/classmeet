@@ -173,6 +173,8 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
       name: f.name,
       line: friendLineOf(f),
       trailing: _actionOf(f),
+      personKey: PersonRow.tapKeyOf(f.id),
+      onTap: () => context.push(Routes.person(f.id)),
     );
     final active = matching.where((f) => f.status.isActive).toList();
     final away = matching.where((f) => !f.status.isActive).toList();

@@ -139,6 +139,8 @@ class _AddFriendScreenState extends ConsumerState<AddFriendScreen> {
       key: AddFriendScreen.rowKeyOf(person.id),
       name: person.name,
       line: person.caption,
+      personKey: PersonRow.tapKeyOf(person.id),
+      onTap: () => context.push(Routes.person(person.id)),
       trailing: AppButton(
         label: requested
             ? AddFriendScreen.requestedLabel

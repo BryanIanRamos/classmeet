@@ -32,7 +32,8 @@ import '../../application/profile_providers.dart';
 /// streak, "Edit profile" (a placeholder,
 /// GAP-72) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
 /// card on who the student's reviewers helped, the badges with "View all"
-/// (GAP-73), then rows to the student's quizzes and to the wallet. The gear
+/// (GAP-73), then rows to the student's public profile (D-43), their quizzes
+/// and the wallet. The gear
 /// in the top bar opens Settings (PP4).
 ///
 /// Badges reward growth and helping: an unearned one is drawn grey. Loading
@@ -60,6 +61,10 @@ class ProfileScreen extends ConsumerStatefulWidget {
       'Reviewers you share show here with how many students used them.';
   static const reviewersRowTitle = 'My reviewers and quizzes';
   static const walletRowTitle = 'Wallet and credits';
+
+  /// The row to the student's profile as others see it (D-43).
+  static const publicRowTitle = 'See your public profile';
+  static const publicRowLine = 'What classmates see, with likes and comments';
 
   /// The picture's diameter (PP1: 84).
   static const avatarSize = 84.0;
@@ -319,6 +324,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
       Column(
         children: [
+          PlanRow(
+            icon: AppIcons.eye,
+            title: ProfileScreen.publicRowTitle,
+            subtitle: ProfileScreen.publicRowLine,
+            onTap: () => context.push(Routes.person(user.id)),
+          ),
           PlanRow(
             icon: AppIcons.bookOpen,
             title: ProfileScreen.reviewersRowTitle,
