@@ -7,8 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/display/app_info_row.dart';
 import '../../../../core/widgets/display/section_header.dart';
+import '../../../../core/widgets/layout/app_sheet.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
+import '../../../../data/repositories/repository_exception.dart';
+import '../../../friends/presentation/widgets/text_entry_sheet.dart';
 import '../../application/add_reviewer_controller.dart';
 import '../widgets/add_reviewer_footer.dart';
 import '../widgets/add_reviewer_interrupted.dart';
@@ -25,7 +29,8 @@ import '../widgets/add_reviewer_uploads_section.dart';
 /// and Upload file the file chooser (task 10.3), and what is picked starts
 /// uploading; Paste text opens the reviewer editor (D-41), where typed or
 /// pasted notes are kept.
-/// "More ways to import" opens a coming-soon page (GAP-13). Every file gets a row
+/// "More ways to import" opens "Import from a link" under it (GAP-13): a
+/// sheet takes the link, which then comes in under "Uploads" like a file. Every file gets a row
 /// under "Uploads" with its progress, a ✕ to cancel it, and a trash once it is
 /// done; the tile used last shows selected.
 ///
@@ -53,6 +58,18 @@ class AddReviewerScreen extends ConsumerStatefulWidget {
   static const heading = 'Bring in your notes';
   static const subheading = 'Choose where your study material comes from.';
 
+  /// "More ways to import" (GAP-13): a link to a doc, deck or page.
+  static const linkTitle = 'Import from a link';
+  static const linkCaption = 'Google Docs, Slides or a web page';
+  static const linkLabel = 'Link';
+  static const linkPlaceholder = 'https://…';
+  static const linkAction = 'Import';
+  static const linkInvalid = 'Enter a link that starts with https://';
+  static const linkSampleLabel = 'Use a sample link';
+  static const linkSample =
+      'https://docs.google.com/document/d/ite13-week-3-notes';
+  static const linkKey = Key('add-reviewer-link');
+
   @override
   ConsumerState<AddReviewerScreen> createState() => _AddReviewerScreenState();
 }
@@ -74,6 +91,35 @@ class _AddReviewerScreenState extends ConsumerState<AddReviewerScreen> {
 
   /// Typed or pasted notes are written in the reviewer editor (D-41).
   Future<void> _pasteText() => context.push<void>(Routes.writeReviewer);
+
+  /// "More ways to import" is open.
+  bool _moreOpen = false;
+
+  /// "Import from a link": a sheet takes the link, which then comes in
+  /// like a file.
+  Future<void> _importLink() async {
+    final link = await showAppSheet<String>(
+      context,
+      builder: (_) => TextEntrySheet<String>(
+        title: AddReviewerScreen.linkTitle,
+        label: AddReviewerScreen.linkLabel,
+        placeholder: AddReviewerScreen.linkPlaceholder,
+        actionLabel: AddReviewerScreen.linkAction,
+        failedText: AddReviewerScreen.linkInvalid,
+        sampleLabel: AddReviewerScreen.linkSampleLabel,
+        sampleValue: AddReviewerScreen.linkSample,
+        capitalization: TextCapitalization.none,
+        submit: (text) async {
+          if (!AddReviewerController.isLink(text)) {
+            throw const RepositoryException('Not a link');
+          }
+          return text.trim();
+        },
+      ),
+    );
+    if (link == null || !mounted) return;
+    _controller.importLink(link);
+  }
 
   Future<void> _continue() async {
     final material = await _controller.create();
@@ -139,8 +185,18 @@ class _AddReviewerScreenState extends ConsumerState<AddReviewerScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   AddReviewerMoreWays(
-                    onTap: () => context.push(Routes.addReviewerMore),
+                    expanded: _moreOpen,
+                    onTap: () => setState(() => _moreOpen = !_moreOpen),
                   ),
+                  if (_moreOpen) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    AppInfoRow(
+                      key: AddReviewerScreen.linkKey,
+                      title: AddReviewerScreen.linkTitle,
+                      caption: AddReviewerScreen.linkCaption,
+                      onTap: _importLink,
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.sm),
                   if (state.uploads.isNotEmpty) ...[
                     AddReviewerUploadsSection(

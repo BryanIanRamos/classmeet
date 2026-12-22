@@ -9,10 +9,16 @@ import '../../../../core/widgets/layout/app_tap_target.dart';
 /// "More ways to import ⌄" under the source tiles (frame 86): a C2 grey label,
 /// 12 gap and a 24 chevron, centred in a 24 high row.
 ///
-/// The design shows the row but no list behind it, so the screen opens a
-/// coming-soon page for it (GAP-13).
+/// The design shows the row but no list behind it (GAP-13): a tap opens the
+/// other ways under it ([expanded]: the chevron points up) and closes them.
 class AddReviewerMoreWays extends StatelessWidget {
-  const AddReviewerMoreWays({super.key, required this.onTap});
+  const AddReviewerMoreWays({
+    super.key,
+    required this.onTap,
+    this.expanded = false,
+  });
+
+  final bool expanded;
 
   /// Gap between the label and the chevron.
   static const gap = AppSpacing.sm;
@@ -31,6 +37,7 @@ class AddReviewerMoreWays extends StatelessWidget {
     return AppTapTarget(
       child: Semantics(
         button: true,
+        expanded: expanded,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
@@ -51,7 +58,7 @@ class AddReviewerMoreWays extends StatelessWidget {
                 ),
                 const SizedBox(width: gap),
                 Icon(
-                  AppIcons.chevronDown,
+                  expanded ? AppIcons.chevronUp : AppIcons.chevronDown,
                   size: height,
                   color: colors.iconGrey,
                 ),

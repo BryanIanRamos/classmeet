@@ -16,6 +16,7 @@ import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/data/device/note_picker.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/study_class.dart';
+import 'package:classmeet/features/friends/presentation/widgets/text_entry_sheet.dart';
 import 'package:classmeet/features/study/application/add_reviewer_controller.dart';
 import 'package:classmeet/features/study/presentation/screens/add_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_footer.dart';
@@ -1115,17 +1116,57 @@ void main() {
       expect(find.byType(AddReviewerUploadRow), findsOneWidget);
     });
 
-    testWidgets('More ways to import opens its coming-soon page (GAP-13)', (
+    testWidgets('More ways to import opens and closes Import from a link', (
+      tester,
+    ) async {
+      final h = await ScreenHarness.open(tester);
+      expect(find.byKey(AddReviewerScreen.linkKey), findsNothing);
+      await tester.tap(find.text('More ways to import'));
+      await tester.pumpAndSettle();
+      expect(h.location, Routes.addReviewer);
+      expect(find.byKey(AddReviewerScreen.linkKey), findsOneWidget);
+      expect(
+        find.textContaining(AddReviewerScreen.linkCaption),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('More ways to import'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AddReviewerScreen.linkKey), findsNothing);
+    });
+
+    testWidgets('a link comes in under Uploads; a non-link is refused', (
       tester,
     ) async {
       final h = await ScreenHarness.open(tester);
       await tester.tap(find.text('More ways to import'));
       await tester.pumpAndSettle();
-      expect(h.location, Routes.addReviewerMore);
-      h.router.pop();
+      await tester.tap(find.byKey(AddReviewerScreen.linkKey));
       await tester.pumpAndSettle();
-      expect(h.location, Routes.addReviewer);
+      expect(find.byType(TextEntrySheet<String>), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(TextEntrySheet<String>),
+          matching: find.byType(EditableText),
+        ),
+        'week 3 notes',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(TextEntrySheet.actionKey));
+      await tester.pumpAndSettle();
+      expect(find.text(AddReviewerScreen.linkInvalid), findsOneWidget);
       expect(h.state.uploads, isEmpty);
+
+      await tester.tap(find.text(AddReviewerScreen.linkSampleLabel));
+      await tester.pump();
+      await tester.tap(find.byKey(TextEntrySheet.actionKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextEntrySheet<String>), findsNothing);
+      expect(
+        h.state.uploads.single.item.fileName,
+        'docs.google.com · ite13-week-3-notes',
+      );
+      await h.flush();
     });
   });
 

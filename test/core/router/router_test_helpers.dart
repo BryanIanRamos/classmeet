@@ -107,7 +107,6 @@ final allPaths = [
   Routes.study,
   Routes.studyClasses,
   Routes.addReviewer,
-  Routes.addReviewerMore,
   Routes.downloads,
   Routes.course('ite13'),
   Routes.reader('week-1'),

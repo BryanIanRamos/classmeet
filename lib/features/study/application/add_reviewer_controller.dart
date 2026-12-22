@@ -317,6 +317,30 @@ class AddReviewerController extends Notifier<AddReviewerState> {
     startUpload(note.name, note.sizeBytes, source: source);
   }
 
+  /// The size a link import shows while it comes in: nothing is fetched
+  /// before the backend (D-18), so every link counts as one small file.
+  static const linkBytes = 850 * 1024;
+
+  /// Whether [text] is a web link ClassMeet can import (http or https, with
+  /// a host that has a dot).
+  static bool isLink(String text) {
+    final uri = Uri.tryParse(text.trim());
+    return uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.contains('.');
+  }
+
+  /// "docs.google.com · week-3-notes": the row name of a link import.
+  static String linkNameOf(String link) {
+    final uri = Uri.parse(link.trim());
+    final last = uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+    return last == null ? uri.host : '${uri.host} · $last';
+  }
+
+  /// "Import from a link" (GAP-13): the link comes in like a file, under
+  /// "Uploads".
+  void importLink(String link) => startUpload(linkNameOf(link), linkBytes);
+
   /// Adds a row for [fileName] and starts its upload, with [source] as the
   /// tile to show as used. What the pickers call.
   void startUpload(

@@ -111,8 +111,6 @@ abstract final class Routes {
   static String editReviewer(String materialId) =>
       '/study/reader/$materialId/edit';
 
-  /// "More ways to import" in Add reviewer (GAP-13, ComingSoon).
-  static const addReviewerMore = '/study/add/more';
   static const downloads = '/study/downloads';
   static String course(String courseId) => '/study/course/$courseId';
 

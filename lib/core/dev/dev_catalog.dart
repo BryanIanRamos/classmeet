@@ -371,7 +371,6 @@ class DevCatalog extends StatelessWidget {
   static final gapPaths = <String>[
     Routes.terms,
     Routes.privacy,
-    Routes.addReviewerMore,
     Routes.quizBattle,
     Routes.reportComment('comment-1'),
   ];

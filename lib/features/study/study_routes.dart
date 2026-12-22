@@ -35,14 +35,6 @@ final studyBranch = StatefulShellBranch(
           path: 'add',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const AddReviewerScreen(),
-          routes: [
-            comingSoonRoute(
-              'more',
-              title: 'More ways to import',
-              gapId: 'GAP-13',
-              parentNavigatorKey: rootNavigatorKey,
-            ),
-          ],
         ),
         GoRoute(
           path: 'write',
