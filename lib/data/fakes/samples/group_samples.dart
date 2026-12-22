@@ -1,4 +1,5 @@
 import '../../models/groups.dart';
+import 'quiz_samples.dart';
 
 /// Id of CF12's group.
 const ite13SquadId = 'ite13-review-squad';
@@ -176,6 +177,7 @@ DateTime nextFridayEvening(DateTime now) {
 /// CF13's lobby: three ready, one invite out.
 const sampleBattleLobby = BattleLobby(
   id: sampleBattleLobbyId,
+  quizId: sampleQuizId,
   subject: 'ITE 13',
   scope: 'Week 1 to 4',
   players: [
@@ -184,22 +186,39 @@ const sampleBattleLobby = BattleLobby(
       state: BattlePlayerState.ready,
       isYou: true,
     ),
-    BattlePlayer(name: 'Ara', state: BattlePlayerState.ready),
-    BattlePlayer(name: 'Eya', state: BattlePlayerState.ready),
-    BattlePlayer(name: 'Joshua'),
+    BattlePlayer(
+      name: 'Ara',
+      state: BattlePlayerState.ready,
+      personId: 'ara-dela-cruz',
+    ),
+    BattlePlayer(
+      name: 'Eya',
+      state: BattlePlayerState.ready,
+      personId: 'eya-santos',
+    ),
+    BattlePlayer(name: 'Joshua', personId: 'joshua-reyes'),
   ],
 );
 
 /// CSC 120 Lab Buddies' battle tonight.
 const csc120BattleLobby = BattleLobby(
   id: csc120BattleLobbyId,
+  quizId: sampleQuizId,
   subject: 'CSC 120',
   scope: 'Loops and arrays',
   questions: 10,
   secondsEach: 30,
   players: [
     BattlePlayer(name: TopicAssignment.you, isYou: true),
-    BattlePlayer(name: 'Miguel', state: BattlePlayerState.ready),
-    BattlePlayer(name: 'Kim', state: BattlePlayerState.ready),
+    BattlePlayer(
+      name: 'Miguel',
+      state: BattlePlayerState.ready,
+      personId: 'miguel-tan',
+    ),
+    BattlePlayer(
+      name: 'Kim',
+      state: BattlePlayerState.ready,
+      personId: 'kim-navarro',
+    ),
   ],
 );

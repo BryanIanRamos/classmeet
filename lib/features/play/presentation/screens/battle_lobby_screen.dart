@@ -18,6 +18,8 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/groups.dart';
+import '../../../../data/models/rush_room.dart';
+import '../../../../data/providers.dart';
 import '../../application/battle_providers.dart';
 
 /// A quiz battle lobby (v2 CF13, `/play/battle/:lobbyId`), from CF8
@@ -25,8 +27,12 @@ import '../../application/battle_providers.dart';
 /// card per player (ready, or "Waiting…" while the invite is out), the
 /// settings, "Start battle (3 of 4 ready)" and "Invite via Messenger".
 ///
-/// Starting needs two ready players and opens the live battle, which is
-/// not designed yet (GAP-15, coming soon). The invite copies a message
+/// Start opens a Quiz Battle room (D-37, one on one; GAP-15 had a
+/// placeholder) on the lobby's quiz with the [BattleLobby.rival] invited,
+/// in place of the lobby: the room shows them join and get ready, and its
+/// Start begins the battle. With more than one classmate a line says who
+/// the student plays. A room that can't be opened says so above Start.
+/// Without a classmate Start is off. The invite copies a message
 /// (no Messenger link yet, GAP-71). The settings are fixed (not drawn as
 /// choices).
 ///
@@ -46,14 +52,16 @@ class BattleLobbyScreen extends ConsumerStatefulWidget {
   static const waitingLabel = 'Waiting…';
   static const inviteLabel = 'Invite via Messenger';
   static const copiedNote = 'Invite copied. Paste it in Messenger or any chat.';
-  static const needMoreNote = 'The battle starts once two players are ready.';
+  static const needMoreNote = 'Invite a classmate to start a battle.';
+  static const startFailed = "Couldn't open the battle room. Try again.";
 
   /// Size of a player's avatar.
   static const avatarSize = 56.0;
   static const _glyphSize = 26.0;
 
-  /// Ready players needed to start.
-  static const minReady = 2;
+  /// "Quiz Battle is one on one: you play Ara."
+  static String rivalNoteOf(BattlePlayer rival) =>
+      'Quiz Battle is one on one: you play ${rival.name}.';
 
   /// "ITE 13 · Week 1 to 4 · 15 questions".
   static String lineOf(BattleLobby lobby) =>
@@ -90,6 +98,35 @@ class BattleLobbyScreen extends ConsumerStatefulWidget {
 
 class _BattleLobbyScreenState extends ConsumerState<BattleLobbyScreen> {
   var _copied = false;
+  var _starting = false;
+  var _failed = false;
+
+  /// Opens the battle's room with the rival invited, in place of the lobby.
+  Future<void> _start(BattleLobby lobby, BattlePlayer rival) async {
+    setState(() {
+      _starting = true;
+      _failed = false;
+    });
+    final rooms = ref.read(rushRoomRepositoryProvider);
+    try {
+      final room = await rooms.createRoom(
+        quizId: lobby.quizId,
+        quizTitle: '${lobby.subject} · ${lobby.scope}',
+        length: RushLength.quick,
+        game: RoomGame.quizBattle,
+      );
+      await rooms.invite(room.code, rival.personId!);
+      if (!mounted) return;
+      setState(() => _starting = false);
+      context.pushReplacement(Routes.rushRoom(room.code));
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _starting = false;
+        _failed = true;
+      });
+    }
+  }
 
   void _back() {
     if (context.canPop()) {
@@ -124,8 +161,15 @@ class _BattleLobbyScreenState extends ConsumerState<BattleLobbyScreen> {
     } else {
       body = const Center(child: AppLoader());
     }
-    final canStart =
-        lobby != null && lobby.readyCount >= BattleLobbyScreen.minReady;
+    final rival = lobby?.rival;
+    final note = switch ((lobby, rival)) {
+      _ when _failed => BattleLobbyScreen.startFailed,
+      _ when _copied => BattleLobbyScreen.copiedNote,
+      (_, null) => BattleLobbyScreen.needMoreNote,
+      (final lobby?, final rival?) when lobby.players.length > 2 =>
+        BattleLobbyScreen.rivalNoteOf(rival),
+      _ => null,
+    };
     return Scaffold(
       backgroundColor: colors.surfaceWhite,
       body: SafeArea(
@@ -146,16 +190,16 @@ class _BattleLobbyScreenState extends ConsumerState<BattleLobbyScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_copied || !canStart) ...[
+                    if (note != null) ...[
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          _copied
-                              ? BattleLobbyScreen.copiedNote
-                              : BattleLobbyScreen.needMoreNote,
+                          note,
                           textAlign: TextAlign.center,
                           style: AppTypography.c1.copyWith(
-                            color: colors.textSecondary,
+                            color: _failed
+                                ? AppColors.ember500
+                                : colors.textSecondary,
                           ),
                         ),
                       ),
@@ -164,9 +208,9 @@ class _BattleLobbyScreenState extends ConsumerState<BattleLobbyScreen> {
                     AppButton(
                       label: BattleLobbyScreen.startLabelOf(lobby),
                       expand: true,
-                      onPressed: canStart
-                          ? () => context.push(Routes.quizBattle)
-                          : null,
+                      onPressed: rival == null || _starting
+                          ? null
+                          : () => _start(lobby, rival),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     AppButton(

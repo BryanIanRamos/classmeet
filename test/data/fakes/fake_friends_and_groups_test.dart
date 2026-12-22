@@ -228,11 +228,16 @@ void main() {
       expect(lobby.players.map((p) => p.name), ['You', 'Ara', 'Eya', 'Joshua']);
       expect(lobby.readyCount, 3);
 
-      final challenge = await repo.challenge('Joshua Reyes');
+      final challenge = await repo.challenge(
+        friendId: 'joshua-reyes',
+        friendName: 'Joshua Reyes',
+      );
       expect(challenge.players.map((p) => (p.name, p.state)), [
         ('You', BattlePlayerState.ready),
         ('Joshua', BattlePlayerState.invited),
       ]);
+      expect(challenge.players.last.personId, 'joshua-reyes');
+      expect(challenge.quizId, sampleBattleLobby.quizId);
       expect((await repo.fetchBattleLobby(challenge.id)).id, challenge.id);
       expect(
         () => repo.fetchBattleLobby('nope'),

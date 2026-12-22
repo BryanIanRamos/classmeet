@@ -93,7 +93,7 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
     try {
       final lobby = await ref
           .read(groupRepositoryProvider)
-          .challenge(friend.name);
+          .challenge(friendId: friend.id, friendName: friend.name);
       if (!mounted) return;
       setState(() => _busy = null);
       await context.push(Routes.battleLobby(lobby.id));

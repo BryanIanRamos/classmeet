@@ -138,8 +138,12 @@ class ScriptedGroups extends FakeGroupRepository {
       : super.postMessage(groupId, threadId, text);
 
   @override
-  Future<BattleLobby> challenge(String friendName) =>
-      failChallenges ? Future.error(_down) : super.challenge(friendName);
+  Future<BattleLobby> challenge({
+    required String friendId,
+    required String friendName,
+  }) => failChallenges
+      ? Future.error(_down)
+      : super.challenge(friendId: friendId, friendName: friendName);
 }
 
 /// Sharing whose shared list fails [failures] times and whose settings
@@ -321,8 +325,9 @@ Future<GoRouter> pumpFriends(
             : RouteStub('reader ${state.pathParameters['materialId']}'),
       ),
       GoRoute(
-        path: '/play/battle',
-        builder: (_, _) => const RouteStub('live battle'),
+        path: '/play/rush-room/:code',
+        builder: (_, state) =>
+            RouteStub('room ${state.pathParameters['code']}'),
       ),
       GoRoute(
         path: '/play/battle/:lobbyId',

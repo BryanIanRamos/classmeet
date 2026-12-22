@@ -201,16 +201,18 @@ class FakeGroupRepository implements GroupRepository {
       });
 
   @override
-  Future<BattleLobby> challenge(String friendName) =>
-      _config.answer('challenge', () {
-        final id = 'battle-challenge-${_lobbies.length + 1}';
-        final lobby = sampleBattleLobby.copyWith(
-          id: id,
-          players: [
-            sampleBattleLobby.players.first,
-            BattlePlayer(name: friendName.split(' ').first),
-          ],
-        );
-        return _lobbies[id] = lobby;
-      });
+  Future<BattleLobby> challenge({
+    required String friendId,
+    required String friendName,
+  }) => _config.answer('challenge', () {
+    final id = 'battle-challenge-${_lobbies.length + 1}';
+    final lobby = sampleBattleLobby.copyWith(
+      id: id,
+      players: [
+        sampleBattleLobby.players.first,
+        BattlePlayer(name: friendName.split(' ').first, personId: friendId),
+      ],
+    );
+    return _lobbies[id] = lobby;
+  });
 }
