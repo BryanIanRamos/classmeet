@@ -186,5 +186,12 @@ final allPaths = [
   Routes.wallet,
   Routes.premium,
   Routes.settings,
-  Routes.settingsPage('account'),
+  for (final page in [
+    'language',
+    'notifications',
+    'accessibility',
+    'privacy',
+    'help',
+  ])
+    Routes.settingsPage(page),
 ];

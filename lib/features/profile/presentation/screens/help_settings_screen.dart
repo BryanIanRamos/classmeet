@@ -203,51 +203,58 @@ class _FaqItemState extends State<_FaqItem> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Semantics(
-      button: true,
-      expanded: _open,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _open = !_open),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.grey50,
-            borderRadius: BorderRadius.all(Radius.circular(AppRadii.md)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: AppTapTarget(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.question,
-                          style: AppTypography.s2.copyWith(
-                            color: colors.textPrimary,
+    void toggle() => setState(() => _open = !_open);
+    // One node: the question (and answer) as the label of an expandable
+    // button.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: _open,
+        onTap: toggle,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: toggle,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: AppColors.grey50,
+              borderRadius: BorderRadius.all(Radius.circular(AppRadii.md)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: AppTapTarget(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.question,
+                            style: AppTypography.s2.copyWith(
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Icon(
-                        _open ? AppIcons.chevronUp : AppIcons.chevronDown,
-                        size: _iconSize,
-                        color: colors.textSecondary,
+                        const SizedBox(width: AppSpacing.xs),
+                        Icon(
+                          _open ? AppIcons.chevronUp : AppIcons.chevronDown,
+                          size: _iconSize,
+                          color: colors.textSecondary,
+                        ),
+                      ],
+                    ),
+                    if (_open) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        widget.answer,
+                        style: AppTypography.b4.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
-                  ),
-                  if (_open) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      widget.answer,
-                      style: AppTypography.b4.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
