@@ -10,9 +10,9 @@ import 'presentation/screens/profile_screen.dart';
 import 'presentation/screens/settings_screen.dart';
 import 'presentation/screens/wallet_screen.dart';
 
-/// Profile (PP1), the owl mascot (D-44), wallet (PP2), Premium (PP3) and
-/// settings (PP4), opened from the avatar. The pages they link to without a design are
-/// placeholders (GAP-72 to GAP-74).
+/// Profile (PP1), Edit profile (GAP-72), the owl mascot (D-44), wallet
+/// (PP2), Premium (PP3) and settings (PP4), opened from the avatar. The
+/// pages they link to without a page yet are placeholders (GAP-73, GAP-74).
 final profileRoutes = <RouteBase>[
   GoRoute(
     path: Routes.profile,

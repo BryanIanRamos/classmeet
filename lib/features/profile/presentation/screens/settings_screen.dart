@@ -52,7 +52,8 @@ enum SettingsLink {
 /// ("Reminders at 7 PM", from the study routine), Downloads and storage
 /// ("120 MB used · Wi-Fi only", opens Downloads), Accessibility, Privacy and
 /// data, Help and feedback, and Log out ("Signed in as …"), which signs the
-/// student out at once. The other rows open placeholder pages (GAP-74).
+/// student out at once. Account opens Edit profile; the other rows open
+/// placeholder pages (GAP-74).
 ///
 /// Loading shows an [AppLoader]; a failed load shows an [ErrorState] whose
 /// retry loads again. Back pops, or goes to Profile on a deep link.

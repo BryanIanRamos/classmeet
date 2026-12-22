@@ -33,8 +33,7 @@ import '../widgets/profile_photo.dart';
 /// "5 followers · 3 following" (D-35: each opens the student's list; left
 /// out until the counts load), tiles for friends, reviewers and the best
 /// streak, the owl mascot's card (D-44: "Customize" opens My owl),
-/// "Edit profile" (a placeholder,
-/// GAP-72) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
+/// "Edit profile" (opens Edit profile) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
 /// card on who the student's reviewers helped, the badges with "View all"
 /// (GAP-73), then rows to the student's public profile (D-43), their quizzes
 /// and the wallet. The gear

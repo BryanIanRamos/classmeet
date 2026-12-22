@@ -332,7 +332,8 @@ abstract final class Routes {
       '/friends/group/$groupId/thread/$threadId';
   static const profile = '/profile';
 
-  /// PP1 "Edit profile" (GAP-72) and the badges' "View all" (GAP-73).
+  /// PP1 "Edit profile" and Settings → Account (GAP-72), and the badges'
+  /// "View all" (GAP-73).
   static const editProfile = '/profile/edit';
   static const badges = '/profile/badges';
 
