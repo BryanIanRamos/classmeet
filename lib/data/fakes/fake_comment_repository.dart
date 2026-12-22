@@ -54,6 +54,36 @@ class FakeCommentRepository implements CommentRepository {
         return comment;
       });
 
+  /// The reports sent, for tests. Until the backend (D-18) nobody reads
+  /// them.
+  final List<({String commentId, ReportReason reason, String details})>
+  reports = [];
+
+  @override
+  Future<Comment> fetchComment(String commentId) =>
+      _config.answer('fetchComment', () {
+        for (final c in _comments) {
+          if (c.id == commentId) return c;
+        }
+        throw RepositoryException('No comment "$commentId"');
+      });
+
+  @override
+  Future<void> reportComment(
+    String commentId, {
+    required ReportReason reason,
+    String details = '',
+  }) => _config.answer('reportComment', () {
+    if (!_comments.any((c) => c.id == commentId)) {
+      throw RepositoryException('No comment "$commentId"');
+    }
+    reports.add((
+      commentId: commentId,
+      reason: reason,
+      details: details.trim(),
+    ));
+  });
+
   /// Marks a comment helpful once per comment; asking again returns it
   /// unchanged.
   @override

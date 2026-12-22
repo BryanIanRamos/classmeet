@@ -150,10 +150,6 @@ class QuestionScreen extends ConsumerStatefulWidget {
   static const emptyMessage = 'This quiz has no questions to answer.';
   static const emptyAction = 'Go back';
 
-  /// Title and gap id of the coming-soon page Report opens.
-  static const reportTitle = 'Report a comment';
-  static const reportGapId = 'GAP-19';
-
   /// Space around the page (spec 124, "Frame 1147": 16).
   static const pageInset = AppSpacing.md;
 
@@ -315,7 +311,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     );
   }
 
-  /// Report on [comment]: its coming-soon route (GAP-19).
+  /// Report on [comment]: "Report a comment" (GAP-19).
   void _openReport(Comment comment) {
     context.push(Routes.reportComment(comment.id));
   }

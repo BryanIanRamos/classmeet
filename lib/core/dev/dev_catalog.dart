@@ -372,7 +372,6 @@ class DevCatalog extends StatelessWidget {
     Routes.terms,
     Routes.privacy,
     Routes.quizBattle,
-    Routes.reportComment('comment-1'),
   ];
 
   @override

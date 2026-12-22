@@ -16,6 +16,7 @@ import 'presentation/screens/question_screen.dart';
 import 'presentation/screens/quiz_battle_screen.dart';
 import 'presentation/screens/quiz_results_screen.dart';
 import 'presentation/screens/quiz_setup_screen.dart';
+import 'presentation/screens/report_comment_screen.dart';
 import 'presentation/screens/rush_room_screen.dart';
 import 'presentation/screens/semester_rush_screen.dart';
 import 'presentation/screens/streak_race_screen.dart';
@@ -80,11 +81,12 @@ final playBranch = StatefulShellBranch(
             ),
           ],
         ),
-        comingSoonRoute(
-          'report/:commentId',
-          title: QuestionScreen.reportTitle,
-          gapId: QuestionScreen.reportGapId,
+        GoRoute(
+          path: 'report/:commentId',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) => ReportCommentScreen(
+            commentId: state.pathParameters['commentId']!,
+          ),
         ),
         comingSoonRoute(
           'battle',

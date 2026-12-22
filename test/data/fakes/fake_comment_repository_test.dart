@@ -97,4 +97,34 @@ void main() {
       throwsA(isA<RepositoryException>()),
     );
   });
+
+  group('reports (GAP-19)', () {
+    test('fetches one comment and records a report', () async {
+      final repo = FakeCommentRepository(FakeConfig.instant);
+      final comment = await repo.fetchComment('comment-1');
+      expect(comment.id, 'comment-1');
+      await repo.reportComment(
+        'comment-1',
+        reason: ReportReason.spam,
+        details: '  links  ',
+      );
+      expect(repo.reports.single, (
+        commentId: 'comment-1',
+        reason: ReportReason.spam,
+        details: 'links',
+      ));
+    });
+
+    test('an unknown comment fails', () async {
+      final repo = FakeCommentRepository(FakeConfig.instant);
+      await expectLater(
+        repo.fetchComment('nope'),
+        throwsA(isA<RepositoryException>()),
+      );
+      await expectLater(
+        repo.reportComment('nope', reason: ReportReason.other),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+  });
 }

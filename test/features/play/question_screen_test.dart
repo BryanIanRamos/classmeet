@@ -18,6 +18,7 @@ import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/report_comment_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/assigned_review.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_composer.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_sheet.dart';
@@ -1152,18 +1153,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Report in the preview opens its own coming-soon page', (
-      tester,
-    ) async {
+    testWidgets('Report in the preview opens Report a comment', (tester) async {
       await reveal(tester, QuestionComments([comment(1)]));
       await tapAndSettle(tester, find.text('Report'));
       expect(location(tester), Routes.reportComment(comment(1).id));
       expect(
-        find.descendant(
-          of: find.byType(ComingSoonScreen),
-          matching: find.text(QuestionScreen.reportTitle),
-        ),
-        findsOneWidget,
+        tester
+            .widget<ReportCommentScreen>(find.byType(ReportCommentScreen))
+            .commentId,
+        comment(1).id,
       );
     });
 
@@ -1173,15 +1171,8 @@ void main() {
       await tapAndSettle(tester, find.text('View all'));
       await tapAndSettle(tester, inSheet(find.text('Report')).last);
       expect(location(tester), Routes.reportComment('c2'));
-      final page = find.byType(ComingSoonScreen);
+      final page = find.byType(ReportCommentScreen);
       expect(page, findsOneWidget);
-      expect(
-        find.descendant(
-          of: page,
-          matching: find.text(QuestionScreen.reportTitle),
-        ),
-        findsOneWidget,
-      );
       expect(page.hitTestable(), findsOneWidget, reason: 'the page is on top');
       expect(sheet().hitTestable(), findsNothing);
 

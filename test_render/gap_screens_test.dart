@@ -9,6 +9,7 @@ import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/presentation/screens/leaderboard_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/mistake_question_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/report_comment_screen.dart';
 import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
 import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
@@ -183,6 +184,15 @@ void main() {
       tester,
       'gaps/13_exam_coverage',
       const ReviewCoverageScreen(centerId: cpaReviewButuan),
+      overrides: overrides,
+    );
+  });
+
+  testWidgets('report comment', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/14_report_comment',
+      const ReportCommentScreen(commentId: 'comment-1'),
       overrides: overrides,
     );
   });
