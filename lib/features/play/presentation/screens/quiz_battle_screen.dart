@@ -364,6 +364,7 @@ class _Battle extends StatelessWidget {
         BossFightArena.duel(
           playerHearts: battle.myHearts,
           rivalName: battle.rivalFirstName,
+          rivalId: battle.rivalId,
           rivalHearts: battle.rivalHearts,
           maxHearts: QuizBattleRules.hearts,
           strikes: battle.strikes,
@@ -570,6 +571,7 @@ class _Results extends StatelessWidget {
               BossFightArena.duel(
                 playerHearts: battle.myHearts,
                 rivalName: battle.rivalFirstName,
+                rivalId: battle.rivalId,
                 rivalHearts: battle.rivalHearts,
                 maxHearts: QuizBattleRules.hearts,
                 strikes: battle.strikes,

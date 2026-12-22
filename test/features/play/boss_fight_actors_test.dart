@@ -2,7 +2,9 @@ import 'dart:io' as io;
 
 import 'package:classmeet/core/assets/app_animations.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
+import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/create.dart';
+import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_actors.dart';
@@ -29,7 +31,11 @@ Future<void> _pump(
   Future<rive.File?> Function()? art,
 }) => tester.pumpWidget(
   ProviderScope(
-    overrides: [bossFightArtProvider.overrideWith((_) => art?.call() ?? _file)],
+    overrides: [
+      // The owls' looks load from the fakes (D-44).
+      fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+      bossFightArtProvider.overrideWith((_) => art?.call() ?? _file),
+    ],
     child: MaterialApp(
       theme: AppTheme.light,
       home: MediaQuery(

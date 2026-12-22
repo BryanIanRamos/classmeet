@@ -5,6 +5,7 @@ import 'package:rive/rive.dart' show File;
 
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../data/models/mascot.dart';
 import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import 'boss_fight_arena.dart';
@@ -73,8 +74,8 @@ enum BossFightStrike {
 }
 
 /// The animated fighters of a [BossFightArena] (D-38): the Hero Owl on the
-/// left, the enemy on the right. In a duel ([enemy] null) the rival is the
-/// same owl in purple, facing the user.
+/// left in [heroLook], the enemy on the right. In a duel ([enemy] null) the
+/// rival is an owl too, in [rivalLook], facing the user (D-44).
 ///
 /// Each new [strikes] plays one attack: the attacker crosses over, the other
 /// side is hurt when the blow lands, and only then falls or loses its guard.
@@ -97,9 +98,17 @@ class BossFightActors extends StatefulWidget {
     required this.intent,
     required this.armored,
     required this.shielded,
+    this.heroLook = OwlLook.starter,
+    this.rivalLook = OwlLook.starter,
   });
 
   final File file;
+
+  /// How the user's owl is dressed (D-44).
+  final OwlLook heroLook;
+
+  /// How the rival's owl is dressed in a duel.
+  final OwlLook rivalLook;
   final BossFightEnemy? enemy;
   final int playerHearts;
   final int enemyHearts;
@@ -125,15 +134,6 @@ class BossFightActors extends StatefulWidget {
 
   /// How long a blow's hurt plays before what follows it.
   static const hurtTime = Duration(milliseconds: 600);
-
-  /// The rival owl's colours: the hero's with the blue turned to purple.
-  /// White, black and the orange of the beak and feet stay as they are.
-  static const rivalTint = ColorFilter.matrix([
-    -0.74, 3.05, -1.31, 0, 0, //
-    0.88, -0.55, 0.67, 0, 0, //
-    -0.26, 0.45, 0.81, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ]);
 
   @override
   State<BossFightActors> createState() => _BossFightActorsState();
@@ -310,6 +310,7 @@ class _BossFightActorsState extends State<BossFightActors>
       defeated: _heroDown,
       victory: _cheer,
       animate: animate,
+      look: widget.heroLook,
     );
     final enemy = widget.enemy;
     final rival = enemy == null
@@ -322,6 +323,7 @@ class _BossFightActorsState extends State<BossFightActors>
       guarded: _foeGuard,
       defeated: _foeDown,
       animate: animate,
+      look: widget.rivalLook,
     );
     final intent = widget.intent;
     return LayoutBuilder(
@@ -396,13 +398,7 @@ class _BossFightActorsState extends State<BossFightActors>
           child: enemy != null
               ? foe
               // The rival faces the user.
-              : Transform.flip(
-                  flipX: true,
-                  child: ColorFiltered(
-                    colorFilter: BossFightActors.rivalTint,
-                    child: foe,
-                  ),
-                ),
+              : Transform.flip(flipX: true, child: foe),
         );
         return Stack(
           clipBehavior: Clip.none,

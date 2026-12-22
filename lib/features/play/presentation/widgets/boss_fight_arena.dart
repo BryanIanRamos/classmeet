@@ -9,6 +9,8 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../data/models/mascot.dart';
+import '../../../profile/application/mascot_providers.dart';
 import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
@@ -36,7 +38,7 @@ enum BossFightAttacker { player, enemy }
 /// skipped and only the hearts change.
 ///
 /// [BossFightArena.duel] is a Quiz Battle's stage (D-37): the user against
-/// a friend, the same fighter facing them in another colour, both with
+/// a friend, each side the owl its player dressed (D-44), both with
 /// hearts.
 class BossFightArena extends ConsumerStatefulWidget {
   const BossFightArena({
@@ -54,6 +56,7 @@ class BossFightArena extends ConsumerStatefulWidget {
     this.casts = 0,
     this.spell,
   }) : rivalName = null,
+       rivalId = null,
        playerMax = BossFightRules.playerHearts;
 
   /// The user against [rivalName], both with [maxHearts] at most (D-40: a
@@ -65,6 +68,7 @@ class BossFightArena extends ConsumerStatefulWidget {
     super.key,
     required this.playerHearts,
     required String this.rivalName,
+    this.rivalId,
     required int rivalHearts,
     required this.strikes,
     required this.attacker,
@@ -91,6 +95,10 @@ class BossFightArena extends ConsumerStatefulWidget {
 
   /// The friend a duel is against; null in a Boss Fight.
   final String? rivalName;
+
+  /// Their person id, whose owl the rival wears (D-44); the starter owl
+  /// when null.
+  final String? rivalId;
   final int enemyHearts;
 
   /// The enemy's hearts at the start of its fight.
@@ -276,6 +284,11 @@ class _BossFightArenaState extends ConsumerState<BossFightArena>
                         intent: widget.intent,
                         armored: widget.armored,
                         shielded: widget.shielded,
+                        heroLook: ref.watch(myOwlLookProvider),
+                        rivalLook: switch (widget.rivalId) {
+                          final id? => ref.watch(owlLookOfProvider(id)),
+                          null => OwlLook.starter,
+                        },
                       ),
                     ),
                   )
