@@ -18,6 +18,9 @@ class FakeWalletRepository implements WalletRepository {
   final DateTime Function() _clock;
   Wallet _wallet = sampleWallet;
 
+  /// The study points now, for other fakes that unlock things with them.
+  int get studyPoints => _wallet.studyPoints;
+
   /// What earned or used talons since the start, newest last.
   late final _history = sampleTalonHistory(_clock()).reversed.toList();
 

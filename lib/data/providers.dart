@@ -22,6 +22,7 @@ import 'fakes/fake_friends_repository.dart';
 import 'fakes/fake_game_repository.dart';
 import 'fakes/fake_group_repository.dart';
 import 'fakes/fake_leaderboard_repository.dart';
+import 'fakes/fake_mascot_repository.dart';
 import 'fakes/fake_material_repository.dart';
 import 'fakes/fake_mistake_repository.dart';
 import 'fakes/fake_notification_repository.dart';
@@ -53,6 +54,7 @@ import 'repositories/friends_repository.dart';
 import 'repositories/game_repository.dart';
 import 'repositories/group_repository.dart';
 import 'repositories/leaderboard_repository.dart';
+import 'repositories/mascot_repository.dart';
 import 'repositories/material_repository.dart';
 import 'repositories/mistake_repository.dart';
 import 'repositories/notification_repository.dart';
@@ -191,6 +193,17 @@ final workFeedbackRepositoryProvider = Provider<WorkFeedbackRepository>((ref) {
     _fakeConfig(ref),
     myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
     clock: _clock(ref),
+  );
+});
+
+/// Owl mascots (D-44). Study points from the wallet fake unlock pieces.
+final mascotRepositoryProvider = Provider<MascotRepository>((ref) {
+  final wallet = ref.watch(walletRepositoryProvider);
+  return FakeMascotRepository(
+    _fakeConfig(ref),
+    studyPoints: wallet is FakeWalletRepository
+        ? () => wallet.studyPoints
+        : null,
   );
 });
 
