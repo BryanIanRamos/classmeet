@@ -11,7 +11,8 @@ import '../../../play/presentation/widgets/boss_fight_fighters.dart';
 /// Hero Owl from the Rive file. Without that file (tests, a device that
 /// can't run Rive) it is the arena's plain fighter in the owl's feathers.
 ///
-/// With reduced motion it stands still. [semanticLabel] describes it to a
+/// With reduced motion, or [animate] off (a small owl, where breathing
+/// can't be seen), it stands still. [semanticLabel] describes it to a
 /// screen reader; without one it is left out.
 class OwlView extends ConsumerWidget {
   const OwlView({
@@ -19,6 +20,7 @@ class OwlView extends ConsumerWidget {
     required this.look,
     this.size = defaultSize,
     this.semanticLabel,
+    this.animate = true,
   });
 
   final OwlLook look;
@@ -26,13 +28,15 @@ class OwlView extends ConsumerWidget {
   /// The side of its square; the owl fills about four fifths of it.
   final double size;
   final String? semanticLabel;
+  final bool animate;
 
   static const defaultSize = 160.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final file = ref.watch(bossFightArtProvider).value;
-    final animate = AppMotion.of(context, AppMotion.standard) > Duration.zero;
+    final moving =
+        animate && AppMotion.of(context, AppMotion.standard) > Duration.zero;
     final feathers = OwlColors.feathers[look.feathers.name] ?? OwlColors.ocean;
     final owl = SizedBox.square(
       dimension: size,
@@ -42,7 +46,7 @@ class OwlView extends ConsumerWidget {
                 file: file,
                 character: BossFightCharacter.hero,
                 look: look,
-                animate: animate,
+                animate: moving,
               ),
             )
           : Padding(

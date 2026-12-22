@@ -1,12 +1,16 @@
 import 'dart:io' as io;
+import 'dart:math';
 
 import 'package:classmeet/core/assets/app_animations.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/person_profile_screen.dart';
+import 'package:classmeet/features/play/application/semester_rush_controller.dart';
+import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_art.dart';
 import 'package:classmeet/features/profile/presentation/screens/mascot_editor_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rive/rive.dart' as rive;
 
@@ -94,4 +98,51 @@ void main() {
       );
     });
   }
+
+  testWidgets('owl/06_rush_tokens', (tester) async {
+    const rush = RushSetup(quizId: 'intro-computing');
+    await renderScreen(
+      tester,
+      'owl/06_rush_tokens',
+      const SemesterRushScreen(setup: rush),
+      settle: false,
+      overrides: [
+        fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+        bossFightArtProvider.overrideWith((_) => file),
+        semesterRushRandomProvider.overrideWith((_) => Random(3)),
+        semesterRushClockProvider.overrideWithValue(false),
+      ],
+      prepare: (tester) async {
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SemesterRushScreen)),
+        );
+        final provider = semesterRushControllerProvider(rush);
+        // Plays along until the user's turn, where all four owls stand.
+        for (var i = 0; i < 200; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          final s = container.read(provider).value;
+          if (s == null) continue;
+          if (s.phase == RushPhase.choosing) break;
+          final c = container.read(provider.notifier);
+          switch (s.phase) {
+            case RushPhase.answering:
+              final round = s.ask!.round;
+              if (round.isTyped) {
+                c.type(round.answer);
+                c.submit();
+              } else {
+                c.answer(round.correctIndex);
+              }
+            case RushPhase.waiting:
+              c.tick();
+            case _:
+              c.next();
+          }
+        }
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      },
+    );
+  });
 }
