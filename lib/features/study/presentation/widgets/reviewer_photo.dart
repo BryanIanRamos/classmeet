@@ -1,9 +1,7 @@
-import 'dart:io' show File;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/local_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
@@ -40,11 +38,7 @@ class ReviewerPhotoImage extends StatelessWidget {
   static const missingLabel = 'Photo not available';
 
   /// The image at [path].
-  static ImageProvider providerOf(String path) {
-    if (path.startsWith('assets/')) return AssetImage(path);
-    if (kIsWeb) return NetworkImage(path);
-    return FileImage(File(path));
-  }
+  static ImageProvider providerOf(String path) => localImageOf(path);
 
   @override
   Widget build(BuildContext context) {

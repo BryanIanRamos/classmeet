@@ -25,6 +25,7 @@ import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/mascot_providers.dart';
 import '../../application/profile_providers.dart';
 import '../widgets/mascot_card.dart';
+import '../widgets/profile_photo.dart';
 
 /// Profile (v2 PP1, `/profile`), from the avatar on the tab roots.
 ///
@@ -71,12 +72,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
   /// The row to the student's profile as others see it (D-43).
   static const publicRowTitle = 'See your public profile';
   static const publicRowLine = 'What classmates see, with likes and comments';
-
-  /// The picture's diameter (PP1: 84).
-  static const avatarSize = 84.0;
-
-  /// The glyph shown when the student has no picture.
-  static const avatarIconSize = 32.0;
 
   /// A badge's circle and glyph.
   static const badgeSize = 48.0;
@@ -199,7 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final blocks = <Widget>[
       Column(
         children: [
-          _Avatar(asset: user.avatarAsset),
+          ProfilePhoto(path: user.avatarAsset),
           const SizedBox(height: AppSpacing.xxs),
           Semantics(
             header: true,
@@ -368,43 +363,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       itemCount: blocks.length,
       separatorBuilder: (_, _) => const SizedBox(height: ProfileScreen.gap),
       itemBuilder: (_, i) => blocks[i],
-    );
-  }
-}
-
-/// The 84 Grey-50 circle with the student's picture, or a person glyph.
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.asset});
-
-  final String? asset;
-
-  @override
-  Widget build(BuildContext context) {
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    return ExcludeSemantics(
-      child: Container(
-        width: ProfileScreen.avatarSize,
-        height: ProfileScreen.avatarSize,
-        alignment: Alignment.center,
-        clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          color: AppColors.grey50,
-          shape: BoxShape.circle,
-        ),
-        child: asset == null
-            ? const Icon(
-                AppIcons.user,
-                size: ProfileScreen.avatarIconSize,
-                color: AppColors.sage500,
-              )
-            : Image.asset(
-                asset!,
-                width: ProfileScreen.avatarSize,
-                height: ProfileScreen.avatarSize,
-                fit: BoxFit.cover,
-                cacheWidth: (ProfileScreen.avatarSize * dpr).round(),
-              ),
-      ),
     );
   }
 }
