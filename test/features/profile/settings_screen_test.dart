@@ -10,6 +10,8 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +27,12 @@ import '../play/mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
 final _back = find.bySemanticsLabel('Back');
 final _retry = find.text('Try again');
+
+/// The settings rows whose pages are built (GAP-74), and those pages.
+const _built = {
+  SettingsLink.language: LanguageSettingsScreen,
+  SettingsLink.notifications: NotificationSettingsScreen,
+};
 
 Finder _row(SettingsLink link) => find.widgetWithText(PlanRow, link.title);
 
@@ -123,6 +131,7 @@ void main() {
               prefs: const OnboardingPrefs(
                 language: LearningLanguage.taglish,
                 reminderTime: ReminderTime.evening,
+                studyReminders: true,
               ),
             ),
           ),
@@ -133,10 +142,17 @@ void main() {
     });
 
     test('the lines read well', () {
-      String reminders(ReminderTime time) =>
-          SettingsScreen.remindersLineOf(OnboardingPrefs(reminderTime: time));
+      String reminders(ReminderTime time) => SettingsScreen.remindersLineOf(
+        OnboardingPrefs(reminderTime: time, studyReminders: true),
+      );
       expect(reminders(ReminderTime.morning), 'Reminders at 8 AM');
       expect(reminders(ReminderTime.afternoon), 'Reminders at 1 PM');
+      expect(
+        SettingsScreen.remindersLineOf(
+          const OnboardingPrefs(reminderTime: ReminderTime.evening),
+        ),
+        'Reminders off',
+      );
       expect(
         SettingsScreen.storageLineOf(0, wifiOnly: false),
         '0 B used · Any network',
@@ -147,7 +163,9 @@ void main() {
   });
 
   group('SettingsScreen (PP4): navigation', () {
-    for (final link in SettingsLink.values.where((l) => l.slug != null)) {
+    for (final link in SettingsLink.values.where(
+      (l) => l.slug != null && !_built.containsKey(l),
+    )) {
       testWidgets('${link.title} opens its placeholder (GAP-74)', (
         tester,
       ) async {
@@ -156,6 +174,15 @@ void main() {
         expect(location(tester), Routes.settingsPage(link.slug!));
         expect(find.byType(ComingSoonScreen), findsOneWidget);
         expect(find.text(link.title), findsOneWidget);
+      });
+    }
+
+    for (final MapEntry(key: link, value: page) in _built.entries) {
+      testWidgets('${link.title} opens its page', (tester) async {
+        await _open(tester);
+        await _tap(tester, _row(link));
+        expect(location(tester), Routes.settingsPage(link.slug!));
+        expect(find.byType(page), findsOneWidget);
       });
     }
 

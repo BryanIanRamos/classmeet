@@ -74,13 +74,18 @@ class SettingsScreen extends ConsumerWidget {
       'Explanations in ${(language ?? LearningLanguage.english).label}';
 
   /// "Reminders at 7 PM" for the evening routine, "Reminders off" when the
-  /// student chose no reminder time.
+  /// student chose no reminder time or turned the reminders off.
   static String remindersLineOf(OnboardingPrefs prefs) {
     final time = prefs.reminderTime;
-    if (time == null) return 'Reminders off';
+    if (time == null || !prefs.studyReminders) return 'Reminders off';
+    return 'Reminders at ${hourOf(time)}';
+  }
+
+  /// "7 PM": when the reminders of [time] go off.
+  static String hourOf(ReminderTime time) {
     final hour = ReminderPlan.of(StudyFrequency.everyDay, time).hour;
     final shown = hour % 12 == 0 ? 12 : hour % 12;
-    return 'Reminders at $shown ${hour < 12 ? 'AM' : 'PM'}';
+    return '$shown ${hour < 12 ? 'AM' : 'PM'}';
   }
 
   /// "120 MB used · Wi-Fi only" (or "· Any network").

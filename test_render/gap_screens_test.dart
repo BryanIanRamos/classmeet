@@ -1,8 +1,12 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_profile_repository.dart';
+import 'package:classmeet/data/models/onboarding_prefs.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
 import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,4 +66,40 @@ void main() {
       fullPage: true,
     );
   });
+
+  final reminding = [
+    ...overrides,
+    profileRepositoryProvider.overrideWithValue(_RoutineProfiles()),
+  ];
+
+  testWidgets('language settings', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/05_language',
+      const LanguageSettingsScreen(),
+      overrides: reminding,
+    );
+  });
+
+  testWidgets('notification settings', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/06_notifications',
+      const NotificationSettingsScreen(),
+      overrides: reminding,
+    );
+  });
+}
+
+/// A student with Taglish explanations and evening reminders on.
+class _RoutineProfiles extends FakeProfileRepository {
+  _RoutineProfiles() : super(FakeConfig.instant);
+
+  @override
+  Future<OnboardingPrefs> fetchOnboardingPrefs() async => const OnboardingPrefs(
+    language: LearningLanguage.taglish,
+    studyReminders: true,
+    reminderTime: ReminderTime.evening,
+    frequency: StudyFrequency.weekdays,
+  );
 }

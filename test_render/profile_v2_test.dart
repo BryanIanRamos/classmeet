@@ -23,6 +23,7 @@ class _TaglishProfiles extends FakeProfileRepository {
     schoolId: 'csu',
     language: LearningLanguage.taglish,
     reminderTime: ReminderTime.evening,
+    studyReminders: true,
   );
 }
 

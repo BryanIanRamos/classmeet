@@ -4,7 +4,9 @@ import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/badges_screen.dart';
 import 'presentation/screens/edit_profile_screen.dart';
+import 'presentation/screens/language_settings_screen.dart';
 import 'presentation/screens/mascot_editor_screen.dart';
+import 'presentation/screens/notification_settings_screen.dart';
 import 'presentation/screens/premium_screen.dart';
 import 'presentation/screens/profile_screen.dart';
 import 'presentation/screens/settings_screen.dart';
@@ -27,6 +29,14 @@ final profileRoutes = <RouteBase>[
         path: 'settings',
         builder: (_, _) => const SettingsScreen(),
         routes: [
+          GoRoute(
+            path: 'language',
+            builder: (_, _) => const LanguageSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'notifications',
+            builder: (_, _) => const NotificationSettingsScreen(),
+          ),
           GoRoute(
             path: ':page',
             builder: (_, state) => ComingSoonScreen(
