@@ -9,6 +9,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/accessibility_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
@@ -32,6 +33,7 @@ final _retry = find.text('Try again');
 const _built = {
   SettingsLink.language: LanguageSettingsScreen,
   SettingsLink.notifications: NotificationSettingsScreen,
+  SettingsLink.accessibility: AccessibilitySettingsScreen,
 };
 
 Finder _row(SettingsLink link) => find.widgetWithText(PlanRow, link.title);

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
+import 'presentation/screens/accessibility_settings_screen.dart';
 import 'presentation/screens/badges_screen.dart';
 import 'presentation/screens/edit_profile_screen.dart';
 import 'presentation/screens/language_settings_screen.dart';
@@ -36,6 +37,10 @@ final profileRoutes = <RouteBase>[
           GoRoute(
             path: 'notifications',
             builder: (_, _) => const NotificationSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'accessibility',
+            builder: (_, _) => const AccessibilitySettingsScreen(),
           ),
           GoRoute(
             path: ':page',

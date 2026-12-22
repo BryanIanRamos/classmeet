@@ -64,8 +64,10 @@ class SettingsScreen extends ConsumerWidget {
 
   /// Fixed subtitles (PP4).
   static const accountLine = 'Name, school, program, year level';
-  static const accessibilityLine =
-      'Text size, dark mode, dyslexia-friendly font';
+
+  /// PP4 names dark mode and a dyslexia-friendly font too; the app has
+  /// neither yet (INC-128).
+  static const accessibilityLine = 'Text size, motion and bold text';
   static const privacyLine = 'Download or delete my data (RA 10173)';
   static const helpLine = 'Report a wrong answer';
 

@@ -58,6 +58,12 @@ abstract final class PrefKeys {
   /// Listen (6.8): the last playback speed, by name.
   static const listenSpeed = 'listen.speed';
 
+  /// Settings → Accessibility (GAP-74): the text size by name, reduced
+  /// motion and bold text.
+  static const a11yTextSize = 'a11y.textSize';
+  static const a11yReduceMotion = 'a11y.reduceMotion';
+  static const a11yBoldText = 'a11y.boldText';
+
   static const all = {
     sessionStatus,
     downloadsWifiOnly,
@@ -66,6 +72,9 @@ abstract final class PrefKeys {
     gameShowComments,
     gameTimed,
     listenSpeed,
+    a11yTextSize,
+    a11yReduceMotion,
+    a11yBoldText,
   };
 }
 

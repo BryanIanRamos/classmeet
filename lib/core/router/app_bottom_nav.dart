@@ -71,6 +71,9 @@ class AppBottomNav extends StatelessWidget {
   static const selectorWidth = 30.0;
   static const selectorHeight = 4.0;
 
+  /// The most a tab's label grows with the text size.
+  static const maxLabelScale = 1.3;
+
   /// Space between the selector and the icon block.
   static const selectorGap = 10.0;
 
@@ -191,11 +194,17 @@ class _TabItem extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(tab.icon, size: AppBottomNav.iconSize, color: iconColor),
-                  Text(
-                    tab.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    style: AppTypography.c3Medium.copyWith(color: textColor),
+                  // The block's height is fixed: past 1.3x (the phone's
+                  // large text with the app's own "Larger") the label
+                  // stops growing; the tab's name is read out anyway.
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: AppBottomNav.maxLabelScale,
+                    child: Text(
+                      tab.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      style: AppTypography.c3Medium.copyWith(color: textColor),
+                    ),
                   ),
                 ],
               ),
