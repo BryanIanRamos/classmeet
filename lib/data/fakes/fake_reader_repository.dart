@@ -16,6 +16,38 @@ final class FakeReaderRepository implements ReaderRepository {
   final List<Highlight> _highlights = [...sampleHighlights];
   int _nextHighlight = 2;
 
+  final List<SavedNote> _notes = [];
+  int _nextNote = 1;
+
+  @override
+  Future<List<SavedNote>> fetchNotes(String materialId) => _config.answerList(
+    'fetchNotes',
+    () => [
+      for (final note in _notes.reversed)
+        if (note.materialId == materialId) note,
+    ],
+  );
+
+  @override
+  Future<SavedNote> saveNote(SavedNote note) => _config.answer('saveNote', () {
+    for (final kept in _notes) {
+      if (kept.materialId == note.materialId &&
+          kept.sentence == note.sentence &&
+          kept.text == note.text) {
+        return kept;
+      }
+    }
+    final saved = note.copyWith(id: 'note-${_nextNote++}');
+    _notes.add(saved);
+    return saved;
+  });
+
+  @override
+  Future<void> deleteNote(String noteId) => _config.answer(
+    'deleteNote',
+    () => _notes.removeWhere((n) => n.id == noteId),
+  );
+
   /// Sections of reviewers the student wrote (D-41), and their titles (the
   /// root of their mind map).
   final Map<String, List<ReaderSection>> _written = {};

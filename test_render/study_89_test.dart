@@ -53,6 +53,16 @@ final class _Frame89Reader implements ReaderRepository {
       _base.fetchHighlights(materialId);
 
   @override
+  Future<List<SavedNote>> fetchNotes(String materialId) =>
+      _base.fetchNotes(materialId);
+
+  @override
+  Future<SavedNote> saveNote(SavedNote note) => _base.saveNote(note);
+
+  @override
+  Future<void> deleteNote(String noteId) => _base.deleteNote(noteId);
+
+  @override
   Future<Highlight> addHighlight(Highlight highlight) =>
       _base.addHighlight(highlight);
 

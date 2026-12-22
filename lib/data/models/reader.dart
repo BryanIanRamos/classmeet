@@ -378,3 +378,43 @@ final class VisualSummary {
     ideas: ideas ?? this.ideas,
   );
 }
+
+/// An explanation the student kept from "Explain simply" (91, "Save to
+/// notes"; GAP-30): the [sentence] it explains, in its reviewer
+/// [materialId].
+final class SavedNote {
+  const SavedNote({
+    this.id = '',
+    required this.materialId,
+    required this.sentence,
+    required this.text,
+    this.language = ExplainLanguage.english,
+    required this.savedAt,
+  });
+
+  /// Empty until the repository saves it.
+  final String id;
+  final String materialId;
+  final String sentence;
+
+  /// The explanation.
+  final String text;
+  final ExplainLanguage language;
+  final DateTime savedAt;
+
+  SavedNote copyWith({
+    String? id,
+    String? materialId,
+    String? sentence,
+    String? text,
+    ExplainLanguage? language,
+    DateTime? savedAt,
+  }) => SavedNote(
+    id: id ?? this.id,
+    materialId: materialId ?? this.materialId,
+    sentence: sentence ?? this.sentence,
+    text: text ?? this.text,
+    language: language ?? this.language,
+    savedAt: savedAt ?? this.savedAt,
+  );
+}

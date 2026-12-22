@@ -1,8 +1,10 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
+import 'package:classmeet/data/fakes/fake_reader_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
+import 'package:classmeet/data/models/reader.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/presentation/screens/leaderboard_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/mistake_question_screen.dart';
@@ -14,6 +16,7 @@ import 'package:classmeet/features/profile/presentation/screens/language_setting
 import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/reader_notes_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -120,6 +123,46 @@ void main() {
       'gaps/09_mistake_question',
       const MistakeQuestionScreen(questionId: '$sampleQuizId-q3'),
       overrides: overrides,
+    );
+  });
+
+  testWidgets('reader notes', (tester) async {
+    final reader = FakeReaderRepository(FakeConfig.instant);
+    await tester.runAsync(() async {
+      for (final (sentence, text, language) in const [
+        (
+          'A computer follows the input–process–output cycle.',
+          'A computer takes in data, works on it, then gives you a result, '
+              'like a calculator: you type numbers, it adds them, and shows '
+              'the answer.',
+          ExplainLanguage.english,
+        ),
+        (
+          'RAM is volatile memory.',
+          'Ang RAM ay temporary storage lang: kapag pinatay mo ang computer, '
+              'nawawala ang laman nito.',
+          ExplainLanguage.taglish,
+        ),
+      ]) {
+        await reader.saveNote(
+          SavedNote(
+            materialId: 'week-1',
+            sentence: sentence,
+            text: text,
+            language: language,
+            savedAt: DateTime(2026, 12, 22),
+          ),
+        );
+      }
+    });
+    await renderScreen(
+      tester,
+      'gaps/11_notes',
+      const ReaderNotesScreen(materialId: 'week-1'),
+      overrides: [
+        ...overrides,
+        readerRepositoryProvider.overrideWithValue(reader),
+      ],
     );
   });
 

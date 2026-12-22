@@ -11,6 +11,7 @@ import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
 import 'presentation/screens/flashcards_screen.dart';
 import 'presentation/screens/mind_map_screen.dart';
+import 'presentation/screens/reader_notes_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/reader_summary_screen.dart';
@@ -127,11 +128,12 @@ final studyBranch = StatefulShellBranch(
                 text: state.uri.queryParameters['text'] ?? '',
               ),
             ),
-            comingSoonRoute(
-              'notes',
-              title: 'Notes',
-              gapId: 'GAP-30',
+            GoRoute(
+              path: 'notes',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReaderNotesScreen(
+                materialId: state.pathParameters['materialId']!,
+              ),
             ),
             GoRoute(
               path: 'summary',

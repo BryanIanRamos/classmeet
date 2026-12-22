@@ -157,7 +157,8 @@ abstract final class Routes {
     queryParameters: text == null || text.isEmpty ? null : {'text': text},
   ).toString();
 
-  /// "Save to notes" in the explain sheet (GAP-30, ComingSoon).
+  /// A reviewer's notes, kept with "Save to notes" in the explain sheet
+  /// (GAP-30).
   static String readerNotes(String materialId) =>
       '/study/reader/$materialId/notes';
 
