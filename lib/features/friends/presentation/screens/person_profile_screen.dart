@@ -20,6 +20,8 @@ import '../../../../data/models/people.dart';
 import '../../../../data/models/sharing.dart';
 import '../../../../data/models/work_feedback.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../../profile/application/mascot_providers.dart';
+import '../../../profile/presentation/widgets/mascot_card.dart';
 import '../../application/people_providers.dart';
 import '../../application/work_feedback_providers.dart';
 import '../widgets/follow_button.dart';
@@ -33,7 +35,8 @@ import '../widgets/follow_failed_alert.dart';
 /// The picture (a person glyph: others' pictures aren't served yet), the
 /// name over "@ara.m · BSCS 3A · CSU", a "Follows you" tag when they do,
 /// "7 followers · 3 following" (each opens its list), Follow / Following
-/// across the page, then Reviewers / Quizzes / Best streak tiles and what
+/// across the page, their owl mascot (D-44: look, motto, vibes, subject,
+/// traits), then Reviewers / Quizzes / Best streak tiles and what
 /// they shared beyond Private, by kind ("Shared reviewers"), each with its
 /// likes and comments (D-43); a row opens its link's page, where the work
 /// opens and is liked and commented on. Someone who shared nothing says so.
@@ -53,6 +56,10 @@ class PersonProfileScreen extends ConsumerWidget {
   static const reviewersLabel = 'Reviewers';
   static const quizzesLabel = 'Quizzes';
   static const streakLabel = 'Best streak';
+  static const myOwlTitle = 'Your owl';
+
+  /// "Ara Dela Cruz's owl".
+  static String owlTitleOf(String name) => "$name's owl";
 
   /// The picture's diameter (as PP1: 84).
   static const avatarSize = 84.0;
@@ -195,6 +202,11 @@ class PersonProfileScreen extends ConsumerWidget {
       else
         FollowButton(person: person, size: AppButtonSize.large, expand: true),
       if (failed) const FollowFailedAlert(),
+      if (ref.watch(mascotOfProvider(person.id)).value case final mascot?)
+        MascotCard(
+          mascot: mascot,
+          title: person.isMe ? myOwlTitle : owlTitleOf(person.name),
+        ),
       Row(
         children: [
           Expanded(

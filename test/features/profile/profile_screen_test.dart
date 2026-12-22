@@ -15,7 +15,9 @@ import 'package:classmeet/features/friends/presentation/screens/person_profile_s
 import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/mascot_editor_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/widgets/mascot_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -193,6 +195,21 @@ void main() {
       await _tap(tester, find.byKey(FollowButton.keyOf('mika-ramos')));
       await _tap(tester, _back);
       expect(find.text('4 following'), findsOneWidget);
+    });
+
+    testWidgets('the owl card: motto and vibes; Customize opens My owl', (
+      tester,
+    ) async {
+      await _open(tester);
+      expect(find.text(ProfileScreen.owlTitle), findsOneWidget);
+      expect(
+        find.text(MascotCard.mottoOf('Small steps, every day.')),
+        findsOneWidget,
+      );
+      expect(find.text('Quiz grinder'), findsOneWidget);
+      await _tap(tester, find.text(MascotCard.customizeLabel));
+      expect(location(tester), Routes.mascot);
+      expect(find.byType(MascotEditorScreen), findsOneWidget);
     });
 
     testWidgets('the gear opens Settings', (tester) async {

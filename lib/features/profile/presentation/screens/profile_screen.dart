@@ -22,14 +22,17 @@ import '../../../../data/models/profile.dart';
 import '../../../friends/application/people_providers.dart';
 import '../../../friends/presentation/widgets/follow_counts_line.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../application/mascot_providers.dart';
 import '../../application/profile_providers.dart';
+import '../widgets/mascot_card.dart';
 
 /// Profile (v2 PP1, `/profile`), from the avatar on the tab roots.
 ///
 /// The picture, the username (D-19) over "@bryan · BSIT 2A · CSU" and
 /// "5 followers · 3 following" (D-35: each opens the student's list; left
 /// out until the counts load), tiles for friends, reviewers and the best
-/// streak, "Edit profile" (a placeholder,
+/// streak, the owl mascot's card (D-44: "Customize" opens My owl),
+/// "Edit profile" (a placeholder,
 /// GAP-72) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
 /// card on who the student's reviewers helped, the badges with "View all"
 /// (GAP-73), then rows to the student's public profile (D-43), their quizzes
@@ -61,6 +64,9 @@ class ProfileScreen extends ConsumerStatefulWidget {
       'Reviewers you share show here with how many students used them.';
   static const reviewersRowTitle = 'My reviewers and quizzes';
   static const walletRowTitle = 'Wallet and credits';
+
+  /// The owl mascot's card (D-44).
+  static const owlTitle = 'Your owl';
 
   /// The row to the student's profile as others see it (D-43).
   static const publicRowTitle = 'See your public profile';
@@ -219,6 +225,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ],
       ),
+      if (ref.watch(myMascotProvider).value case final mascot?)
+        MascotCard(
+          mascot: mascot,
+          title: ProfileScreen.owlTitle,
+          onCustomize: () => context.push(Routes.mascot),
+        ),
       Row(
         children: [
           Expanded(

@@ -3,8 +3,10 @@ import 'dart:io' as io;
 import 'package:classmeet/core/assets/app_animations.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/friends/presentation/screens/person_profile_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_art.dart';
 import 'package:classmeet/features/profile/presentation/screens/mascot_editor_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rive/rive.dart' as rive;
 
@@ -68,4 +70,28 @@ void main() {
       },
     );
   });
+
+  for (final (name, page) in [
+    ('owl/03_profile', const ProfileScreen()),
+    ('owl/04_person_ara', const PersonProfileScreen(personId: 'ara-dela-cruz')),
+    ('owl/05_person_eya', const PersonProfileScreen(personId: 'eya-santos')),
+  ]) {
+    testWidgets(name, (tester) async {
+      await renderScreen(
+        tester,
+        name,
+        page,
+        settle: false,
+        overrides: [
+          fakeConfigProvider.overrideWithValue(FakeConfig.instant),
+          bossFightArtProvider.overrideWith((_) => file),
+        ],
+        prepare: (tester) async {
+          for (var i = 0; i < 20; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        },
+      );
+    });
+  }
 }

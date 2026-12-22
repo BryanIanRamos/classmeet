@@ -10,6 +10,7 @@ import 'package:classmeet/features/friends/presentation/screens/person_profile_s
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
+import 'package:classmeet/features/profile/presentation/widgets/mascot_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,6 +55,32 @@ String _followLabel(WidgetTester tester, String personId) => tester
 
 void main() {
   group('person profile (D-35)', () {
+    testWidgets("their owl: look, motto, vibes, subject and traits (D-44)", (
+      tester,
+    ) async {
+      await _openPerson(tester, 'ara-dela-cruz');
+      expect(
+        find.text(PersonProfileScreen.owlTitleOf('Ara Dela Cruz')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(MascotCard.mottoOf('Notes first, panic never.')),
+        findsOneWidget,
+      );
+      expect(find.text('Night owl'), findsOneWidget);
+      expect(find.text('Streak keeper'), findsOneWidget);
+      expect(
+        find.text(MascotCard.subjectOf('Database Management Systems')),
+        findsOneWidget,
+      );
+      expect(find.text(MascotCard.customizeLabel), findsNothing);
+    });
+
+    testWidgets('someone who said nothing has the starter owl', (tester) async {
+      await _openPerson(tester, 'kim-navarro');
+      expect(find.text(MascotCard.emptyLine), findsOneWidget);
+    });
+
     testWidgets('header, counts, Following, tiles and shared work', (
       tester,
     ) async {
