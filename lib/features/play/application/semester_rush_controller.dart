@@ -9,6 +9,7 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
 import 'boss_fight_round.dart';
 import 'missed_answer.dart';
 import 'semester_rush_board.dart';
@@ -398,6 +399,9 @@ class SemesterRushController extends AsyncNotifier<RushState> {
 
   late Random _random;
   late RushDeck _deck;
+
+  /// The quiz the questions come from (the room's, in a room).
+  var _quizId = '';
   Completer<Object?>? _waiting;
 
   /// Which build the loop belongs to, and the last build whose loop has
@@ -484,6 +488,7 @@ class SemesterRushController extends AsyncNotifier<RushState> {
       ref.onDispose(changes.cancel);
     }
 
+    _quizId = quizId;
     final questions = await ref
         .watch(quizRepositoryProvider)
         .fetchQuestions(quizId);
@@ -1299,6 +1304,9 @@ class SemesterRushController extends AsyncNotifier<RushState> {
       ),
     );
     final done = _s;
+    unawaited(
+      bankMisses(ref, _quizId, done.missed.map((m) => m.round.question)),
+    );
     final rooms = _rooms;
     if (rooms != null) {
       unawaited(

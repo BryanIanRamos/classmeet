@@ -10,6 +10,7 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
 import 'battle_cards.dart';
 import 'boss_fight_round.dart';
 import 'missed_answer.dart';
@@ -460,6 +461,9 @@ class QuizBattleController extends AsyncNotifier<QuizBattleState> {
   final String code;
 
   late RushRoomRepository _rooms;
+
+  /// The room's quiz.
+  var _quizId = '';
   late Random _random;
   late BossFightRounds _rounds;
   late List<Question> _order;
@@ -475,6 +479,7 @@ class QuizBattleController extends AsyncNotifier<QuizBattleState> {
     _rooms = ref.watch(rushRoomRepositoryProvider);
     _random = ref.watch(quizBattleRandomProvider);
     final room = await _rooms.watchRoom(code).first;
+    _quizId = room.quizId;
     if (room.me == null) {
       throw RepositoryException('Not a player in room $code');
     }
@@ -1071,6 +1076,7 @@ class QuizBattleController extends AsyncNotifier<QuizBattleState> {
   Future<void> _finish(QuizBattleState battle) async {
     final done = battle.copyWith(finished: true);
     _put(done);
+    unawaited(bankMisses(ref, _quizId, done.missed.map((m) => m.question)));
     unawaited(_rooms.finish(code).then<void>((_) {}, onError: (_) {}));
     try {
       if (done.xp > 0) {

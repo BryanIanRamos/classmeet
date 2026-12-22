@@ -122,6 +122,26 @@ void main() {
     expect(run.missed, hasLength(3));
   });
 
+  test('the misses go into the Mistake Bank (D-46)', () async {
+    final c = await _start();
+    final bank = c.read(mistakeRepositoryProvider);
+    final before = {
+      for (final e in await bank.fetchMistakes()) e.questionId: e.missCount,
+    };
+    for (var i = 0; i < 3; i++) {
+      await _play(c, right: false);
+    }
+    final missed = _run(c).missed.map((m) => m.question.id).toList();
+    expect(missed, hasLength(3));
+    await pumpEventQueue();
+    final after = {for (final e in await bank.fetchMistakes()) e.questionId: e};
+    for (final id in missed) {
+      expect(after[id]?.missCount, (before[id] ?? 0) + 1, reason: id);
+    }
+    final detail = await bank.fetchMistake(missed.first);
+    expect(detail.entry.questionId, missed.first);
+  });
+
   test('a full run saves a new best and adds the study points', () async {
     final c = await _start();
     final before = await c.read(walletRepositoryProvider).fetchWallet();

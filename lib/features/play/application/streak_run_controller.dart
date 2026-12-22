@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
 import 'missed_answer.dart';
 
 /// A Streak Run power-up (PP6): each costs [StreakRunRules.powerCost] run
@@ -277,6 +280,7 @@ class StreakRunController extends AsyncNotifier<StreakRunState> {
   Future<void> _finish(StreakRunState run) async {
     final done = run.copyWith(finished: true);
     state = AsyncData(done);
+    unawaited(bankMisses(ref, quizId, done.missed.map((m) => m.question)));
     try {
       final best = await ref
           .read(gameRepositoryProvider)

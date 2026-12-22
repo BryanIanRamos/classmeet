@@ -49,6 +49,21 @@ class FakeMistakeRepository implements MistakeRepository {
   }
 
   @override
+  Future<void> recordMisses({
+    required String classCode,
+    required List<Question> questions,
+  }) => _config.answer('recordMisses', () {
+    for (final q in questions) {
+      recordMiss(
+        questionId: q.id,
+        prompt: q.prompt,
+        classCode: classCode,
+        question: q,
+      );
+    }
+  });
+
+  @override
   Future<List<MistakeEntry>> fetchMistakes({String? classCode}) =>
       _config.answerList('fetchMistakes', () {
         final list = _entries

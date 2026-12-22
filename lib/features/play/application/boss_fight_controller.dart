@@ -8,6 +8,7 @@ import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
 import 'boss_fight_adventure.dart';
 import 'boss_fight_round.dart';
 import 'missed_answer.dart';
@@ -675,6 +676,9 @@ class BossFightController extends AsyncNotifier<BossFightState> {
   /// [BossFightState.rewardFailed] when they could not be added.
   void _finish(BossFightState done) {
     state = AsyncData(done);
+    unawaited(
+      bankMisses(ref, quizId, done.missed.map((m) => m.round.question)),
+    );
     if (done.xp > 0) unawaited(_reward(done));
   }
 

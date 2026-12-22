@@ -10,6 +10,7 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
 import 'missed_answer.dart';
 import 'streak_run_controller.dart';
 
@@ -241,6 +242,9 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
 
   late RushRoomRepository _rooms;
 
+  /// The room's quiz.
+  var _quizId = '';
+
   /// The question last put to the others.
   int? _asked;
 
@@ -249,6 +253,7 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
     _asked = null;
     _rooms = ref.watch(rushRoomRepositoryProvider);
     final room = await _rooms.watchRoom(code).first;
+    _quizId = room.quizId;
     if (room.me == null) {
       throw RepositoryException('Not a player in room $code');
     }
@@ -481,6 +486,7 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
   Future<void> _finish(StreakRaceState race) async {
     final done = race.copyWith(finished: true);
     _put(done);
+    unawaited(bankMisses(ref, _quizId, done.missed.map((m) => m.question)));
     unawaited(_rooms.finish(code).then<void>((_) {}, onError: (_) {}));
     try {
       final best = await ref
