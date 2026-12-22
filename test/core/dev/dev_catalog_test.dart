@@ -145,6 +145,8 @@ void main() {
           find.byType(RushQuestionView).evaluate().length,
       1,
     );
+    // The players' owls (D-44) load with the fakes' latency.
+    await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
   });
 
