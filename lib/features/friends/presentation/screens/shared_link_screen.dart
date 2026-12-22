@@ -18,8 +18,11 @@ import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/sharing.dart';
 import '../../application/people_providers.dart';
 import '../../application/sharing_providers.dart';
+import '../../application/work_feedback_providers.dart';
 import '../widgets/follow_failed_alert.dart';
 import '../widgets/owner_card.dart';
+import '../widgets/work_comments_section.dart';
+import '../widgets/work_like_button.dart';
 
 /// A shared quiz link's preview (v2 CF15, `/friends/link/:code`): what a
 /// friend sees on opening the link, from "See what friends see" on the
@@ -38,7 +41,13 @@ import '../widgets/owner_card.dart';
 /// "18 pages · CSC126", "Read now · no account needed" (→ the reader) and
 /// "Get the app to keep this reviewer". Under the title an [OwnerCard]
 /// credits whoever made it, with Follow; a follow that fails shows a
-/// [FollowFailedAlert] under it.
+/// [FollowFailedAlert] under it. A deck's reads "Study now" and "Get the app
+/// to keep these flashcards".
+///
+/// Likes and comments (D-43): a [WorkLikeButton] under the line (the
+/// owner sees the count only), and [WorkCommentsSection] after the buttons
+/// and Top players, where anyone who can open the work comments and
+/// replies.
 ///
 /// Lo-fi kit → tokens (INC-96): the link a Grey-50 r8 strip (drawn r10)
 /// in B4 Grey-500, the cover 150 Sage-100 r12 with a quiz glyph (drawn an
@@ -52,8 +61,10 @@ class SharedLinkScreen extends ConsumerStatefulWidget {
 
   static const playLabel = 'Play now · no account needed';
   static const readLabel = 'Read now · no account needed';
+  static const studyLabel = 'Study now · no account needed';
   static const getAppLabel = 'Get the app to save your score';
   static const getAppReviewerLabel = 'Get the app to keep this reviewer';
+  static const getAppDeckLabel = 'Get the app to keep these flashcards';
   static const getAppNote =
       'Friends without ClassMeet get the app from here. You have it already.';
   static const playersTitle = 'Top players';
@@ -66,10 +77,17 @@ class SharedLinkScreen extends ConsumerStatefulWidget {
   static const _coverGlyphSize = 40.0;
 
   /// "Bryan challenged you: Intro to Computing Quiz", "Ara Matias shared a
-  /// reviewer: Data Structures and Algorithms".
+  /// reviewer: Data Structures and Algorithms", "Ara Dela Cruz shared
+  /// flashcards: Operating System Terms".
   static String titleOf(SharedLinkPreview p) => p.scoreToBeat == null
-      ? '${p.owner.name} shared a ${p.kind.label.toLowerCase()}: ${p.title}'
+      ? '${p.owner.name} shared ${_whatOf(p.kind)}: ${p.title}'
       : '${p.owner.name} challenged you: ${p.title}';
+
+  /// "a quiz", "a reviewer", "flashcards".
+  static String _whatOf(SharedKind kind) => switch (kind) {
+    SharedKind.flashcards => kind.label.toLowerCase(),
+    SharedKind.quiz || SharedKind.reviewer => 'a ${kind.label.toLowerCase()}',
+  };
 
   /// "20 questions · score to beat: 17/20", "18 pages · CSC126".
   static String lineOf(SharedLinkPreview p) => [
@@ -87,6 +105,23 @@ class SharedLinkScreen extends ConsumerStatefulWidget {
     SharedKind.reviewer => AppIcons.bookOpen,
     SharedKind.flashcards => AppIcons.layers,
   };
+
+  /// The main button: Play, Read or Study.
+  static String openLabelOf(SharedKind kind) => switch (kind) {
+    SharedKind.quiz => playLabel,
+    SharedKind.reviewer => readLabel,
+    SharedKind.flashcards => studyLabel,
+  };
+
+  /// The "Get the app" button.
+  static String getAppLabelOf(SharedKind kind) => switch (kind) {
+    SharedKind.quiz => getAppLabel,
+    SharedKind.reviewer => getAppReviewerLabel,
+    SharedKind.flashcards => getAppDeckLabel,
+  };
+
+  /// The key of the work's Like.
+  static const likeKey = ValueKey('shared-link-like');
 
   /// Where the main button goes.
   static String openRouteOf(SharedLinkPreview p) => switch (p.kind) {
@@ -144,7 +179,11 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
 
   Widget _content(BuildContext context, SharedLinkPreview preview) {
     final colors = context.colors;
-    final isQuiz = preview.kind == SharedKind.quiz;
+    final reactions = ref.watch(workReactionsProvider(preview.code)).value;
+    final liking = ref
+        .watch(workFeedbackControllerProvider(preview.code))
+        .busy
+        .contains(WorkFeedbackState.likeAction);
     final blocks = <Widget>[
       Container(
         padding: const EdgeInsets.symmetric(
@@ -190,19 +229,38 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
             SharedLinkScreen.lineOf(preview),
             style: AppTypography.b3.copyWith(color: colors.textSecondary),
           ),
+          if (reactions != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: WorkLikeButton(
+                key: SharedLinkScreen.likeKey,
+                likes: reactions.likes,
+                liked: reactions.likedByMe,
+                // The owner sees the count; they can't like their own.
+                onPressed: reactions.isMine || liking
+                    ? null
+                    : () => ref
+                          .read(
+                            workFeedbackControllerProvider(
+                              preview.code,
+                            ).notifier,
+                          )
+                          .toggleLike(reactions),
+              ),
+            ),
+          ],
         ],
       ),
       OwnerCard(owner: preview.owner),
       if (ref.watch(followFailureProvider) != null) const FollowFailedAlert(),
       AppButton(
-        label: isQuiz ? SharedLinkScreen.playLabel : SharedLinkScreen.readLabel,
+        label: SharedLinkScreen.openLabelOf(preview.kind),
         expand: true,
         onPressed: () => context.push(SharedLinkScreen.openRouteOf(preview)),
       ),
       AppButton(
-        label: isQuiz
-            ? SharedLinkScreen.getAppLabel
-            : SharedLinkScreen.getAppReviewerLabel,
+        label: SharedLinkScreen.getAppLabelOf(preview.kind),
         style: AppButtonStyle.outline,
         expand: true,
         onPressed: () => setState(() => _getAppTapped = true),
@@ -226,6 +284,7 @@ class _SharedLinkScreenState extends ConsumerState<SharedLinkScreen> {
               LinkPlayerRow(player: player),
           ],
         ),
+      WorkCommentsSection(code: preview.code, owner: preview.owner),
     ];
     return CustomScrollView(
       slivers: [

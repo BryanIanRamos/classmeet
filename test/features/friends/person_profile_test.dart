@@ -78,7 +78,7 @@ void main() {
         findsNothing,
       );
       expect(find.text('Data Structures and Algorithms'), findsOneWidget);
-      expect(find.text('18 pages · 24 likes · 3 comments'), findsOneWidget);
+      expect(find.text('18 pages\n24 likes · 3 comments'), findsOneWidget);
     });
 
     testWidgets("a friend's reviewers, quizzes and flashcards (D-43)", (
@@ -93,21 +93,21 @@ void main() {
         );
       }
       expect(
-        find.text('4 pages · ITE13 · 9 likes · 2 comments'),
+        find.text('4 pages · ITE13\n9 likes · 2 comments'),
         findsOneWidget,
       );
       expect(
-        find.text('5 questions · ITE13 · 6 likes · 1 comment'),
+        find.text('5 questions · ITE13\n6 likes · 1 comment'),
         findsOneWidget,
       );
-      expect(find.text('6 cards · 3 likes · 0 comments'), findsOneWidget);
+      expect(find.text('6 cards\n3 likes · 0 comments'), findsOneWidget);
     });
 
     testWidgets('a shared row opens its link preview', (tester) async {
       await _openPerson(tester, rheaSantosId);
       expect(find.text('Week 3: Hardware'), findsOneWidget);
       expect(
-        find.text('10 pages · ITE13 · 31 likes · 0 comments'),
+        find.text('10 pages · ITE13\n31 likes · 0 comments'),
         findsOneWidget,
       );
       await _tapVisible(tester, find.text('Week 1: Computer Basics'));

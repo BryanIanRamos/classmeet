@@ -412,8 +412,21 @@ void main() {
         'Owl_2209',
         '6:05',
       ]) {
-        expect(find.text(text), findsOneWidget);
+        // Within the ranking: the comments below name people too (D-43).
+        expect(
+          find.descendant(
+            of: find.byType(LinkPlayerRow),
+            matching: find.text(text),
+          ),
+          findsOneWidget,
+        );
       }
+      // The foot comes after the comments.
+      await tester.scrollUntilVisible(
+        find.text(SharedLinkScreen.footer),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text(SharedLinkScreen.footer), findsOneWidget);
     });
 

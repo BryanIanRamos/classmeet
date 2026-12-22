@@ -72,13 +72,15 @@ class PersonProfileScreen extends ConsumerWidget {
   static String sectionTitleOf(SharedKind kind) =>
       'Shared ${kind.plural.toLowerCase()}';
 
-  /// "18 pages · CSC126", then "24 likes · 3 comments" once they load
-  /// (D-43).
+  /// "18 pages · CSC126", with "24 likes · 3 comments" on a line under it
+  /// once they load (D-43).
   static String workLineOf(SharedWork work, [WorkReactions? reactions]) => [
-    countNoun(work.itemCount, work.kind.unit),
-    if (work.classCode.isNotEmpty) work.classCode,
+    [
+      countNoun(work.itemCount, work.kind.unit),
+      if (work.classCode.isNotEmpty) work.classCode,
+    ].join(' · '),
     if (reactions != null) reactionsLineOf(reactions),
-  ].join(' · ');
+  ].join('\n');
 
   /// "Ara Matias hasn't shared anything yet."
   static String emptyOf(String name) => "$name hasn't shared anything yet.";
@@ -252,8 +254,8 @@ class PersonProfileScreen extends ConsumerWidget {
       p.works.where((w) => w.kind == kind).length;
 }
 
-/// A shared work on the profile: its glyph, title and "18 pages · CSC126 ·
-/// 24 likes · 3 comments"; it opens the work's page.
+/// A shared work on the profile: its glyph, title and "18 pages · CSC126"
+/// over "24 likes · 3 comments"; it opens the work's page.
 class _WorkRow extends ConsumerWidget {
   const _WorkRow({super.key, required this.work});
 
@@ -266,6 +268,7 @@ class _WorkRow extends ConsumerWidget {
       icon: PersonProfileScreen.iconOf(work.kind),
       title: work.title,
       subtitle: PersonProfileScreen.workLineOf(work, reactions),
+      subtitleLines: 2,
       onTap: () => context.push(Routes.sharedLink(work.code)),
     );
   }
