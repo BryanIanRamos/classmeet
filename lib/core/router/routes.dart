@@ -226,7 +226,6 @@ abstract final class Routes {
   /// ([question]).
   static String mistakeQuestion(String questionId) =>
       '/play/mistakes/question/$questionId';
-  static const quizBattle = '/play/battle';
 
   /// A quiz battle lobby (CF13), from CF8 "Challenge" and a group's battles.
   static String battleLobby(String lobbyId) => '/play/battle/$lobbyId';

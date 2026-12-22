@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
 import 'application/boss_fight_adventure.dart';
@@ -87,12 +86,6 @@ final playBranch = StatefulShellBranch(
           builder: (_, state) => ReportCommentScreen(
             commentId: state.pathParameters['commentId']!,
           ),
-        ),
-        comingSoonRoute(
-          'battle',
-          title: 'Quiz Battle',
-          gapId: 'GAP-15',
-          parentNavigatorKey: rootNavigatorKey,
         ),
         GoRoute(
           path: 'battle/:lobbyId',

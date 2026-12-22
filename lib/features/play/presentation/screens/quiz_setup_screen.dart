@@ -161,10 +161,9 @@ class QuizSetupScreen extends ConsumerWidget {
     QuizSetupArgs args,
   ) async {
     final provider = quizSetupControllerProvider(args);
-    if (!ref.read(provider).mode.isDesigned) {
-      unawaited(context.push(Routes.quizBattle));
-      return;
-    }
+    // Every mode is playable (GAP-15 closed); a mode added later without a
+    // game starts nothing (the controller turns it away).
+    if (!ref.read(provider).mode.isDesigned) return;
     // Games with friends online open a room first (D-36, D-37).
     if (ref.read(provider).opensRoom) {
       final title = ref.read(quizProvider(args.quizId)).value?.title ?? '';

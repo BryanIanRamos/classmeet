@@ -143,7 +143,6 @@ final allPaths = [
   Routes.play,
   Routes.mistakeBank,
   Routes.mistakeQuestion('sample'),
-  Routes.quizBattle,
   Routes.leaderboard('intro-computing'),
   Routes.leaderboard('intro-computing', scope: 'link'),
   Routes.quizSetup('intro-computing'),

@@ -367,9 +367,6 @@ class DevCatalog extends StatelessWidget {
     ('Reviewer editor (D-41): write a reviewer by hand', Routes.writeReviewer),
   ];
 
-  /// Paths that open a "Coming soon" screen because Figma has no frame yet.
-  static final gapPaths = <String>[Routes.quizBattle];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -424,13 +421,6 @@ class DevCatalog extends StatelessWidget {
                   ),
                   for (final (title, location) in extras)
                     _Link(title: title, location: location),
-                  const SizedBox(height: AppSpacing.md),
-                  const SectionHeader(
-                    title: 'Gaps',
-                    subtitle: 'No Figma frame yet; these show Coming soon.',
-                  ),
-                  for (final path in gapPaths)
-                    _Link(title: path, location: path),
                 ],
               ),
             ),
