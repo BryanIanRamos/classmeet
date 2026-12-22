@@ -13,7 +13,7 @@ import '../widgets/settings_page.dart';
 /// device and show at once across the app.
 ///
 /// PP4's line also names dark mode and a dyslexia-friendly font; the app has
-/// neither yet (INC-128), so the line names what this page has.
+/// neither yet (INC-117), so the line names what this page has.
 class AccessibilitySettingsScreen extends ConsumerWidget {
   const AccessibilitySettingsScreen({super.key});
 
