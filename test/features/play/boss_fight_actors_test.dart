@@ -138,7 +138,18 @@ void main() {
           for (final move in character.moves) move.name,
           'defeated',
           ?character.guard,
-          if (character == BossFightCharacter.hero) 'victory',
+          if (character == BossFightCharacter.hero) ...[
+            'victory',
+            // What it wears (D-44).
+            'featherBase',
+            'featherLight',
+            'featherMid',
+            'featherDark',
+            'accent',
+            'hat',
+            'glasses',
+            'neckwear',
+          ],
         ]),
         reason: character.artboard,
       );

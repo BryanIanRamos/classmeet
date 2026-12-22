@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rive/rive.dart';
 
 import '../../../../core/assets/app_animations.dart';
+import '../../../../core/theme/owl_colors.dart';
+import '../../../../data/models/mascot.dart';
 import '../../application/boss_fight_adventure.dart';
 
 /// The Rive file with the Boss Fight characters (D-38), or null to draw the
@@ -141,6 +144,9 @@ enum BossFightMove {
 ///
 /// With [animate] off (reduced motion) it stands still: moves are skipped
 /// and a change of pose shows at once.
+///
+/// The hero wears [look] (D-44): its feathers, accent and the pieces the
+/// Rive file switches with its `hat`, `glasses` and `neckwear` numbers.
 class BossFightActor extends StatefulWidget {
   const BossFightActor({
     super.key,
@@ -150,6 +156,7 @@ class BossFightActor extends StatefulWidget {
     this.defeated = false,
     this.victory = false,
     this.animate = true,
+    this.look = OwlLook.starter,
   });
 
   final File file;
@@ -160,6 +167,9 @@ class BossFightActor extends StatefulWidget {
   /// Cheers; only the hero does.
   final bool victory;
   final bool animate;
+
+  /// How the hero owl is dressed; other characters ignore it.
+  final OwlLook look;
 
   /// The artboards are squares of this many units.
   static const artboardSize = 1024.0;
@@ -188,6 +198,7 @@ class BossFightActorState extends State<BossFightActor> {
       artboardSelector: ArtboardSelector.byName(widget.character.artboard),
     );
     _model = _controller.dataBind(DataBind.auto());
+    _dress();
     _pose();
     // One that is down already when the arena opens doesn't fall again.
     if (widget.defeated) _settle();
@@ -213,6 +224,7 @@ class BossFightActorState extends State<BossFightActor> {
       });
       return;
     }
+    if (!listEquals(widget.look.pieces, oldWidget.look.pieces)) _dress();
     _pose();
     if (widget.animate != oldWidget.animate) {
       _controller.active = widget.animate;
@@ -230,6 +242,25 @@ class BossFightActorState extends State<BossFightActor> {
   void play(BossFightMove move) {
     if (!widget.animate || !widget.character.moves.contains(move)) return;
     _model.trigger(move.name)?.trigger();
+    _controller.scheduleRepaint();
+  }
+
+  /// Puts the hero in [BossFightActor.look].
+  void _dress() {
+    if (widget.character != BossFightCharacter.hero) return;
+    final look = widget.look;
+    final feathers = OwlColors.feathers[look.feathers.name] ?? OwlColors.ocean;
+    void paint(String name, Color color) => _model.color(name)?.value = color;
+    void wear(String name, Enum piece) =>
+        _model.number(name)?.value = piece.index.toDouble();
+    paint('featherBase', feathers.base);
+    paint('featherLight', feathers.light);
+    paint('featherMid', feathers.mid);
+    paint('featherDark', feathers.dark);
+    paint('accent', OwlColors.accents[look.accent.name] ?? OwlColors.ink);
+    wear('hat', look.hat);
+    wear('glasses', look.glasses);
+    wear('neckwear', look.neckwear);
     _controller.scheduleRepaint();
   }
 
