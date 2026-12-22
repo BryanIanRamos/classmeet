@@ -142,7 +142,8 @@ final allPaths = [
   Routes.mistakeBank,
   Routes.mistakeQuestion('sample'),
   Routes.quizBattle,
-  Routes.leaderboard,
+  Routes.leaderboard('intro-computing'),
+  Routes.leaderboard('intro-computing', scope: 'link'),
   Routes.quizSetup('intro-computing'),
   // The seeded runs are finished, and the question route of a finished run
   // replaces itself with the results; a run the fakes do not know stays on

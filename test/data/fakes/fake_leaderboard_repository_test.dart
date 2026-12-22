@@ -8,10 +8,10 @@ const _empty = FakeConfig(scenario: FakeScenario.empty, latency: Duration.zero);
 const _error = FakeConfig(scenario: FakeScenario.error, latency: Duration.zero);
 
 void main() {
-  test('sample rows match 132', () async {
+  test('the top three and you match 132', () async {
     final rows = await const FakeLeaderboardRepository(
       FakeConfig.instant,
-    ).fetchLeaderboard('intro-computing');
+    ).fetchLeaderboard('intro-computing', limit: 3);
     expect(rows.map((r) => r.name), [
       'Joshua Rosales',
       'Big Mac',
@@ -27,6 +27,25 @@ void main() {
     expect(rows[3].isYou, isTrue);
     expect((rows[3].percent, rows[3].correct), (80, 16));
     expect(rows.where((r) => r.isYou), hasLength(1));
+  });
+
+  test('without a limit, the whole class in rank order', () async {
+    final rows = await const FakeLeaderboardRepository(
+      FakeConfig.instant,
+    ).fetchLeaderboard('intro-computing');
+    expect(rows.map((r) => r.rank), [for (var i = 1; i <= 10; i++) i]);
+    expect(rows.where((r) => r.isYou).single.rank, 4);
+  });
+
+  test('a limit keeps the student when they rank lower', () async {
+    final rows = await const FakeLeaderboardRepository(
+      FakeConfig.instant,
+    ).fetchLeaderboard('intro-computing', limit: 2);
+    expect(rows.map((r) => r.rank), [1, 2, 4]);
+    final all = await const FakeLeaderboardRepository(
+      FakeConfig.instant,
+    ).fetchLeaderboard('intro-computing', limit: 50);
+    expect(all, hasLength(10));
   });
 
   test('every scope returns the same list', () async {

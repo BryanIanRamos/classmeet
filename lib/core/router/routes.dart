@@ -264,7 +264,12 @@ abstract final class Routes {
   /// [semesterRush] with `room` in the query.
   static String rushRoom(String code) => '/play/rush-room/$code';
 
-  static const leaderboard = '/play/leaderboard';
+  /// The full leaderboard of a quiz (GAP-19), opening on the chip [scope]
+  /// (a `LeaderboardScope` name) the results had chosen.
+  static String leaderboard(String quizId, {String? scope}) => Uri(
+    path: '/play/leaderboard/$quizId',
+    queryParameters: scope == null ? null : {'scope': scope},
+  ).toString();
 
   /// The quiz setup (123), opening in [mode] (a [GameMode] name) and, for
   /// a Standard game, in [format] (a [QuizFormat] name, D-37).

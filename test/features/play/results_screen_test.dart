@@ -5,12 +5,12 @@ import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/app_loader.dart';
 import 'package:classmeet/core/widgets/feedback/app_progress_bar.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/selection/app_chip.dart';
 import 'package:classmeet/data/fakes/samples/leaderboard_samples.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
+import 'package:classmeet/features/play/presentation/screens/leaderboard_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/mistake_bank_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/play_hub_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
@@ -635,22 +635,25 @@ void main() {
       expect(_rows, findsNWidgets(4), reason: 'the page is as it was');
     });
 
-    testWidgets('"View all" opens the full leaderboard, coming soon', (
+    testWidgets('"View all" opens the full leaderboard on the chosen chip', (
       tester,
     ) async {
       await openResults(tester);
-      await _tapAndSettle(tester, find.text('View all'));
-      expect(location(tester), Routes.leaderboard);
-      final soon = tester.widget<ComingSoonScreen>(
-        find.byType(ComingSoonScreen),
+      await _tapAndSettle(
+        tester,
+        find.byKey(ResultsLeaderboard.scopeKey(LeaderboardScope.link)),
       );
-      expect(soon.title, 'Class leaderboard');
-      expect(soon.gapId, 'GAP-19');
+      await _tapAndSettle(tester, find.text('View all'));
+      final page = tester.widget<LeaderboardScreen>(
+        find.byType(LeaderboardScreen),
+      );
+      expect(page.scope, LeaderboardScope.link);
+      expect(location(tester), Routes.leaderboard(page.quizId, scope: 'link'));
 
       await tester.tap(_back);
       await tester.pumpAndSettle();
       expect(location(tester), Routes.quizResults('attempt-1'));
-      expect(find.byType(ComingSoonScreen), findsNothing);
+      expect(find.byType(LeaderboardScreen), findsNothing);
     });
 
     testWidgets('"Done" goes to the Play tab and leaves the results', (

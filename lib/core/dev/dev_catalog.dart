@@ -374,7 +374,6 @@ class DevCatalog extends StatelessWidget {
     Routes.addReviewerMore,
     Routes.readerNotes('week-1'),
     Routes.quizBattle,
-    Routes.leaderboard,
     Routes.reportComment('comment-1'),
     Routes.editQuiz('intro-computing'),
   ];

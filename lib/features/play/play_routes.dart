@@ -8,6 +8,7 @@ import 'application/semester_rush_controller.dart';
 import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/battle_lobby_screen.dart';
 import 'presentation/screens/boss_fight_screen.dart';
+import 'presentation/screens/leaderboard_screen.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
 import 'presentation/screens/mistake_question_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
@@ -143,11 +144,15 @@ final playBranch = StatefulShellBranch(
           builder: (_, state) =>
               RushRoomScreen(code: state.pathParameters['code']!),
         ),
-        comingSoonRoute(
-          'leaderboard',
-          title: 'Class leaderboard',
-          gapId: 'GAP-19',
+        GoRoute(
+          path: 'leaderboard/:quizId',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) => LeaderboardScreen(
+            quizId: state.pathParameters['quizId']!,
+            scope: LeaderboardScreen.scopeOf(
+              state.uri.queryParameters['scope'],
+            ),
+          ),
         ),
       ],
     ),

@@ -136,6 +136,7 @@ class StubLeaderboard implements LeaderboardRepository {
   Future<List<LeaderboardEntry>> fetchLeaderboard(
     String quizId, {
     LeaderboardScope scope = LeaderboardScope.classScope,
+    int? limit,
   }) async {
     scopes.add(scope);
     quizzes.add(quizId);
@@ -500,7 +501,7 @@ Future<GoRouter> openResultsInRouter(
         builder: (_, _) => const Scaffold(body: Text('mistakes')),
       ),
       GoRoute(
-        path: Routes.leaderboard,
+        path: '/play/leaderboard/:quizId',
         builder: (_, _) => const Scaffold(body: Text('leaderboard')),
       ),
       GoRoute(
