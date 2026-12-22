@@ -37,12 +37,20 @@ Future<File?> loadBossFightArt(Ref ref) async {
 /// its guard.
 enum BossFightCharacter {
   hero('Hero Owl', feetAt: 965, guard: 'shielded'),
-  fibSprite('Fib Bot', feetAt: 950, guard: 'armored'),
+
+  /// Drawn larger in its artboard than the others: at full size the first
+  /// enemy stood a quarter taller than the owl and taller than the boss.
+  fibSprite('Fib Bot', feetAt: 950, guard: 'armored', scale: 0.8),
   muddleImp('Muddle Imp', feetAt: 788),
   blankGolem('Blank Golem', feetAt: 925),
   examWarden('Exam Warden', feetAt: 990, guard: 'armored');
 
-  const BossFightCharacter(this.artboard, {required this.feetAt, this.guard});
+  const BossFightCharacter(
+    this.artboard, {
+    required this.feetAt,
+    this.guard,
+    this.scale = 1,
+  });
 
   final String artboard;
 
@@ -51,6 +59,16 @@ enum BossFightCharacter {
 
   /// [feetAt] as a share of the artboard.
   double get feet => feetAt / BossFightActor.artboardSize;
+
+  /// How large it is drawn, as a share of the arena's square; it shrinks
+  /// towards its feet, so it still stands on the ground.
+  final double scale;
+
+  /// How far its drawing stands in from each side of the square.
+  double insetIn(double square) => square * (1 - scale) / 2;
+
+  /// How far its head drops from where it would be at full size.
+  double dropIn(double square) => square * feet * (1 - scale);
 
   /// The boolean of its View Model for a shield or armor; null for a
   /// character that never has one.

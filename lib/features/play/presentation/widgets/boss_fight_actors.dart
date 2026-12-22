@@ -329,7 +329,11 @@ class _BossFightActorsState extends State<BossFightActors>
         final width = constraints.maxWidth;
         const size = BossFightActors.size;
         final byHero = widget.attacker != BossFightAttacker.enemy;
-        final reach = max(0.0, width - (1 + _strike.overlap) * size);
+        // A smaller foe stands further in, so a blow has further to go.
+        final reach = max(
+          0.0,
+          width - (1 + _strike.overlap) * size + rival.insetIn(size),
+        );
         Widget side({
           required Key key,
           required bool isHero,
@@ -354,14 +358,22 @@ class _BossFightActorsState extends State<BossFightActors>
                   clipBehavior: Clip.none,
                   alignment: Alignment.topCenter,
                   children: [
-                    Positioned.fill(child: child!),
+                    Positioned.fill(
+                      child: Transform.scale(
+                        scale: character.scale,
+                        alignment: Alignment(0, 2 * character.feet - 1),
+                        child: child,
+                      ),
+                    ),
                     if (_playing && byHero != isHero)
                       for (final blow in _damage)
                         if ((_ms - blow) /
                                 BossFightActors.damageTime.inMilliseconds
                             case final t when t > 0 && t < 1)
                           Positioned(
-                            top: BossFightActors.damageTop,
+                            top:
+                                BossFightActors.damageTop +
+                                character.dropIn(size),
                             child: BossFightDamage(progress: t),
                           ),
                   ],
@@ -400,8 +412,8 @@ class _BossFightActorsState extends State<BossFightActors>
             if (intent != null)
               Positioned(
                 key: BossFightArena.intentKey,
-                right: size - BossFightIntentBubble.size,
-                bottom: size - AppSpacing.sm,
+                right: size - BossFightIntentBubble.size - rival.insetIn(size),
+                bottom: size - AppSpacing.sm - rival.dropIn(size),
                 child: BossFightIntentBubble(glyph: intent),
               ),
           ],
