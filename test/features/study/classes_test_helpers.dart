@@ -118,6 +118,10 @@ Future<GoRouter> pumpStudy(
         builder: (_, state) =>
             RouteStub('tool ${state.pathParameters['tool']}'),
       ),
+      GoRoute(
+        path: Routes.studyPlan,
+        builder: (_, _) => const RouteStub('study plan'),
+      ),
     ],
   );
   addTearDown(router.dispose);

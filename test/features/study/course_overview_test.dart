@@ -431,14 +431,14 @@ void main() {
       tester,
     ) async {
       final router = await pumpStudy(tester, open: _ite13);
-      for (final (stat, tool) in [
-        (CourseStat.quizzes, 'quiz'),
-        (CourseStat.sets, 'flashcards'),
-        (CourseStat.planner, 'planner'),
+      for (final (stat, route) in [
+        (CourseStat.quizzes, Routes.studyTool('quiz')),
+        (CourseStat.sets, Routes.studyTool('flashcards')),
+        (CourseStat.planner, Routes.studyPlan),
       ]) {
         await tester.tap(_tile(stat));
         await tester.pumpAndSettle();
-        expect(location(router), Routes.studyTool(tool), reason: stat.name);
+        expect(location(router), route, reason: stat.name);
         router.pop();
         await tester.pumpAndSettle();
         expect(location(router), _ite13);

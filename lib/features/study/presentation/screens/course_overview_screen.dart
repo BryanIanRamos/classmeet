@@ -35,8 +35,9 @@ import '../widgets/course_stat_tabs.dart';
 ///
 /// Navigation: back pops, or goes to My Classes when nothing is under the
 /// screen (a deep link); "+ Add" opens Add reviewer; a reviewer opens the
-/// reader; the quizzes, sets and planner tiles open their ComingSoon screens
-/// (GAP-12) instead of switching content. Add reviewer does not get the course
+/// reader; the quizzes and sets tiles open Your quizzes (CS5) and Flashcards
+/// (CS6), the planner tile the study planner (AP6), instead of switching
+/// content. Add reviewer does not get the course
 /// yet, so its "Save to" cannot start on this class.
 ///
 /// The empty and error copy is provisional (GAP-21).
@@ -116,7 +117,10 @@ class _CourseContent extends StatelessWidget {
 
   void _openTool(BuildContext context, CourseStat stat) {
     final tool = stat.tool;
-    if (tool != null) unawaited(context.push<void>(Routes.studyTool(tool)));
+    final route = stat == CourseStat.planner
+        ? Routes.studyPlan
+        : (tool == null ? null : Routes.studyTool(tool));
+    if (route != null) unawaited(context.push<void>(route));
   }
 
   @override

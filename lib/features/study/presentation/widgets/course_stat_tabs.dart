@@ -19,7 +19,7 @@ enum CourseStat {
     tool: 'quiz',
   ),
   sets(icon: AppIcons.layers, singular: 'set', tool: 'flashcards'),
-  planner(icon: AppIcons.notebookPen, singular: 'planner', tool: 'planner');
+  planner(icon: AppIcons.notebookPen, singular: 'planner');
 
   const CourseStat({
     required this.icon,
@@ -35,9 +35,9 @@ enum CourseStat {
   final String? plural;
 
   /// The `/study/tool/<tool>` path segment of the screen this count opens (a
-  /// `MaterialKind` name, as on My Materials, or the planner);
-  /// null for [reviewers], which is the content of the page itself. Those
-  /// screens are not designed yet (GAP-12), so they open ComingSoon.
+  /// `MaterialKind` name, as on My Materials): Your quizzes (CS5) and
+  /// Flashcards (CS6). Null for [reviewers], the content of the page itself,
+  /// and for [planner], which opens the study planner (AP6).
   final String? tool;
 
   /// "11 reviewers", "1 planner".
@@ -58,8 +58,9 @@ enum CourseStat {
 /// "Reviewers" is the selected tile (Sage-500 fill, white icon and text) and
 /// the page shows the weekly reviewers. The others are Grey-50 tiles with a
 /// Grey-300 outline, a Sage-500 icon and Sage-700 text. The design suggests
-/// tabs, but only the reviewers have a screen, so tapping another tile calls
-/// [onOpen] and the page opens its (ComingSoon) screen instead of switching.
+/// tabs, but only the reviewers are the page's own, so tapping another tile
+/// calls [onOpen] and the page opens that tool's screen instead of
+/// switching.
 ///
 /// The four tiles share the width, 8 apart, and are 80 high. Each tile's side
 /// padding is 16, or 8 when the tile is narrower than [comfortableWidth]
