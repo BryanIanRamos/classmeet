@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
@@ -16,6 +15,8 @@ import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/reader_summary_screen.dart';
 import 'presentation/screens/review_center_screen.dart';
+import 'presentation/screens/review_coverage_screen.dart';
+import 'presentation/screens/review_program_screen.dart';
 import 'presentation/screens/study_screen.dart';
 import 'presentation/screens/worked_example_screen.dart';
 import 'presentation/screens/write_reviewer_screen.dart';
@@ -71,17 +72,20 @@ final studyBranch = StatefulShellBranch(
           builder: (_, state) =>
               ReviewCenterScreen(centerId: state.pathParameters['centerId']!),
           routes: [
-            comingSoonRoute(
-              'coverage',
-              title: 'Exam coverage',
-              gapId: 'GAP-77',
+            GoRoute(
+              path: 'coverage',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReviewCoverageScreen(
+                centerId: state.pathParameters['centerId']!,
+              ),
             ),
-            comingSoonRoute(
-              'program/:programId',
-              title: 'Review program',
-              gapId: 'GAP-77',
+            GoRoute(
+              path: 'program/:programId',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReviewProgramScreen(
+                centerId: state.pathParameters['centerId']!,
+                programId: state.pathParameters['programId']!,
+              ),
             ),
           ],
         ),

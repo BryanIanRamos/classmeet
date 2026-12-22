@@ -22,8 +22,9 @@ import '../widgets/review_program_row.dart';
 /// and its three tiles, the tabs Programs · Schedule · Mock exams · News,
 /// and on Programs the program rows and the next mock exam.
 ///
-/// Only Programs is designed; the other tabs say "Coming soon", and a
-/// program row and "View coverage" open "Coming soon" pages (GAP-77). "Set
+/// Only Programs is designed; the other tabs say "Coming soon". A program
+/// row opens its modules and "View coverage" what the mock exam covers
+/// (GAP-77). "Set
 /// reminder" saves the reminder in the repository and reads "Reminder set"
 /// (INC-106). The design has no entry; My Classes lists the student's
 /// review centers (INC-50).

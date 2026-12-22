@@ -23,9 +23,17 @@ final class ReviewProgram {
     required this.progress,
     required this.format,
     this.code,
+    this.modules = const [],
   });
 
   final String id;
+
+  /// The modules' titles in order (GAP-77); empty when the center did not
+  /// list them. [moduleCount] still counts them.
+  final List<String> modules;
+
+  /// How many modules are done: [progress] of [moduleCount], rounded down.
+  int get modulesDone => (progress * moduleCount).floor().clamp(0, moduleCount);
 
   /// "FAR"; null when the subject has no short code ("Taxation").
   final String? code;
@@ -49,6 +57,7 @@ final class ReviewProgram {
     int? moduleCount,
     double? progress,
     ReviewProgramFormat? format,
+    List<String>? modules,
   }) => ReviewProgram(
     id: id ?? this.id,
     code: code ?? this.code,
@@ -57,6 +66,7 @@ final class ReviewProgram {
     moduleCount: moduleCount ?? this.moduleCount,
     progress: progress ?? this.progress,
     format: format ?? this.format,
+    modules: modules ?? this.modules,
   );
 }
 
@@ -69,9 +79,14 @@ final class ReviewMockExam {
     required this.venue,
     required this.itemCount,
     this.reminderSet = false,
+    this.coverage = const {},
   });
 
   final String id;
+
+  /// What it covers (GAP-77, "View coverage"): for each program id, how
+  /// many of its modules, from the first. A program it skips is left out.
+  final Map<String, int> coverage;
 
   /// "Mock board exam 2".
   final String title;
@@ -91,6 +106,7 @@ final class ReviewMockExam {
     String? venue,
     int? itemCount,
     bool? reminderSet,
+    Map<String, int>? coverage,
   }) => ReviewMockExam(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -98,6 +114,7 @@ final class ReviewMockExam {
     venue: venue ?? this.venue,
     itemCount: itemCount ?? this.itemCount,
     reminderSet: reminderSet ?? this.reminderSet,
+    coverage: coverage ?? this.coverage,
   );
 }
 

@@ -2,6 +2,7 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
 import 'package:classmeet/data/fakes/fake_reader_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
+import 'package:classmeet/data/fakes/samples/review_center_samples.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
 import 'package:classmeet/data/models/reader.dart';
@@ -17,6 +18,8 @@ import 'package:classmeet/features/profile/presentation/screens/notification_set
 import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_notes_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/review_coverage_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/review_program_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,6 +166,24 @@ void main() {
         ...overrides,
         readerRepositoryProvider.overrideWithValue(reader),
       ],
+    );
+  });
+
+  testWidgets('review program', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/12_review_program',
+      const ReviewProgramScreen(centerId: cpaReviewButuan, programId: 'far'),
+      overrides: overrides,
+    );
+  });
+
+  testWidgets('exam coverage', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/13_exam_coverage',
+      const ReviewCoverageScreen(centerId: cpaReviewButuan),
+      overrides: overrides,
     );
   });
 
