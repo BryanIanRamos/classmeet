@@ -78,13 +78,38 @@ void main() {
         findsNothing,
       );
       expect(find.text('Data Structures and Algorithms'), findsOneWidget);
-      expect(find.text('18 pages'), findsOneWidget);
+      expect(find.text('18 pages · 24 likes · 3 comments'), findsOneWidget);
+    });
+
+    testWidgets("a friend's reviewers, quizzes and flashcards (D-43)", (
+      tester,
+    ) async {
+      await _openPerson(tester, 'ara-dela-cruz');
+      for (final kind in SharedKind.values) {
+        await tester.scrollUntilVisible(
+          find.text(PersonProfileScreen.sectionTitleOf(kind)),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+      }
+      expect(
+        find.text('4 pages · ITE13 · 9 likes · 2 comments'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('5 questions · ITE13 · 6 likes · 1 comment'),
+        findsOneWidget,
+      );
+      expect(find.text('6 cards · 3 likes · 0 comments'), findsOneWidget);
     });
 
     testWidgets('a shared row opens its link preview', (tester) async {
       await _openPerson(tester, rheaSantosId);
       expect(find.text('Week 3: Hardware'), findsOneWidget);
-      expect(find.text('10 pages · ITE13'), findsOneWidget);
+      expect(
+        find.text('10 pages · ITE13 · 31 likes · 0 comments'),
+        findsOneWidget,
+      );
       await _tapVisible(tester, find.text('Week 1: Computer Basics'));
       expect(find.byType(SharedLinkScreen), findsOneWidget);
       expect(
