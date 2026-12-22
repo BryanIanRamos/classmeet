@@ -25,10 +25,11 @@ import '../widgets/manual_quiz_field_row.dart';
 
 /// The manual quiz editor (v2 CP1, `/create/manual`; editing a saved one at
 /// `/create/manual/edit/:quizId`, D-41): the Manual quiz tool of the Create
-/// sheet and screen (119–121), and "Edit quiz" on a manual quiz's setup.
+/// sheet and screen (119–121), "Edit quiz" on a manual quiz's setup, and
+/// "Edit quiz" on Quiz insights for any quiz the student made (GAP-57).
 ///
 /// A status page: a Sage card ("CREATE WITHOUT AI", "New manual quiz" or
-/// "Edit manual quiz", how it works, the pen over a line), the "Quiz title"
+/// "Edit quiz", how it works, the pen over a line), the "Quiz title"
 /// field written in place, then the questions ([ManualQuestionTile]: a tap
 /// opens the question page, "more" moves or removes it) and "Add question"
 /// (a blank question of the last one's type, opened at once; up to
@@ -58,7 +59,7 @@ class ManualQuizEditorScreen extends ConsumerStatefulWidget {
   static const title = 'Manual quiz editor';
   static const eyebrow = 'CREATE WITHOUT AI';
   static const heading = 'New manual quiz';
-  static const editHeading = 'Edit manual quiz';
+  static const editHeading = 'Edit quiz';
   static const body =
       'Write the question, add answer choices, and mark the correct option.';
   static const previewLabel = 'Preview quiz';

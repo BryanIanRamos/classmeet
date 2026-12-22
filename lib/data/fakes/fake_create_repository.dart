@@ -127,18 +127,22 @@ class FakeCreateRepository implements CreateRepository {
       });
 
   /// The quiz and its questions are replaced in place; its best score
-  /// stays.
+  /// stays. A quiz made another way (AI, a class quiz the student made)
+  /// keeps its class, difficulty and kind (GAP-57).
   @override
   Future<Quiz> updateManualQuiz(String quizId, ManualQuizDraft draft) =>
       _config.answer('updateManualQuiz', () {
         final old = _quizzes.findListed(quizId);
-        if (old == null || !old.isManual) {
-          throw RepositoryException('No manual quiz "$quizId"');
+        if (old == null) {
+          throw RepositoryException('No quiz "$quizId"');
         }
-        final quiz = _manualQuiz(
-          quizId,
-          draft,
-        ).copyWith(bestPercent: old.bestPercent);
+        final quiz = old.isManual
+            ? _manualQuiz(quizId, draft).copyWith(bestPercent: old.bestPercent)
+            : old.copyWith(
+                title: draft.title.trim(),
+                questionCount: draft.questions.length,
+                types: draft.types,
+              );
         _quizzes.replaceQuiz(quiz, draft.toQuestions(quizId));
         return quiz;
       });

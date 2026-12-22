@@ -32,8 +32,8 @@ import '../../application/sharing_providers.dart';
 /// The quiz's title, Plays / Average / Finished tiles, "Your quiz helped
 /// 128 students review" with the helpful comments, "Hardest questions"
 /// (each opens its discussion), "Show ranking on this quiz" (shared with
-/// the share sheet, CF14) and "Edit quiz" (editing is not designed yet,
-/// GAP-57: coming soon). A quiz nobody played says so in the card and
+/// the share sheet, CF14) and "Edit quiz", which opens the quiz in the
+/// quiz editor (D-41; GAP-57). A quiz nobody played says so in the card and
 /// lists no hardest questions (GAP-71).
 ///
 /// Lo-fi kit → tokens (INC-98): title S1 (drawn 18/700); tiles Grey-50 r16
@@ -160,7 +160,8 @@ class _CreatorStatsScreenState extends ConsumerState<CreatorStatsScreen> {
                 child: AppButton(
                   label: CreatorStatsScreen.editLabel,
                   expand: true,
-                  onPressed: () => context.push(Routes.editQuiz(widget.quizId)),
+                  onPressed: () =>
+                      context.push(Routes.manualQuizEdit(widget.quizId)),
                 ),
               ),
           ],

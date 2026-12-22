@@ -721,7 +721,7 @@ void main() {
 
       await _tapKey(tester, QuizSetupScreen.editKey);
       expect(location(tester), Routes.manualQuizEdit('manual-1'));
-      expect(find.text('Edit manual quiz'), findsOneWidget);
+      expect(find.text('Edit quiz'), findsOneWidget);
       expect(find.text('Save changes'), findsOneWidget);
       expect(
         tester.widget<TextField>(_title).controller!.text,
@@ -759,13 +759,20 @@ void main() {
       expect(find.byKey(QuizSetupScreen.editKey), findsNothing);
     });
 
-    testWidgets('editing a quiz not written by hand fails to load', (
+    testWidgets('a quiz made another way opens with its questions', (
       tester,
     ) async {
       await pumpHome(
         tester,
         location: Routes.manualQuizEdit('intro-computing'),
       );
+      expect(find.byType(ErrorState), findsNothing);
+      expect(find.text(ManualQuizEditorScreen.editHeading), findsOneWidget);
+      expect(find.byType(ManualQuestionTile), findsWidgets);
+    });
+
+    testWidgets('an unknown quiz fails to load', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuizEdit('nope'));
       expect(find.byType(ErrorState), findsOneWidget);
       expect(find.byType(ManualQuizFieldRow), findsNothing);
     });

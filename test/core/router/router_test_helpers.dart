@@ -166,7 +166,7 @@ final allPaths = [
   Routes.groupRoom('ite13-review-squad'),
   Routes.groupThread('ite13-review-squad', 'thread-week3-slides'),
   Routes.quizInsights('intro-computing'),
-  Routes.editQuiz('intro-computing'),
+  Routes.manualQuizEdit('intro-computing'),
   Routes.battleLobby('battle-ite13-midterms'),
   Routes.streakRun('intro-computing'),
   Routes.bossFight('intro-computing'),

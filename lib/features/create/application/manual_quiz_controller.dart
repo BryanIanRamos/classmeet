@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/models/create.dart';
 import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
-import '../../../data/repositories/repository_exception.dart';
 import '../../play/application/boss_fight_controller.dart';
 import '../../play/application/play_providers.dart';
 
@@ -87,9 +86,6 @@ class ManualQuizController extends AsyncNotifier<ManualQuizState> {
       quizzes.fetchQuiz(quizId),
       quizzes.fetchQuestions(quizId),
     ).wait;
-    if (!quiz.isManual) {
-      throw RepositoryException('Quiz "$quizId" is not a manual quiz');
-    }
     return ManualQuizState(
       title: quiz.title,
       questions: [for (final q in questions) ManualQuestion.fromQuestion(q)],

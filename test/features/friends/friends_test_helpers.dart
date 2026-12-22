@@ -346,7 +346,7 @@ Future<GoRouter> pumpFriends(
             CreatorStatsScreen(quizId: state.pathParameters['quizId']!),
       ),
       GoRoute(
-        path: '/friends/insights/:quizId/edit',
+        path: '/create/manual/edit/:quizId',
         builder: (_, state) =>
             RouteStub('edit ${state.pathParameters['quizId']}'),
       ),

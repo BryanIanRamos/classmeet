@@ -319,11 +319,20 @@ void main() {
       expect(await quizzes.fetchQuestions(saved.id), hasLength(2));
     });
 
-    test('refuses a quiz not written by hand or unknown', () async {
-      await expectLater(
-        repo.updateManualQuiz(sampleQuizId, first),
-        throwsA(isA<RepositoryException>()),
+    test('a quiz made another way keeps its class and kind', () async {
+      final before = (await quizzes.fetchQuizzes()).firstWhere(
+        (q) => q.id == sampleQuizId,
       );
+      final updated = await repo.updateManualQuiz(sampleQuizId, first);
+      expect(updated.title, 'Practice');
+      expect(updated.questionCount, 1);
+      expect(updated.isManual, isFalse);
+      expect(updated.classCode, before.classCode);
+      expect(updated.difficulty, before.difficulty);
+      expect(await quizzes.fetchQuestions(sampleQuizId), hasLength(1));
+    });
+
+    test('refuses an unknown quiz', () async {
       await expectLater(
         repo.updateManualQuiz('nope', first),
         throwsA(isA<RepositoryException>()),
