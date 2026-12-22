@@ -3,13 +3,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
+import 'presentation/screens/mascot_editor_screen.dart';
 import 'presentation/screens/premium_screen.dart';
 import 'presentation/screens/profile_screen.dart';
 import 'presentation/screens/settings_screen.dart';
 import 'presentation/screens/wallet_screen.dart';
 
-/// Profile (PP1), wallet (PP2), Premium (PP3) and settings (PP4), opened
-/// from the avatar. The pages they link to without a design are
+/// Profile (PP1), the owl mascot (D-44), wallet (PP2), Premium (PP3) and
+/// settings (PP4), opened from the avatar. The pages they link to without a design are
 /// placeholders (GAP-72 to GAP-74).
 final profileRoutes = <RouteBase>[
   GoRoute(
@@ -18,6 +19,7 @@ final profileRoutes = <RouteBase>[
     routes: [
       comingSoonRoute('edit', title: 'Edit profile', gapId: 'GAP-72'),
       comingSoonRoute('badges', title: 'Badges', gapId: 'GAP-73'),
+      GoRoute(path: 'owl', builder: (_, _) => const MascotEditorScreen()),
       GoRoute(path: 'wallet', builder: (_, _) => const WalletScreen()),
       GoRoute(path: 'premium', builder: (_, _) => const PremiumScreen()),
       GoRoute(

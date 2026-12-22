@@ -336,6 +336,9 @@ abstract final class Routes {
   static const editProfile = '/profile/edit';
   static const badges = '/profile/badges';
 
+  /// "My owl" (D-44): the student dresses their owl mascot.
+  static const mascot = '/profile/owl';
+
   /// The wallet (PP2), from Profile's "Wallet and credits", and Premium
   /// (PP3), from the wallet's "Go Premium".
   static const wallet = '/profile/wallet';
