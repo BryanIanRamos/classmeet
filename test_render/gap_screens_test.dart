@@ -5,6 +5,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
 import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/help_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
@@ -97,6 +98,15 @@ void main() {
       'gaps/07_privacy',
       const PrivacySettingsScreen(),
       overrides: reminding,
+    );
+  });
+
+  testWidgets('help settings', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/08_help',
+      const HelpSettingsScreen(),
+      overrides: overrides,
     );
   });
 }

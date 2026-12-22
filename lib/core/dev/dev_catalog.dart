@@ -372,16 +372,12 @@ class DevCatalog extends StatelessWidget {
     Routes.terms,
     Routes.privacy,
     Routes.addReviewerMore,
-    Routes.studyTool('all'),
     Routes.readerNotes('week-1'),
     Routes.quizBattle,
     Routes.leaderboard,
     Routes.mistakeQuestion('sample'),
     Routes.reportComment('comment-1'),
     Routes.editQuiz('intro-computing'),
-    Routes.editProfile,
-    Routes.badges,
-    Routes.settingsPage('account'),
   ];
 
   @override

@@ -38,6 +38,7 @@ abstract final class AppIcons {
       LucideIcons.chartNoAxesColumnIncreasing;
   static const check = LucideIcons.check;
   static const chevronDown = LucideIcons.chevronDown;
+  static const chevronUp = LucideIcons.chevronUp;
   static const chevronLeft = LucideIcons.chevronLeft;
   static const chevronRight = LucideIcons.chevronRight;
   static const chevronsUpDown = LucideIcons.chevronsUpDown;

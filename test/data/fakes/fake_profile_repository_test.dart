@@ -4,6 +4,7 @@ import 'package:classmeet/data/fakes/fake_profile_repository.dart';
 import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
+import 'package:classmeet/data/models/support.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -106,6 +107,44 @@ void main() {
     test('fails in the error scenario', () {
       expect(
         FakeProfileRepository(_error).saveProfile(sampleUser),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+  });
+
+  group('FakeProfileRepository: data and feedback', () {
+    test('counts copy requests and marks a deletion', () async {
+      final repo = FakeProfileRepository(FakeConfig.instant);
+      await repo.requestDataCopy();
+      await repo.requestDataCopy();
+      await repo.deleteAccount();
+      expect(repo.dataCopies, 2);
+      expect(repo.deleted, isTrue);
+    });
+
+    test('keeps a trimmed message and refuses a short one', () async {
+      final repo = FakeProfileRepository(FakeConfig.instant);
+      await repo.sendFeedback(
+        topic: FeedbackTopic.bug,
+        message: '  The timer froze.  ',
+      );
+      expect(repo.feedback.single, (
+        topic: FeedbackTopic.bug,
+        message: 'The timer froze.',
+      ));
+      await expectLater(
+        repo.sendFeedback(topic: FeedbackTopic.idea, message: ' too short '),
+        throwsA(isA<RepositoryException>()),
+      );
+      expect(repo.feedback, hasLength(1));
+    });
+
+    test('fails in the error scenario', () {
+      expect(
+        FakeProfileRepository(_error).sendFeedback(
+          topic: FeedbackTopic.other,
+          message: 'Long enough message',
+        ),
         throwsA(isA<RepositoryException>()),
       );
     });

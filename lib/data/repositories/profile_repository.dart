@@ -1,6 +1,7 @@
 import '../models/leaderboard.dart';
 import '../models/onboarding_prefs.dart';
 import '../models/profile.dart';
+import '../models/support.dart';
 import 'repository_exception.dart';
 
 /// The user's profile, onboarding choices (96–99), ranking privacy (133)
@@ -32,4 +33,14 @@ abstract interface class ProfileRepository {
 
   /// Deletes the student's account and study data. The caller signs out.
   Future<void> deleteAccount();
+
+  /// Sends a message to the ClassMeet team from Help and feedback. The
+  /// message is trimmed and has at least [minFeedbackLength] characters.
+  Future<void> sendFeedback({
+    required FeedbackTopic topic,
+    required String message,
+  });
 }
+
+/// The shortest feedback message the team takes.
+const minFeedbackLength = 10;

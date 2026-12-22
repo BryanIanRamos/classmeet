@@ -15,6 +15,7 @@ import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
 import 'package:classmeet/data/models/profile.dart';
+import 'package:classmeet/data/models/support.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/leaderboard_repository.dart';
@@ -221,6 +222,12 @@ class StubProfile implements ProfileRepository {
 
   @override
   Future<void> deleteAccount() async {}
+
+  @override
+  Future<void> sendFeedback({
+    required FeedbackTopic topic,
+    required String message,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

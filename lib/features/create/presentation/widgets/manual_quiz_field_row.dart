@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -39,6 +40,7 @@ class ManualQuizFieldRow extends StatefulWidget {
     this.focusNode,
     this.textStyle,
     this.errorText,
+    this.inputFormatters,
   });
 
   final String label;
@@ -58,6 +60,9 @@ class ManualQuizFieldRow extends StatefulWidget {
 
   /// What is wrong with the field; null when nothing is.
   final String? errorText;
+
+  /// Limits on what can be typed, such as a maximum length.
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<ManualQuizFieldRow> createState() => _ManualQuizFieldRowState();
@@ -115,6 +120,7 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
                   controller: widget.controller,
                   focusNode: _focus,
                   onChanged: widget.onChanged,
+                  inputFormatters: widget.inputFormatters,
                   minLines: widget.minLines,
                   maxLines: null,
                   keyboardType: widget.multiline

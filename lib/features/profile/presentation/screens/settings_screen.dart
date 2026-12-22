@@ -34,15 +34,6 @@ enum SettingsLink {
   final String title;
   final IconData icon;
   final String? slug;
-
-  /// The title of the placeholder page for [slug] (GAP-74), "Settings" for a
-  /// slug no row has.
-  static String titleOf(String slug) {
-    for (final link in values) {
-      if (link.slug == slug) return link.title;
-    }
-    return SettingsScreen.title;
-  }
 }
 
 /// Settings (v2 PP4, `/profile/settings`), from the gear on Profile.
@@ -53,7 +44,7 @@ enum SettingsLink {
 /// ("120 MB used · Wi-Fi only", opens Downloads), Accessibility, Privacy and
 /// data, Help and feedback, and Log out ("Signed in as …"), which signs the
 /// student out at once. Account opens Edit profile; the other rows open
-/// placeholder pages (GAP-74).
+/// their Settings pages (GAP-74).
 ///
 /// Loading shows an [AppLoader]; a failed load shows an [ErrorState] whose
 /// retry loads again. Back pops, or goes to Profile on a deep link.

@@ -1,6 +1,5 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
@@ -11,6 +10,7 @@ import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
 import 'package:classmeet/features/profile/presentation/screens/accessibility_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/help_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
@@ -25,17 +25,18 @@ import '../home/home_test_helpers.dart';
 import '../play/mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
 /// Settings (PP4): eight rows whose subtitles follow the student's choices,
-/// with placeholder pages behind the ones not designed yet.
+/// each opening its page.
 
 final _back = find.bySemanticsLabel('Back');
 final _retry = find.text('Try again');
 
-/// The settings rows whose pages are built (GAP-74), and those pages.
-const _built = {
+/// The settings rows with their own Settings page (GAP-74), and those pages.
+const _pages = {
   SettingsLink.language: LanguageSettingsScreen,
   SettingsLink.notifications: NotificationSettingsScreen,
   SettingsLink.accessibility: AccessibilitySettingsScreen,
   SettingsLink.privacy: PrivacySettingsScreen,
+  SettingsLink.help: HelpSettingsScreen,
 };
 
 Finder _row(SettingsLink link) => find.widgetWithText(PlanRow, link.title);
@@ -161,27 +162,18 @@ void main() {
         SettingsScreen.storageLineOf(0, wifiOnly: false),
         '0 B used · Any network',
       );
-      expect(SettingsLink.titleOf('privacy'), 'Privacy and data');
-      expect(SettingsLink.titleOf('nope'), SettingsScreen.title);
     });
   });
 
   group('SettingsScreen (PP4): navigation', () {
-    for (final link in SettingsLink.values.where(
-      (l) => l.slug != null && !_built.containsKey(l),
-    )) {
-      testWidgets('${link.title} opens its placeholder (GAP-74)', (
-        tester,
-      ) async {
-        await _open(tester);
-        await _tap(tester, _row(link));
-        expect(location(tester), Routes.settingsPage(link.slug!));
-        expect(find.byType(ComingSoonScreen), findsOneWidget);
-        expect(find.text(link.title), findsOneWidget);
-      });
-    }
+    test('every row with a slug has its page', () {
+      expect({
+        for (final l in SettingsLink.values)
+          if (l.slug != null) l,
+      }, _pages.keys.toSet());
+    });
 
-    for (final MapEntry(key: link, value: page) in _built.entries) {
+    for (final MapEntry(key: link, value: page) in _pages.entries) {
       testWidgets('${link.title} opens its page', (tester) async {
         await _open(tester);
         await _tap(tester, _row(link));

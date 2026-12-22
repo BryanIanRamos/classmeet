@@ -1,10 +1,10 @@
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
-import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/accessibility_settings_screen.dart';
 import 'presentation/screens/badges_screen.dart';
 import 'presentation/screens/edit_profile_screen.dart';
+import 'presentation/screens/help_settings_screen.dart';
 import 'presentation/screens/language_settings_screen.dart';
 import 'presentation/screens/mascot_editor_screen.dart';
 import 'presentation/screens/notification_settings_screen.dart';
@@ -15,8 +15,8 @@ import 'presentation/screens/settings_screen.dart';
 import 'presentation/screens/wallet_screen.dart';
 
 /// Profile (PP1), Edit profile (GAP-72), Badges (GAP-73), the owl mascot (D-44), wallet
-/// (PP2), Premium (PP3) and settings (PP4), opened from the avatar. The
-/// pages they link to without a page yet are placeholders (GAP-74).
+/// (PP2), Premium (PP3) and settings (PP4), opened from the avatar. Each
+/// Settings row has its page (GAP-74).
 final profileRoutes = <RouteBase>[
   GoRoute(
     path: Routes.profile,
@@ -47,13 +47,7 @@ final profileRoutes = <RouteBase>[
             path: 'privacy',
             builder: (_, _) => const PrivacySettingsScreen(),
           ),
-          GoRoute(
-            path: ':page',
-            builder: (_, state) => ComingSoonScreen(
-              title: SettingsLink.titleOf(state.pathParameters['page']!),
-              gapId: 'GAP-74',
-            ),
-          ),
+          GoRoute(path: 'help', builder: (_, _) => const HelpSettingsScreen()),
         ],
       ),
     ],

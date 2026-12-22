@@ -1,6 +1,7 @@
 import '../models/leaderboard.dart';
 import '../models/onboarding_prefs.dart';
 import '../models/profile.dart';
+import '../models/support.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/repository_exception.dart';
 import 'fake_config.dart';
@@ -72,6 +73,21 @@ class FakeProfileRepository implements ProfileRepository {
   @override
   Future<void> deleteAccount() =>
       _config.answer('deleteAccount', () => deleted = true);
+
+  /// The feedback sent, for tests.
+  final List<({FeedbackTopic topic, String message})> feedback = [];
+
+  @override
+  Future<void> sendFeedback({
+    required FeedbackTopic topic,
+    required String message,
+  }) => _config.answer('sendFeedback', () {
+    final text = message.trim();
+    if (text.length < minFeedbackLength) {
+      throw const RepositoryException('Feedback is too short');
+    }
+    feedback.add((topic: topic, message: text));
+  });
 
   @override
   Future<ProfileSummary> fetchProfileSummary() => _config.answer(
