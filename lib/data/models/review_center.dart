@@ -118,6 +118,62 @@ final class ReviewMockExam {
   );
 }
 
+/// A weekly class of a review program (GAP-77, the Schedule tab): "Sat ·
+/// 1:00–4:00 PM", in [place].
+final class ReviewSession {
+  const ReviewSession({
+    required this.programId,
+    required this.weekday,
+    required this.startHour,
+    required this.hours,
+    required this.place,
+  });
+
+  final String programId;
+
+  /// [DateTime.monday]…[DateTime.sunday].
+  final int weekday;
+
+  /// 0–23, on the hour.
+  final int startHour;
+  final int hours;
+
+  /// "Room 204, Butuan campus", "Online, in the app".
+  final String place;
+}
+
+/// A mock exam the student took (GAP-77, the Mock exams tab).
+final class ReviewMockResult {
+  const ReviewMockResult({
+    required this.title,
+    required this.takenOn,
+    required this.correct,
+    required this.itemCount,
+  });
+
+  /// "Mock board exam 1".
+  final String title;
+  final DateTime takenOn;
+  final int correct;
+  final int itemCount;
+
+  /// Share right, 0–1.
+  double get score => itemCount <= 0 ? 0 : correct / itemCount;
+}
+
+/// A review center's announcement (GAP-77, the News tab).
+final class ReviewNews {
+  const ReviewNews({
+    required this.title,
+    required this.body,
+    required this.postedOn,
+  });
+
+  final String title;
+  final String body;
+  final DateTime postedOn;
+}
+
 /// A review center (CF7): "CPA Review Butuan", "Organization · Batch 2027 ·
 /// May board exam", verified, the board exam date, mock exams taken,
 /// readiness, its programs and the next mock exam.
@@ -135,9 +191,18 @@ final class ReviewCenter {
     this.verified = false,
     this.programs = const [],
     this.nextMockExam,
+    this.sessions = const [],
+    this.mockResults = const [],
+    this.news = const [],
   });
 
   final String id;
+
+  /// The weekly classes (Schedule), the mock exams taken, newest first
+  /// (Mock exams), and the announcements, newest first (News).
+  final List<ReviewSession> sessions;
+  final List<ReviewMockResult> mockResults;
+  final List<ReviewNews> news;
 
   /// "CPA Review Butuan".
   final String name;
@@ -177,6 +242,9 @@ final class ReviewCenter {
     bool? verified,
     List<ReviewProgram>? programs,
     ReviewMockExam? nextMockExam,
+    List<ReviewSession>? sessions,
+    List<ReviewMockResult>? mockResults,
+    List<ReviewNews>? news,
   }) => ReviewCenter(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -190,5 +258,8 @@ final class ReviewCenter {
     verified: verified ?? this.verified,
     programs: programs ?? this.programs,
     nextMockExam: nextMockExam ?? this.nextMockExam,
+    sessions: sessions ?? this.sessions,
+    mockResults: mockResults ?? this.mockResults,
+    news: news ?? this.news,
   );
 }

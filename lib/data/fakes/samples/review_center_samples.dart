@@ -94,5 +94,63 @@ ReviewCenter cpaReviewButuanAt(DateTime now) {
       itemCount: 100,
       coverage: const {'far': 6, 'afar': 3, 'tax': 2},
     ),
+    sessions: const [
+      ReviewSession(
+        programId: 'far',
+        weekday: DateTime.saturday,
+        startHour: 13,
+        hours: 3,
+        place: 'Room 204, Butuan campus',
+      ),
+      ReviewSession(
+        programId: 'afar',
+        weekday: DateTime.sunday,
+        startHour: 8,
+        hours: 3,
+        place: 'Room 204, Butuan campus',
+      ),
+      ReviewSession(
+        programId: 'tax',
+        weekday: DateTime.wednesday,
+        startHour: 19,
+        hours: 2,
+        place: 'Online, in the app',
+      ),
+    ],
+    mockResults: [
+      ReviewMockResult(
+        title: 'Mock board exam 1',
+        takenOn: today.subtract(const Duration(days: 28)),
+        correct: 58,
+        itemCount: 100,
+      ),
+      ReviewMockResult(
+        title: 'Diagnostic exam',
+        takenOn: today.subtract(const Duration(days: 70)),
+        correct: 46,
+        itemCount: 100,
+      ),
+    ],
+    news: [
+      ReviewNews(
+        title: 'Seats for Mock board exam 2',
+        body:
+            'Bring a valid ID and two pencils. You can also take it in the '
+            'app at the same time.',
+        postedOn: today.subtract(const Duration(days: 2)),
+      ),
+      ReviewNews(
+        title: 'Taxation modules are up',
+        body: "Prof. Uy's modules 1 to 8 are ready to read on your own.",
+        postedOn: today.subtract(const Duration(days: 6)),
+      ),
+      ReviewNews(
+        title: 'Holiday schedule',
+        body:
+            'No on-site classes in the last week of the year. Online '
+            'Taxation stays on Wednesday.',
+        postedOn: today.subtract(const Duration(days: 11)),
+      ),
+    ],
   );
 }
