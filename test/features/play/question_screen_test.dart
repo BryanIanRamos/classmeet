@@ -11,6 +11,7 @@ import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
+import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/comment.dart';
@@ -231,7 +232,7 @@ void main() {
       expect(find.textContaining('points'), findsNothing);
       expect(find.text('Class discussion (13)'), findsOneWidget);
       expect(find.byType(QuestionCommentTile), findsNWidgets(2));
-      expect(find.text('Bryan Ramos'), findsOneWidget);
+      expect(find.text(sampleUser.username), findsOneWidget);
       expect(find.text('Ara Matias'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
       expect(button('Next question'), findsOneWidget);
@@ -1816,7 +1817,7 @@ void main() {
           find.descendant(of: sheet, matching: finder);
       expect(inSheet(find.text('13 comments')), findsOneWidget);
       expect(
-        inSheet(find.text('Bryan Ramos')).evaluate().length,
+        inSheet(find.text(sampleUser.username)).evaluate().length,
         greaterThan(0),
       );
       // The chips filter the real fake's list.
@@ -1858,9 +1859,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Class discussion (14)'), findsOneWidget);
       expect(find.text('The CPU runs the programs.'), findsOneWidget);
-      // The preview's two tiles are the new comment and Bryan's.
+      // The preview's two tiles are the new comment and the student's own.
       expect(find.byType(QuestionCommentTile), findsNWidgets(2));
-      expect(find.text('Bryan Ramos'), findsNWidgets(2));
+      expect(find.text(sampleUser.username), findsNWidgets(2));
     });
   });
 }

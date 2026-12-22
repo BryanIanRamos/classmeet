@@ -1,5 +1,7 @@
 import 'package:classmeet/data/fakes/fake_comment_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/samples/comment_samples.dart';
+import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/models/comment.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +21,9 @@ void main() {
     final all = await repo.fetchComments(_q);
     expect(all, hasLength(13));
     final bryan = all[0];
-    expect(bryan.authorName, 'Bryan Ramos');
-    expect(bryan.authorMeta, 'BSIT - II');
+    // The student's own comment reads their profile (D-46).
+    expect(bryan.authorName, sampleUser.username);
+    expect(bryan.authorMeta, sampleUser.programLabel);
     expect(bryan.helpfulCount, 42);
     expect(bryan.tags, {CommentTag.mostHelpful});
     expect(bryan.postedAt, _now.subtract(const Duration(days: 3)));
@@ -56,10 +59,29 @@ void main() {
     expect(creator.first.authorName, 'Rhea Beye');
   });
 
+  test('own comments follow a profile change (D-46)', () async {
+    var me = sampleUser;
+    final live = FakeCommentRepository(
+      FakeConfig.instant,
+      clock: () => _now,
+      me: () => me,
+    );
+    final posted = await live.postComment(_q, 'Mine');
+    me = me.copyWith(username: 'Ian', programLabel: 'BSCS 3B');
+    final all = await live.fetchComments(_q);
+    final mine = all.where((c) => c.authorId == sampleMeId).toList();
+    expect(mine, hasLength(2));
+    for (final c in mine) {
+      expect((c.authorName, c.authorMeta), ('Ian', 'BSCS 3B'));
+    }
+    expect((await live.fetchComment(posted.id)).authorName, 'Ian');
+    expect(all.where((c) => c.authorName == 'Ara Matias'), isNotEmpty);
+  });
+
   test('postComment adds first as the user; empty text fails', () async {
     final c = await repo.postComment(_q, '  Nice tip  ');
     expect(c.body, 'Nice tip');
-    expect(c.authorName, 'Bryan Ramos');
+    expect(c.authorName, sampleUser.username);
     expect(c.postedAt, _now);
     final all = await repo.fetchComments(_q);
     expect(all, hasLength(14));

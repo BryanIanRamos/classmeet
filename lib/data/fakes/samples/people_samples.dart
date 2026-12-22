@@ -1,4 +1,5 @@
 import '../../models/people.dart';
+import '../../models/profile.dart';
 import '../../models/sharing.dart';
 import 'friends_samples.dart';
 import 'profile_samples.dart';
@@ -240,6 +241,16 @@ PersonBrief briefOf(SamplePerson person) => PersonBrief(
     samplePeopleSchool,
   ].where((p) => p.isNotEmpty).join(' · '),
   isMe: person.id == sampleUser.id,
+);
+
+/// The signed-in student as a sample person (D-46): [profile]'s name and
+/// program over the sample handle and best streak.
+SamplePerson personOfProfile(UserProfile profile) => (
+  id: profile.id,
+  name: profile.username,
+  handle: sampleFriendCode,
+  program: profile.programLabel,
+  bestStreakDays: sampleProfileSummary.bestStreakDays,
 );
 
 /// The sample person with [id], or null.

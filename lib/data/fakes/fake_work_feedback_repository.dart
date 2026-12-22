@@ -3,6 +3,7 @@ import '../models/work_feedback.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/work_feedback_repository.dart';
 import 'fake_config.dart';
+import 'fake_me.dart';
 import 'samples/people_samples.dart';
 import 'samples/profile_samples.dart';
 import 'samples/work_feedback_samples.dart';
@@ -18,7 +19,9 @@ class FakeWorkFeedbackRepository implements WorkFeedbackRepository {
     this._config, {
     List<SharedWork> Function()? myWorks,
     DateTime Function()? clock,
+    MeOf? me,
   }) : _myWorks = myWorks ?? (() => const []),
+       _meOf = me ?? sampleMe,
        _clock = clock ?? DateTime.now {
     if (!_config.isEmpty) _comments.addAll(sampleWorkComments(_clock()));
   }
@@ -26,6 +29,11 @@ class FakeWorkFeedbackRepository implements WorkFeedbackRepository {
   final FakeConfig _config;
   final List<SharedWork> Function() _myWorks;
   final DateTime Function() _clock;
+
+  /// The signed-in student, read on each call (D-46).
+  final MeOf _meOf;
+
+  PersonBrief get _myBrief => briefOf(personOfProfile(_meOf()));
 
   final _comments = <WorkComment>[];
 
@@ -64,6 +72,7 @@ class FakeWorkFeedbackRepository implements WorkFeedbackRepository {
   WorkComment _view(WorkComment comment) {
     final liked = _likedComments.contains(comment.id);
     return comment.copyWith(
+      author: comment.author.isMe ? _myBrief : null,
       likes: comment.likes + (liked ? 1 : 0),
       likedByMe: liked,
       canDelete: comment.author.isMe || _ownerOf(comment.code) == _me,
@@ -123,7 +132,7 @@ class FakeWorkFeedbackRepository implements WorkFeedbackRepository {
     final comment = WorkComment(
       id: 'wc-new-${_nextId++}',
       code: code,
-      author: briefOf(samplePersonOf(_me)!),
+      author: _myBrief,
       postedAt: _clock(),
       body: text,
       replyToId: parent,

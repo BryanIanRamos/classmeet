@@ -3,6 +3,7 @@ import '../models/sharing.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/sharing_repository.dart';
 import 'fake_config.dart';
+import 'fake_me.dart';
 import 'samples/people_samples.dart';
 import 'samples/profile_samples.dart';
 import 'samples/sharing_samples.dart';
@@ -16,11 +17,16 @@ import 'samples/sharing_samples.dart';
 /// student and the quiz has no plays. Times come from [clock] when the fake
 /// is made.
 class FakeSharingRepository implements SharingRepository {
-  FakeSharingRepository(this._config, {DateTime Function()? clock})
-    : _now = (clock ?? DateTime.now)();
+  FakeSharingRepository(this._config, {DateTime Function()? clock, MeOf? me})
+    : _now = (clock ?? DateTime.now)(),
+      _meOf = me ?? sampleMe;
 
   final FakeConfig _config;
   final DateTime _now;
+
+  /// The signed-in student, read on each call (D-46): the author of their
+  /// shares and the owner on their links.
+  final MeOf _meOf;
   final _settings = <String, ShareSettings>{
     for (final s in [
       sampleShareSettings,
@@ -50,8 +56,14 @@ class FakeSharingRepository implements SharingRepository {
   ShareSettings _settingsOf(String itemId) {
     final settings = _settings[itemId];
     if (settings == null) throw RepositoryException('Unknown item: $itemId');
-    return settings;
+    return settings.copyWith(author: _meOf().username);
   }
+
+  /// [players] with the sample student's row under their current name.
+  List<LinkPlayer> _named(List<LinkPlayer> players) => [
+    for (final p in players)
+      p.name == sampleUser.username ? p.copyWith(name: _meOf().username) : p,
+  ];
 
   /// The stats of the student's quiz [quizId]; a reviewer has none.
   CreatorStats _statsOf(String quizId) {
@@ -100,7 +112,7 @@ class FakeSharingRepository implements SharingRepository {
           return SharedLinkPreview(
             code: key,
             link: settings.link,
-            owner: briefOf(samplePersonOf(sampleUser.id)!),
+            owner: briefOf(personOfProfile(_meOf())),
             kind: settings.kind,
             itemId: settings.itemId,
             title: settings.title,
@@ -108,7 +120,7 @@ class FakeSharingRepository implements SharingRepository {
             classCode: settings.classCode,
             scoreToBeat: settings.challengeMode ? settings.bestCorrect : null,
             topPlayers: settings.showRanking && !_config.isEmpty
-                ? sampleTopPlayers
+                ? _named(sampleTopPlayers)
                 : const [],
           );
         }

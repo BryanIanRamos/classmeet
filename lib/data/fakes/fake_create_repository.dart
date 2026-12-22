@@ -8,6 +8,7 @@ import '../repositories/wallet_repository.dart';
 import 'fake_config.dart';
 import 'fake_flashcard_repository.dart';
 import 'fake_material_repository.dart';
+import 'fake_me.dart';
 import 'fake_quiz_repository.dart';
 import 'samples/create_samples.dart';
 import 'samples/flashcard_samples.dart';
@@ -25,11 +26,17 @@ class FakeCreateRepository implements CreateRepository {
     FakeMaterialRepository? materials,
     FakeFlashcardRepository? flashcards,
     DateTime Function()? clock,
+    MeOf? me,
   }) : _clock = clock ?? DateTime.now,
-       _materials = materials ?? FakeMaterialRepository(_config, clock: clock),
+       _meOf = me ?? sampleMe,
+       _materials =
+           materials ?? FakeMaterialRepository(_config, clock: clock, me: me),
        _flashcards = flashcards ?? FakeFlashcardRepository(_config);
 
   final FakeConfig _config;
+
+  /// The signed-in student, read on each call (D-46).
+  final MeOf _meOf;
   final FakeQuizRepository _quizzes;
   final WalletRepository _wallet;
   final FakeMaterialRepository _materials;
@@ -190,7 +197,7 @@ class FakeCreateRepository implements CreateRepository {
         kind: MaterialKind.flashcards,
         source: MaterialSource.text,
         pagesOrSlides: deck.cards.length,
-        createdBy: 'Bryan', // the signed-in user's username (D-19)
+        createdBy: _meOf().username, // the signed-in user (D-19, D-46)
         createdAt: _clock(),
       ),
     );

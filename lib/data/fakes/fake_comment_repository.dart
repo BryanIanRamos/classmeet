@@ -2,28 +2,46 @@ import '../models/comment.dart';
 import '../repositories/comment_repository.dart';
 import '../repositories/repository_exception.dart';
 import 'fake_config.dart';
+import 'fake_me.dart';
 import 'samples/comment_samples.dart';
 
 /// In-memory [CommentRepository]. New comments are posted as the signed-in
 /// user and show up first.
 class FakeCommentRepository implements CommentRepository {
-  FakeCommentRepository(this._config, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now {
+  FakeCommentRepository(this._config, {DateTime Function()? clock, MeOf? me})
+    : _clock = clock ?? DateTime.now,
+      _meOf = me ?? sampleMe {
     _comments = sampleComments(_clock());
   }
 
   final FakeConfig _config;
   final DateTime Function() _clock;
+
+  /// The signed-in student, read on each call (D-46): their name and
+  /// program on their comments.
+  final MeOf _meOf;
   late List<Comment> _comments;
+
   final Set<String> _markedHelpful = {};
   var _nextId = 14;
+
+  /// [comment] with the student's current name and program when it is
+  /// theirs.
+  Comment _view(Comment comment) {
+    if (comment.authorId != sampleMeId) return comment;
+    final me = _meOf();
+    return comment.copyWith(
+      authorName: me.username,
+      authorMeta: me.programLabel,
+    );
+  }
 
   @override
   Future<List<Comment>> fetchComments(
     String questionId, {
     CommentFilter filter = CommentFilter.all,
   }) => _config.answerList('fetchComments', () {
-    final all = _comments.where((c) => c.questionId == questionId);
+    final all = _comments.where((c) => c.questionId == questionId).map(_view);
     return switch (filter) {
       CommentFilter.all => all.toList(),
       CommentFilter.mostHelpful =>
@@ -45,8 +63,8 @@ class FakeCommentRepository implements CommentRepository {
           id: 'comment-${_nextId++}',
           questionId: questionId,
           authorId: sampleMeId,
-          authorName: 'Bryan Ramos',
-          authorMeta: 'BSIT - II',
+          authorName: _meOf().username,
+          authorMeta: _meOf().programLabel,
           postedAt: _clock(),
           body: text,
         );
@@ -63,7 +81,7 @@ class FakeCommentRepository implements CommentRepository {
   Future<Comment> fetchComment(String commentId) =>
       _config.answer('fetchComment', () {
         for (final c in _comments) {
-          if (c.id == commentId) return c;
+          if (c.id == commentId) return _view(c);
         }
         throw RepositoryException('No comment "$commentId"');
       });
@@ -98,6 +116,6 @@ class FakeCommentRepository implements CommentRepository {
             helpfulCount: _comments[index].helpfulCount + 1,
           );
         }
-        return _comments[index];
+        return _view(_comments[index]);
       });
 }

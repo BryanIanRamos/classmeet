@@ -5,6 +5,7 @@ import '../models/reviewer_draft.dart';
 import '../repositories/material_repository.dart';
 import '../repositories/repository_exception.dart';
 import 'fake_config.dart';
+import 'fake_me.dart';
 import 'fake_reader_repository.dart';
 import 'samples/material_samples.dart';
 
@@ -17,7 +18,9 @@ final class FakeMaterialRepository implements MaterialRepository {
     this._config, {
     DateTime Function()? clock,
     FakeReaderRepository? reader,
+    MeOf? me,
   }) : _clock = clock ?? DateTime.now,
+       _meOf = me ?? sampleMe,
        _reader = reader ?? FakeReaderRepository(_config) {
     final now = _clock();
     _materials = sampleMaterials(now);
@@ -34,6 +37,9 @@ final class FakeMaterialRepository implements MaterialRepository {
   static const _uploadSteps = 4;
 
   final FakeConfig _config;
+
+  /// The signed-in student, read on each call (D-46).
+  final MeOf _meOf;
   final DateTime Function() _clock;
   final FakeReaderRepository _reader;
   late final List<StudyMaterial> _materials;
@@ -140,7 +146,7 @@ final class FakeMaterialRepository implements MaterialRepository {
       sourceNote: uploads.length > 1
           ? 'Merged from ${uploads.length} files'
           : null,
-      createdBy: 'Bryan', // the signed-in user's username (D-19)
+      createdBy: _meOf().username, // the signed-in user (D-19, D-46)
       createdAt: _clock(),
       sizeBytes: uploads.fold<int>(0, (sum, u) => sum + u.totalBytes),
     );
@@ -180,7 +186,7 @@ final class FakeMaterialRepository implements MaterialRepository {
       kind: MaterialKind.reviewer,
       source: MaterialSource.written,
       sourceNote: '$count section${count == 1 ? '' : 's'}',
-      createdBy: 'Bryan', // the signed-in user's username (D-19)
+      createdBy: _meOf().username, // the signed-in user (D-19, D-46)
       createdAt: index < 0 ? _clock() : _materials[index].createdAt,
       sizeBytes: utf8.encode(text).length,
     );

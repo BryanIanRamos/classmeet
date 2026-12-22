@@ -2,6 +2,7 @@ import '../models/people.dart';
 import '../repositories/people_repository.dart';
 import '../repositories/repository_exception.dart';
 import 'fake_config.dart';
+import 'fake_me.dart';
 import 'samples/people_samples.dart';
 import 'samples/profile_samples.dart';
 
@@ -12,27 +13,36 @@ import 'samples/profile_samples.dart';
 /// someone shows at once in their followers. The empty scenario knows the
 /// same people with no follows and no shared work.
 class FakePeopleRepository implements PeopleRepository {
-  FakePeopleRepository(this._config, {List<SharedWork> Function()? myWorks})
-    : _myWorks = myWorks ?? (() => const []),
-      _follows = {
-        for (final person in samplePersons)
-          person.id: _config.isEmpty
-              ? <String>{}
-              : {...?sampleFollows[person.id]},
-      };
+  FakePeopleRepository(
+    this._config, {
+    List<SharedWork> Function()? myWorks,
+    MeOf? me,
+  }) : _myWorks = myWorks ?? (() => const []),
+       _meOf = me ?? sampleMe,
+       _follows = {
+         for (final person in samplePersons)
+           person.id: _config.isEmpty
+               ? <String>{}
+               : {...?sampleFollows[person.id]},
+       };
 
   final FakeConfig _config;
 
   /// What the student shares beyond Private (D-43), read on each call.
   final List<SharedWork> Function() _myWorks;
 
+  /// The signed-in student, read on each call (D-46).
+  final MeOf _meOf;
+
   /// A person's id → the ids they follow.
   final Map<String, Set<String>> _follows;
 
   static String get _me => sampleUser.id;
 
-  SamplePerson _personOf(String id) =>
-      samplePersonOf(id) ?? (throw RepositoryException('Unknown person: $id'));
+  SamplePerson _personOf(String id) => id == _me
+      ? personOfProfile(_meOf())
+      : samplePersonOf(id) ??
+            (throw RepositoryException('Unknown person: $id'));
 
   Iterable<String> _followersOf(String id) => [
     for (final entry in _follows.entries)

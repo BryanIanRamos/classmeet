@@ -17,6 +17,9 @@ class FakeProfileRepository implements ProfileRepository {
   RankingVisibility _visibility = sampleRankingVisibility;
   UserProfile _user = sampleUser;
 
+  /// The student as saved so far, for the other fakes (D-46, `MeOf`).
+  UserProfile get current => _user;
+
   @override
   Future<UserProfile> fetchProfile() =>
       _config.answer('fetchProfile', () => _user);

@@ -24,6 +24,7 @@ import 'fakes/fake_group_repository.dart';
 import 'fakes/fake_leaderboard_repository.dart';
 import 'fakes/fake_mascot_repository.dart';
 import 'fakes/fake_material_repository.dart';
+import 'fakes/fake_me.dart';
 import 'fakes/fake_mistake_repository.dart';
 import 'fakes/fake_notification_repository.dart';
 import 'fakes/fake_people_repository.dart';
@@ -127,9 +128,20 @@ final homeScreenWidgetsProvider = Provider<HomeScreenWidgets>(
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => FakeAuthRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
-final profileRepositoryProvider = Provider<ProfileRepository>(
+final _fakeProfile = Provider<FakeProfileRepository>(
   (ref) => FakeProfileRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => ref.watch(_fakeProfile),
+);
+
+/// The signed-in student for the other fakes (D-46): the profile fake's,
+/// read on each call, so Edit profile shows everywhere the student is named.
+MeOf _me(Ref ref) {
+  final profile = ref.watch(_fakeProfile);
+  return () => profile.current;
+}
+
 final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => FakeCatalogRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
@@ -172,7 +184,8 @@ final groupRepositoryProvider = Provider<GroupRepository>(
   (ref) => FakeGroupRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 final sharingRepositoryProvider = Provider<SharingRepository>(
-  (ref) => FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) =>
+      FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref), me: _me(ref)),
 );
 
 /// Public profiles and following (D-35); the student's own works are what
@@ -182,6 +195,7 @@ final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
   return FakePeopleRepository(
     _fakeConfig(ref),
     myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
+    me: _me(ref),
   );
 });
 
@@ -193,6 +207,7 @@ final workFeedbackRepositoryProvider = Provider<WorkFeedbackRepository>((ref) {
     _fakeConfig(ref),
     myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
     clock: _clock(ref),
+    me: _me(ref),
   );
 });
 
@@ -219,6 +234,7 @@ final _fakeMaterials = Provider<FakeMaterialRepository>(
     _fakeConfig(ref),
     clock: _clock(ref),
     reader: ref.watch(_fakeReader),
+    me: _me(ref),
   ),
 );
 final _fakeFlashcards = Provider<FakeFlashcardRepository>(
@@ -267,7 +283,8 @@ final attemptRepositoryProvider = Provider<AttemptRepository>(
   ),
 );
 final commentRepositoryProvider = Provider<CommentRepository>(
-  (ref) => FakeCommentRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) =>
+      FakeCommentRepository(_fakeConfig(ref), clock: _clock(ref), me: _me(ref)),
 );
 final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
   (ref) => FakeLeaderboardRepository(_fakeConfig(ref)),
@@ -285,7 +302,7 @@ final gameRepositoryProvider = Provider<GameRepository>(
 /// people until the backend. Tests override it with a fake whose waits
 /// return at once.
 final rushRoomRepositoryProvider = Provider<RushRoomRepository>(
-  (ref) => FakeRushRoomRepository(_fakeConfig(ref)),
+  (ref) => FakeRushRoomRepository(_fakeConfig(ref), me: _me(ref)),
 );
 final createRepositoryProvider = Provider<CreateRepository>(
   (ref) => FakeCreateRepository(
@@ -295,6 +312,7 @@ final createRepositoryProvider = Provider<CreateRepository>(
     materials: ref.watch(_fakeMaterials),
     flashcards: ref.watch(_fakeFlashcards),
     clock: _clock(ref),
+    me: _me(ref),
   ),
 );
 
