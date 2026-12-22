@@ -1,7 +1,9 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/presentation/screens/mistake_question_screen.dart';
 import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
 import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
@@ -106,6 +108,15 @@ void main() {
       tester,
       'gaps/08_help',
       const HelpSettingsScreen(),
+      overrides: overrides,
+    );
+  });
+
+  testWidgets('mistake question', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/09_mistake_question',
+      const MistakeQuestionScreen(questionId: '$sampleQuizId-q3'),
       overrides: overrides,
     );
   });

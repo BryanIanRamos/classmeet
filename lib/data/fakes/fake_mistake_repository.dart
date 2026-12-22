@@ -71,6 +71,19 @@ class FakeMistakeRepository implements MistakeRepository {
     empty: () => const MistakeBankSummary(total: 0, mastered: 0),
   );
 
+  @override
+  Future<MistakeDetail> fetchMistake(String questionId) => _config.answer(
+    'fetchMistake',
+    () {
+      for (final entry in _entries) {
+        if (entry.questionId == questionId) {
+          return MistakeDetail(entry: entry, question: _questions[questionId]);
+        }
+      }
+      throw const RepositoryException('That question is not in the bank');
+    },
+  );
+
   /// The questions to practise, with their entries: the entries of
   /// [classCode] (null: all) still to master that have a question, in the
   /// bank's order, at most [practiceSize]. Fake-only (the attempt fake's

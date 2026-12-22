@@ -9,6 +9,7 @@ import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/battle_lobby_screen.dart';
 import 'presentation/screens/boss_fight_screen.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
+import 'presentation/screens/mistake_question_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
 import 'presentation/screens/quiz_battle_screen.dart';
@@ -69,11 +70,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const MistakeBankScreen(),
           routes: [
-            comingSoonRoute(
-              'question/:questionId',
-              title: MistakeBankScreen.rowComingSoonTitle,
-              gapId: MistakeBankScreen.rowGapId,
+            GoRoute(
+              path: 'question/:questionId',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => MistakeQuestionScreen(
+                questionId: state.pathParameters['questionId']!,
+              ),
             ),
           ],
         ),

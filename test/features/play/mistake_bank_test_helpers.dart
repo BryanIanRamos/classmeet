@@ -112,6 +112,11 @@ class StubMistakes implements MistakeRepository {
   }
 
   @override
+  Future<MistakeDetail> fetchMistake(String questionId) async => MistakeDetail(
+    entry: entries.firstWhere((e) => e.questionId == questionId),
+  );
+
+  @override
   Future<List<MistakeEntry>> fetchMistakes({String? classCode}) async {
     listCalls.add(classCode);
     final call = listCalls.length;

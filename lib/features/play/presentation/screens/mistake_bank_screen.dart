@@ -42,8 +42,8 @@ import '../widgets/mistake_summary_card.dart';
 /// question mastered it is disabled) and while a session starts; a failed
 /// start, or due questions without answers to practise with, show a notice
 /// over it (provisional copy, GAP-44), which a chip change clears. A row
-/// opens a coming-soon page ([Routes.mistakeQuestion], [rowGapId]): no
-/// page for a single missed question is designed.
+/// opens its question ([Routes.mistakeQuestion], `MistakeQuestionScreen`;
+/// no frame draws one, GAP-32).
 ///
 /// Back pops, or goes to the Play tab when nothing is under the screen (a deep
 /// link).
@@ -69,15 +69,8 @@ class MistakeBankScreen extends ConsumerWidget {
   static String classEmptyTitle(String classCode) =>
       'No missed questions in $classCode';
 
-  /// Title of the coming-soon page a row opens.
-  static const rowComingSoonTitle = 'Missed question';
-
   /// Items that come before the rows: the summary card and the chips.
   static const _leadingItems = 2;
-
-  /// The gap-register id the rows' coming-soon page carries: no page for a
-  /// single missed question is designed (GAP-32).
-  static const rowGapId = 'GAP-32';
 
   void _back(BuildContext context) {
     if (context.canPop()) {

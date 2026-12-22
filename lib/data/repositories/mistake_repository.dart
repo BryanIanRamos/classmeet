@@ -7,6 +7,10 @@ abstract interface class MistakeRepository {
 
   Future<MistakeBankSummary> fetchSummary();
 
+  /// One missed question and its answer; throws when the bank has no
+  /// [questionId].
+  Future<MistakeDetail> fetchMistake(String questionId);
+
   /// Records a practice answer and returns the updated entry.
   Future<MistakeEntry> recordPractice(
     String questionId, {

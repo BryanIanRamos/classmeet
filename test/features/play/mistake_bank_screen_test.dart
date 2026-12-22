@@ -18,6 +18,7 @@ import 'package:classmeet/data/models/mistake.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/mistake_practice_starter.dart';
 import 'package:classmeet/features/play/presentation/screens/mistake_bank_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/mistake_question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/mistake_class_filter.dart';
@@ -639,24 +640,23 @@ void main() {
       expect(tester.widgetList(find.byType(AppChip)), hasLength(2));
     });
 
-    testWidgets('a row opens the coming-soon page of its question', (
-      tester,
-    ) async {
+    testWidgets('a row opens its question', (tester) async {
       await openBank(tester);
       final entry = tester.widget<MistakeRow>(_rows.at(1)).entry;
       await tester.tap(_rows.at(1));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.mistakeQuestion(entry.questionId));
-      final soon = tester.widget<ComingSoonScreen>(
-        find.byType(ComingSoonScreen),
+      expect(
+        tester
+            .widget<MistakeQuestionScreen>(find.byType(MistakeQuestionScreen))
+            .questionId,
+        entry.questionId,
       );
-      expect(soon.title, MistakeBankScreen.rowComingSoonTitle);
-      expect(soon.title, 'Missed question');
-      expect(soon.gapId, 'GAP-32');
+      expect(find.text(entry.prompt), findsOneWidget);
 
       await tester.tap(_back);
       await tester.pumpAndSettle();
-      expect(find.byType(ComingSoonScreen), findsNothing);
+      expect(find.byType(MistakeQuestionScreen), findsNothing);
       expect(_rows, findsWidgets);
     });
 
