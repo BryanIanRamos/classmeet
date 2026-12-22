@@ -208,6 +208,20 @@ void main() {
       expect(location(router), Routes.downloads);
     });
 
+    testWidgets('Course overview opens frame 85 for the class', (tester) async {
+      final router = await pumpClassPage(tester, open: _materials);
+      expect(find.byKey(ClassMaterialsTab.overviewKey), findsOneWidget);
+      await _tap(tester, find.byKey(ClassMaterialsTab.overviewKey));
+      expect(location(router), Routes.course('ite13'));
+    });
+
+    testWidgets('Course overview stays while the list is empty', (
+      tester,
+    ) async {
+      await pumpClassPage(tester, open: _materials, config: emptyConfig);
+      expect(find.byKey(ClassMaterialsTab.overviewKey), findsOneWidget);
+    });
+
     testWidgets('the search keeps matching titles and topics', (tester) async {
       await pumpClassPage(tester, open: _materials);
       await tester.enterText(find.byType(EditableText), 'diagram');
