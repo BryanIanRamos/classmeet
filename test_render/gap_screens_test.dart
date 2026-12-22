@@ -1,0 +1,43 @@
+import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
+import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'render_harness.dart';
+
+/// Pages that replaced "Coming soon" placeholders (Phase 37, no frames):
+/// renders to look at by eye.
+void main() {
+  final overrides = [fakeConfigProvider.overrideWithValue(FakeConfig.instant)];
+
+  testWidgets('edit profile', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/01_edit_profile',
+      const EditProfileScreen(),
+      overrides: overrides,
+      fullPage: true,
+    );
+  });
+
+  testWidgets('edit profile: field errors', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/02_edit_profile_errors',
+      const EditProfileScreen(),
+      overrides: overrides,
+      prepare: (tester) async {
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(EditProfileScreen)),
+        );
+        final editor = container.read(editProfileProvider.notifier)
+          ..setUsername('Br')
+          ..setProgram('');
+        await editor.save();
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+}

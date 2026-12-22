@@ -20,7 +20,7 @@ import '../../application/profile_providers.dart';
 /// The rows of the settings page (PP4), in order. [slug] names the page a
 /// row opens under `/profile/settings/`; downloads and log out have none.
 enum SettingsLink {
-  account('Account', AppIcons.circleUser, 'account'),
+  account('Account', AppIcons.circleUser, null),
   language('Language', AppIcons.languages, 'language'),
   notifications('Notifications', AppIcons.bell, 'notifications'),
   downloads('Downloads and storage', AppIcons.fileDown, null),
@@ -108,6 +108,8 @@ class SettingsScreen extends ConsumerWidget {
 
   void _open(BuildContext context, WidgetRef ref, SettingsLink link) {
     switch (link) {
+      case SettingsLink.account:
+        context.push(Routes.editProfile);
       case SettingsLink.downloads:
         context.push(Routes.downloads);
       case SettingsLink.logOut:

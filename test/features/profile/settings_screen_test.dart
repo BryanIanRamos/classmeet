@@ -9,6 +9,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -157,6 +158,13 @@ void main() {
         expect(find.text(link.title), findsOneWidget);
       });
     }
+
+    testWidgets('Account opens Edit profile', (tester) async {
+      await _open(tester);
+      await _tap(tester, _row(SettingsLink.account));
+      expect(location(tester), Routes.editProfile);
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+    });
 
     testWidgets('Downloads and storage opens Downloads', (tester) async {
       await _open(tester);

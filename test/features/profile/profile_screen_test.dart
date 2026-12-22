@@ -15,6 +15,7 @@ import 'package:classmeet/features/friends/presentation/screens/person_profile_s
 import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/mascot_editor_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/widgets/mascot_card.dart';
@@ -218,11 +219,11 @@ void main() {
       expect(location(tester), Routes.settings);
     });
 
-    testWidgets('Edit profile opens its placeholder (GAP-72)', (tester) async {
+    testWidgets('Edit profile opens Edit profile', (tester) async {
       await _open(tester);
       await _tap(tester, find.text(ProfileScreen.editLabel));
       expect(location(tester), Routes.editProfile);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(EditProfileScreen), findsOneWidget);
     });
 
     testWidgets('Share profile copies the invite and says so', (tester) async {

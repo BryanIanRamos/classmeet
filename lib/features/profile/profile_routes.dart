@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
+import 'presentation/screens/edit_profile_screen.dart';
 import 'presentation/screens/mascot_editor_screen.dart';
 import 'presentation/screens/premium_screen.dart';
 import 'presentation/screens/profile_screen.dart';
@@ -17,7 +18,7 @@ final profileRoutes = <RouteBase>[
     path: Routes.profile,
     builder: (_, _) => const ProfileScreen(),
     routes: [
-      comingSoonRoute('edit', title: 'Edit profile', gapId: 'GAP-72'),
+      GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
       comingSoonRoute('badges', title: 'Badges', gapId: 'GAP-73'),
       GoRoute(path: 'owl', builder: (_, _) => const MascotEditorScreen()),
       GoRoute(path: 'wallet', builder: (_, _) => const WalletScreen()),
