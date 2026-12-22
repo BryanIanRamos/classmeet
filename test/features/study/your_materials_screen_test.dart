@@ -209,6 +209,12 @@ void main() {
     expect(find.byType(YourMaterialsScreen), findsNothing);
   });
 
+  testWidgets('an unknown tool key lands on All materials', (tester) async {
+    await pumpTool(tester, 'nope');
+    expect(find.byType(AllMaterialsScreen), findsOneWidget);
+    expect(find.byType(ComingSoonScreen), findsNothing);
+  });
+
   group('View all', () {
     testWidgets('a section per kind, See all and the rows', (tester) async {
       final container = await pumpTool(tester, 'all');

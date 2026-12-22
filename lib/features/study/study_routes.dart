@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
-import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
 import 'presentation/screens/all_materials_screen.dart';
 import 'presentation/screens/class_page_screen.dart';
@@ -181,18 +180,19 @@ final studyBranch = StatefulShellBranch(
           builder: (_, _) => const AllMaterialsScreen(),
         ),
         // CS4 "Your reviewers" (`tool/reviewer`) and CS8 "Your mind maps"
-        // (`tool/mindMap`); another key has no page.
+        // (`tool/mindMap`). Every tool the app links to has a page; an unknown
+        // key (a typed or stale link) lands on All materials instead.
         GoRoute(
           path: 'tool/:tool',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (_, state) {
-            final page = MaterialToolPage.ofTool(
-              state.pathParameters['tool'] ?? '',
-            );
-            return page == null
-                ? const ComingSoonScreen(title: 'Study tools', gapId: 'GAP-12')
-                : YourMaterialsScreen(page: page);
-          },
+          redirect: (_, state) =>
+              MaterialToolPage.ofTool(state.pathParameters['tool'] ?? '') ==
+                  null
+              ? Routes.studyTool(allToolsKey)
+              : null,
+          builder: (_, state) => YourMaterialsScreen(
+            page: MaterialToolPage.ofTool(state.pathParameters['tool'] ?? '')!,
+          ),
         ),
       ],
     ),
