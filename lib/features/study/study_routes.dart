@@ -4,6 +4,7 @@ import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
+import 'presentation/screens/all_materials_screen.dart';
 import 'presentation/screens/class_page_screen.dart';
 import 'presentation/screens/class_quiz_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
@@ -19,6 +20,7 @@ import 'presentation/screens/worked_example_screen.dart';
 import 'presentation/screens/write_reviewer_screen.dart';
 import 'presentation/screens/your_materials_screen.dart';
 import 'presentation/screens/your_quizzes_screen.dart';
+import 'presentation/widgets/materials_format.dart';
 
 /// The Study tab: My Materials and My Classes (92/93, `?tab=classes`).
 /// Details (85–91) are nested under `/study` on the root navigator.
@@ -174,8 +176,14 @@ final studyBranch = StatefulShellBranch(
           builder: (_, state) =>
               MindMapScreen(materialId: state.pathParameters['materialId']!),
         ),
+        // "View all" (`tool/all`, GAP-12), before `tool/:tool`.
+        GoRoute(
+          path: 'tool/$allToolsKey',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, _) => const AllMaterialsScreen(),
+        ),
         // CS4 "Your reviewers" (`tool/reviewer`) and CS8 "Your mind maps"
-        // (`tool/mindMap`). "View all" (`tool/all`) has no page yet (GAP-12).
+        // (`tool/mindMap`); another key has no page.
         GoRoute(
           path: 'tool/:tool',
           parentNavigatorKey: rootNavigatorKey,

@@ -2,6 +2,7 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +39,16 @@ void main() {
         await editor.save();
         await tester.pumpAndSettle();
       },
+    );
+  });
+
+  testWidgets('all materials', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/03_all_materials',
+      const AllMaterialsScreen(),
+      overrides: overrides,
+      fullPage: true,
     );
   });
 }

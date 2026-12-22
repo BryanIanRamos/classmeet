@@ -20,6 +20,13 @@ final studyToolMaterialsProvider = FutureProvider.autoDispose
           ref.watch(materialRepositoryProvider).fetchMaterials(kind: kind),
     );
 
+/// The whole library for "View all" (`/study/tool/all`). Read again each
+/// time the page opens.
+final studyAllMaterialsProvider =
+    FutureProvider.autoDispose<List<StudyMaterial>>(
+      (ref) => ref.watch(materialRepositoryProvider).fetchMaterials(),
+    );
+
 /// "In Progress" (92): started and unfinished materials.
 final studyInProgressProvider = FutureProvider<List<StudyMaterial>>(
   (ref) => ref.watch(materialRepositoryProvider).fetchInProgress(),
