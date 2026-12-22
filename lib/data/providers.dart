@@ -36,6 +36,7 @@ import 'fakes/fake_review_center_repository.dart';
 import 'fakes/fake_rush_room_repository.dart';
 import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_sharing_repository.dart';
+import 'fakes/fake_study_log.dart';
 import 'fakes/fake_study_plan_repository.dart';
 import 'fakes/fake_wallet_repository.dart';
 import 'fakes/fake_work_feedback_repository.dart';
@@ -128,6 +129,15 @@ final homeScreenWidgetsProvider = Provider<HomeScreenWidgets>(
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => FakeAuthRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
+
+/// What the student answers and finishes while the app runs (D-46): the
+/// attempt fake writes it; the planner and leaderboard fakes read it, so
+/// progress, mastery, the weekly recap and the student's row are live.
+final _studyLog = Provider<FakeStudyLog>((ref) {
+  ref.watch(fakeConfigProvider);
+  return FakeStudyLog();
+});
+
 final _fakeProfile = Provider<FakeProfileRepository>(
   (ref) => FakeProfileRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
@@ -173,7 +183,11 @@ final reviewCenterRepositoryProvider = Provider<ReviewCenterRepository>(
   (ref) => FakeReviewCenterRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
-  (ref) => FakeStudyPlanRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) => FakeStudyPlanRepository(
+    _fakeConfig(ref),
+    clock: _clock(ref),
+    log: ref.watch(_studyLog),
+  ),
 );
 
 // Friends and sharing (v2 CF8–CF16).
@@ -280,15 +294,22 @@ final attemptRepositoryProvider = Provider<AttemptRepository>(
     quizzes: ref.watch(_fakeQuizzes),
     mistakes: ref.watch(_fakeMistakes),
     wallet: ref.watch(walletRepositoryProvider),
+    log: ref.watch(_studyLog),
   ),
 );
 final commentRepositoryProvider = Provider<CommentRepository>(
   (ref) =>
       FakeCommentRepository(_fakeConfig(ref), clock: _clock(ref), me: _me(ref)),
 );
-final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
-  (ref) => FakeLeaderboardRepository(_fakeConfig(ref)),
-);
+final leaderboardRepositoryProvider = Provider<LeaderboardRepository>((ref) {
+  final profile = ref.watch(_fakeProfile);
+  return FakeLeaderboardRepository(
+    _fakeConfig(ref),
+    log: ref.watch(_studyLog),
+    me: () => profile.current,
+    visibility: () => profile.visibility,
+  );
+});
 final mistakeRepositoryProvider = Provider<MistakeRepository>(
   (ref) => ref.watch(_fakeMistakes),
 );

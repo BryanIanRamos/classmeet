@@ -20,6 +20,9 @@ class FakeProfileRepository implements ProfileRepository {
   /// The student as saved so far, for the other fakes (D-46, `MeOf`).
   UserProfile get current => _user;
 
+  /// How the student shows on leaderboards, for the leaderboard fake (D-46).
+  RankingVisibility get visibility => _visibility;
+
   @override
   Future<UserProfile> fetchProfile() =>
       _config.answer('fetchProfile', () => _user);
