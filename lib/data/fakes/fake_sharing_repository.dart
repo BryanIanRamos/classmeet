@@ -1,3 +1,4 @@
+import '../models/people.dart';
 import '../models/sharing.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/sharing_repository.dart';
@@ -29,6 +30,22 @@ class FakeSharingRepository implements SharingRepository {
     ])
       s.itemId: s,
   };
+
+  /// What the student shares beyond Private, as rows of their public
+  /// profile (D-43). Fake-only: the people and feedback fakes read it.
+  List<SharedWork> get myWorks => [
+    for (final s in _settings.values)
+      if (s.access != ShareAccess.private)
+        SharedWork(
+          ownerId: sampleUser.id,
+          kind: s.kind,
+          itemId: s.itemId,
+          title: s.title,
+          code: shareCodeOf(s.link),
+          classCode: s.classCode,
+          itemCount: s.itemCount,
+        ),
+  ];
 
   ShareSettings _settingsOf(String itemId) {
     final settings = _settings[itemId];

@@ -36,6 +36,7 @@ import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_sharing_repository.dart';
 import 'fakes/fake_study_plan_repository.dart';
 import 'fakes/fake_wallet_repository.dart';
+import 'fakes/fake_work_feedback_repository.dart';
 import 'fakes/samples/class_samples.dart' show joinableClassCode;
 import 'local/device_prefs.dart';
 import 'repositories/ai_repository.dart';
@@ -66,6 +67,7 @@ import 'repositories/search_repository.dart';
 import 'repositories/sharing_repository.dart';
 import 'repositories/study_plan_repository.dart';
 import 'repositories/wallet_repository.dart';
+import 'repositories/work_feedback_repository.dart';
 
 /// The one place where screens meet data (D-02, D-18).
 ///
@@ -175,6 +177,17 @@ final sharingRepositoryProvider = Provider<SharingRepository>(
 final peopleRepositoryProvider = Provider<PeopleRepository>(
   (ref) => FakePeopleRepository(_fakeConfig(ref)),
 );
+
+/// Likes and comments on shared work (D-43). The student's own work is
+/// what the sharing fake shares beyond Private.
+final workFeedbackRepositoryProvider = Provider<WorkFeedbackRepository>((ref) {
+  final sharing = ref.watch(sharingRepositoryProvider);
+  return FakeWorkFeedbackRepository(
+    _fakeConfig(ref),
+    myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
+    clock: _clock(ref),
+  );
+});
 
 // Study. The AI fake spends talons from the shared wallet.
 // "Create flashcards" writes a new deck into the shared flashcard and
