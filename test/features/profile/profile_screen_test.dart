@@ -1,6 +1,5 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
@@ -15,6 +14,7 @@ import 'package:classmeet/features/friends/presentation/screens/person_profile_s
 import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/mascot_editor_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
@@ -252,13 +252,11 @@ void main() {
       expect(find.text(ProfileScreen.sharedNote), findsOneWidget);
     });
 
-    testWidgets('View all opens the badges placeholder (GAP-73)', (
-      tester,
-    ) async {
+    testWidgets('View all opens Badges', (tester) async {
       await _open(tester);
       await _tap(tester, find.text(ProfileScreen.viewAllLabel));
       expect(location(tester), Routes.badges);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(BadgesScreen), findsOneWidget);
     });
 
     testWidgets('My reviewers and quizzes opens Your quizzes', (tester) async {

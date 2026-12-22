@@ -25,6 +25,7 @@ import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/mascot_providers.dart';
 import '../../application/profile_providers.dart';
 import '../widgets/mascot_card.dart';
+import '../widgets/profile_badge_icon.dart';
 import '../widgets/profile_photo.dart';
 
 /// Profile (v2 PP1, `/profile`), from the avatar on the tab roots.
@@ -35,7 +36,7 @@ import '../widgets/profile_photo.dart';
 /// streak, the owl mascot's card (D-44: "Customize" opens My owl),
 /// "Edit profile" (opens Edit profile) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
 /// card on who the student's reviewers helped, the badges with "View all"
-/// (GAP-73), then rows to the student's public profile (D-43), their quizzes
+/// (opens Badges), then rows to the student's public profile (D-43), their quizzes
 /// and the wallet. The gear
 /// in the top bar opens Settings (PP4).
 ///
@@ -71,10 +72,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
   /// The row to the student's profile as others see it (D-43).
   static const publicRowTitle = 'See your public profile';
   static const publicRowLine = 'What classmates see, with likes and comments';
-
-  /// A badge's circle and glyph.
-  static const badgeSize = 48.0;
-  static const badgeIconSize = 24.0;
 
   /// Space between the page's parts (PP1: 14).
   static const gap = AppSpacing.md;
@@ -114,12 +111,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
       '${countNoun(points, 'point')} · ${countNoun(talons, 'Talon')}';
 
   /// The glyph of a badge.
-  static IconData iconOf(BadgeKind kind) => switch (kind) {
-    BadgeKind.comeback => AppIcons.trophy,
-    BadgeKind.helper => AppIcons.heart,
-    BadgeKind.examReady => AppIcons.graduationCap,
-    BadgeKind.mistakeFixer => AppIcons.circleCheck,
-  };
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -465,20 +456,7 @@ class _Badge extends StatelessWidget {
       excludeSemantics: true,
       child: Column(
         children: [
-          Container(
-            width: ProfileScreen.badgeSize,
-            height: ProfileScreen.badgeSize,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: earned ? AppColors.talon50 : AppColors.grey50,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              ProfileScreen.iconOf(badge.kind),
-              size: ProfileScreen.badgeIconSize,
-              color: earned ? AppColors.plume500 : AppColors.grey400,
-            ),
-          ),
+          ProfileBadgeIcon(badge: badge),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             badge.title,

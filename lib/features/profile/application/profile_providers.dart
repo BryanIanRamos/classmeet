@@ -62,6 +62,12 @@ final profilePageProvider = FutureProvider.autoDispose<ProfilePage>((
   );
 });
 
+/// Every badge of the student, earned or not (Badges, GAP-73).
+final profileBadgesProvider = FutureProvider.autoDispose<List<ProfileBadge>>(
+  (ref) async =>
+      (await ref.watch(profileRepositoryProvider).fetchProfileSummary()).badges,
+);
+
 /// What the settings rows (PP4) say: the signed-in email, the explanation
 /// language and reminders, and the downloads' size and network.
 typedef SettingsPage = ({

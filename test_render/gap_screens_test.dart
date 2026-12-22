@@ -1,6 +1,7 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/profile/application/edit_profile_controller.dart';
+import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,16 @@ void main() {
       tester,
       'gaps/03_all_materials',
       const AllMaterialsScreen(),
+      overrides: overrides,
+      fullPage: true,
+    );
+  });
+
+  testWidgets('badges', (tester) async {
+    await renderScreen(
+      tester,
+      'gaps/04_badges',
+      const BadgesScreen(),
       overrides: overrides,
       fullPage: true,
     );
