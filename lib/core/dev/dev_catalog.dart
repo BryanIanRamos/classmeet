@@ -368,11 +368,7 @@ class DevCatalog extends StatelessWidget {
   ];
 
   /// Paths that open a "Coming soon" screen because Figma has no frame yet.
-  static final gapPaths = <String>[
-    Routes.terms,
-    Routes.privacy,
-    Routes.quizBattle,
-  ];
+  static final gapPaths = <String>[Routes.quizBattle];
 
   @override
   Widget build(BuildContext context) {

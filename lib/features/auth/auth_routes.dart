@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import 'presentation/screens/forgot_password_screen.dart';
+import 'presentation/screens/legal_screen.dart';
 import 'presentation/screens/login_screen.dart';
 import 'presentation/screens/new_password_screen.dart';
 import 'presentation/screens/reset_code_screen.dart';
@@ -10,7 +10,7 @@ import 'presentation/screens/school_sign_in_screen.dart';
 import 'presentation/screens/sign_up_screen.dart';
 
 /// Sign up (3.1/3.2), Log in (AP1), password recovery (the email step, AP2,
-/// AP3), school sign-in (AH1–AH3), and the not-yet-designed legal pages.
+/// AP3), school sign-in (AH1–AH3), and the legal pages (GAP-04).
 final authRoutes = <RouteBase>[
   GoRoute(path: Routes.signUp, builder: (_, _) => const SignUpScreen()),
   GoRoute(
@@ -41,6 +41,12 @@ final authRoutes = <RouteBase>[
     path: Routes.carsuSignIn,
     builder: (_, _) => const SchoolSignInScreen(),
   ),
-  comingSoonRoute(Routes.terms, title: 'Terms', gapId: 'GAP-04'),
-  comingSoonRoute(Routes.privacy, title: 'Privacy Policy', gapId: 'GAP-04'),
+  GoRoute(
+    path: Routes.terms,
+    builder: (_, _) => const LegalScreen(doc: LegalDoc.terms),
+  ),
+  GoRoute(
+    path: Routes.privacy,
+    builder: (_, _) => const LegalScreen(doc: LegalDoc.privacy),
+  ),
 ];

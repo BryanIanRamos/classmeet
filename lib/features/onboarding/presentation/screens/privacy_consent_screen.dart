@@ -26,7 +26,7 @@ import '../../application/onboarding_controller.dart';
 /// then does the app ask to notify and schedule the routine's reminders,
 /// INC-45). "Agree and continue" records the consent, finishes onboarding
 /// and goes Home with `go`; "Read the full privacy policy" opens the policy
-/// page (not written yet, GAP-04). A failed save shows an error alert.
+/// page (GAP-04). A failed save shows an error alert.
 class PrivacyConsentScreen extends ConsumerStatefulWidget {
   const PrivacyConsentScreen({super.key});
 
