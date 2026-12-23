@@ -22,12 +22,16 @@ import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/battle_cards.dart';
 import '../../application/boss_fight_controller.dart';
+import '../../application/game_guides.dart';
 import '../../application/missed_answer.dart';
+import '../../application/play_intro_controller.dart';
+import '../../application/power_cards.dart';
 import '../../application/quiz_battle_controller.dart';
 import '../../application/streak_run_controller.dart';
 import '../widgets/battle_card_parts.dart';
 import '../widgets/boss_fight_arena.dart';
 import '../widgets/leave_game_sheet.dart';
+import '../widgets/play_intro_layer.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
 import '../widgets/round_prompt.dart';
@@ -58,6 +62,12 @@ import 'streak_run_screen.dart';
 /// right answers, the hearts left and the XP turned into study points, the
 /// missed questions, "Play again" (back to the room) and "Review missed".
 /// Leaving during the battle asks first.
+///
+/// D-47: the how-to-play guide opens the first time (and from the ? in the
+/// top bar); a stop's offers are cards, and each card not seen before pops
+/// up in full when a stop deals it; the friend's played card pops up at the
+/// reveal (in full the first time, as a strip after). The clock and the
+/// move to the next round wait while the guide or a full card is up.
 class QuizBattleScreen extends ConsumerStatefulWidget {
   const QuizBattleScreen({super.key, required this.code});
 
@@ -65,6 +75,12 @@ class QuizBattleScreen extends ConsumerStatefulWidget {
 
   static const title = 'Quiz Battle';
   static const closeLabel = 'Leave battle';
+  static const guideLabel = 'How to play';
+  static const guideKey = ValueKey('quiz-battle-guide');
+  static const freeKicker = 'Free card';
+
+  /// "4 points": what a card costs at a stop, above its name.
+  static String priceKickerOf(int price) => countNoun(price, 'point');
   static const leaveTitle = 'Leave the battle?';
   static const leaveBody =
       "You'll lose the battle and won't get XP or study points for it.";
@@ -183,15 +199,30 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
   Timer? _clock;
   Timer? _advance;
 
+  /// The guide and the power-up cards (D-47).
+  late final PlayIntroHost _intro;
+
+  /// The next round is due while a card is up: it waits for "Got it".
+  var _advanceWaiting = false;
+
   QuizBattleController get _controller =>
       ref.read(quizBattleControllerProvider(widget.code).notifier);
 
   @override
   void initState() {
     super.initState();
+    final intro = ref.read(playIntroProvider.notifier);
+    _intro = PlayIntroHost(
+      guide: GameGuide.quizBattle,
+      enabled: ref.read(playIntrosProvider),
+      sawGuide: ref.read(playIntroProvider).sawGuide(GameGuide.quizBattle),
+      isCardSeen: (id) => ref.read(playIntroProvider).sawCard(id),
+      onSawGuide: () => unawaited(intro.sawGuide(GameGuide.quizBattle)),
+      onSawCard: (id) => unawaited(intro.sawCard(id)),
+    )..addListener(_onIntro);
     if (ref.read(streakRunClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        _controller.tick();
+        if (!_intro.paused) _controller.tick();
       });
     }
   }
@@ -200,7 +231,53 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
   void dispose() {
     _clock?.cancel();
     _advance?.cancel();
+    _intro
+      ..removeListener(_onIntro)
+      ..dispose();
     super.dispose();
+  }
+
+  /// The guide or a card came or went: Back's rule changes, and a round
+  /// that waited goes on.
+  void _onIntro() {
+    setState(() {});
+    if (!_intro.paused && _advanceWaiting) {
+      _advanceWaiting = false;
+      unawaited(_controller.next());
+    }
+  }
+
+  void _goOn() {
+    if (_intro.paused) {
+      _advanceWaiting = true;
+    } else {
+      unawaited(_controller.next());
+    }
+  }
+
+  /// Pops up what the battle brings (D-47): a stop's cards not seen before,
+  /// and the friend's card at the reveal.
+  void _announce(QuizBattleState? was, QuizBattleState now) {
+    final stop = now.stop;
+    if (stop == null) return;
+    final before = was?.stop;
+    if (!stop.revealed && (before == null || before.no != stop.no)) {
+      for (var i = 0; i < stop.offers.length; i++) {
+        _intro.announce(
+          PowerCard.card(
+            stop.offers[i],
+            kicker: stop.free
+                ? QuizBattleScreen.freeKicker
+                : QuizBattleScreen.priceKickerOf(stop.priceOf(i)),
+          ),
+          stripIfSeen: false,
+        );
+      }
+    }
+    final played = stop.rivalPlayed;
+    if (stop.revealed && !(before?.revealed ?? false) && played != null) {
+      _intro.announce(PowerCard.rivalCard(played, now.rivalFirstName));
+    }
   }
 
   void _close() {
@@ -242,6 +319,7 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
       final was = before?.value;
       final now = after.value;
       if (now == null || now.finished) return;
+      _announce(was, now);
       final shown =
           now.showsResult &&
           (was == null ||
@@ -254,7 +332,7 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
           now.atStop
               ? QuizBattleScreen.stopRevealDelay
               : QuizBattleScreen.revealDelay,
-          () => unawaited(_controller.next()),
+          _goOn,
         );
       }
     });
@@ -281,7 +359,11 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
         onReview: () => context.push(Routes.mistakeBank),
       );
     } else if (b != null) {
-      body = _Battle(battle: b, controller: _controller);
+      body = _Battle(
+        battle: b,
+        controller: _controller,
+        onInspect: (card) => _intro.show(PowerCard.card(card)),
+      );
     } else if (view.hasError && !view.isLoading) {
       body = Center(
         child: SingleChildScrollView(
@@ -294,44 +376,57 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
     }
 
     return PopScope(
-      canPop: !_asksToLeave(b),
+      canPop: !_asksToLeave(b) && !_intro.paused,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leave());
+        if (didPop || _intro.closeTop()) return;
+        unawaited(_leave());
       },
-      child: Scaffold(
-        backgroundColor: colors.surfaceWhite,
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => unawaited(_leave()),
-                      tooltip: QuizBattleScreen.closeLabel,
-                      icon: Icon(AppIcons.x, color: colors.textSecondary),
-                    ),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          QuizBattleScreen.title,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.s1.copyWith(
-                            color: colors.textPrimary,
+      child: PlayIntroLayer(
+        host: _intro,
+        child: Scaffold(
+          backgroundColor: colors.surfaceWhite,
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => unawaited(_leave()),
+                        tooltip: QuizBattleScreen.closeLabel,
+                        icon: Icon(AppIcons.x, color: colors.textSecondary),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            QuizBattleScreen.title,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.s1.copyWith(
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // Balances the close button, so the title stays centred.
-                    const SizedBox(width: kMinInteractiveDimension),
-                  ],
+                      IconButton(
+                        key: QuizBattleScreen.guideKey,
+                        onPressed: _intro.openGuide,
+                        tooltip: QuizBattleScreen.guideLabel,
+                        icon: Icon(
+                          AppIcons.circleHelp,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(child: body),
-            ],
+                Expanded(child: body),
+              ],
+            ),
           ),
         ),
       ),
@@ -341,10 +436,15 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
 
 /// A round: the arena, the clock, the question and the answer.
 class _Battle extends StatelessWidget {
-  const _Battle({required this.battle, required this.controller});
+  const _Battle({
+    required this.battle,
+    required this.controller,
+    required this.onInspect,
+  });
 
   final QuizBattleState battle;
   final QuizBattleController controller;
+  final ValueChanged<BattleCard> onInspect;
 
   @override
   Widget build(BuildContext context) {
@@ -388,6 +488,7 @@ class _Battle extends StatelessWidget {
             onBuy: controller.buy,
             onChoose: controller.choose,
             onReady: controller.ready,
+            onInspect: onInspect,
           )
         else ...[
           StreakClockBar(

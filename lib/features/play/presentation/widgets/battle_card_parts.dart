@@ -9,7 +9,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../application/battle_cards.dart';
+import '../../application/power_cards.dart';
 import '../../application/quiz_battle_controller.dart';
+import 'power_card.dart';
 import 'streak_run_parts.dart';
 
 /// The parts of a Quiz Battle's cards (D-40, no Figma frame, INC-112):
@@ -377,6 +379,7 @@ class BattleStopPanel extends StatelessWidget {
     required this.onBuy,
     required this.onChoose,
     required this.onReady,
+    this.onInspect,
   });
 
   final QuizBattleState battle;
@@ -384,6 +387,9 @@ class BattleStopPanel extends StatelessWidget {
   final ValueChanged<int> onBuy;
   final ValueChanged<BattleCard?> onChoose;
   final VoidCallback onReady;
+
+  /// An offer's card is tapped: show it in full (D-47).
+  final ValueChanged<BattleCard>? onInspect;
 
   static const revealKey = ValueKey('quiz-battle-stop-reveal');
   static const readyKey = ValueKey('quiz-battle-stop-ready');
@@ -487,28 +493,46 @@ class BattleStopPanel extends StatelessWidget {
             style: AppTypography.s2.copyWith(color: colors.textPrimary),
           ),
           const SizedBox(height: AppSpacing.xs),
-          for (var i = 0; i < stop.offers.length; i++) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.xs),
-            BattleCardRow(
-              key: offerKey(i),
-              card: stop.offers[i],
-              trailing: stop.bought.contains(i)
-                  ? Text(
-                      boughtLabel,
-                      style: AppTypography.c1Bold.copyWith(
-                        color: AppColors.sprout900,
-                      ),
-                    )
-                  : AppButton(
-                      key: buyKey(i),
-                      label: stop.free
-                          ? takeLabel
-                          : buyLabelOf(stop.priceOf(i)),
-                      size: AppButtonSize.small,
-                      onPressed: choosing && canBuy(i) ? () => onBuy(i) : null,
-                    ),
-            ),
-          ],
+          // The offers as cards (D-47), three across; a tap shows one in
+          // full, with what it does.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < stop.offers.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: PowerCardView(
+                    key: offerKey(i),
+                    card: PowerCard.card(stop.offers[i]),
+                    size: PowerCardSize.small,
+                    selected: stop.bought.contains(i),
+                    onTap: onInspect == null
+                        ? null
+                        : () => onInspect!(stop.offers[i]),
+                    footer: stop.bought.contains(i)
+                        ? Text(
+                            boughtLabel,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.c1Bold.copyWith(
+                              color: AppColors.sprout900,
+                            ),
+                          )
+                        : AppButton(
+                            key: buyKey(i),
+                            label: stop.free
+                                ? takeLabel
+                                : buyLabelOf(stop.priceOf(i)),
+                            size: AppButtonSize.small,
+                            expand: true,
+                            onPressed: choosing && canBuy(i)
+                                ? () => onBuy(i)
+                                : null,
+                          ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: AppSpacing.md),
           Text(
             handTitleOf(me),

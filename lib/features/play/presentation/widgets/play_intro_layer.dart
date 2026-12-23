@@ -77,16 +77,30 @@ class PlayIntroHost extends ChangeNotifier {
   }
 
   /// [card] has just become a thing to know: in full the first time, as a
-  /// strip after that. [actionLabel] and [onAction] add a button to the full
-  /// card (such as "Cast now").
-  void announce(PowerCard card, {String? actionLabel, VoidCallback? onAction}) {
+  /// strip after that (unless [stripIfSeen] is off: the game already shows
+  /// it). [actionLabel] and [onAction] add a button to the full card (such
+  /// as "Cast now").
+  void announce(
+    PowerCard card, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    bool stripIfSeen = true,
+  }) {
     if (!enabled) return;
     if (isCardSeen(card.id) || _shown.contains(card.id)) {
-      _showStrip(card);
+      if (stripIfSeen) _showStrip(card);
       return;
     }
     _shown.add(card.id);
     _queue.add(_Announced(card, actionLabel, onAction));
+    if (_popup == null) _next();
+    notifyListeners();
+  }
+
+  /// [card] in full now, asked for (a tap on a card): even with [enabled]
+  /// off, and seen or not.
+  void show(PowerCard card) {
+    _queue.addFirst(_Announced(card, null, null));
     if (_popup == null) _next();
     notifyListeners();
   }
