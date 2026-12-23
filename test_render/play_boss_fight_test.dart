@@ -5,6 +5,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_round.dart';
+import 'package:classmeet/features/play/application/play_intro_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,6 +77,7 @@ void main() {
     // A new die per pump, so both sizes play the same fight.
     bossFightRandomProvider.overrideWith((_) => Random(3)),
     bossFightClockProvider.overrideWithValue(false),
+    playIntrosProvider.overrideWithValue(false),
   ];
   const screen = BossFightScreen(quizId: _quiz);
 

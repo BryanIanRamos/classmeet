@@ -10,6 +10,7 @@ import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
+import 'package:classmeet/features/play/application/play_intro_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_arena.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_art.dart';
@@ -44,6 +45,7 @@ void main() {
         fakeConfigProvider.overrideWithValue(FakeConfig.instant),
         bossFightRandomProvider.overrideWith((_) => Random(3)),
         bossFightClockProvider.overrideWithValue(false),
+        playIntrosProvider.overrideWithValue(false),
         bossFightArtProvider.overrideWith((_) => file),
       ],
       settle: false,

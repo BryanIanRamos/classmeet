@@ -7,6 +7,7 @@ import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/rush_room.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/battle_cards.dart';
+import 'package:classmeet/features/play/application/play_intro_controller.dart';
 import 'package:classmeet/features/play/application/quiz_battle_controller.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_battle_screen.dart';
@@ -132,6 +133,7 @@ void main() {
     streakRunClockProvider.overrideWithValue(false),
     quizBattleRandomProvider.overrideWith((_) => Random(_seed)),
     rushRoomRepositoryProvider.overrideWith((_) => _repo()),
+    playIntrosProvider.overrideWithValue(false),
   ];
 
   Future<void> render(

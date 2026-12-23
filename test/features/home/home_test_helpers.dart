@@ -11,6 +11,7 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:classmeet/features/play/application/play_intro_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -31,12 +32,16 @@ const errorConfig = FakeConfig(
 final evening = DateTime(2026, 11, 24, 19, 30);
 
 /// Opens the signed-in app on [location] (Home by default) at [size].
+///
+/// The games' guides and power-up cards (D-47) stay off unless
+/// [playIntros] is set, so they never cover what a test looks at.
 Future<void> pumpHome(
   WidgetTester tester, {
   FakeConfig config = FakeConfig.instant,
   Size size = const Size(428, 926),
   String location = Routes.home,
   List<Override> overrides = const [],
+  bool playIntros = false,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -46,6 +51,7 @@ Future<void> pumpHome(
         fakeConfigProvider.overrideWithValue(config),
         initialSessionStatusProvider.overrideWithValue(SessionStatus.ready),
         clockProvider.overrideWithValue(() => evening),
+        playIntrosProvider.overrideWithValue(playIntros),
         ...overrides,
       ],
       retry: (_, _) => null,

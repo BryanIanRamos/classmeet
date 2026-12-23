@@ -16,6 +16,7 @@ import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/application/boss_fight_round.dart';
+import 'package:classmeet/features/play/application/play_intro_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_arena.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_fighters.dart';
@@ -157,6 +158,7 @@ Future<ProviderContainer> _pumpAlone(
       initialSessionStatusProvider.overrideWithValue(SessionStatus.ready),
       bossFightRandomProvider.overrideWithValue(Random(7)),
       bossFightClockProvider.overrideWithValue(false),
+      playIntrosProvider.overrideWithValue(false),
     ],
     retry: (_, _) => null,
   );

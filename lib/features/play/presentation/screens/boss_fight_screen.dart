@@ -22,13 +22,17 @@ import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
+import '../../application/game_guides.dart';
 import '../../application/missed_answer.dart';
+import '../../application/play_intro_controller.dart';
+import '../../application/power_cards.dart';
 import '../widgets/boss_fight_arena.dart';
 import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
 import '../widgets/boss_fight_spell_bar.dart';
 import '../widgets/leave_game_sheet.dart';
+import '../widgets/play_intro_layer.dart';
 import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
@@ -53,6 +57,12 @@ import '../widgets/your_answer.dart';
 /// Once the adventure has started, the close button or Back asks "Leave the
 /// fight?" first (the Hourglass waits meanwhile): leaving ends it without
 /// its XP and study points. The map and the results leave at once.
+///
+/// D-47: the how-to-play guide opens over the map the first time, and from
+/// the ? in the top bar. When a spell becomes affordable, or the enemy
+/// shows its next spell, its card pops up in full the first time ("Cast
+/// now" or "Got it") and as a strip after that. The Hourglass waits while
+/// the guide or a full card is up.
 class BossFightScreen extends ConsumerStatefulWidget {
   const BossFightScreen({
     super.key,
@@ -67,6 +77,9 @@ class BossFightScreen extends ConsumerStatefulWidget {
 
   static const title = 'Boss Fight';
   static const closeLabel = 'Leave fight';
+  static const guideLabel = 'How to play';
+  static const guideKey = ValueKey('boss-fight-guide');
+  static const castNowLabel = 'Cast now';
   static const leaveTitle = 'Leave the fight?';
   static const leaveBody =
       "Your adventure ends here, and you won't get XP or study points for "
@@ -277,15 +290,32 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   /// "Leave the fight?" is open: the Hourglass waits.
   bool _asking = false;
 
+  /// The guide and the power-up cards (D-47).
+  late final PlayIntroHost _intro;
+
+  /// The spells the charge paid for when the last round began, and the
+  /// round whose enemy spell was shown: what pops up is what is new.
+  var _affordable = <PlayerSpell>{};
+  (int, int)? _intentAt;
+
   BossFightController get _controller =>
       ref.read(bossFightControllerProvider(_args).notifier);
 
   @override
   void initState() {
     super.initState();
+    final intro = ref.read(playIntroProvider.notifier);
+    _intro = PlayIntroHost(
+      guide: GameGuide.bossFight,
+      enabled: ref.read(playIntrosProvider),
+      sawGuide: ref.read(playIntroProvider).sawGuide(GameGuide.bossFight),
+      isCardSeen: (id) => ref.read(playIntroProvider).sawCard(id),
+      onSawGuide: () => unawaited(intro.sawGuide(GameGuide.bossFight)),
+      onSawCard: (id) => unawaited(intro.sawCard(id)),
+    )..addListener(_onIntro);
     if (ref.read(bossFightClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!_asking) _controller.tick();
+        if (!_asking && !_intro.paused) _controller.tick();
       });
     }
   }
@@ -293,7 +323,44 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   @override
   void dispose() {
     _clock?.cancel();
+    _intro
+      ..removeListener(_onIntro)
+      ..dispose();
     super.dispose();
+  }
+
+  /// The guide or a card came or went: Back's rule changes with it.
+  void _onIntro() => setState(() {});
+
+  /// Pops up what a new round brings (D-47): the enemy's next spell, and
+  /// each spell the charge now pays for.
+  void _announce(BossFightState? fight) {
+    if (fight == null || fight.isEmpty) return;
+    if (fight.phase == BossFightPhase.ready) {
+      _affordable = {};
+      _intentAt = null;
+      _intro.clear();
+      return;
+    }
+    if (!fight.canAnswer) return;
+    final intent = fight.intent;
+    final at = (fight.stage, fight.turn);
+    if (intent != null && at != _intentAt) {
+      _intentAt = at;
+      _intro.announce(PowerCard.enemy(intent, fight.enemy.label));
+    }
+    final affordable = {
+      for (final spell in fight.known)
+        if (fight.charge >= spell.cost) spell,
+    };
+    for (final spell in affordable.difference(_affordable)) {
+      _intro.announce(
+        PowerCard.spell(spell),
+        actionLabel: fight.canCast(spell) ? BossFightScreen.castNowLabel : null,
+        onAction: () => _controller.cast(spell),
+      );
+    }
+    _affordable = affordable;
   }
 
   void _close() {
@@ -342,6 +409,7 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     final colors = context.colors;
     // Loads the fighters while the map is on screen.
     ref.watch(bossFightArtProvider);
+    ref.listen(provider, (_, next) => _announce(next.value));
 
     final Widget body;
     if (fight != null && fight.isEmpty) {
@@ -383,44 +451,57 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     }
 
     return PopScope(
-      canPop: !_asksToLeave(fight),
+      canPop: !_asksToLeave(fight) && !_intro.paused,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leave());
+        if (didPop || _intro.closeTop()) return;
+        unawaited(_leave());
       },
-      child: Scaffold(
-        backgroundColor: colors.surfaceWhite,
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => unawaited(_leave()),
-                      tooltip: BossFightScreen.closeLabel,
-                      icon: Icon(AppIcons.x, color: colors.textSecondary),
-                    ),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          BossFightScreen.title,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.s1.copyWith(
-                            color: colors.textPrimary,
+      child: PlayIntroLayer(
+        host: _intro,
+        child: Scaffold(
+          backgroundColor: colors.surfaceWhite,
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => unawaited(_leave()),
+                        tooltip: BossFightScreen.closeLabel,
+                        icon: Icon(AppIcons.x, color: colors.textSecondary),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            BossFightScreen.title,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.s1.copyWith(
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // Balances the close button, so the title stays centred.
-                    const SizedBox(width: kMinInteractiveDimension),
-                  ],
+                      IconButton(
+                        key: BossFightScreen.guideKey,
+                        onPressed: _intro.openGuide,
+                        tooltip: BossFightScreen.guideLabel,
+                        icon: Icon(
+                          AppIcons.circleHelp,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(child: body),
-            ],
+                Expanded(child: body),
+              ],
+            ),
           ),
         ),
       ),

@@ -56,6 +56,10 @@ class PlayIntroController extends Notifier<PlayIntroSeen> {
   }
 }
 
+/// Whether the games show their guides and power-up cards (D-47). The
+/// games' own tests turn them off, so nothing pops up over what they test.
+final playIntrosProvider = Provider<bool>((_) => true);
+
 final playIntroProvider = NotifierProvider<PlayIntroController, PlayIntroSeen>(
   PlayIntroController.new,
 );
