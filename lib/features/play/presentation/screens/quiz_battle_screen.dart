@@ -30,6 +30,7 @@ import '../../application/quiz_battle_controller.dart';
 import '../../application/streak_run_controller.dart';
 import '../widgets/battle_card_parts.dart';
 import '../widgets/boss_fight_arena.dart';
+import '../widgets/hint_fade.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
 import '../widgets/question_typed_answer.dart';
@@ -528,16 +529,19 @@ class _Battle extends StatelessWidget {
             )
           else
             for (var i = 0; i < round.options.length; i++)
-              // A Hint took this option away.
-              if (!round.removed.contains(i)) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.sm),
-                AppAnswerOption(
-                  key: QuizBattleScreen.optionKey(i),
-                  label: round.options[i],
-                  state: _stateOf(i),
-                  onTap: battle.canAnswer ? () => controller.answer(i) : null,
+              // A Hint takes this option away: it fades out.
+              HintFade(
+                gone: round.removed.contains(i),
+                child: Padding(
+                  padding: EdgeInsets.only(top: i > 0 ? AppSpacing.sm : 0),
+                  child: AppAnswerOption(
+                    key: QuizBattleScreen.optionKey(i),
+                    label: round.options[i],
+                    state: _stateOf(i),
+                    onTap: battle.canAnswer ? () => controller.answer(i) : null,
+                  ),
                 ),
-              ],
+              ),
           const SizedBox(height: AppSpacing.md),
           if (battle.revealed)
             _Outcome(battle: battle)

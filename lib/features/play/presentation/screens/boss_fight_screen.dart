@@ -31,6 +31,7 @@ import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
 import '../widgets/boss_fight_spell_bar.dart';
+import '../widgets/hint_fade.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
 import '../widgets/question_hearts.dart';
@@ -937,7 +938,7 @@ class _SpellLine extends StatelessWidget {
   }
 }
 
-/// The options of a picked round (those a Hint took away are gone); after
+/// The options of a picked round (those a Hint takes away fade out); after
 /// the answer the right one is green and a wrong pick is marked.
 class _Options extends StatelessWidget {
   const _Options({required this.fight, required this.onAnswer});
@@ -960,22 +961,22 @@ class _Options extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final round = fight.round!;
-    final shown = [
-      for (var i = 0; i < round.options.length; i++)
-        if (!round.removed.contains(i)) i,
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final i in shown) ...[
-          if (i != shown.first) const SizedBox(height: AppSpacing.sm),
-          AppAnswerOption(
-            key: BossFightScreen.optionKey(i),
-            label: round.options[i],
-            state: _stateOf(i),
-            onTap: fight.canAnswer ? () => onAnswer(i) : null,
+        for (var i = 0; i < round.options.length; i++)
+          HintFade(
+            gone: round.removed.contains(i),
+            child: Padding(
+              padding: EdgeInsets.only(top: i > 0 ? AppSpacing.sm : 0),
+              child: AppAnswerOption(
+                key: BossFightScreen.optionKey(i),
+                label: round.options[i],
+                state: _stateOf(i),
+                onTap: fight.canAnswer ? () => onAnswer(i) : null,
+              ),
+            ),
           ),
-        ],
       ],
     );
   }
