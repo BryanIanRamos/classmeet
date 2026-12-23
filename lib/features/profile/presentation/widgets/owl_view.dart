@@ -22,6 +22,7 @@ class OwlView extends ConsumerWidget {
     this.semanticLabel,
     this.animate = true,
     this.climbing = false,
+    this.slipping = false,
     this.hanging = false,
     this.victory = false,
     this.expression = OwlExpression.none,
@@ -36,6 +37,7 @@ class OwlView extends ConsumerWidget {
 
   /// Poses and face of the Summit Climb (D-49); see [BossFightActor].
   final bool climbing;
+  final bool slipping;
   final bool hanging;
   final OwlExpression expression;
 
@@ -60,6 +62,7 @@ class OwlView extends ConsumerWidget {
                 look: look,
                 animate: moving,
                 climbing: climbing,
+                slipping: slipping,
                 hanging: hanging,
                 victory: victory,
                 expression: expression,

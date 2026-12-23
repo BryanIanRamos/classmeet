@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rive/rive.dart' as rive;
 
 /// The Hero Owl's Summit Climb poses and faces (D-49), to check the Rive
-/// file by eye: climbing, hanging, then the four faces, as a film strip of
+/// file by eye: climbing, slipping, hanging, then three faces, as a film strip of
 /// four moments (`design/renders/owl/climb_<ms>.png`). Needs Rive's library
 /// for the host (`dart run rive_native:setup --platform windows`).
 void main() {
@@ -26,13 +26,13 @@ void main() {
   testWidgets('owl climb poses and faces', (tester) async {
     const cell = 200.0;
     const look = OwlLook(feathers: OwlFeathers.forest, hat: OwlHat.beanie);
-    final cells = <(String, bool, bool, OwlExpression)>[
-      ('climbing', true, false, OwlExpression.focused),
-      ('hanging', false, true, OwlExpression.scared),
-      ('focused', false, false, OwlExpression.focused),
-      ('worried', false, false, OwlExpression.worried),
-      ('scared', false, false, OwlExpression.scared),
-      ('happy', false, false, OwlExpression.happy),
+    final cells = <(String, bool, bool, bool, OwlExpression)>[
+      ('climbing', true, false, false, OwlExpression.focused),
+      ('slipping', false, true, false, OwlExpression.scared),
+      ('hanging', false, false, true, OwlExpression.scared),
+      ('worried', false, false, false, OwlExpression.worried),
+      ('scared', false, false, false, OwlExpression.scared),
+      ('happy', false, false, false, OwlExpression.happy),
     ];
     final boundary = GlobalKey();
     await tester.binding.setSurfaceSize(const Size(3 * cell, 2 * cell + 40));
@@ -45,7 +45,7 @@ void main() {
             key: boundary,
             child: Wrap(
               children: [
-                for (final (name, climbing, hanging, face) in cells)
+                for (final (name, climbing, slipping, hanging, face) in cells)
                   SizedBox(
                     width: cell,
                     height: cell + 20,
@@ -57,6 +57,7 @@ void main() {
                             character: BossFightCharacter.hero,
                             look: look,
                             climbing: climbing,
+                            slipping: slipping,
                             hanging: hanging,
                             expression: face,
                           ),
@@ -73,7 +74,7 @@ void main() {
     );
     io.Directory('design/renders/owl').createSync(recursive: true);
     var elapsed = 0;
-    for (final at in const [300, 525, 750, 975]) {
+    for (final at in const [120, 300, 525, 750]) {
       while (elapsed < at) {
         await tester.pump(const Duration(milliseconds: 15));
         elapsed += 15;

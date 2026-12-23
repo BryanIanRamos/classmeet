@@ -122,7 +122,7 @@ const _waist = 0.52;
 
 // Motion.
 const _walkSpeed = 0.32; // legs per second
-const _fallTime = 0.28; // seconds to the end of the rope
+const _fallTime = 0.45; // seconds to the end of the rope, the Rive Slip
 const _reelTime = 0.9; // seconds back to the path
 const _swingStart = 0.85; // radians
 const _swingOmega = 3.3; // rad/s, about a 1.9 s period
@@ -323,8 +323,10 @@ class _SummitMountainState extends State<SummitMountain>
             ..angle = 0;
         } else {
           if (live.falling) {
-            live.rope += _ropeLength / _fallTime * dt;
-            if (live.rope >= _ropeLength) {
+            // A drop that speeds up, as a fall does.
+            final f = math.min(1, (live.swingClock + dt) / _fallTime);
+            live.rope = _ropeLength * f * f;
+            if (f >= 1) {
               live
                 ..rope = _ropeLength
                 ..falling = false;
@@ -559,8 +561,9 @@ class _SummitMountainState extends State<SummitMountain>
       look: c.look,
       size: size,
       animate: !_reduced,
-      climbing: live.climbing && !hanging,
-      hanging: hanging,
+      climbing: live.climbing && !hanging && !live.falling,
+      slipping: live.falling,
+      hanging: hanging && !live.falling,
       victory: c.cheering && !hanging && !live.climbing,
       expression: c.expression,
     );

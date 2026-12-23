@@ -162,6 +162,7 @@ class BossFightActor extends StatefulWidget {
     this.animate = true,
     this.look = OwlLook.starter,
     this.climbing = false,
+    this.slipping = false,
     this.hanging = false,
     this.expression = OwlExpression.none,
   });
@@ -181,6 +182,10 @@ class BossFightActor extends StatefulWidget {
   /// The hero climbs hand over hand (Summit Climb, D-49); the others
   /// ignore it, like [hanging] and [expression].
   final bool climbing;
+
+  /// The hero loses its footing: feet fly up, body tips back, wings thrown
+  /// up. Held while it drops to the rope's end, then [hanging] takes over.
+  final bool slipping;
 
   /// The hero hangs from the rope after a slip, wings up, feet kicking.
   final bool hanging;
@@ -295,6 +300,7 @@ class BossFightActorState extends State<BossFightActor> {
     if (widget.character == BossFightCharacter.hero) {
       set('victory', widget.victory);
       set('climbing', widget.climbing);
+      set('slipping', widget.slipping);
       set('hanging', widget.hanging);
       final face = _model.number('expression');
       final value = widget.expression.index.toDouble();

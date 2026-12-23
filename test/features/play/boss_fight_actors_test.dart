@@ -157,6 +157,7 @@ void main() {
             'neckwear',
             // Summit Climb poses and face (D-49).
             'climbing',
+            'slipping',
             'hanging',
             'expression',
           ],
