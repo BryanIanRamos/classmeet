@@ -222,6 +222,10 @@ void main() {
     expect(find.text(SummitClimbScreen.summitTitle), findsOneWidget);
     expect(find.text('Summit'), findsWidgets);
     expect(find.text('+100 study points'), findsOneWidget);
+    expect(
+      find.text('4 legs · 14 questions · nobody left behind'),
+      findsOneWidget,
+    );
     expect(find.text('13 of 14 right'), findsOneWidget);
     expect(find.text('Missed (1)'), findsOneWidget);
     await _tapText(tester, SummitClimbScreen.backLabel);

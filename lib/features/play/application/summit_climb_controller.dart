@@ -41,6 +41,10 @@ abstract final class SummitClimbRules {
   static const stormStart = -3.0;
   static const stormPerQuestion = 0.35;
 
+  /// The storm is never further than this below the last climber (in
+  /// steps), so a quick team cannot leave it behind for good.
+  static const stormMaxLag = 3.0;
+
   /// The rope's spacing: the last climber is this many steps behind the
   /// leader.
   static const ropeSpan = 0.6;
@@ -503,7 +507,12 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
       clues: clues,
       suggestion: () => null,
       lantern: s.lantern && hides == 0,
-      storm: s.storm + SummitClimbRules.stormPerQuestion,
+      storm:
+          math.max(
+            s.storm,
+            s.step - SummitClimbRules.ropeSpan - SummitClimbRules.stormMaxLag,
+          ) +
+          SummitClimbRules.stormPerQuestion,
     );
   }
 

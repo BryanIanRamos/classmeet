@@ -201,7 +201,8 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
 
   /// "4 legs · 22 questions", and who was left behind.
   static String resultLineOf(SummitClimbState s) =>
-      '${countNoun(s.leg, 'leg')} · ${countNoun(s.asked, 'question')}'
+      '${countNoun(s.won ? SummitClimbRules.legs : s.leg, 'leg')} · '
+      '${countNoun(s.asked, 'question')}'
       '${s.won ? ' · nobody left behind' : ''}';
 
   static String pointsOf(SummitClimbState s) =>

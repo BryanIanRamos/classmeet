@@ -301,6 +301,32 @@ void main() {
     expect(_climb(c).hidden, isEmpty);
   });
 
+  test('a quick team cannot leave the storm far behind', () async {
+    final c = await _start();
+    var guard = 0;
+    while (_climb(c).step < 8 && guard++ < 30) {
+      if (_climb(c).phase == SummitPhase.camp) {
+        _ctl(c)
+          ..vote(SummitGear.rope)
+          ..leaveCamp();
+      } else {
+        await _play(c, right: true);
+      }
+    }
+    final s = _climb(c);
+    expect(
+      s.storm,
+      closeTo(
+        s.step -
+            SummitClimbRules.ropeSpan -
+            SummitClimbRules.stormMaxLag +
+            SummitClimbRules.stormPerQuestion,
+        1e-9,
+      ),
+    );
+    expect(s.stormQuestions, 8);
+  });
+
   test('the storm catches a team that keeps slipping', () async {
     final c = await _start();
     var guard = 0;
