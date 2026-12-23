@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import 'presentation/screens/add_friend_screen.dart';
 import 'presentation/screens/creator_stats_screen.dart';
@@ -60,14 +59,6 @@ final friendsBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               CreatorStatsScreen(quizId: state.pathParameters['quizId']!),
-          routes: [
-            comingSoonRoute(
-              'edit',
-              title: CreatorStatsScreen.editLabel,
-              gapId: 'GAP-57',
-              parentNavigatorKey: rootNavigatorKey,
-            ),
-          ],
         ),
         GoRoute(
           path: 'group/:groupId',

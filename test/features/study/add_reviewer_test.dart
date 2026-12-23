@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
@@ -17,12 +16,12 @@ import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/data/device/note_picker.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/study_class.dart';
+import 'package:classmeet/features/friends/presentation/widgets/text_entry_sheet.dart';
 import 'package:classmeet/features/study/application/add_reviewer_controller.dart';
 import 'package:classmeet/features/study/presentation/screens/add_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_footer.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_interrupted.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_more_ways.dart';
-import 'package:classmeet/features/study/presentation/widgets/add_reviewer_paste_sheet.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_recap_card.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_save_picker.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_save_to.dart';
@@ -34,6 +33,12 @@ import '../../helpers/app_fonts.dart';
 import 'add_reviewer_test_helpers.dart';
 
 const _megabyte = 1024 * 1024;
+
+/// Adds a finished file: a quick upload, let through.
+Future<void> _finished(AddReviewerController controller) async {
+  controller.startUpload('notes.pdf', 100);
+  await pumpEventQueue();
+}
 
 void main() {
   // Real type, so wraps and heights are the shipped ones.
@@ -557,42 +562,6 @@ void main() {
       expect(h.state.source, AddReviewerSource.uploadFile);
       await h.controller.takePhoto();
       expect(h.state.source, AddReviewerSource.takePhoto);
-      h.controller.addText('Some notes');
-      expect(h.state.source, AddReviewerSource.pasteText);
-    });
-
-    test(
-      'pasted text is a finished file at once, sized by its bytes',
-      () async {
-        final materials = StubMaterials(manualUploads: true);
-        final h = await ControllerHarness.open(materials: materials);
-        h.controller.addText('  Input, process, output.  ');
-        final entry = h.state.uploads.single;
-        expect(entry.fileName, 'Pasted text.txt');
-        expect(entry.isDone, isTrue);
-        expect(
-          entry.item.totalBytes,
-          utf8.encode('Input, process, output.').length,
-        );
-        expect(entry.item.sentBytes, entry.item.totalBytes);
-        expect(materials.handles, isEmpty, reason: 'no upload');
-        expect(h.state.hasFinishedUpload, isTrue);
-
-        h.controller.addText('Ünïcode ✓');
-        expect(h.state.uploads.last.fileName, 'Pasted text 2.txt');
-        expect(
-          h.state.uploads.last.item.totalBytes,
-          utf8.encode('Ünïcode ✓').length,
-        );
-      },
-    );
-
-    test('blank text adds nothing', () async {
-      final h = await ControllerHarness.open();
-      h.controller.addText('');
-      h.controller.addText('  \n\t ');
-      expect(h.state.uploads, isEmpty);
-      expect(h.state.source, isNull);
     });
   });
 
@@ -678,7 +647,7 @@ void main() {
 
     test('needs a class: none, or still loading, does not', () async {
       final none = await ControllerHarness.open(config: emptyConfig);
-      none.controller.addText('notes');
+      await _finished(none.controller);
       expect(none.state.hasFinishedUpload, isTrue);
       expect(none.state.canContinue, isFalse);
       expect(await none.controller.create(), isNull);
@@ -687,7 +656,7 @@ void main() {
         classes: StubClasses(gate: Completer<void>()),
         settle: false,
       );
-      loading.controller.addText('notes');
+      await _finished(loading.controller);
       expect(loading.state.canContinue, isFalse);
       expect(await loading.controller.create(), isNull);
     });
@@ -702,7 +671,6 @@ void main() {
           ..startUpload('IMG_2042.jpg', 2 * _megabyte)
           ..startUpload('bad.pdf', 100)
           ..selectClass('csc126');
-        h.controller.addText('Pasted notes');
         materials.handles[0].finish();
         materials.handles[1].finish();
         materials.handles[2].fail();
@@ -719,7 +687,6 @@ void main() {
         expect(call.uploads.map((u) => u.fileName), [
           'Lecture_notes.pdf',
           'IMG_2042.jpg',
-          'Pasted text.txt',
         ]);
         expect(call.uploads.every((u) => u.isDone), isTrue);
 
@@ -732,7 +699,7 @@ void main() {
     test('defaults to the first class', () async {
       final materials = StubMaterials();
       final h = await ControllerHarness.open(materials: materials);
-      h.controller.addText('notes');
+      await _finished(h.controller);
       await h.controller.create();
       expect(materials.createCalls.single.classId, 'ite13');
     });
@@ -742,7 +709,7 @@ void main() {
       () async {
         final materials = StubMaterials();
         final h = await ControllerHarness.open(materials: materials);
-        h.controller.addText('notes');
+        await _finished(h.controller);
         expect(await h.controller.create(), isNotNull);
         expect(h.state.canContinue, isFalse);
         expect(await h.controller.create(), isNull);
@@ -753,7 +720,7 @@ void main() {
     test('a double tap while it runs creates once', () async {
       final materials = StubMaterials()..createGate = Completer<void>();
       final h = await ControllerHarness.open(materials: materials);
-      h.controller.addText('notes');
+      await _finished(h.controller);
 
       final first = h.controller.create();
       final second = h.controller.create();
@@ -771,7 +738,7 @@ void main() {
     test('a failure says so, and Continue tries again', () async {
       final materials = StubMaterials(failCreates: 1);
       final h = await ControllerHarness.open(materials: materials);
-      h.controller.addText('notes');
+      await _finished(h.controller);
 
       expect(await h.controller.create(), isNull);
       expect(h.state.createFailed, isTrue);
@@ -787,14 +754,14 @@ void main() {
 
     test('the error scenario fails it', () async {
       final h = await ControllerHarness.open(config: errorConfig);
-      h.controller.addText('notes');
+      await _finished(h.controller);
       // No classes either: nothing to save to.
       expect(await h.controller.create(), isNull);
       expect(h.state.createFailed, isFalse, reason: 'it never started');
 
       final materials = StubMaterials(failCreates: 9);
       final g = await ControllerHarness.open(materials: materials);
-      g.controller.addText('notes');
+      await _finished(g.controller);
       expect(await g.controller.create(), isNull);
       expect(g.state.createFailed, isTrue);
     });
@@ -804,7 +771,7 @@ void main() {
       () async {
         final materials = StubMaterials()..createGate = Completer<void>();
         final h = await ControllerHarness.open(materials: materials);
-        h.controller.addText('notes');
+        await _finished(h.controller);
         final create = h.controller.create();
 
         h.leave();
@@ -1149,17 +1116,57 @@ void main() {
       expect(find.byType(AddReviewerUploadRow), findsOneWidget);
     });
 
-    testWidgets('More ways to import opens its coming-soon page (GAP-13)', (
+    testWidgets('More ways to import opens and closes Import from a link', (
+      tester,
+    ) async {
+      final h = await ScreenHarness.open(tester);
+      expect(find.byKey(AddReviewerScreen.linkKey), findsNothing);
+      await tester.tap(find.text('More ways to import'));
+      await tester.pumpAndSettle();
+      expect(h.location, Routes.addReviewer);
+      expect(find.byKey(AddReviewerScreen.linkKey), findsOneWidget);
+      expect(
+        find.textContaining(AddReviewerScreen.linkCaption),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('More ways to import'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AddReviewerScreen.linkKey), findsNothing);
+    });
+
+    testWidgets('a link comes in under Uploads; a non-link is refused', (
       tester,
     ) async {
       final h = await ScreenHarness.open(tester);
       await tester.tap(find.text('More ways to import'));
       await tester.pumpAndSettle();
-      expect(h.location, Routes.addReviewerMore);
-      h.router.pop();
+      await tester.tap(find.byKey(AddReviewerScreen.linkKey));
       await tester.pumpAndSettle();
-      expect(h.location, Routes.addReviewer);
+      expect(find.byType(TextEntrySheet<String>), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(TextEntrySheet<String>),
+          matching: find.byType(EditableText),
+        ),
+        'week 3 notes',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(TextEntrySheet.actionKey));
+      await tester.pumpAndSettle();
+      expect(find.text(AddReviewerScreen.linkInvalid), findsOneWidget);
       expect(h.state.uploads, isEmpty);
+
+      await tester.tap(find.text(AddReviewerScreen.linkSampleLabel));
+      await tester.pump();
+      await tester.tap(find.byKey(TextEntrySheet.actionKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextEntrySheet<String>), findsNothing);
+      expect(
+        h.state.uploads.single.item.fileName,
+        'docs.google.com · ite13-week-3-notes',
+      );
+      await h.flush();
     });
   });
 
@@ -1312,96 +1319,11 @@ void main() {
   });
 
   group('AddReviewerScreen: Paste text', () {
-    Finder addButton() => find.descendant(
-      of: find.byType(AddReviewerPasteSheet),
-      matching: find.byWidgetPredicate(
-        (w) => w is AppButton && w.label == 'Add',
-      ),
-    );
-
-    testWidgets('opens a sheet; Add waits for text, then adds a finished file', (
-      tester,
-    ) async {
+    testWidgets('opens the reviewer editor (D-41)', (tester) async {
       final h = await ScreenHarness.open(tester);
       await _tap(tester, find.text('Paste text'));
-      expect(find.byType(AddReviewerPasteSheet), findsOneWidget);
-      expect(
-        find.text('Paste text'),
-        findsNWidgets(2),
-        reason: 'tile and title',
-      );
-      expect(find.text(AddReviewerPasteSheet.placeholder), findsOneWidget);
-      expect(tester.widget<AppButton>(addButton()).onPressed, isNull);
-
-      await tester.enterText(find.byType(TextField), '   ');
-      await tester.pump();
-      expect(
-        tester.widget<AppButton>(addButton()).onPressed,
-        isNull,
-        reason: 'blank',
-      );
-
-      const text =
-          '  A computer follows the input-process-output cycle.\nIt stores data. ';
-      await tester.enterText(find.byType(TextField), text);
-      await tester.pump();
-      expect(tester.widget<AppButton>(addButton()).onPressed, isNotNull);
-      await tester.tap(addButton());
-      await tester.pumpAndSettle();
-
-      expect(find.byType(AddReviewerPasteSheet), findsNothing);
-      expect(find.text('Pasted text.txt'), findsOneWidget);
-      final bytes = utf8.encode(text.trim()).length;
-      expect(find.text('${bytes}B / ${bytes}B'), findsOneWidget);
-      expect(find.text('1 file'), findsOneWidget);
-      expect(h.state.source, AddReviewerSource.pasteText);
-      expect(_continue(tester).onPressed, isNotNull);
-      expect(h.location, Routes.addReviewer, reason: 'still on the page');
-    });
-
-    testWidgets('closing the sheet adds nothing', (tester) async {
-      final h = await ScreenHarness.open(tester);
-      await _tap(tester, find.text('Paste text'));
-      await tester.enterText(find.byType(TextField), 'Some notes');
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('sheet-close')));
-      await tester.pumpAndSettle();
-      expect(find.byType(AddReviewerPasteSheet), findsNothing);
-      expect(h.state.uploads, isEmpty);
-      expect(h.state.source, isNull);
-      expect(h.location, Routes.addReviewer, reason: 'the page stays');
-    });
-
-    testWidgets('the sheet rides above the keyboard', (tester) async {
-      await ScreenHarness.open(tester, keyboard: 300);
-      await _tap(tester, find.text('Paste text'));
-      expect(find.byType(AddReviewerPasteSheet), findsOneWidget);
-      final add = tester.getRect(addButton());
-      final field = tester.getRect(find.byType(TextField));
-      expect(
-        add.bottom,
-        lessThanOrEqualTo(926 - 300),
-        reason: 'Add above the keys',
-      );
-      expect(field.bottom, lessThanOrEqualTo(add.top));
-      expect(field.top, greaterThan(0));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('fits a small screen with the keyboard up', (tester) async {
-      await ScreenHarness.open(
-        tester,
-        size: const Size(360, 640),
-        keyboard: 280,
-      );
-      await _tap(tester, find.text('Paste text'));
-      await tester.enterText(
-        find.byType(TextField),
-        List.filled(40, 'line of notes').join('\n'),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.getRect(addButton()).bottom, lessThanOrEqualTo(640 - 280));
-      expect(tester.takeException(), isNull);
+      expect(h.location, Routes.writeReviewer);
+      expect(find.text('write'), findsOneWidget);
     });
   });
 
@@ -1801,10 +1723,11 @@ void main() {
               'Introduction_to_Computing_Week_12_Final_Revision_Notes_v3.pdf',
               _megabyte,
             )
-            ..addText('Notes');
+            ..startUpload('Notes.pdf', 100);
           materials.handles[0].finish();
           materials.handles[1].progress(0.4);
           materials.handles[2].fail();
+          materials.handles[3].finish();
           await h.flush();
           expect(find.byType(AddReviewerInterrupted), findsOneWidget);
           expect(tester.takeException(), isNull, reason: 'the import failure');

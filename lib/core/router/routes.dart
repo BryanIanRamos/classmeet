@@ -105,8 +105,12 @@ abstract final class Routes {
   static const studyClasses = '/study?tab=classes';
   static const addReviewer = '/study/add';
 
-  /// "More ways to import" in Add reviewer (GAP-13, ComingSoon).
-  static const addReviewerMore = '/study/add/more';
+  /// Write a reviewer (D-41), and edit the student's written reviewer from
+  /// its reader.
+  static const writeReviewer = '/study/write';
+  static String editReviewer(String materialId) =>
+      '/study/reader/$materialId/edit';
+
   static const downloads = '/study/downloads';
   static String course(String courseId) => '/study/course/$courseId';
 
@@ -151,7 +155,8 @@ abstract final class Routes {
     queryParameters: text == null || text.isEmpty ? null : {'text': text},
   ).toString();
 
-  /// "Save to notes" in the explain sheet (GAP-30, ComingSoon).
+  /// A reviewer's notes, kept with "Save to notes" in the explain sheet
+  /// (GAP-30).
   static String readerNotes(String materialId) =>
       '/study/reader/$materialId/notes';
 
@@ -181,8 +186,18 @@ abstract final class Routes {
   static String talonsShort(String setupRoute) => '$setupRoute/short';
 
   /// The manual quiz editor (CP1), its preview (CP2) and the saved quiz
-  /// (CP3).
+  /// (CP3); a question's page (D-41). [manualQuizEdit] edits the student's
+  /// manual quiz; the `…Of` routes take its id, or null for a new quiz.
   static const manualQuiz = '/create/manual';
+  static String manualQuizEdit(String quizId) => '/create/manual/edit/$quizId';
+  static String manualQuizOf(String? quizId) =>
+      quizId == null ? manualQuiz : manualQuizEdit(quizId);
+  static String manualQuizPreviewOf(String? quizId) =>
+      '${manualQuizOf(quizId)}/preview';
+
+  /// The page of question [number] (1-based) of the builder.
+  static String manualQuestion(int number, {String? quizId}) =>
+      '${manualQuizOf(quizId)}/question/$number';
 
   /// "Create flashcards" (CP4) and the new deck's ready page (CP5).
   static const createFlashcards = '/create/flashcards';
@@ -211,7 +226,6 @@ abstract final class Routes {
   /// ([question]).
   static String mistakeQuestion(String questionId) =>
       '/play/mistakes/question/$questionId';
-  static const quizBattle = '/play/battle';
 
   /// A quiz battle lobby (CF13), from CF8 "Challenge" and a group's battles.
   static String battleLobby(String lobbyId) => '/play/battle/$lobbyId';
@@ -248,7 +262,12 @@ abstract final class Routes {
   /// [semesterRush] with `room` in the query.
   static String rushRoom(String code) => '/play/rush-room/$code';
 
-  static const leaderboard = '/play/leaderboard';
+  /// The full leaderboard of a quiz (GAP-19), opening on the chip [scope]
+  /// (a `LeaderboardScope` name) the results had chosen.
+  static String leaderboard(String quizId, {String? scope}) => Uri(
+    path: '/play/leaderboard/$quizId',
+    queryParameters: scope == null ? null : {'scope': scope},
+  ).toString();
 
   /// The quiz setup (123), opening in [mode] (a [GameMode] name) and, for
   /// a Standard game, in [format] (a [QuizFormat] name, D-37).
@@ -304,10 +323,6 @@ abstract final class Routes {
   /// insights action on its setup page.
   static String quizInsights(String quizId) => '/friends/insights/$quizId';
 
-  /// Editing a quiz's questions (CF16 "Edit quiz"): not designed yet
-  /// (GAP-57, ComingSoon).
-  static String editQuiz(String quizId) => '/friends/insights/$quizId/edit';
-
   /// A study group's room (CF12), from CF11 "Your groups".
   static String groupRoom(String groupId) => '/friends/group/$groupId';
 
@@ -316,9 +331,13 @@ abstract final class Routes {
       '/friends/group/$groupId/thread/$threadId';
   static const profile = '/profile';
 
-  /// PP1 "Edit profile" (GAP-72) and the badges' "View all" (GAP-73).
+  /// PP1 "Edit profile" and Settings → Account (GAP-72), and the badges'
+  /// "View all" (GAP-73).
   static const editProfile = '/profile/edit';
   static const badges = '/profile/badges';
+
+  /// "My owl" (D-44): the student dresses their owl mascot.
+  static const mascot = '/profile/owl';
 
   /// The wallet (PP2), from Profile's "Wallet and credits", and Premium
   /// (PP3), from the wallet's "Go Premium".

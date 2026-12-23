@@ -20,7 +20,7 @@ import '../../application/profile_providers.dart';
 /// The rows of the settings page (PP4), in order. [slug] names the page a
 /// row opens under `/profile/settings/`; downloads and log out have none.
 enum SettingsLink {
-  account('Account', AppIcons.circleUser, 'account'),
+  account('Account', AppIcons.circleUser, null),
   language('Language', AppIcons.languages, 'language'),
   notifications('Notifications', AppIcons.bell, 'notifications'),
   downloads('Downloads and storage', AppIcons.fileDown, null),
@@ -34,15 +34,6 @@ enum SettingsLink {
   final String title;
   final IconData icon;
   final String? slug;
-
-  /// The title of the placeholder page for [slug] (GAP-74), "Settings" for a
-  /// slug no row has.
-  static String titleOf(String slug) {
-    for (final link in values) {
-      if (link.slug == slug) return link.title;
-    }
-    return SettingsScreen.title;
-  }
 }
 
 /// Settings (v2 PP4, `/profile/settings`), from the gear on Profile.
@@ -52,7 +43,8 @@ enum SettingsLink {
 /// ("Reminders at 7 PM", from the study routine), Downloads and storage
 /// ("120 MB used · Wi-Fi only", opens Downloads), Accessibility, Privacy and
 /// data, Help and feedback, and Log out ("Signed in as …"), which signs the
-/// student out at once. The other rows open placeholder pages (GAP-74).
+/// student out at once. Account opens Edit profile; the other rows open
+/// their Settings pages (GAP-74).
 ///
 /// Loading shows an [AppLoader]; a failed load shows an [ErrorState] whose
 /// retry loads again. Back pops, or goes to Profile on a deep link.
@@ -63,8 +55,10 @@ class SettingsScreen extends ConsumerWidget {
 
   /// Fixed subtitles (PP4).
   static const accountLine = 'Name, school, program, year level';
-  static const accessibilityLine =
-      'Text size, dark mode, dyslexia-friendly font';
+
+  /// PP4 names dark mode and a dyslexia-friendly font too; the app has
+  /// neither yet (INC-128).
+  static const accessibilityLine = 'Text size, motion and bold text';
   static const privacyLine = 'Download or delete my data (RA 10173)';
   static const helpLine = 'Report a wrong answer';
 
@@ -73,13 +67,18 @@ class SettingsScreen extends ConsumerWidget {
       'Explanations in ${(language ?? LearningLanguage.english).label}';
 
   /// "Reminders at 7 PM" for the evening routine, "Reminders off" when the
-  /// student chose no reminder time.
+  /// student chose no reminder time or turned the reminders off.
   static String remindersLineOf(OnboardingPrefs prefs) {
     final time = prefs.reminderTime;
-    if (time == null) return 'Reminders off';
+    if (time == null || !prefs.studyReminders) return 'Reminders off';
+    return 'Reminders at ${hourOf(time)}';
+  }
+
+  /// "7 PM": when the reminders of [time] go off.
+  static String hourOf(ReminderTime time) {
     final hour = ReminderPlan.of(StudyFrequency.everyDay, time).hour;
     final shown = hour % 12 == 0 ? 12 : hour % 12;
-    return 'Reminders at $shown ${hour < 12 ? 'AM' : 'PM'}';
+    return '$shown ${hour < 12 ? 'AM' : 'PM'}';
   }
 
   /// "120 MB used · Wi-Fi only" (or "· Any network").
@@ -108,6 +107,8 @@ class SettingsScreen extends ConsumerWidget {
 
   void _open(BuildContext context, WidgetRef ref, SettingsLink link) {
     switch (link) {
+      case SettingsLink.account:
+        context.push(Routes.editProfile);
       case SettingsLink.downloads:
         context.push(Routes.downloads);
       case SettingsLink.logOut:

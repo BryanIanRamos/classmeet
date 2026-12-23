@@ -8,12 +8,14 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
+import '../../application/missed_answer.dart';
 import '../../application/semester_rush_controller.dart';
 import 'question_typed_answer.dart';
 import 'round_prompt.dart';
 import 'rush_board.dart';
 import 'rush_copy.dart';
 import 'rush_panels.dart';
+import 'your_answer.dart';
 
 /// A Semester Rush question (D-34): what it is for and what a right answer
 /// does, the timer, the question, and the choices or the answer box. Once
@@ -194,6 +196,10 @@ class _Outcome extends StatelessWidget {
           ? RushCopy.timeUp
           : RushCopy.wrong,
       message: [
+        if (!right && !state.timedOut)
+          YourAnswer.lineOf(
+            givenOf(round, picked: state.picked, typed: state.typed),
+          ),
         RushCopy.answerIs(round.correctText),
         if (explanation != null && explanation.isNotEmpty) explanation,
       ].join('\n'),

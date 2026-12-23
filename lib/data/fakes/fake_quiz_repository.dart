@@ -15,12 +15,15 @@ class FakeQuizRepository implements QuizRepository {
     sampleQuizId: sampleIntroComputingQuestions,
     numberSystemsQuizId: sampleNumberSystemsQuestions,
     normalizationQuizId: sampleNormalizationQuestions,
+    networkingBasicsQuizId: sampleNetworkingBasicsQuestions,
   };
 
   /// Quizzes served by id but never listed: practice sets (mistake practice,
-  /// reader quizzes) and class quizzes (the assigned quiz demo).
+  /// reader quizzes), class quizzes (the assigned quiz demo) and friends'
+  /// shared quizzes (D-43).
   final Map<String, Quiz> _practiceSets = {
     normalizationQuizId: sampleNormalizationQuiz,
+    networkingBasicsQuizId: sampleNetworkingBasicsQuiz,
   };
 
   /// Adds a new quiz at the top of "My quizzes". Fake-only.
@@ -33,6 +36,23 @@ class FakeQuizRepository implements QuizRepository {
   void removeQuiz(String quizId) {
     _quizzes.removeWhere((q) => q.id == quizId);
     _questions.remove(quizId);
+  }
+
+  /// Replaces the listed quiz with [quiz]'s id, in its place, and its
+  /// questions. Fake-only (editing a manual quiz).
+  void replaceQuiz(Quiz quiz, List<Question> questions) {
+    final index = _quizzes.indexWhere((q) => q.id == quiz.id);
+    if (index < 0) throw RepositoryException('Quiz "${quiz.id}" not found');
+    _quizzes[index] = quiz;
+    _questions[quiz.id] = List.of(questions);
+  }
+
+  /// The listed quiz [quizId], or null. Fake-only.
+  Quiz? findListed(String quizId) {
+    for (final q in _quizzes) {
+      if (q.id == quizId) return q;
+    }
+    return null;
   }
 
   /// Adds a practice set: [fetchQuiz] and [fetchQuestions] serve it, but

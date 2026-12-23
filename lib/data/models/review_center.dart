@@ -23,9 +23,17 @@ final class ReviewProgram {
     required this.progress,
     required this.format,
     this.code,
+    this.modules = const [],
   });
 
   final String id;
+
+  /// The modules' titles in order (GAP-77); empty when the center did not
+  /// list them. [moduleCount] still counts them.
+  final List<String> modules;
+
+  /// How many modules are done: [progress] of [moduleCount], rounded down.
+  int get modulesDone => (progress * moduleCount).floor().clamp(0, moduleCount);
 
   /// "FAR"; null when the subject has no short code ("Taxation").
   final String? code;
@@ -49,6 +57,7 @@ final class ReviewProgram {
     int? moduleCount,
     double? progress,
     ReviewProgramFormat? format,
+    List<String>? modules,
   }) => ReviewProgram(
     id: id ?? this.id,
     code: code ?? this.code,
@@ -57,6 +66,7 @@ final class ReviewProgram {
     moduleCount: moduleCount ?? this.moduleCount,
     progress: progress ?? this.progress,
     format: format ?? this.format,
+    modules: modules ?? this.modules,
   );
 }
 
@@ -69,9 +79,14 @@ final class ReviewMockExam {
     required this.venue,
     required this.itemCount,
     this.reminderSet = false,
+    this.coverage = const {},
   });
 
   final String id;
+
+  /// What it covers (GAP-77, "View coverage"): for each program id, how
+  /// many of its modules, from the first. A program it skips is left out.
+  final Map<String, int> coverage;
 
   /// "Mock board exam 2".
   final String title;
@@ -91,6 +106,7 @@ final class ReviewMockExam {
     String? venue,
     int? itemCount,
     bool? reminderSet,
+    Map<String, int>? coverage,
   }) => ReviewMockExam(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -98,7 +114,64 @@ final class ReviewMockExam {
     venue: venue ?? this.venue,
     itemCount: itemCount ?? this.itemCount,
     reminderSet: reminderSet ?? this.reminderSet,
+    coverage: coverage ?? this.coverage,
   );
+}
+
+/// A weekly class of a review program (GAP-77, the Schedule tab): "Sat ·
+/// 1:00–4:00 PM", in [place].
+final class ReviewSession {
+  const ReviewSession({
+    required this.programId,
+    required this.weekday,
+    required this.startHour,
+    required this.hours,
+    required this.place,
+  });
+
+  final String programId;
+
+  /// [DateTime.monday]…[DateTime.sunday].
+  final int weekday;
+
+  /// 0–23, on the hour.
+  final int startHour;
+  final int hours;
+
+  /// "Room 204, Butuan campus", "Online, in the app".
+  final String place;
+}
+
+/// A mock exam the student took (GAP-77, the Mock exams tab).
+final class ReviewMockResult {
+  const ReviewMockResult({
+    required this.title,
+    required this.takenOn,
+    required this.correct,
+    required this.itemCount,
+  });
+
+  /// "Mock board exam 1".
+  final String title;
+  final DateTime takenOn;
+  final int correct;
+  final int itemCount;
+
+  /// Share right, 0–1.
+  double get score => itemCount <= 0 ? 0 : correct / itemCount;
+}
+
+/// A review center's announcement (GAP-77, the News tab).
+final class ReviewNews {
+  const ReviewNews({
+    required this.title,
+    required this.body,
+    required this.postedOn,
+  });
+
+  final String title;
+  final String body;
+  final DateTime postedOn;
 }
 
 /// A review center (CF7): "CPA Review Butuan", "Organization · Batch 2027 ·
@@ -118,9 +191,18 @@ final class ReviewCenter {
     this.verified = false,
     this.programs = const [],
     this.nextMockExam,
+    this.sessions = const [],
+    this.mockResults = const [],
+    this.news = const [],
   });
 
   final String id;
+
+  /// The weekly classes (Schedule), the mock exams taken, newest first
+  /// (Mock exams), and the announcements, newest first (News).
+  final List<ReviewSession> sessions;
+  final List<ReviewMockResult> mockResults;
+  final List<ReviewNews> news;
 
   /// "CPA Review Butuan".
   final String name;
@@ -160,6 +242,9 @@ final class ReviewCenter {
     bool? verified,
     List<ReviewProgram>? programs,
     ReviewMockExam? nextMockExam,
+    List<ReviewSession>? sessions,
+    List<ReviewMockResult>? mockResults,
+    List<ReviewNews>? news,
   }) => ReviewCenter(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -173,5 +258,8 @@ final class ReviewCenter {
     verified: verified ?? this.verified,
     programs: programs ?? this.programs,
     nextMockExam: nextMockExam ?? this.nextMockExam,
+    sessions: sessions ?? this.sessions,
+    mockResults: mockResults ?? this.mockResults,
+    news: news ?? this.news,
   );
 }

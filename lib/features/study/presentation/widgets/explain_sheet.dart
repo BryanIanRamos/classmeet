@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/clock.dart';
 import '../../../../core/format/count_noun.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -18,6 +19,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
 import '../../../../data/models/reader.dart';
+import '../../../../data/providers.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../application/explain_controller.dart';
 
@@ -48,8 +50,9 @@ Future<void> showExplainSheet(
 /// first). A failed request (too few talons, a network error) shows a notice
 /// with "Try again". Changing the language asks again in that language.
 /// "Give an example" closes the sheet and opens the reviewer's worked example
-/// (CS11, INC-77). "Save to notes" has nowhere to save yet (GAP-30): it
-/// closes the sheet and opens a coming-soon page.
+/// (CS11, INC-77). "Save to notes" keeps the answer with its sentence in
+/// the reviewer's notes and opens them in place of the sheet (GAP-30); a
+/// failed save shows an alert over the button.
 ///
 /// Sizes (spec 91): the AppSheet frame (grabber, 28 side inset for the
 /// content, 24 for the buttons); the title row (sparkles 16, 10, B2), the
@@ -71,6 +74,9 @@ class ExplainSheet extends ConsumerStatefulWidget {
   final ExplainAction action;
 
   static const title = 'Explain simply';
+  static const saveLabel = 'Save to notes';
+  static const saveKey = Key('explain-save');
+  static const saveFailed = "The note wasn't saved. Try again.";
 
   /// The talon cost the caption shows before the first answer: the price
   /// of one answer (`Explanation.talonCost` once one came back).
@@ -120,10 +126,42 @@ class _ExplainSheetState extends ConsumerState<ExplainSheet> {
     unawaited(router.push(Routes.readerExample(widget.materialId)));
   }
 
-  void _saveToNotes() {
+  bool _saving = false;
+  bool _saveFailed = false;
+
+  /// Keeps the answer in the reviewer's notes, then opens them in place of
+  /// the sheet; a failed save says so in the sheet.
+  Future<void> _saveToNotes(Explanation answer) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _saveFailed = false;
+    });
     final router = GoRouter.of(context);
+    try {
+      await ref
+          .read(readerRepositoryProvider)
+          .saveNote(
+            SavedNote(
+              materialId: widget.materialId,
+              sentence: widget.text,
+              text: answer.text,
+              language: answer.language,
+              savedAt: ref.read(clockProvider)(),
+            ),
+          );
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _saveFailed = true;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
     Navigator.pop(context);
-    router.push(Routes.readerNotes(widget.materialId));
+    unawaited(router.push(Routes.readerNotes(widget.materialId)));
   }
 
   @override
@@ -161,10 +199,24 @@ class _ExplainSheetState extends ConsumerState<ExplainSheet> {
             ],
           ),
           const SizedBox(height: ExplainSheet.gap),
+          if (_saveFailed) ...[
+            AppAlert(
+              title: ExplainSheet.saveFailed,
+              tone: AppAlertTone.error,
+              onClose: () => setState(() => _saveFailed = false),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           AppButton(
-            label: 'Save to notes',
+            key: ExplainSheet.saveKey,
+            label: ExplainSheet.saveLabel,
             expand: true,
-            onPressed: state.answer == null ? null : _saveToNotes,
+            onPressed: switch (state.answer) {
+              final answer? when !busy && !_saving => () => _saveToNotes(
+                answer,
+              ),
+              _ => null,
+            },
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(

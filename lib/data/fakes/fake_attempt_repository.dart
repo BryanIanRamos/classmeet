@@ -8,12 +8,14 @@ import '../repositories/wallet_repository.dart';
 import 'fake_config.dart';
 import 'fake_mistake_repository.dart';
 import 'fake_quiz_repository.dart';
+import 'fake_study_log.dart';
 import 'samples/quiz_samples.dart';
 import 'samples/reader_samples.dart';
 
 /// In-memory [AttemptRepository]. Wrong and revealed answers go to the
 /// [FakeMistakeRepository], practice answers to its streaks; finishing books
-/// points and XP in the wallet. Mistake practice runs on a practice set the
+/// points and XP in the wallet; first answers and finished quizzes go to
+/// the [FakeStudyLog] (D-46). Mistake practice runs on a practice set the
 /// fake adds to the [FakeQuizRepository].
 ///
 /// Seeds `attempt-0` (12/20, 60%) and `attempt-1` (16/20, 80%, +8 study
@@ -25,13 +27,19 @@ class FakeAttemptRepository implements AttemptRepository {
     required this._mistakes,
     required this._wallet,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    FakeStudyLog? log,
+  }) : _clock = clock ?? DateTime.now,
+       _log = log ?? FakeStudyLog();
 
   final FakeConfig _config;
   final FakeQuizRepository _quizzes;
   final FakeMistakeRepository _mistakes;
   final WalletRepository _wallet;
   final DateTime Function() _clock;
+
+  /// Where each first answer and each finished quiz goes, for the live
+  /// progress and leaderboard (D-46).
+  final FakeStudyLog _log;
 
   final Map<String, Attempt> _attempts = {
     'attempt-0': Attempt(
@@ -188,6 +196,19 @@ class FakeAttemptRepository implements AttemptRepository {
       );
       final before = i < 0 ? null : current.answers[i];
       final missed = !answer.isCorrect || answer.wasRevealed;
+      if (before == null) {
+        _log.addAnswer(
+          LoggedAnswer(
+            at: _clock(),
+            quizId: quiz.id,
+            quizTitle: quiz.title,
+            classCode: quiz.classCode,
+            questionId: question.id,
+            correct: !missed,
+            topic: question.topic,
+          ),
+        );
+      }
       if (current.kind == AttemptKind.mistakePractice) {
         if (before == null) {
           _mistakes.notePractice(question.id, correct: !missed);
@@ -242,6 +263,7 @@ class FakeAttemptRepository implements AttemptRepository {
       );
     });
     if (award) {
+      _log.addFinished(finished);
       await _wallet.earn(
         studyPoints: finished.studyPointsEarned,
         xp: finished.xpEarned,

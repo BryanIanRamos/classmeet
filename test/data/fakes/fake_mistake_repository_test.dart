@@ -95,4 +95,21 @@ void main() {
       throwsA(isA<RepositoryException>()),
     );
   });
+
+  test('fetchMistake gives the entry, with its question when kept', () async {
+    final r = FakeMistakeRepository(FakeConfig.instant);
+    final ram = await r.fetchMistake('intro-computing-q3');
+    expect(ram.entry.prompt, 'What does RAM stand for?');
+    expect(ram.question?.options, hasLength(4));
+    final bare = await r.fetchMistake('mistake-ite13-functions');
+    expect(bare.question, isNull);
+    await expectLater(
+      r.fetchMistake('nope'),
+      throwsA(isA<RepositoryException>()),
+    );
+    expect(
+      FakeMistakeRepository(_error).fetchMistake('intro-computing-q3'),
+      throwsA(isA<RepositoryException>()),
+    );
+  });
 }

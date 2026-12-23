@@ -11,6 +11,7 @@ import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/play/presentation/screens/assigned_quiz_start_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,8 +94,11 @@ void main() {
     );
     expect(location(tester), startsWith('/play/run/'));
 
-    // The question replaced the start page: Back returns to Home.
+    // The question replaced the start page: Back (and Leave) returns to
+    // Home.
     await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
     await tester.pumpAndSettle();
     expect(location(tester), Routes.home);
   });
@@ -135,6 +139,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sample question 1 of 2'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
     await tester.pumpAndSettle();
     expect(location(tester), Routes.play);
   });

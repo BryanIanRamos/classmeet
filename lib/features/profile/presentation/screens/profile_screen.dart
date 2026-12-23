@@ -22,17 +22,22 @@ import '../../../../data/models/profile.dart';
 import '../../../friends/application/people_providers.dart';
 import '../../../friends/presentation/widgets/follow_counts_line.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../application/mascot_providers.dart';
 import '../../application/profile_providers.dart';
+import '../widgets/mascot_card.dart';
+import '../widgets/profile_badge_icon.dart';
+import '../widgets/profile_photo.dart';
 
 /// Profile (v2 PP1, `/profile`), from the avatar on the tab roots.
 ///
 /// The picture, the username (D-19) over "@bryan · BSIT 2A · CSU" and
 /// "5 followers · 3 following" (D-35: each opens the student's list; left
 /// out until the counts load), tiles for friends, reviewers and the best
-/// streak, "Edit profile" (a placeholder,
-/// GAP-72) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
+/// streak, the owl mascot's card (D-44: "Customize" opens My owl),
+/// "Edit profile" (opens Edit profile) and "Share profile" (copies "Add me on ClassMeet: @bryan"), the
 /// card on who the student's reviewers helped, the badges with "View all"
-/// (GAP-73), then rows to the student's quizzes and to the wallet. The gear
+/// (opens Badges), then rows to the student's public profile (D-43), their quizzes
+/// and the wallet. The gear
 /// in the top bar opens Settings (PP4).
 ///
 /// Badges reward growth and helping: an unearned one is drawn grey. Loading
@@ -61,15 +66,12 @@ class ProfileScreen extends ConsumerStatefulWidget {
   static const reviewersRowTitle = 'My reviewers and quizzes';
   static const walletRowTitle = 'Wallet and credits';
 
-  /// The picture's diameter (PP1: 84).
-  static const avatarSize = 84.0;
+  /// The owl mascot's card (D-44).
+  static const owlTitle = 'Your owl';
 
-  /// The glyph shown when the student has no picture.
-  static const avatarIconSize = 32.0;
-
-  /// A badge's circle and glyph.
-  static const badgeSize = 48.0;
-  static const badgeIconSize = 24.0;
+  /// The row to the student's profile as others see it (D-43).
+  static const publicRowTitle = 'See your public profile';
+  static const publicRowLine = 'What classmates see, with likes and comments';
 
   /// Space between the page's parts (PP1: 14).
   static const gap = AppSpacing.md;
@@ -109,12 +111,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
       '${countNoun(points, 'point')} · ${countNoun(talons, 'Talon')}';
 
   /// The glyph of a badge.
-  static IconData iconOf(BadgeKind kind) => switch (kind) {
-    BadgeKind.comeback => AppIcons.trophy,
-    BadgeKind.helper => AppIcons.heart,
-    BadgeKind.examReady => AppIcons.graduationCap,
-    BadgeKind.mistakeFixer => AppIcons.circleCheck,
-  };
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -188,7 +184,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final blocks = <Widget>[
       Column(
         children: [
-          _Avatar(asset: user.avatarAsset),
+          ProfilePhoto(path: user.avatarAsset),
           const SizedBox(height: AppSpacing.xxs),
           Semantics(
             header: true,
@@ -214,6 +210,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ],
       ),
+      if (ref.watch(myMascotProvider).value case final mascot?)
+        MascotCard(
+          mascot: mascot,
+          title: ProfileScreen.owlTitle,
+          onCustomize: () => context.push(Routes.mascot),
+        ),
       Row(
         children: [
           Expanded(
@@ -320,6 +322,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       Column(
         children: [
           PlanRow(
+            icon: AppIcons.eye,
+            title: ProfileScreen.publicRowTitle,
+            subtitle: ProfileScreen.publicRowLine,
+            onTap: () => context.push(Routes.person(user.id)),
+          ),
+          PlanRow(
             icon: AppIcons.bookOpen,
             title: ProfileScreen.reviewersRowTitle,
             subtitle: ProfileScreen.reviewersLineOf(summary),
@@ -345,43 +353,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       itemCount: blocks.length,
       separatorBuilder: (_, _) => const SizedBox(height: ProfileScreen.gap),
       itemBuilder: (_, i) => blocks[i],
-    );
-  }
-}
-
-/// The 84 Grey-50 circle with the student's picture, or a person glyph.
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.asset});
-
-  final String? asset;
-
-  @override
-  Widget build(BuildContext context) {
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    return ExcludeSemantics(
-      child: Container(
-        width: ProfileScreen.avatarSize,
-        height: ProfileScreen.avatarSize,
-        alignment: Alignment.center,
-        clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          color: AppColors.grey50,
-          shape: BoxShape.circle,
-        ),
-        child: asset == null
-            ? const Icon(
-                AppIcons.user,
-                size: ProfileScreen.avatarIconSize,
-                color: AppColors.sage500,
-              )
-            : Image.asset(
-                asset!,
-                width: ProfileScreen.avatarSize,
-                height: ProfileScreen.avatarSize,
-                fit: BoxFit.cover,
-                cacheWidth: (ProfileScreen.avatarSize * dpr).round(),
-              ),
-      ),
     );
   }
 }
@@ -485,20 +456,7 @@ class _Badge extends StatelessWidget {
       excludeSemantics: true,
       child: Column(
         children: [
-          Container(
-            width: ProfileScreen.badgeSize,
-            height: ProfileScreen.badgeSize,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: earned ? AppColors.talon50 : AppColors.grey50,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              ProfileScreen.iconOf(badge.kind),
-              size: ProfileScreen.badgeIconSize,
-              color: earned ? AppColors.plume500 : AppColors.grey400,
-            ),
-          ),
+          ProfileBadgeIcon(badge: badge),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             badge.title,

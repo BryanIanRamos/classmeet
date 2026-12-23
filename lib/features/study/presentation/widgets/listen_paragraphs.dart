@@ -1,3 +1,4 @@
+import '../../../../data/models/note_lists.dart';
 import '../../../../data/models/reader.dart';
 
 /// A paragraph of the transcript: the sentences from [start] up to, but not
@@ -20,7 +21,7 @@ List<ListenParagraphRange> groupListenSentences(
   final groups = <ListenParagraphRange>[];
   var next = 0;
   for (final paragraph in paragraphs) {
-    final target = _squeeze(paragraph);
+    final target = _squeeze(NoteLists.spoken(paragraph));
     if (target.isEmpty) continue;
     final start = next;
     var joined = '';

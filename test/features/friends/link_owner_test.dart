@@ -47,7 +47,13 @@ void main() {
       );
       expect(find.text('18 pages'), findsOneWidget);
       expect(find.byType(OwnerCard), findsOneWidget);
-      expect(find.text('Ara Matias'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(OwnerCard),
+          matching: find.text('Ara Matias'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('@ara.m · BSCS 3A · CSU'), findsOneWidget);
       // The student follows Ara Matias already.
       expect(_labelOf(tester, araMatiasId), FollowButton.followingLabel);

@@ -8,6 +8,7 @@ import '../repositories/wallet_repository.dart';
 import 'fake_config.dart';
 import 'fake_flashcard_repository.dart';
 import 'fake_material_repository.dart';
+import 'fake_me.dart';
 import 'fake_quiz_repository.dart';
 import 'samples/create_samples.dart';
 import 'samples/flashcard_samples.dart';
@@ -25,11 +26,17 @@ class FakeCreateRepository implements CreateRepository {
     FakeMaterialRepository? materials,
     FakeFlashcardRepository? flashcards,
     DateTime Function()? clock,
+    MeOf? me,
   }) : _clock = clock ?? DateTime.now,
-       _materials = materials ?? FakeMaterialRepository(_config, clock: clock),
+       _meOf = me ?? sampleMe,
+       _materials =
+           materials ?? FakeMaterialRepository(_config, clock: clock, me: me),
        _flashcards = flashcards ?? FakeFlashcardRepository(_config);
 
   final FakeConfig _config;
+
+  /// The signed-in student, read on each call (D-46).
+  final MeOf _meOf;
   final FakeQuizRepository _quizzes;
   final WalletRepository _wallet;
   final FakeMaterialRepository _materials;
@@ -116,31 +123,46 @@ class FakeCreateRepository implements CreateRepository {
   Future<void> discardQuiz(String quizId) =>
       _config.answer('discardQuiz', () => _quizzes.removeQuiz(quizId));
 
-  /// The quiz joins the [FakeQuizRepository] with its one question, as
-  /// "Manual quiz · 1 question" (no class).
+  /// The quiz joins the [FakeQuizRepository] with its questions, as
+  /// "Manual quiz · N questions" (no class).
   @override
   Future<Quiz> saveManualQuiz(ManualQuizDraft draft) =>
       _config.answer('saveManualQuiz', () {
-        final quizId = 'manual-${_nextManual++}';
-        final quiz = Quiz(
-          id: quizId,
-          title: draft.title.trim(),
-          classCode: '',
-          questionCount: 1,
-          difficulty: Difficulty.mixed,
-          types: const {QuestionType.multipleChoice},
-          isManual: true,
-        );
-        _quizzes.addQuiz(quiz, [
-          Question(
-            id: '$quizId-q1',
-            prompt: draft.prompt.trim(),
-            options: draft.options,
-            correctIndex: draft.correctIndex,
-          ),
-        ]);
+        final quiz = _manualQuiz('manual-${_nextManual++}', draft);
+        _quizzes.addQuiz(quiz, draft.toQuestions(quiz.id));
         return quiz;
       });
+
+  /// The quiz and its questions are replaced in place; its best score
+  /// stays. A quiz made another way (AI, a class quiz the student made)
+  /// keeps its class, difficulty and kind (GAP-57).
+  @override
+  Future<Quiz> updateManualQuiz(String quizId, ManualQuizDraft draft) =>
+      _config.answer('updateManualQuiz', () {
+        final old = _quizzes.findListed(quizId);
+        if (old == null) {
+          throw RepositoryException('No quiz "$quizId"');
+        }
+        final quiz = old.isManual
+            ? _manualQuiz(quizId, draft).copyWith(bestPercent: old.bestPercent)
+            : old.copyWith(
+                title: draft.title.trim(),
+                questionCount: draft.questions.length,
+                types: draft.types,
+              );
+        _quizzes.replaceQuiz(quiz, draft.toQuestions(quizId));
+        return quiz;
+      });
+
+  static Quiz _manualQuiz(String quizId, ManualQuizDraft draft) => Quiz(
+    id: quizId,
+    title: draft.title.trim(),
+    classCode: '',
+    questionCount: draft.questions.length,
+    difficulty: Difficulty.mixed,
+    types: draft.types,
+    isManual: true,
+  );
 
   /// Ten cards on the source's key terms ([sampleGeneratedCards]), as
   /// "<source title> Flashcards" in the source's class and week. An unknown
@@ -175,7 +197,7 @@ class FakeCreateRepository implements CreateRepository {
         kind: MaterialKind.flashcards,
         source: MaterialSource.text,
         pagesOrSlides: deck.cards.length,
-        createdBy: 'Bryan', // the signed-in user's username (D-19)
+        createdBy: _meOf().username, // the signed-in user (D-19, D-46)
         createdAt: _clock(),
       ),
     );

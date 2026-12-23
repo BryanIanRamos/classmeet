@@ -12,6 +12,16 @@ void main() {
   late FakeFlashcardRepository repo;
   setUp(() => repo = FakeFlashcardRepository(FakeConfig.instant));
 
+  test("a friend's shared deck opens by id but isn't listed (D-43)", () async {
+    final deck = await repo.fetchDeck('os-terms-flashcards');
+    expect(deck.title, 'Operating System Terms');
+    expect(deck.cards, hasLength(6));
+    expect(
+      (await repo.fetchDecks()).map((d) => d.id),
+      isNot(contains('os-terms-flashcards')),
+    );
+  });
+
   group('sample', () {
     test('the tool opens Networking first, as CS6 shows', () async {
       final decks = await repo.fetchDecks();

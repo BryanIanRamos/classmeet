@@ -14,6 +14,11 @@ void main() {
       PrefKeys.gameShowComments,
       PrefKeys.gameTimed,
       PrefKeys.listenSpeed,
+      PrefKeys.a11yTextSize,
+      PrefKeys.a11yReduceMotion,
+      PrefKeys.a11yBoldText,
+      PrefKeys.playSeenGuides,
+      PrefKeys.playSeenCards,
     ];
     expect(keys.toSet(), hasLength(keys.length));
     expect(PrefKeys.all, keys.toSet());

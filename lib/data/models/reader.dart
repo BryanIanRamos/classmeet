@@ -1,3 +1,5 @@
+import 'styled_text.dart';
+
 /// Language of an AI explanation (91).
 enum ExplainLanguage {
   english('English'),
@@ -31,7 +33,27 @@ enum ExplainAction {
   final String label;
 }
 
+/// A photo in a written reviewer (D-42), shown after the first [after]
+/// paragraphs of its section (0: before them all).
+///
+/// [path] is the picked file on this device, or an `assets/` path for the
+/// samples. Nothing uploads it yet: storage comes with the backend (D-18).
+final class ReaderPhoto {
+  const ReaderPhoto({required this.path, this.after = 0});
+
+  final String path;
+  final int after;
+
+  ReaderPhoto copyWith({String? path, int? after}) =>
+      ReaderPhoto(path: path ?? this.path, after: after ?? this.after);
+}
+
 /// A numbered section of a reviewer, e.g. "1.1 What is a computer?" (87).
+///
+/// A written reviewer (D-41) can style its text and hold photos (D-42):
+/// [styles] count in [text] like a [Highlight], and [photos] sit between
+/// the paragraphs, in order. The paragraphs stay plain text, so reading,
+/// listening and explaining work the same on every reviewer.
 final class ReaderSection {
   const ReaderSection({
     required this.id,
@@ -39,6 +61,8 @@ final class ReaderSection {
     required this.number,
     required this.title,
     this.paragraphs = const [],
+    this.styles = const [],
+    this.photos = const [],
   });
 
   final String id;
@@ -46,6 +70,8 @@ final class ReaderSection {
   final String number;
   final String title;
   final List<String> paragraphs;
+  final List<StyleRun> styles;
+  final List<ReaderPhoto> photos;
 
   /// Between two paragraphs in [text].
   static const paragraphBreak = '\n\n';
@@ -54,18 +80,25 @@ final class ReaderSection {
   /// [Highlight] in this section count in.
   String get text => paragraphs.join(paragraphBreak);
 
+  /// [text] with its [styles].
+  StyledText get styledText => StyledText(text, styles);
+
   ReaderSection copyWith({
     String? id,
     String? materialId,
     String? number,
     String? title,
     List<String>? paragraphs,
+    List<StyleRun>? styles,
+    List<ReaderPhoto>? photos,
   }) => ReaderSection(
     id: id ?? this.id,
     materialId: materialId ?? this.materialId,
     number: number ?? this.number,
     title: title ?? this.title,
     paragraphs: paragraphs ?? this.paragraphs,
+    styles: styles ?? this.styles,
+    photos: photos ?? this.photos,
   );
 }
 
@@ -343,5 +376,45 @@ final class VisualSummary {
     title: title ?? this.title,
     intro: intro ?? this.intro,
     ideas: ideas ?? this.ideas,
+  );
+}
+
+/// An explanation the student kept from "Explain simply" (91, "Save to
+/// notes"; GAP-30): the [sentence] it explains, in its reviewer
+/// [materialId].
+final class SavedNote {
+  const SavedNote({
+    this.id = '',
+    required this.materialId,
+    required this.sentence,
+    required this.text,
+    this.language = ExplainLanguage.english,
+    required this.savedAt,
+  });
+
+  /// Empty until the repository saves it.
+  final String id;
+  final String materialId;
+  final String sentence;
+
+  /// The explanation.
+  final String text;
+  final ExplainLanguage language;
+  final DateTime savedAt;
+
+  SavedNote copyWith({
+    String? id,
+    String? materialId,
+    String? sentence,
+    String? text,
+    ExplainLanguage? language,
+    DateTime? savedAt,
+  }) => SavedNote(
+    id: id ?? this.id,
+    materialId: materialId ?? this.materialId,
+    sentence: sentence ?? this.sentence,
+    text: text ?? this.text,
+    language: language ?? this.language,
+    savedAt: savedAt ?? this.savedAt,
   );
 }

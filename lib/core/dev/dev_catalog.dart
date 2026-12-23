@@ -290,7 +290,7 @@ class DevCatalog extends StatelessWidget {
       Routes.bossFight('intro-computing', level: 'easy'),
     ),
     (
-      'Play hub by quiz type (D-37): Classic, Solo and With friends sheets',
+      'Play hub by quiz type (D-37), choose a quiz (D-39): the sheets',
       Routes.play,
     ),
     (
@@ -306,7 +306,7 @@ class DevCatalog extends StatelessWidget {
       Routes.quizSetup('intro-computing', mode: 'streakRun'),
     ),
     (
-      'Quiz Battle (D-37): create a one-on-one room from the quiz setup',
+      'Quiz Battle (D-37, D-40): a one-on-one room, card stops between rounds',
       Routes.quizSetup('intro-computing', mode: 'quizBattle'),
     ),
     (
@@ -360,23 +360,11 @@ class DevCatalog extends StatelessWidget {
       'Share and follow: a reviewer by someone else credits them',
       Routes.reader('data-structures-algorithms'),
     ),
-  ];
-
-  /// Paths that open a "Coming soon" screen because Figma has no frame yet.
-  static final gapPaths = <String>[
-    Routes.terms,
-    Routes.privacy,
-    Routes.addReviewerMore,
-    Routes.studyTool('all'),
-    Routes.readerNotes('week-1'),
-    Routes.quizBattle,
-    Routes.leaderboard,
-    Routes.mistakeQuestion('sample'),
-    Routes.reportComment('comment-1'),
-    Routes.editQuiz('intro-computing'),
-    Routes.editProfile,
-    Routes.badges,
-    Routes.settingsPage('account'),
+    (
+      'Quiz builder (D-41): a question page; any type, many questions',
+      Routes.manualQuestion(1),
+    ),
+    ('Reviewer editor (D-41): write a reviewer by hand', Routes.writeReviewer),
   ];
 
   @override
@@ -433,13 +421,6 @@ class DevCatalog extends StatelessWidget {
                   ),
                   for (final (title, location) in extras)
                     _Link(title: title, location: location),
-                  const SizedBox(height: AppSpacing.md),
-                  const SectionHeader(
-                    title: 'Gaps',
-                    subtitle: 'No Figma frame yet; these show Coming soon.',
-                  ),
-                  for (final path in gapPaths)
-                    _Link(title: path, location: path),
                 ],
               ),
             ),

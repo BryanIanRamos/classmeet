@@ -171,6 +171,46 @@ void main() {
     });
   });
 
+  test('a quiz the student builds by hand plays in every format', () {
+    const draft = ManualQuizDraft(
+      title: 'Computer Basics Practice',
+      questions: [
+        ManualQuestion(
+          prompt: 'Which device is used to enter text?',
+          answer: 'Keyboard',
+          wrongChoices: ['Monitor', 'Printer', 'Speaker'],
+        ),
+        ManualQuestion(
+          type: QuestionType.trueOrFalse,
+          prompt: 'RAM keeps data when the power is off.',
+          isTrue: false,
+        ),
+        ManualQuestion(
+          type: QuestionType.fillInTheBlanks,
+          prompt: 'The ____ runs the instructions.',
+          answer: 'CPU',
+        ),
+        ManualQuestion(
+          type: QuestionType.identification,
+          prompt: 'The screen that shows the output',
+          answer: 'Monitor',
+        ),
+      ],
+    );
+    final questions = draft.toQuestions('manual-1');
+    expect(QuizFormats.countOf(questions, QuizFormat.all), 4);
+    for (final format in QuizFormat.values) {
+      final turned = QuizFormats.turn(questions, format, 7);
+      expect(turned, hasLength(QuizFormats.countOf(questions, format)));
+      for (final q in turned) {
+        expect(q.options, isNotEmpty, reason: '${q.id} in $format');
+        expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
+      }
+    }
+    final all = QuizFormats.turn(questions, QuizFormat.all, 7);
+    expect(all.map((q) => q.id).toSet(), {for (final q in questions) q.id});
+  });
+
   test('a seed stays the same for an id', () {
     expect(QuizFormats.seedOf('attempt-2'), QuizFormats.seedOf('attempt-2'));
     expect(

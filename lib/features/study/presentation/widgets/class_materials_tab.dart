@@ -7,6 +7,7 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
+import '../../../../core/widgets/display/app_info_row.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
@@ -26,6 +27,10 @@ import 'class_material_row.dart';
 /// practice set plays its quiz (AQ1). CF3 links none of these (GAP-62).
 /// The search keeps the materials whose title or week topic contains it.
 /// No materials, and a search that finds none, are provisional (GAP-62).
+///
+/// Under the materials, "Course overview" opens frame 85 for the class (the
+/// student's reviewers, quizzes and sets for it; D-27, D-46). It shows in
+/// every state, so the overview is reachable even while the list fails.
 class ClassMaterialsTab extends ConsumerStatefulWidget {
   const ClassMaterialsTab({
     super.key,
@@ -43,6 +48,11 @@ class ClassMaterialsTab extends ConsumerStatefulWidget {
   static const readLabel = 'Read';
   static const explainLabel = 'AI Explain';
   static const flashcardsLabel = 'Flashcards';
+
+  /// The row that opens the course overview (85).
+  static const overviewKey = ValueKey('class-course-overview');
+  static const overviewTitle = 'Course overview';
+  static const overviewCaption = 'Your reviewers, quizzes and sets for it';
 
   /// No materials (GAP-62).
   static const emptyTitle = 'No materials yet';
@@ -154,7 +164,16 @@ class _ClassMaterialsTabState extends ConsumerState<ClassMaterialsTab> {
     }
     final colors = context.colors;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final children = [widget.top, ...content];
+    final children = [
+      widget.top,
+      ...content,
+      AppInfoRow(
+        key: ClassMaterialsTab.overviewKey,
+        title: ClassMaterialsTab.overviewTitle,
+        caption: ClassMaterialsTab.overviewCaption,
+        onTap: () => context.push(Routes.course(widget.classId)),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

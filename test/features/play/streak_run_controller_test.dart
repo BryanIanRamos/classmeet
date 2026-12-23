@@ -78,7 +78,10 @@ void main() {
     expect(run.lives, 2);
     expect(run.combo, 0);
     expect(run.bestCombo, 1);
-    expect(run.missed.single.id, sampleIntroComputingQuestions[1].id);
+    final q = sampleIntroComputingQuestions[1];
+    expect(run.missed.single.question.id, q.id);
+    // _play picks option 0, or 1 when 0 is right.
+    expect(run.missed.single.given, q.options[q.correctIndex == 0 ? 1 : 0]);
   });
 
   test('the clock running out counts as a miss', () async {
@@ -91,6 +94,7 @@ void main() {
     expect(run.timedOut, isTrue);
     expect(run.lives, 2);
     expect(run.missed, hasLength(1));
+    expect(run.missed.single.given, isNull);
     _ctl(c).tick();
     expect(_run(c).lives, 2, reason: 'the clock stops once answered');
   });
@@ -116,6 +120,26 @@ void main() {
     expect(run.outOfLives, isTrue);
     expect(run.best, FakeGameRepository.sampleBest);
     expect(run.missed, hasLength(3));
+  });
+
+  test('the misses go into the Mistake Bank (D-46)', () async {
+    final c = await _start();
+    final bank = c.read(mistakeRepositoryProvider);
+    final before = {
+      for (final e in await bank.fetchMistakes()) e.questionId: e.missCount,
+    };
+    for (var i = 0; i < 3; i++) {
+      await _play(c, right: false);
+    }
+    final missed = _run(c).missed.map((m) => m.question.id).toList();
+    expect(missed, hasLength(3));
+    await pumpEventQueue();
+    final after = {for (final e in await bank.fetchMistakes()) e.questionId: e};
+    for (final id in missed) {
+      expect(after[id]?.missCount, (before[id] ?? 0) + 1, reason: id);
+    }
+    final detail = await bank.fetchMistake(missed.first);
+    expect(detail.entry.questionId, missed.first);
   });
 
   test('a full run saves a new best and adds the study points', () async {

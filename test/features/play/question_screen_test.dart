@@ -11,6 +11,7 @@ import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/inputs/app_answer_field.dart';
 import 'package:classmeet/core/widgets/selection/app_answer_option.dart';
+import 'package:classmeet/data/fakes/samples/profile_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/comment.dart';
@@ -18,9 +19,11 @@ import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_results_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/report_comment_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/assigned_review.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_composer.dart';
 import 'package:classmeet/features/play/presentation/widgets/discussion_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_comment_tile.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_discussion.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_footer.dart';
@@ -229,7 +232,7 @@ void main() {
       expect(find.textContaining('points'), findsNothing);
       expect(find.text('Class discussion (13)'), findsOneWidget);
       expect(find.byType(QuestionCommentTile), findsNWidgets(2));
-      expect(find.text('Bryan Ramos'), findsOneWidget);
+      expect(find.text(sampleUser.username), findsOneWidget);
       expect(find.text('Ara Matias'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
       expect(button('Next question'), findsOneWidget);
@@ -766,18 +769,59 @@ void main() {
   });
 
   group('leaving', () {
-    testWidgets('Back leaves the run for where it was opened', (tester) async {
+    testWidgets('Back asks first, then leaves for where it was opened', (
+      tester,
+    ) async {
       await openQuestion(tester);
       await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(find.text(QuestionScreen.leaveTitle), findsOneWidget);
+      expect(find.text(QuestionScreen.leaveScoredBody), findsOneWidget);
+
+      // Stay keeps the run where it was.
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.stayKey));
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      expect(location(tester), Routes.question(runId));
+
+      await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(location(tester), Routes.home);
       expect(find.byType(QuestionScreen), findsNothing);
+    });
+
+    testWidgets('the system Back asks too', (tester) async {
+      await openQuestion(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
+      expect(location(tester), Routes.question(runId));
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
+      expect(location(tester), Routes.home);
     });
 
     testWidgets('a run opened from a link goes back to Play', (tester) async {
       await openQuestion(tester, deepLink: true);
       expect(location(tester), Routes.question(runId));
       await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(location(tester), Routes.play);
+    });
+
+    test('the sheet says what leaving costs, by the kind of run', () {
+      expect(
+        QuestionScreen.leaveBodyOf(AttemptKind.game),
+        QuestionScreen.leaveScoredBody,
+      );
+      expect(
+        QuestionScreen.leaveBodyOf(AttemptKind.assigned),
+        QuestionScreen.leaveAssignedBody,
+      );
+      for (final kind in [AttemptKind.generated, AttemptKind.mistakePractice]) {
+        expect(
+          QuestionScreen.leaveBodyOf(kind),
+          QuestionScreen.leavePracticeBody,
+        );
+      }
     });
 
     testWidgets('leaving while an answer saves does not throw', (tester) async {
@@ -787,6 +831,8 @@ void main() {
       await tester.tap(button('Check answer'));
       await tester.pump();
       await tester.tap(find.byIcon(AppIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(LeaveGameSheet.leaveKey));
       await tester.pumpAndSettle();
       attempts.gate!.complete();
       await tester.pumpAndSettle();
@@ -1108,18 +1154,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Report in the preview opens its own coming-soon page', (
-      tester,
-    ) async {
+    testWidgets('Report in the preview opens Report a comment', (tester) async {
       await reveal(tester, QuestionComments([comment(1)]));
       await tapAndSettle(tester, find.text('Report'));
       expect(location(tester), Routes.reportComment(comment(1).id));
       expect(
-        find.descendant(
-          of: find.byType(ComingSoonScreen),
-          matching: find.text(QuestionScreen.reportTitle),
-        ),
-        findsOneWidget,
+        tester
+            .widget<ReportCommentScreen>(find.byType(ReportCommentScreen))
+            .commentId,
+        comment(1).id,
       );
     });
 
@@ -1129,15 +1172,8 @@ void main() {
       await tapAndSettle(tester, find.text('View all'));
       await tapAndSettle(tester, inSheet(find.text('Report')).last);
       expect(location(tester), Routes.reportComment('c2'));
-      final page = find.byType(ComingSoonScreen);
+      final page = find.byType(ReportCommentScreen);
       expect(page, findsOneWidget);
-      expect(
-        find.descendant(
-          of: page,
-          matching: find.text(QuestionScreen.reportTitle),
-        ),
-        findsOneWidget,
-      );
       expect(page.hitTestable(), findsOneWidget, reason: 'the page is on top');
       expect(sheet().hitTestable(), findsNothing);
 
@@ -1468,6 +1504,13 @@ void main() {
       expect(location(tester), Routes.home, reason: 'the page under the run');
     });
 
+    testWidgets('Back leaves at once, without asking', (tester) async {
+      await openReaderQuiz(tester);
+      await tapAndSettle(tester, find.byIcon(AppIcons.chevronLeft));
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(location(tester), Routes.home);
+    });
+
     testWidgets('a wrong tap shows the answer at once, no sheet', (
       tester,
     ) async {
@@ -1583,8 +1626,10 @@ void main() {
       expect(find.text('Sample question 1 of 2'), findsOneWidget);
       expect(optionState(tester, q1Pick), _picked);
 
-      // From question 1, Back leaves the run.
+      // From question 1, Back asks, then leaves the run.
       await tapAndSettle(tester, find.bySemanticsLabel('Back'));
+      expect(find.text(QuestionScreen.leaveAssignedBody), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(find.byType(QuestionScreen), findsNothing);
       expect(location(tester), Routes.home);
     });
@@ -1772,7 +1817,7 @@ void main() {
           find.descendant(of: sheet, matching: finder);
       expect(inSheet(find.text('13 comments')), findsOneWidget);
       expect(
-        inSheet(find.text('Bryan Ramos')).evaluate().length,
+        inSheet(find.text(sampleUser.username)).evaluate().length,
         greaterThan(0),
       );
       // The chips filter the real fake's list.
@@ -1814,9 +1859,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Class discussion (14)'), findsOneWidget);
       expect(find.text('The CPU runs the programs.'), findsOneWidget);
-      // The preview's two tiles are the new comment and Bryan's.
+      // The preview's two tiles are the new comment and the student's own.
       expect(find.byType(QuestionCommentTile), findsNWidgets(2));
-      expect(find.text('Bryan Ramos'), findsNWidgets(2));
+      expect(find.text(sampleUser.username), findsNWidgets(2));
     });
   });
 }

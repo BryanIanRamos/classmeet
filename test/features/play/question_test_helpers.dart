@@ -201,6 +201,19 @@ class QuestionComments implements CommentRepository {
   bool failHelpful = false;
   Completer<void>? helpfulGate;
 
+  final reports = <(String, ReportReason)>[];
+
+  @override
+  Future<Comment> fetchComment(String commentId) async =>
+      comments.firstWhere((c) => c.id == commentId);
+
+  @override
+  Future<void> reportComment(
+    String commentId, {
+    required ReportReason reason,
+    String details = '',
+  }) async => reports.add((commentId, reason));
+
   /// The comments [filter] lists, as the fake lists them.
   List<Comment> listFor(CommentFilter filter) => switch (filter) {
     CommentFilter.all => List.of(comments),

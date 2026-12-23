@@ -4,13 +4,13 @@ import 'package:classmeet/app.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/selection/app_checkbox.dart';
 import 'package:classmeet/data/device/study_reminders.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/onboarding_prefs.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
+import 'package:classmeet/features/auth/presentation/screens/legal_screen.dart';
 import 'package:classmeet/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:classmeet/features/onboarding/application/onboarding_controller.dart';
 import 'package:classmeet/features/onboarding/presentation/screens/privacy_consent_screen.dart';
@@ -141,7 +141,8 @@ void main() {
     await _pumpConsent(tester);
     await tester.tap(find.text(PrivacyConsentScreen.policyLabel));
     await tester.pumpAndSettle();
-    expect(find.byType(ComingSoonScreen), findsOneWidget);
+    expect(find.byType(LegalScreen), findsOneWidget);
+    expect(find.text(LegalDoc.privacy.title), findsOneWidget);
   });
 
   testWidgets('a failed save shows the alert and stays', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/section_header.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../data/models/study_class.dart';
@@ -19,6 +20,10 @@ import 'add_reviewer_save_picker.dart';
 /// class. When the student is in no class yet a notice says to "Join a class
 /// first" with a link to it (provisional, GAP-21). Classes that were loaded
 /// stay in the picker while a reload runs.
+///
+/// [missing] (the reviewer editor's Save was tapped without a class, D-41,
+/// INC-116): the "Join a class first" notice turns to the error tone, and a
+/// picker with nothing picked gets [missingText] under it in C1 Ember-700.
 class AddReviewerSaveTo extends StatelessWidget {
   const AddReviewerSaveTo({
     super.key,
@@ -28,6 +33,7 @@ class AddReviewerSaveTo extends StatelessWidget {
     required this.onSelected,
     required this.onRetry,
     required this.onJoin,
+    this.missing = false,
   });
 
   final ClassesStatus status;
@@ -41,12 +47,16 @@ class AddReviewerSaveTo extends StatelessWidget {
   /// "Join a class" when there are no classes.
   final VoidCallback onJoin;
 
+  /// A class is needed and none is picked.
+  final bool missing;
+
   static const title = 'Save to';
   static const subtitle = 'Your reviewer will be saved here';
   static const failedTitle = "Couldn't load your classes";
   static const failedMessage = 'Please check your connection and try again.';
   static const emptyTitle = 'Join a class first';
   static const emptyMessage = 'Your reviewer is saved to one of your classes.';
+  static const missingText = 'Choose a class to save it to.';
 
   @override
   Widget build(BuildContext context) {
@@ -69,10 +79,22 @@ class AddReviewerSaveTo extends StatelessWidget {
 
   Widget _body() {
     if (classes.isNotEmpty) {
-      return AddReviewerSavePicker(
+      final picker = AddReviewerSavePicker(
         classes: classes,
         selectedId: selectedId,
         onChanged: onSelected,
+      );
+      if (!missing || selectedId != null) return picker;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          picker,
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            missingText,
+            style: AppTypography.c1.copyWith(color: AppColors.ember700),
+          ),
+        ],
       );
     }
     return switch (status) {
@@ -93,8 +115,8 @@ class AddReviewerSaveTo extends StatelessWidget {
       ClassesStatus.ready => AppAlert(
         title: emptyTitle,
         message: emptyMessage,
-        tone: AppAlertTone.info,
-        icon: AppIcons.info,
+        tone: missing ? AppAlertTone.error : AppAlertTone.info,
+        icon: missing ? AppIcons.circleX : AppIcons.info,
         actionLabel: 'Join a class',
         onAction: onJoin,
       ),

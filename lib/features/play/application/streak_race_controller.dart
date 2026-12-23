@@ -10,6 +10,8 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
+import 'missed_answer.dart';
 import 'streak_run_controller.dart';
 
 /// How a racer did on the question on screen (D-37).
@@ -135,8 +137,9 @@ final class StreakRaceState {
   /// The option the user tapped, or [noPick].
   final int picked;
 
-  /// The questions the user answered wrong or let run out, in order.
-  final List<Question> missed;
+  /// The questions the user answered wrong or let run out, in order, with
+  /// what they picked.
+  final List<MissedQuestion> missed;
   final bool finished;
 
   /// The user's best score after the race was saved; null until then.
@@ -200,7 +203,7 @@ final class StreakRaceState {
     int? secondsLeft,
     Map<String, RaceMark>? marks,
     int? picked,
-    List<Question>? missed,
+    List<MissedQuestion>? missed,
     bool? finished,
     int? best,
     bool? saveFailed,
@@ -239,6 +242,9 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
 
   late RushRoomRepository _rooms;
 
+  /// The room's quiz.
+  var _quizId = '';
+
   /// The question last put to the others.
   int? _asked;
 
@@ -247,6 +253,7 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
     _asked = null;
     _rooms = ref.watch(rushRoomRepositoryProvider);
     final room = await _rooms.watchRoom(code).first;
+    _quizId = room.quizId;
     if (room.me == null) {
       throw RepositoryException('Not a player in room $code');
     }
@@ -363,6 +370,12 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
     }
   }
 
+  static String? _pickedText(StreakRaceState race) {
+    final options = race.question.options;
+    final picked = race.picked;
+    return picked >= 0 && picked < options.length ? options[picked] : null;
+  }
+
   StreakRaceState _marked(StreakRaceState race, String id, RaceMark mark) {
     final mine = race.me.id == id;
     return race.copyWith(
@@ -372,7 +385,13 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
       ],
       marks: {...race.marks, id: mark},
       missed: mine && mark != RaceMark.right
-          ? [...race.missed, race.question]
+          ? [
+              ...race.missed,
+              MissedQuestion(
+                race.question,
+                given: mark == RaceMark.wrong ? _pickedText(race) : null,
+              ),
+            ]
           : null,
     );
   }
@@ -467,6 +486,7 @@ class StreakRaceController extends AsyncNotifier<StreakRaceState> {
   Future<void> _finish(StreakRaceState race) async {
     final done = race.copyWith(finished: true);
     _put(done);
+    unawaited(bankMisses(ref, _quizId, done.missed.map((m) => m.question)));
     unawaited(_rooms.finish(code).then<void>((_) {}, onError: (_) {}));
     try {
       final best = await ref

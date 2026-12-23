@@ -11,4 +11,14 @@ abstract interface class CommentRepository {
 
   /// Marks a comment helpful and returns it with the new count.
   Future<Comment> markHelpful(String commentId);
+
+  /// One comment, for the report page; throws when there is none.
+  Future<Comment> fetchComment(String commentId);
+
+  /// Reports [commentId] for [reason], with optional [details] (GAP-19).
+  Future<void> reportComment(
+    String commentId, {
+    required ReportReason reason,
+    String details = '',
+  });
 }

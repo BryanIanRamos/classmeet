@@ -8,10 +8,10 @@ const _empty = FakeConfig(scenario: FakeScenario.empty, latency: Duration.zero);
 const _error = FakeConfig(scenario: FakeScenario.error, latency: Duration.zero);
 
 void main() {
-  test('sample rows match 132', () async {
-    final rows = await const FakeLeaderboardRepository(
+  test('the top three and you match 132', () async {
+    final rows = await FakeLeaderboardRepository(
       FakeConfig.instant,
-    ).fetchLeaderboard('intro-computing');
+    ).fetchLeaderboard('intro-computing', limit: 3);
     expect(rows.map((r) => r.name), [
       'Joshua Rosales',
       'Big Mac',
@@ -29,8 +29,27 @@ void main() {
     expect(rows.where((r) => r.isYou), hasLength(1));
   });
 
+  test('without a limit, the whole class in rank order', () async {
+    final rows = await FakeLeaderboardRepository(
+      FakeConfig.instant,
+    ).fetchLeaderboard('intro-computing');
+    expect(rows.map((r) => r.rank), [for (var i = 1; i <= 10; i++) i]);
+    expect(rows.where((r) => r.isYou).single.rank, 4);
+  });
+
+  test('a limit keeps the student when they rank lower', () async {
+    final rows = await FakeLeaderboardRepository(
+      FakeConfig.instant,
+    ).fetchLeaderboard('intro-computing', limit: 2);
+    expect(rows.map((r) => r.rank), [1, 2, 4]);
+    final all = await FakeLeaderboardRepository(
+      FakeConfig.instant,
+    ).fetchLeaderboard('intro-computing', limit: 50);
+    expect(all, hasLength(10));
+  });
+
   test('every scope returns the same list', () async {
-    const repo = FakeLeaderboardRepository(FakeConfig.instant);
+    final repo = FakeLeaderboardRepository(FakeConfig.instant);
     final byClass = await repo.fetchLeaderboard('intro-computing');
     for (final scope in LeaderboardScope.values) {
       final rows = await repo.fetchLeaderboard('intro-computing', scope: scope);
@@ -40,14 +59,14 @@ void main() {
 
   test('empty scenario returns an empty list', () async {
     expect(
-      await const FakeLeaderboardRepository(_empty).fetchLeaderboard('x'),
+      await FakeLeaderboardRepository(_empty).fetchLeaderboard('x'),
       isEmpty,
     );
   });
 
   test('error scenario throws RepositoryException', () async {
     await expectLater(
-      const FakeLeaderboardRepository(_error).fetchLeaderboard('x'),
+      FakeLeaderboardRepository(_error).fetchLeaderboard('x'),
       throwsA(isA<RepositoryException>()),
     );
   });

@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
 import '../../data/models/quiz.dart';
 import 'application/boss_fight_adventure.dart';
@@ -8,12 +7,15 @@ import 'application/semester_rush_controller.dart';
 import 'presentation/screens/assigned_quiz_start_screen.dart';
 import 'presentation/screens/battle_lobby_screen.dart';
 import 'presentation/screens/boss_fight_screen.dart';
+import 'presentation/screens/leaderboard_screen.dart';
 import 'presentation/screens/mistake_bank_screen.dart';
+import 'presentation/screens/mistake_question_screen.dart';
 import 'presentation/screens/play_hub_screen.dart';
 import 'presentation/screens/question_screen.dart';
 import 'presentation/screens/quiz_battle_screen.dart';
 import 'presentation/screens/quiz_results_screen.dart';
 import 'presentation/screens/quiz_setup_screen.dart';
+import 'presentation/screens/report_comment_screen.dart';
 import 'presentation/screens/rush_room_screen.dart';
 import 'presentation/screens/semester_rush_screen.dart';
 import 'presentation/screens/streak_race_screen.dart';
@@ -69,25 +71,21 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const MistakeBankScreen(),
           routes: [
-            comingSoonRoute(
-              'question/:questionId',
-              title: MistakeBankScreen.rowComingSoonTitle,
-              gapId: MistakeBankScreen.rowGapId,
+            GoRoute(
+              path: 'question/:questionId',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => MistakeQuestionScreen(
+                questionId: state.pathParameters['questionId']!,
+              ),
             ),
           ],
         ),
-        comingSoonRoute(
-          'report/:commentId',
-          title: QuestionScreen.reportTitle,
-          gapId: QuestionScreen.reportGapId,
+        GoRoute(
+          path: 'report/:commentId',
           parentNavigatorKey: rootNavigatorKey,
-        ),
-        comingSoonRoute(
-          'battle',
-          title: 'Quiz Battle',
-          gapId: 'GAP-15',
-          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) => ReportCommentScreen(
+            commentId: state.pathParameters['commentId']!,
+          ),
         ),
         GoRoute(
           path: 'battle/:lobbyId',
@@ -141,11 +139,15 @@ final playBranch = StatefulShellBranch(
           builder: (_, state) =>
               RushRoomScreen(code: state.pathParameters['code']!),
         ),
-        comingSoonRoute(
-          'leaderboard',
-          title: 'Class leaderboard',
-          gapId: 'GAP-19',
+        GoRoute(
+          path: 'leaderboard/:quizId',
           parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) => LeaderboardScreen(
+            quizId: state.pathParameters['quizId']!,
+            scope: LeaderboardScreen.scopeOf(
+              state.uri.queryParameters['scope'],
+            ),
+          ),
         ),
       ],
     ),

@@ -13,6 +13,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../application/semester_rush_controller.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/rush_board.dart';
 import '../widgets/rush_copy.dart';
 import '../widgets/rush_online.dart';
@@ -57,7 +58,7 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
     super.initState();
     if (ref.read(semesterRushClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        _controller.tick();
+        if (!_pausedForSheet) _controller.tick();
       });
     }
   }
@@ -85,19 +86,39 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
     context.pushReplacement(Routes.rushRoom(code));
   }
 
-  /// Leaving an online match that is still on asks first.
+  /// Leaving a match that is still on asks first.
   bool _asksToLeave(RushState? s) =>
       s != null &&
-      s.online &&
       s.phase != RushPhase.finished &&
       s.phase != RushPhase.unplayable;
 
+  /// "Leave the match?" is open.
+  bool _asking = false;
+
+  /// Against the computer the match waits while the user decides; online
+  /// it goes on for everyone else.
+  bool get _pausedForSheet =>
+      _asking &&
+      ref.read(semesterRushControllerProvider(widget.setup)).value?.online !=
+          true;
+
   Future<void> _leave() async {
+    if (_asking) return;
     final s = ref.read(semesterRushControllerProvider(widget.setup)).value;
     if (_asksToLeave(s)) {
-      if (!await showRushLeaveSheet(context) || !mounted) return;
-      await _controller.leave();
-      if (!mounted) return;
+      final online = s!.online;
+      _asking = true;
+      final leave = await showLeaveGameSheet(
+        context,
+        title: RushCopy.leaveTitle,
+        body: online ? RushCopy.leaveBody : RushCopy.leaveSoloBody,
+      );
+      _asking = false;
+      if (!leave || !mounted) return;
+      if (online) {
+        await _controller.leave();
+        if (!mounted) return;
+      }
     }
     _close();
   }

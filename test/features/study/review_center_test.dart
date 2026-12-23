@@ -41,13 +41,19 @@ class _Scripted extends FakeReviewCenterRepository {
   bool reminderFails;
   int reminderCalls = 0;
 
+  /// No sessions, results or news.
+  bool bare = false;
+
   @override
-  Future<ReviewCenter> fetchReviewCenter(String centerId) {
+  Future<ReviewCenter> fetchReviewCenter(String centerId) async {
     if (failures > 0) {
       failures--;
-      return Future.error(const RepositoryException('center down'));
+      throw const RepositoryException('center down');
     }
-    return super.fetchReviewCenter(centerId);
+    final center = await super.fetchReviewCenter(centerId);
+    return bare
+        ? center.copyWith(sessions: [], mockResults: [], news: [])
+        : center;
   }
 
   @override
@@ -249,7 +255,7 @@ void main() {
   });
 
   group('tabs', () {
-    testWidgets('Programs is selected; another tab says Coming soon', (
+    testWidgets('Programs is selected; another tab swaps the body', (
       tester,
     ) async {
       await _pump(tester);
@@ -262,8 +268,6 @@ void main() {
         ClassTabBar.selectedLineHeight,
       );
       await _tap(tester, find.byKey(ClassTabBar.keyOf(ReviewCenterTab.news)));
-      expect(find.byType(EmptyState), findsOneWidget);
-      expect(find.text('Coming soon'), findsOneWidget);
       expect(find.byType(ReviewProgramRow), findsNothing);
       expect(find.byType(ReviewMockExamCard), findsNothing);
       // The header stays.
@@ -277,15 +281,94 @@ void main() {
       expect(find.byType(EmptyState), findsNothing);
     });
 
-    testWidgets('each later tab shows Coming soon', (tester) async {
+    test('tab copy', () {
+      const far = ReviewSession(
+        programId: 'far',
+        weekday: DateTime.saturday,
+        startHour: 13,
+        hours: 3,
+        place: 'Room 204',
+      );
+      expect(ReviewCenterScreen.sessionTitleOf(far), 'Sat · 1:00–4:00 PM');
+      expect(
+        ReviewCenterScreen.sessionTitleOf(
+          const ReviewSession(
+            programId: 'x',
+            weekday: DateTime.monday,
+            startHour: 10,
+            hours: 3,
+            place: 'p',
+          ),
+        ),
+        'Mon · 10:00 AM–1:00 PM',
+      );
+      final result = ReviewMockResult(
+        title: 'Mock board exam 1',
+        takenOn: DateTime(2026, 11, 24),
+        correct: 58,
+        itemCount: 100,
+      );
+      expect(
+        ReviewCenterScreen.resultTitleOf(result),
+        'Mock board exam 1 · 58%',
+      );
+      expect(
+        ReviewCenterScreen.resultLineOf(result),
+        'Nov 24 · 58 of 100 right',
+      );
+    });
+
+    testWidgets('Schedule lists the weekly classes, Monday first', (
+      tester,
+    ) async {
       await _pump(tester);
-      for (final tab in [
-        ReviewCenterTab.schedule,
-        ReviewCenterTab.mockExams,
-        ReviewCenterTab.news,
+      await _tap(
+        tester,
+        find.byKey(ClassTabBar.keyOf(ReviewCenterTab.schedule)),
+      );
+      final wed = tester.getTopLeft(find.textContaining('Wed · 7:00–9:00 PM'));
+      final sat = tester.getTopLeft(find.textContaining('Sat · 1:00–4:00 PM'));
+      expect(wed.dy, lessThan(sat.dy));
+      expect(
+        find.textContaining('FAR · Financial Accounting · Room 204'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.textContaining('Sat · 1:00–4:00 PM'));
+      expect(find.text('stub: program far'), findsOneWidget);
+    });
+
+    testWidgets('Mock exams shows the next one and the scores', (tester) async {
+      await _pump(tester);
+      await _tap(
+        tester,
+        find.byKey(ClassTabBar.keyOf(ReviewCenterTab.mockExams)),
+      );
+      expect(find.text('2 of 6 mock exams taken'), findsOneWidget);
+      expect(find.byType(ReviewMockExamCard), findsOneWidget);
+      expect(find.textContaining('Mock board exam 1 · 58%'), findsOneWidget);
+      expect(find.textContaining('Diagnostic exam · 46%'), findsOneWidget);
+    });
+
+    testWidgets('News lists the announcements', (tester) async {
+      await _pump(tester);
+      await _tap(tester, find.byKey(ClassTabBar.keyOf(ReviewCenterTab.news)));
+      expect(
+        find.textContaining('Seats for Mock board exam 2'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Holiday schedule'), findsOneWidget);
+    });
+
+    testWidgets('empty tabs say so', (tester) async {
+      final repo = _Scripted()..bare = true;
+      await _pump(tester, repo: repo);
+      for (final (tab, title) in [
+        (ReviewCenterTab.schedule, ReviewCenterScreen.noSessionsTitle),
+        (ReviewCenterTab.mockExams, ReviewCenterScreen.noResultsTitle),
+        (ReviewCenterTab.news, ReviewCenterScreen.noNewsTitle),
       ]) {
         await _tap(tester, find.byKey(ClassTabBar.keyOf(tab)));
-        expect(find.text('Coming soon'), findsOneWidget, reason: tab.label);
+        expect(find.text(title), findsOneWidget, reason: tab.label);
       }
     });
   });

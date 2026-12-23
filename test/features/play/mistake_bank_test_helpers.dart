@@ -11,6 +11,7 @@ import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/samples/mistake_samples.dart';
 import 'package:classmeet/data/models/mistake.dart';
+import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/mistake_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -112,6 +113,11 @@ class StubMistakes implements MistakeRepository {
   }
 
   @override
+  Future<MistakeDetail> fetchMistake(String questionId) async => MistakeDetail(
+    entry: entries.firstWhere((e) => e.questionId == questionId),
+  );
+
+  @override
   Future<List<MistakeEntry>> fetchMistakes({String? classCode}) async {
     listCalls.add(classCode);
     final call = listCalls.length;
@@ -131,6 +137,15 @@ class StubMistakes implements MistakeRepository {
     String questionId, {
     required bool correct,
   }) async => throw UnsupportedError('Practice is not designed (127)');
+
+  /// What games banked (D-46), for tests.
+  final banked = <({String classCode, List<Question> questions})>[];
+
+  @override
+  Future<void> recordMisses({
+    required String classCode,
+    required List<Question> questions,
+  }) async => banked.add((classCode: classCode, questions: questions));
 }
 
 /// A hook that fails the list calls whose numbers are in [calls] and lets the

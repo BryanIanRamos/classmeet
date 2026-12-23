@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -8,6 +9,9 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../data/models/mascot.dart';
+import '../../../profile/application/mascot_providers.dart';
+import '../../../profile/presentation/widgets/owl_view.dart';
 import '../../application/semester_rush_board.dart';
 import '../../application/semester_rush_controller.dart';
 import '../../application/semester_rush_match.dart';
@@ -30,6 +34,51 @@ abstract final class RushLook {
     AppColors.sky500,
     AppColors.plume500,
   ];
+
+  /// The owls of computer classmates, one each in turn order.
+  static const botLooks = [
+    OwlLook(
+      feathers: OwlFeathers.forest,
+      accent: OwlAccent.sprout,
+      hat: OwlHat.beanie,
+      glasses: OwlGlasses.none,
+      neckwear: OwlNeckwear.scarf,
+    ),
+    OwlLook(
+      feathers: OwlFeathers.sunset,
+      accent: OwlAccent.ember,
+      hat: OwlHat.none,
+      neckwear: OwlNeckwear.bowTie,
+    ),
+    OwlLook(
+      feathers: OwlFeathers.berry,
+      accent: OwlAccent.violet,
+      hat: OwlHat.wizard,
+      glasses: OwlGlasses.none,
+    ),
+    OwlLook(
+      feathers: OwlFeathers.slate,
+      accent: OwlAccent.sky,
+      glasses: OwlGlasses.square,
+      neckwear: OwlNeckwear.none,
+    ),
+    OwlLook(
+      feathers: OwlFeathers.rose,
+      accent: OwlAccent.talon,
+      hat: OwlHat.crown,
+      glasses: OwlGlasses.starShades,
+      neckwear: OwlNeckwear.medal,
+    ),
+  ];
+
+  /// The owl of computer classmate [id] in [m].
+  static OwlLook botLookOf(RushMatch m, String id) {
+    final bots = [
+      for (final p in m.players)
+        if (p.level != null) p.id,
+    ];
+    return botLooks[max(0, bots.indexOf(id)) % botLooks.length];
+  }
 
   static Color tokenOf(RushMatch m, String id) {
     if (id == RushState.you) return tokens.first;
@@ -82,8 +131,11 @@ abstract final class RushLook {
   };
 }
 
-/// A player's token: a filled circle in their colour in [match].
-class RushToken extends StatelessWidget {
+/// A player's token (D-44): their owl in a circle ringed in their colour
+/// in [match]. The user wears their own owl, a person theirs, and a
+/// computer classmate one of [RushLook.botLooks]; the starter owl stands
+/// in while a person's loads.
+class RushToken extends ConsumerWidget {
   const RushToken({
     super.key,
     required this.match,
@@ -95,18 +147,46 @@ class RushToken extends StatelessWidget {
   final String id;
   final double size;
 
-  static const tokenSize = 10.0;
+  static const tokenSize = 16.0;
+  static const _ring = 1.5;
+  static const _zoom = 1.4;
+  static const _framing = Alignment(0, -0.5);
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: RushLook.tokenOf(match, id),
-      shape: BoxShape.circle,
-      border: Border.all(color: AppColors.white),
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final player = match.players.where((p) => p.id == id).firstOrNull;
+    final look = switch (player) {
+      _ when id == RushState.you => ref.watch(myOwlLookProvider),
+      RushPlayer(level: _?) => RushLook.botLookOf(match, id),
+      _ => ref.watch(owlLookOfProvider(id)),
+    };
+    final ring = size < tokenSize * 2 ? _ring : _ring * 2;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(ring),
+      decoration: BoxDecoration(
+        color: RushLook.tokenOf(match, id),
+        shape: BoxShape.circle,
+      ),
+      child: ClipOval(
+        child: ColoredBox(
+          color: AppColors.white,
+          // Close on the head, hat and neckwear: what tells owls apart.
+          child: OverflowBox(
+            maxWidth: (size - 2 * ring) * _zoom,
+            maxHeight: (size - 2 * ring) * _zoom,
+            alignment: _framing,
+            child: OwlView(
+              look: look,
+              size: (size - 2 * ring) * _zoom,
+              animate: false,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The board (D-34): the 24 spaces round the edge of a 7 × 7 square, from
@@ -256,19 +336,51 @@ class _Space extends StatelessWidget {
                 alignment: Alignment.bottomCenter,
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: RushLook.tight / 2),
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: -RushLook.tight,
-                    runSpacing: -RushLook.tight,
-                    children: [
-                      for (final p in here) RushToken(match: match, id: p.id),
-                    ],
+                  child: _Tokens(
+                    match: match,
+                    ids: [for (final p in here) p.id],
                   ),
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The tokens on one space, side by side, overlapping as much as the
+/// space's width needs (a whole table at Enrollment).
+class _Tokens extends StatelessWidget {
+  const _Tokens({required this.match, required this.ids});
+
+  final RushMatch match;
+  final List<String> ids;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = RushToken.tokenSize;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final n = ids.length;
+        final room = constraints.maxWidth - RushLook.tight;
+        final step = n < 2
+            ? 0.0
+            : min(size - RushLook.tight, (room - size) / (n - 1));
+        return SizedBox(
+          width: size + step * (n - 1),
+          height: size,
+          child: Stack(
+            children: [
+              for (var i = 0; i < n; i++)
+                Positioned(
+                  left: step * i,
+                  child: RushToken(match: match, id: ids[i]),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

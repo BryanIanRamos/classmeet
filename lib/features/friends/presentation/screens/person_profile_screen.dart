@@ -18,8 +18,12 @@ import '../../../../core/widgets/feedback/error_state.dart';
 import '../../../../core/widgets/navigation/app_navbar_top.dart';
 import '../../../../data/models/people.dart';
 import '../../../../data/models/sharing.dart';
+import '../../../../data/models/work_feedback.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../../profile/application/mascot_providers.dart';
+import '../../../profile/presentation/widgets/mascot_card.dart';
 import '../../application/people_providers.dart';
+import '../../application/work_feedback_providers.dart';
 import '../widgets/follow_button.dart';
 import '../widgets/follow_counts_line.dart';
 import '../widgets/follow_failed_alert.dart';
@@ -31,10 +35,11 @@ import '../widgets/follow_failed_alert.dart';
 /// The picture (a person glyph: others' pictures aren't served yet), the
 /// name over "@ara.m · BSCS 3A · CSU", a "Follows you" tag when they do,
 /// "7 followers · 3 following" (each opens its list), Follow / Following
-/// across the page, then Reviewers / Quizzes / Best streak tiles and what
-/// they shared beyond Private, by kind ("Shared reviewers"); a row opens
-/// its link's preview, where the reviewer or quiz opens. Someone who shared
-/// nothing says so.
+/// across the page, their owl mascot (D-44: look, motto, vibes, subject,
+/// traits), then Reviewers / Quizzes / Best streak tiles and what
+/// they shared beyond Private, by kind ("Shared reviewers"), each with its
+/// likes and comments (D-43); a row opens its link's page, where the work
+/// opens and is liked and commented on. Someone who shared nothing says so.
 ///
 /// The student's own id shows their page as others see it, with a note in
 /// place of Follow. Loading shows an [AppLoader]; a failed load an
@@ -51,6 +56,10 @@ class PersonProfileScreen extends ConsumerWidget {
   static const reviewersLabel = 'Reviewers';
   static const quizzesLabel = 'Quizzes';
   static const streakLabel = 'Best streak';
+  static const myOwlTitle = 'Your owl';
+
+  /// "Ara Dela Cruz's owl".
+  static String owlTitleOf(String name) => "$name's owl";
 
   /// The picture's diameter (as PP1: 84).
   static const avatarSize = 84.0;
@@ -70,11 +79,15 @@ class PersonProfileScreen extends ConsumerWidget {
   static String sectionTitleOf(SharedKind kind) =>
       'Shared ${kind.plural.toLowerCase()}';
 
-  /// "18 pages · CSC126".
-  static String workLineOf(SharedWork work) => [
-    countNoun(work.itemCount, work.kind.unit),
-    if (work.classCode.isNotEmpty) work.classCode,
-  ].join(' · ');
+  /// "18 pages · CSC126", with "24 likes · 3 comments" on a line under it
+  /// once they load (D-43).
+  static String workLineOf(SharedWork work, [WorkReactions? reactions]) => [
+    [
+      countNoun(work.itemCount, work.kind.unit),
+      if (work.classCode.isNotEmpty) work.classCode,
+    ].join(' · '),
+    if (reactions != null) reactionsLineOf(reactions),
+  ].join('\n');
 
   /// "Ara Matias hasn't shared anything yet."
   static String emptyOf(String name) => "$name hasn't shared anything yet.";
@@ -189,6 +202,11 @@ class PersonProfileScreen extends ConsumerWidget {
       else
         FollowButton(person: person, size: AppButtonSize.large, expand: true),
       if (failed) const FollowFailedAlert(),
+      if (ref.watch(mascotOfProvider(person.id)).value case final mascot?)
+        MascotCard(
+          mascot: mascot,
+          title: person.isMe ? myOwlTitle : owlTitleOf(person.name),
+        ),
       Row(
         children: [
           Expanded(
@@ -229,13 +247,7 @@ class PersonProfileScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xs),
                 for (final work in p.works)
                   if (work.kind == kind)
-                    PlanRow(
-                      key: workKeyOf(work),
-                      icon: iconOf(kind),
-                      title: work.title,
-                      subtitle: workLineOf(work),
-                      onTap: () => context.push(Routes.sharedLink(work.code)),
-                    ),
+                    _WorkRow(key: workKeyOf(work), work: work),
               ],
             ),
     ];
@@ -252,6 +264,26 @@ class PersonProfileScreen extends ConsumerWidget {
 
   static int _countOf(PublicProfile p, SharedKind kind) =>
       p.works.where((w) => w.kind == kind).length;
+}
+
+/// A shared work on the profile: its glyph, title and "18 pages · CSC126"
+/// over "24 likes · 3 comments"; it opens the work's page.
+class _WorkRow extends ConsumerWidget {
+  const _WorkRow({super.key, required this.work});
+
+  final SharedWork work;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reactions = ref.watch(workReactionsProvider(work.code)).value;
+    return PlanRow(
+      icon: PersonProfileScreen.iconOf(work.kind),
+      title: work.title,
+      subtitle: PersonProfileScreen.workLineOf(work, reactions),
+      subtitleLines: 2,
+      onTap: () => context.push(Routes.sharedLink(work.code)),
+    );
+  }
 }
 
 /// A number over its label on Grey-50, as PP1's tiles.

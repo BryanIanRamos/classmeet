@@ -12,6 +12,7 @@ import 'package:classmeet/data/fakes/fake_class_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/models/material.dart';
+import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/models/study_class.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/class_repository.dart';
@@ -105,6 +106,12 @@ class StubMaterials implements MaterialRepository {
     handles.add(handle);
     return handle.controller.stream;
   }
+
+  @override
+  Future<StudyMaterial> saveWrittenReviewer(
+    ReviewerDraft draft, {
+    String? materialId,
+  }) => _fake.saveWrittenReviewer(draft, materialId: materialId);
 
   @override
   Future<StudyMaterial> createReviewer({
@@ -226,6 +233,9 @@ class StubPicker implements NotePicker {
   @override
   Future<PickedNote?> chooseFile() => _open('files');
 
+  @override
+  Future<PickedNote?> choosePhoto() => _open('gallery');
+
   /// The latest open picker returns [note] (null: the student backed out).
   Future<void> answer(PickedNote? note) async {
     _answers.last.complete(note);
@@ -342,6 +352,7 @@ class ScreenHarness {
               builder: (_, state) =>
                   StubPage('reader ${state.pathParameters['materialId']}'),
             ),
+            GoRoute(path: 'write', builder: (_, _) => const StubPage('write')),
           ],
         ),
         GoRoute(

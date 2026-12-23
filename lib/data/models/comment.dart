@@ -69,3 +69,16 @@ final class Comment {
     replyCount: replyCount ?? this.replyCount,
   );
 }
+
+/// Why a student reports a comment (GAP-19, "Report a comment").
+enum ReportReason {
+  spam('Spam', 'Ads, links or the same thing over and over'),
+  rude('Rude or hurtful', 'Insults, bullying or hate'),
+  misleading('Wrong or misleading', 'An answer or tip that is not right'),
+  other('Something else', 'Tell us below');
+
+  const ReportReason(this.label, this.description);
+
+  final String label;
+  final String description;
+}

@@ -49,6 +49,21 @@ class FakeMistakeRepository implements MistakeRepository {
   }
 
   @override
+  Future<void> recordMisses({
+    required String classCode,
+    required List<Question> questions,
+  }) => _config.answer('recordMisses', () {
+    for (final q in questions) {
+      recordMiss(
+        questionId: q.id,
+        prompt: q.prompt,
+        classCode: classCode,
+        question: q,
+      );
+    }
+  });
+
+  @override
   Future<List<MistakeEntry>> fetchMistakes({String? classCode}) =>
       _config.answerList('fetchMistakes', () {
         final list = _entries
@@ -69,6 +84,19 @@ class FakeMistakeRepository implements MistakeRepository {
       mastered: _entries.where((e) => e.isMastered).length,
     ),
     empty: () => const MistakeBankSummary(total: 0, mastered: 0),
+  );
+
+  @override
+  Future<MistakeDetail> fetchMistake(String questionId) => _config.answer(
+    'fetchMistake',
+    () {
+      for (final entry in _entries) {
+        if (entry.questionId == questionId) {
+          return MistakeDetail(entry: entry, question: _questions[questionId]);
+        }
+      }
+      throw const RepositoryException('That question is not in the bank');
+    },
   );
 
   /// The questions to practise, with their entries: the entries of

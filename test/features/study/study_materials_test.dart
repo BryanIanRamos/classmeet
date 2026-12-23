@@ -13,11 +13,13 @@ import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/offline_pack.dart';
+import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/material_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/profile/presentation/widgets/profile_header.dart';
 import 'package:classmeet/features/study/application/study_materials_providers.dart';
+import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/study_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_materials_screen.dart';
@@ -108,6 +110,12 @@ final class _ProbeMaterials implements MaterialRepository {
   @override
   Stream<UploadItem> upload(String fileName, int totalBytes) =>
       _inner.upload(fileName, totalBytes);
+
+  @override
+  Future<StudyMaterial> saveWrittenReviewer(
+    ReviewerDraft draft, {
+    String? materialId,
+  }) => _inner.saveWrittenReviewer(draft, materialId: materialId);
 
   @override
   Future<StudyMaterial> createReviewer({
@@ -557,7 +565,7 @@ void main() {
       await tester.tap(viewAll('Browse by tool'));
       await tester.pumpAndSettle();
       expect(location(tester), Routes.studyTool('all'));
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(AllMaterialsScreen), findsOneWidget);
     });
 
     testWidgets('an In Progress card opens its reviewer in the reader', (

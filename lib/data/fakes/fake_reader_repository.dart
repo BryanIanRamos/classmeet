@@ -5,8 +5,9 @@ import 'fake_config.dart';
 import 'samples/reader_samples.dart';
 
 /// In-memory [ReaderRepository]. Content exists for the materials in
-/// `sampleSections`; any other id throws. Highlights added at runtime are kept
-/// for the life of the repository.
+/// `sampleSections` and for reviewers written at runtime ([putSections]);
+/// any other id throws. Highlights added at runtime are kept for the life of
+/// the repository.
 final class FakeReaderRepository implements ReaderRepository {
   FakeReaderRepository(this._config);
 
@@ -15,7 +16,65 @@ final class FakeReaderRepository implements ReaderRepository {
   final List<Highlight> _highlights = [...sampleHighlights];
   int _nextHighlight = 2;
 
+  final List<SavedNote> _notes = [];
+  int _nextNote = 1;
+
+  @override
+  Future<List<SavedNote>> fetchNotes(String materialId) => _config.answerList(
+    'fetchNotes',
+    () => [
+      for (final note in _notes.reversed)
+        if (note.materialId == materialId) note,
+    ],
+  );
+
+  @override
+  Future<SavedNote> saveNote(SavedNote note) => _config.answer('saveNote', () {
+    for (final kept in _notes) {
+      if (kept.materialId == note.materialId &&
+          kept.sentence == note.sentence &&
+          kept.text == note.text) {
+        return kept;
+      }
+    }
+    final saved = note.copyWith(id: 'note-${_nextNote++}');
+    _notes.add(saved);
+    return saved;
+  });
+
+  @override
+  Future<void> deleteNote(String noteId) => _config.answer(
+    'deleteNote',
+    () => _notes.removeWhere((n) => n.id == noteId),
+  );
+
+  /// Sections of reviewers the student wrote (D-41), and their titles (the
+  /// root of their mind map).
+  final Map<String, List<ReaderSection>> _written = {};
+  final Map<String, String> _writtenLabels = {};
+
+  /// Serves [sections] for [materialId] from now on, titled [label] (a
+  /// written reviewer, D-41). Highlights that no longer match their
+  /// section's text are dropped. Fake-only.
+  void putSections(
+    String materialId,
+    List<ReaderSection> sections, {
+    required String label,
+  }) {
+    _written[materialId] = List.of(sections);
+    _writtenLabels[materialId] = label;
+    final texts = {for (final s in sections) s.id: s.text};
+    _highlights.removeWhere((h) {
+      if (h.materialId != materialId) return false;
+      final text = texts[h.sectionId];
+      return text == null ||
+          h.end > text.length ||
+          text.substring(h.start, h.end) != h.text;
+    });
+  }
+
   List<ReaderSection> _sections(String materialId) =>
+      _written[materialId] ??
       sampleSections[materialId] ??
       (throw RepositoryException('Unknown material "$materialId"'));
 
@@ -65,7 +124,10 @@ final class FakeReaderRepository implements ReaderRepository {
       materialId: materialId,
       root: MindMapNode(
         id: 'root',
-        label: sampleMaterialLabels[materialId] ?? materialId,
+        label:
+            _writtenLabels[materialId] ??
+            sampleMaterialLabels[materialId] ??
+            materialId,
         children: [
           for (final s in sections) MindMapNode(id: s.id, label: s.title),
         ],

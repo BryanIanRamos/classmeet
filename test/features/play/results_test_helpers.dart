@@ -15,6 +15,7 @@ import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/attempt.dart';
 import 'package:classmeet/data/models/leaderboard.dart';
 import 'package:classmeet/data/models/profile.dart';
+import 'package:classmeet/data/models/support.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/attempt_repository.dart';
 import 'package:classmeet/data/repositories/leaderboard_repository.dart';
@@ -135,6 +136,7 @@ class StubLeaderboard implements LeaderboardRepository {
   Future<List<LeaderboardEntry>> fetchLeaderboard(
     String quizId, {
     LeaderboardScope scope = LeaderboardScope.classScope,
+    int? limit,
   }) async {
     scopes.add(scope);
     quizzes.add(quizId);
@@ -212,6 +214,21 @@ class StubProfile implements ProfileRepository {
 
   @override
   Future<ProfileSummary> fetchProfileSummary() async => const ProfileSummary();
+
+  @override
+  Future<UserProfile> saveProfile(UserProfile profile) async => profile;
+
+  @override
+  Future<void> requestDataCopy() async {}
+
+  @override
+  Future<void> deleteAccount() async {}
+
+  @override
+  Future<void> sendFeedback({
+    required FeedbackTopic topic,
+    required String message,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -484,7 +501,7 @@ Future<GoRouter> openResultsInRouter(
         builder: (_, _) => const Scaffold(body: Text('mistakes')),
       ),
       GoRoute(
-        path: Routes.leaderboard,
+        path: '/play/leaderboard/:quizId',
         builder: (_, _) => const Scaffold(body: Text('leaderboard')),
       ),
       GoRoute(

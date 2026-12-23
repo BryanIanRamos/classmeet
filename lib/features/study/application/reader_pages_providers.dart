@@ -33,3 +33,18 @@ final workedExampleProvider = FutureProvider.autoDispose
       ).wait;
       return (material: material, example: example);
     });
+
+/// What the notes page (GAP-30) shows: the reviewer and the explanations
+/// kept from it, newest first.
+typedef ReaderNotesView = ({StudyMaterial material, List<SavedNote> notes});
+
+/// The notes page of one reviewer, loaded together. Read again each time
+/// the page opens, and after a note is deleted.
+final readerNotesProvider = FutureProvider.autoDispose
+    .family<ReaderNotesView, String>((ref, materialId) async {
+      final (material, notes) = await (
+        ref.watch(materialRepositoryProvider).fetchMaterial(materialId),
+        ref.watch(readerRepositoryProvider).fetchNotes(materialId),
+      ).wait;
+      return (material: material, notes: notes);
+    });

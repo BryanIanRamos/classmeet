@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/local_image.dart';
 import '../../../../core/clock.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -65,7 +66,7 @@ class ProfileHeader extends ConsumerWidget {
                     ),
                     (_, final path?) => AppAvatar.image(
                       imageProvider: ResizeImage(
-                        AssetImage(path),
+                        localImageOf(path),
                         width: _avatarCacheWidth,
                       ),
                     ),

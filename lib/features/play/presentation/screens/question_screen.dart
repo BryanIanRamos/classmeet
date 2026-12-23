@@ -16,6 +16,7 @@ import '../../../../data/models/comment.dart';
 import '../../application/quiz_run_controller.dart';
 import '../widgets/assigned_review.dart';
 import '../widgets/discussion_sheet.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/question_content.dart';
 import '../widgets/question_footer.dart';
 import '../widgets/question_sheets.dart';
@@ -69,9 +70,10 @@ import '../widgets/question_sheets.dart';
 /// The last heart ends the run (GAP-18): a provisional sheet says so and
 /// leads to the results. After the last question "Finish quiz" scores the run
 /// and replaces this screen with the results (132), so Back does not return
-/// into the run. Back mid-run just leaves: every answer is saved as it is
-/// checked, and opening the run again goes on with the first open question
-/// (no "leave the quiz?" question is designed, GAP-33).
+/// into the run. Back mid-run (the bar's or the system's) asks "Leave the
+/// quiz?" first (no frame draws it, GAP-33): a new start is a new run, so
+/// leaving drops this one, unscored. A reader quiz, one question on the
+/// page under it, leaves at once.
 ///
 /// Loading shows a loader, a failed load an [ErrorState] whose retry loads the
 /// run again, and a quiz without questions an [EmptyState] (provisional copy,
@@ -127,14 +129,26 @@ class QuestionScreen extends ConsumerStatefulWidget {
   static const checkFailure = "Couldn't check your answer";
   static const finishFailure = "Couldn't finish the quiz";
 
+  /// "Leave the quiz?" (GAP-33): what leaving costs, by the kind of run.
+  static const leaveTitle = 'Leave the quiz?';
+  static const leaveScoredBody =
+      "Your answers so far won't be scored, and you won't get XP or study "
+      'points for them.';
+  static const leavePracticeBody = "Your answers so far won't be scored.";
+  static const leaveAssignedBody = "Your sample attempt won't be submitted.";
+
+  static String leaveBodyOf(AttemptKind kind) => switch (kind) {
+    AttemptKind.game => leaveScoredBody,
+    AttemptKind.assigned => leaveAssignedBody,
+    AttemptKind.generated ||
+    AttemptKind.mistakePractice ||
+    AttemptKind.readerQuiz => leavePracticeBody,
+  };
+
   /// Copy of the empty state (a quiz without questions). Provisional.
   static const emptyTitle = 'No questions yet';
   static const emptyMessage = 'This quiz has no questions to answer.';
   static const emptyAction = 'Go back';
-
-  /// Title and gap id of the coming-soon page Report opens.
-  static const reportTitle = 'Report a comment';
-  static const reportGapId = 'GAP-19';
 
   /// Space around the page (spec 124, "Frame 1147": 16).
   static const pageInset = AppSpacing.md;
@@ -156,6 +170,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   /// The results are being opened, so nothing else should happen here.
   bool _left = false;
 
+  /// "Leave the quiz?" is open.
+  bool _asking = false;
+
   QuizRunController get _controller =>
       ref.read(quizRunControllerProvider(widget.attemptId).notifier);
 
@@ -173,7 +190,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   }
 
   void _sync() {
-    if (_left || _sheetOpen) return;
+    if (_left || _sheetOpen || _asking) return;
     final run = ref.read(quizRunControllerProvider(widget.attemptId)).value;
     if (run == null) return;
     if (run.finished != null) {
@@ -219,9 +236,39 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   }
 
   /// The bar's Back: in an assigned quiz, the question before (or, from the
-  /// review, the last); otherwise, and on question 1, the page is left.
+  /// review, the last); otherwise, and on question 1, the page is left,
+  /// after "Leave the quiz?" while the run is on.
   void _onBack() {
     if (_controller.previous()) return;
+    unawaited(_leave());
+  }
+
+  /// A run under way asks before it is left; a reader quiz, a finished run
+  /// and a page without a run (loading, failed, empty) do not.
+  bool _asksToLeave(QuizRun? run) =>
+      !_left &&
+      run != null &&
+      run.hasQuestions &&
+      run.finished == null &&
+      run.kind != AttemptKind.readerQuiz;
+
+  Future<void> _leave() async {
+    if (_asking || _sheetOpen) return;
+    final run = ref.read(quizRunControllerProvider(widget.attemptId)).value;
+    if (_asksToLeave(run)) {
+      _asking = true;
+      final leave = await showLeaveGameSheet(
+        context,
+        title: QuestionScreen.leaveTitle,
+        body: QuestionScreen.leaveBodyOf(run!.kind),
+      );
+      _asking = false;
+      if (!mounted) return;
+      if (!leave) {
+        _queueSync();
+        return;
+      }
+    }
     _back();
   }
 
@@ -264,7 +311,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     );
   }
 
-  /// Report on [comment]: its coming-soon route (GAP-19).
+  /// Report on [comment]: "Report a comment" (GAP-19).
   void _openReport(Comment comment) {
     context.push(Routes.reportComment(comment.id));
   }
@@ -281,6 +328,17 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     });
     _queueSync();
 
+    final data = run.value;
+    return PopScope(
+      canPop: !_asksToLeave(data),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: _page(run),
+    );
+  }
+
+  Widget _page(AsyncValue<QuizRun> run) {
     final data = run.value;
     if (data != null && data.phase == QuizRunPhase.review) {
       return AssignedReview(

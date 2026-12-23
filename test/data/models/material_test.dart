@@ -86,6 +86,7 @@ void main() {
       'PowerPoint',
       'Word document',
       'Pasted text',
+      'Written by you',
     ]);
   });
 }

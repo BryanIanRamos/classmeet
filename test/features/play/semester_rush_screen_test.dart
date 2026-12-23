@@ -9,11 +9,13 @@ import 'package:classmeet/features/play/application/semester_rush_controller.dar
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_board.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_copy.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_panels.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_question_view.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_results_view.dart';
+import 'package:classmeet/features/play/presentation/widgets/your_answer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -188,6 +190,28 @@ void main() {
     await _tap(tester, find.byKey(RushQuestionView.optionKey(wrong)));
     expect(find.text(RushCopy.wrong), findsOneWidget);
     expect(
+      find.textContaining(YourAnswer.of(round.options[wrong])),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(RushCopy.answerIs(round.correctText)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a wrong typed answer shows what was typed', (tester) async {
+    await _reach(tester, _yourTurn);
+    await _tap(
+      tester,
+      find.byKey(RushChoosePanel.difficultyKey(RushDifficulty.hard)),
+    );
+    final round = _state(tester).ask!.round;
+    await tester.enterText(find.byType(EditableText), ' not it ');
+    await tester.pump();
+    await _tap(tester, find.byKey(RushQuestionView.submitKey));
+    expect(find.text(RushCopy.wrong), findsOneWidget);
+    expect(find.textContaining(YourAnswer.of('not it')), findsOneWidget);
+    expect(
       find.textContaining(RushCopy.answerIs(round.correctText)),
       findsOneWidget,
     );
@@ -293,6 +317,37 @@ void main() {
     await _playUntil(tester, (_) => false);
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(RushResultsView.doneKey));
+    expect(find.byType(SemesterRushScreen), findsNothing);
+  });
+
+  testWidgets('leaving a match against the computer asks first', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.byTooltip(SemesterRushScreen.closeLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(RushCopy.leaveTitle), findsOneWidget);
+    expect(find.text(RushCopy.leaveSoloBody), findsOneWidget);
+
+    await _tap(tester, find.byKey(LeaveGameSheet.stayKey));
+    expect(find.byType(LeaveGameSheet), findsNothing);
+    expect(find.byType(SemesterRushScreen), findsOneWidget);
+
+    // Back asks too; Leave ends the match.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LeaveGameSheet), findsOneWidget);
+    await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
+    expect(find.byType(SemesterRushScreen), findsNothing);
+  });
+
+  testWidgets('a finished match leaves without asking', (tester) async {
+    await _open(tester);
+    await _playUntil(tester, (_) => false);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LeaveGameSheet), findsNothing);
     expect(find.byType(SemesterRushScreen), findsNothing);
   });
 

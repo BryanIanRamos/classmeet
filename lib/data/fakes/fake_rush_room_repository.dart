@@ -6,6 +6,7 @@ import '../models/rush_room.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/rush_room_repository.dart';
 import 'fake_config.dart';
+import 'fake_me.dart';
 import 'samples/people_samples.dart';
 import 'samples/profile_samples.dart';
 import 'samples/rush_samples.dart';
@@ -23,9 +24,14 @@ typedef RushWait = Future<void> Function(Duration delay);
 /// away and comes back later, one leaves. The empty scenario has no sample rooms and no
 /// invites.
 class FakeRushRoomRepository implements RushRoomRepository {
-  FakeRushRoomRepository(this._config, {RushWait? wait, Random? random})
-    : _wait = wait ?? _delayed,
-      _random = random ?? Random() {
+  FakeRushRoomRepository(
+    this._config, {
+    RushWait? wait,
+    Random? random,
+    MeOf? me,
+  }) : _meOf = me ?? sampleMe,
+       _wait = wait ?? _delayed,
+       _random = random ?? Random() {
     if (_config.isEmpty) return;
     for (final room in sampleRushRooms) {
       _rooms[room.code] = room;
@@ -46,6 +52,9 @@ class FakeRushRoomRepository implements RushRoomRepository {
   static Future<void> _delayed(Duration delay) => Future<void>.delayed(delay);
 
   final FakeConfig _config;
+
+  /// The signed-in student, read on each call (D-46): their seat's name.
+  final MeOf _meOf;
   final RushWait _wait;
   final Random _random;
 
@@ -107,7 +116,7 @@ class FakeRushRoomRepository implements RushRoomRepository {
 
   RushSeat get _mySeat => RushSeat(
     id: _me,
-    name: sampleUser.username,
+    name: _meOf().username,
     state: RushSeatState.joined,
     isMe: true,
   );

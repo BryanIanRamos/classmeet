@@ -35,7 +35,10 @@ abstract interface class GroupRepository {
   /// A quiz battle lobby (CF13).
   Future<BattleLobby> fetchBattleLobby(String lobbyId);
 
-  /// Opens a lobby with the student ready and [friendName] invited (CF8
-  /// "Challenge").
-  Future<BattleLobby> challenge(String friendName);
+  /// Opens a lobby with the student ready and the friend [friendId], called
+  /// [friendName], invited (CF8 "Challenge").
+  Future<BattleLobby> challenge({
+    required String friendId,
+    required String friendName,
+  });
 }

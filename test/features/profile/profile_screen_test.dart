@@ -1,6 +1,5 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
@@ -11,10 +10,15 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/friends/presentation/screens/follow_list_screen.dart';
+import 'package:classmeet/features/friends/presentation/screens/person_profile_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/badges_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/mascot_editor_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/widgets/mascot_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -168,6 +172,16 @@ void main() {
   });
 
   group('ProfileScreen (PP1): actions', () {
+    testWidgets('"See your public profile" opens it (D-43)', (tester) async {
+      await _open(tester);
+      await _tap(tester, find.text(ProfileScreen.publicRowTitle));
+      expect(location(tester), Routes.person(sampleUser.id));
+      expect(find.text(PersonProfileScreen.selfNote), findsOneWidget);
+      // The student's shares beyond Private show as others see them.
+      expect(find.text('Intro to Computing Quiz'), findsOneWidget);
+      expect(find.text('Data Structure Reviewer'), findsOneWidget);
+    });
+
     testWidgets('the follow counts open the student\'s lists (D-35)', (
       tester,
     ) async {
@@ -184,17 +198,32 @@ void main() {
       expect(find.text('4 following'), findsOneWidget);
     });
 
+    testWidgets('the owl card: motto and vibes; Customize opens My owl', (
+      tester,
+    ) async {
+      await _open(tester);
+      expect(find.text(ProfileScreen.owlTitle), findsOneWidget);
+      expect(
+        find.text(MascotCard.mottoOf('Small steps, every day.')),
+        findsOneWidget,
+      );
+      expect(find.text('Quiz grinder'), findsOneWidget);
+      await _tap(tester, find.text(MascotCard.customizeLabel));
+      expect(location(tester), Routes.mascot);
+      expect(find.byType(MascotEditorScreen), findsOneWidget);
+    });
+
     testWidgets('the gear opens Settings', (tester) async {
       await _open(tester);
       await _tap(tester, _gear);
       expect(location(tester), Routes.settings);
     });
 
-    testWidgets('Edit profile opens its placeholder (GAP-72)', (tester) async {
+    testWidgets('Edit profile opens Edit profile', (tester) async {
       await _open(tester);
       await _tap(tester, find.text(ProfileScreen.editLabel));
       expect(location(tester), Routes.editProfile);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(EditProfileScreen), findsOneWidget);
     });
 
     testWidgets('Share profile copies the invite and says so', (tester) async {
@@ -223,13 +252,11 @@ void main() {
       expect(find.text(ProfileScreen.sharedNote), findsOneWidget);
     });
 
-    testWidgets('View all opens the badges placeholder (GAP-73)', (
-      tester,
-    ) async {
+    testWidgets('View all opens Badges', (tester) async {
       await _open(tester);
       await _tap(tester, find.text(ProfileScreen.viewAllLabel));
       expect(location(tester), Routes.badges);
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(BadgesScreen), findsOneWidget);
     });
 
     testWidgets('My reviewers and quizzes opens Your quizzes', (tester) async {

@@ -22,14 +22,22 @@ import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
+import '../../application/game_guides.dart';
+import '../../application/missed_answer.dart';
+import '../../application/play_intro_controller.dart';
+import '../../application/power_cards.dart';
 import '../widgets/boss_fight_arena.dart';
+import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
 import '../widgets/boss_fight_spell_bar.dart';
+import '../widgets/leave_game_sheet.dart';
+import '../widgets/play_intro_layer.dart';
 import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
 import '../widgets/round_prompt.dart';
+import '../widgets/your_answer.dart';
 
 /// Boss Fight (`/play/boss-fight/:quizId`), ClassMeet's own game mode
 /// (D-31, D-32; no Figma frame), from the quiz setup in the Boss Fight mode:
@@ -45,6 +53,16 @@ import '../widgets/round_prompt.dart';
 /// moves on. An enemy down before the boss leads to camp: a heart back,
 /// then learn a spell or rest. The results follow the boss's fall or the
 /// player's: the tallies and the missed questions, "Fight again" and "Done".
+///
+/// Once the adventure has started, the close button or Back asks "Leave the
+/// fight?" first (the Hourglass waits meanwhile): leaving ends it without
+/// its XP and study points. The map and the results leave at once.
+///
+/// D-47: the how-to-play guide opens over the map the first time, and from
+/// the ? in the top bar. When a spell becomes affordable, or the enemy
+/// shows its next spell, its card pops up in full the first time ("Cast
+/// now" or "Got it") and as a strip after that. The Hourglass waits while
+/// the guide or a full card is up.
 class BossFightScreen extends ConsumerStatefulWidget {
   const BossFightScreen({
     super.key,
@@ -59,6 +77,13 @@ class BossFightScreen extends ConsumerStatefulWidget {
 
   static const title = 'Boss Fight';
   static const closeLabel = 'Leave fight';
+  static const guideLabel = 'How to play';
+  static const guideKey = ValueKey('boss-fight-guide');
+  static const castNowLabel = 'Cast now';
+  static const leaveTitle = 'Leave the fight?';
+  static const leaveBody =
+      "Your adventure ends here, and you won't get XP or study points for "
+      'it.';
 
   // The map.
   static const mapTitle = 'Your adventure';
@@ -82,6 +107,7 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const effectKey = ValueKey('boss-fight-effect');
   static const armorKey = ValueKey('boss-fight-armor');
   static const intentLineKey = ValueKey('boss-fight-intent-line');
+  static const yourAnswerKey = ValueKey('boss-fight-your-answer');
 
   // The results.
   static const wonTitle = 'Adventure complete!';
@@ -91,6 +117,7 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const mistakesLabel = 'Mistakes';
   static const enemiesLabel = 'Enemies defeated';
   static const missedHeading = 'Review your mistakes';
+  static const noAnswer = YourAnswer.none;
   static const rewardFailed =
       "Couldn't save this adventure. Your XP and study points weren't added.";
   static const rewardKey = ValueKey('boss-fight-reward');
@@ -203,6 +230,14 @@ class BossFightScreen extends ConsumerStatefulWidget {
     return parts.join(' ');
   }
 
+  /// The miss card's line with what the player answered; null when the
+  /// Hourglass ran out before an answer.
+  static String? missedAnswerOf(BossFightState fight) {
+    if (fight.outcome!.timedOut || fight.missed.isEmpty) return null;
+    final given = fight.missed.last.given;
+    return given == null ? null : YourAnswer.of(given);
+  }
+
   /// The line under the arena for the spell the enemy casts next.
   static String intentOf(BossFightState fight, EnemySpell spell) =>
       'Next, ${fight.enemy.label} casts ${spell.label}. ${spell.warning}';
@@ -252,15 +287,35 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   /// Ticks the Hourglass; the controller ignores it on other rounds.
   Timer? _clock;
 
+  /// "Leave the fight?" is open: the Hourglass waits.
+  bool _asking = false;
+
+  /// The guide and the power-up cards (D-47).
+  late final PlayIntroHost _intro;
+
+  /// The spells the charge paid for when the last round began, and the
+  /// round whose enemy spell was shown: what pops up is what is new.
+  var _affordable = <PlayerSpell>{};
+  (int, int)? _intentAt;
+
   BossFightController get _controller =>
       ref.read(bossFightControllerProvider(_args).notifier);
 
   @override
   void initState() {
     super.initState();
+    final intro = ref.read(playIntroProvider.notifier);
+    _intro = PlayIntroHost(
+      guide: GameGuide.bossFight,
+      enabled: ref.read(playIntrosProvider),
+      sawGuide: ref.read(playIntroProvider).sawGuide(GameGuide.bossFight),
+      isCardSeen: (id) => ref.read(playIntroProvider).sawCard(id),
+      onSawGuide: () => unawaited(intro.sawGuide(GameGuide.bossFight)),
+      onSawCard: (id) => unawaited(intro.sawCard(id)),
+    )..addListener(_onIntro);
     if (ref.read(bossFightClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        _controller.tick();
+        if (!_asking && !_intro.paused) _controller.tick();
       });
     }
   }
@@ -268,7 +323,44 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   @override
   void dispose() {
     _clock?.cancel();
+    _intro
+      ..removeListener(_onIntro)
+      ..dispose();
     super.dispose();
+  }
+
+  /// The guide or a card came or went: Back's rule changes with it.
+  void _onIntro() => setState(() {});
+
+  /// Pops up what a new round brings (D-47): the enemy's next spell, and
+  /// each spell the charge now pays for.
+  void _announce(BossFightState? fight) {
+    if (fight == null || fight.isEmpty) return;
+    if (fight.phase == BossFightPhase.ready) {
+      _affordable = {};
+      _intentAt = null;
+      _intro.clear();
+      return;
+    }
+    if (!fight.canAnswer) return;
+    final intent = fight.intent;
+    final at = (fight.stage, fight.turn);
+    if (intent != null && at != _intentAt) {
+      _intentAt = at;
+      _intro.announce(PowerCard.enemy(intent, fight.enemy.label));
+    }
+    final affordable = {
+      for (final spell in fight.known)
+        if (fight.charge >= spell.cost) spell,
+    };
+    for (final spell in affordable.difference(_affordable)) {
+      _intro.announce(
+        PowerCard.spell(spell),
+        actionLabel: fight.canCast(spell) ? BossFightScreen.castNowLabel : null,
+        onAction: () => _controller.cast(spell),
+      );
+    }
+    _affordable = affordable;
   }
 
   void _close() {
@@ -279,6 +371,35 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     }
   }
 
+  /// An adventure under way (in a fight or at camp) asks before it is left.
+  bool _asksToLeave(BossFightState? fight) =>
+      fight != null &&
+      !fight.isEmpty &&
+      switch (fight.phase) {
+        BossFightPhase.ready ||
+        BossFightPhase.won ||
+        BossFightPhase.lost => false,
+        BossFightPhase.camp ||
+        BossFightPhase.answering ||
+        BossFightPhase.playerHit ||
+        BossFightPhase.enemyHit => true,
+      };
+
+  Future<void> _leave() async {
+    if (_asking) return;
+    if (_asksToLeave(ref.read(bossFightControllerProvider(_args)).value)) {
+      _asking = true;
+      final leave = await showLeaveGameSheet(
+        context,
+        title: BossFightScreen.leaveTitle,
+        body: BossFightScreen.leaveBody,
+      );
+      _asking = false;
+      if (!leave || !mounted) return;
+    }
+    _close();
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = bossFightControllerProvider(_args);
@@ -286,6 +407,9 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     final fight = view.value;
     final controller = _controller;
     final colors = context.colors;
+    // Loads the fighters while the map is on screen.
+    ref.watch(bossFightArtProvider);
+    ref.listen(provider, (_, next) => _announce(next.value));
 
     final Widget body;
     if (fight != null && fight.isEmpty) {
@@ -326,40 +450,59 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
       body = const Center(child: AppLoader());
     }
 
-    return Scaffold(
-      backgroundColor: colors.surfaceWhite,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: _close,
-                    tooltip: BossFightScreen.closeLabel,
-                    icon: Icon(AppIcons.x, color: colors.textSecondary),
+    return PopScope(
+      canPop: !_asksToLeave(fight) && !_intro.paused,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || _intro.closeTop()) return;
+        unawaited(_leave());
+      },
+      child: PlayIntroLayer(
+        host: _intro,
+        child: Scaffold(
+          backgroundColor: colors.surfaceWhite,
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
                   ),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        BossFightScreen.title,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.s1.copyWith(
-                          color: colors.textPrimary,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => unawaited(_leave()),
+                        tooltip: BossFightScreen.closeLabel,
+                        icon: Icon(AppIcons.x, color: colors.textSecondary),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            BossFightScreen.title,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.s1.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      IconButton(
+                        key: BossFightScreen.guideKey,
+                        onPressed: _intro.openGuide,
+                        tooltip: BossFightScreen.guideLabel,
+                        icon: Icon(
+                          AppIcons.circleHelp,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  // Balances the close button, so the title stays centred.
-                  const SizedBox(width: kMinInteractiveDimension),
-                ],
-              ),
+                ),
+                Expanded(child: body),
+              ],
             ),
-            Expanded(child: body),
-          ],
+          ),
         ),
       ),
     );
@@ -618,6 +761,9 @@ class _Arena extends StatelessWidget {
       intent: fight.intent?.glyph,
       armored: fight.armor,
       shielded: fight.shield,
+      outcome: fight.outcome,
+      casts: fight.casts,
+      spell: fight.effect,
     );
   }
 }
@@ -851,6 +997,7 @@ class _Outcome extends StatelessWidget {
         : (AppColors.ember50, AppColors.ember700);
     final toCamp =
         fight.isFinalBlow && fight.enemyHearts <= 0 && !fight.current.isBoss;
+    final given = hit ? null : BossFightScreen.missedAnswerOf(fight);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -872,6 +1019,14 @@ class _Outcome extends StatelessWidget {
                       : BossFightScreen.missTitleOf(fight),
                   style: AppTypography.b2.copyWith(color: ink),
                 ),
+                if (given != null) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    given,
+                    key: BossFightScreen.yourAnswerKey,
+                    style: AppTypography.c1.copyWith(color: ink),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   hit
@@ -994,9 +1149,9 @@ class _Results extends StatelessWidget {
               style: AppTypography.s2.copyWith(color: colors.textPrimary),
             ),
           ),
-          for (final round in fight.missed) ...[
+          for (final miss in fight.missed) ...[
             const SizedBox(height: AppSpacing.sm),
-            _Missed(round: round),
+            _Missed(miss: miss),
           ],
         ],
       ],
@@ -1080,13 +1235,15 @@ class _Tally extends StatelessWidget {
 
 /// A missed question: its prompt, the type it came in, and the answer.
 class _Missed extends StatelessWidget {
-  const _Missed({required this.round});
+  const _Missed({required this.miss});
 
-  final BossFightRound round;
+  final MissedRound miss;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final round = miss.round;
+    final given = miss.given;
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -1107,6 +1264,11 @@ class _Missed extends StatelessWidget {
               style: AppTypography.c1.copyWith(
                 color: colors.textSecondaryAccent,
               ),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              YourAnswer.lineOf(given),
+              style: AppTypography.c1.copyWith(color: AppColors.ember700),
             ),
           ],
         ),

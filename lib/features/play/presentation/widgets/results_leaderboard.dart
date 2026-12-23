@@ -36,6 +36,7 @@ class ResultsLeaderboard extends StatelessWidget {
     required this.onRetry,
     required this.onViewAll,
     this.onYouTap,
+    this.showHeader = true,
   });
 
   /// The chosen chip.
@@ -52,6 +53,9 @@ class ResultsLeaderboard extends StatelessWidget {
 
   /// The current user's row was tapped, with that row.
   final ValueChanged<LeaderboardEntry>? onYouTap;
+
+  /// The heading and "View all"; the full leaderboard has its own title.
+  final bool showHeader;
 
   static const title = 'Class leaderboard';
   static const viewAllLabel = 'View all';
@@ -99,8 +103,10 @@ class ResultsLeaderboard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(onViewAll: onViewAll),
-        const SizedBox(height: gap),
+        if (showHeader) ...[
+          _Header(onViewAll: onViewAll),
+          const SizedBox(height: gap),
+        ],
         Row(
           children: [
             for (final value in LeaderboardScope.values) ...[

@@ -26,19 +26,25 @@ import 'render_harness.dart';
 
 /// The manual quiz as CP1 writes it.
 class _DesignQuiz extends ManualQuizController {
+  _DesignQuiz(super.quizId);
+
   @override
-  ManualQuizState build() => const ManualQuizState(
+  Future<ManualQuizState> build() async => const ManualQuizState(
     title: 'Computer Basics Practice',
-    prompt: 'Which device is used to enter text?',
-    correctAnswer: 'Keyboard',
-    otherOptionsText: 'Monitor · Printer · Speaker',
+    questions: [
+      ManualQuestion(
+        prompt: 'Which device is used to enter text?',
+        answer: 'Keyboard',
+        wrongChoices: ['Monitor', 'Printer', 'Speaker'],
+      ),
+    ],
   );
 }
 
 void main() {
   final overrides = [
     fakeConfigProvider.overrideWithValue(FakeConfig.instant),
-    manualQuizControllerProvider.overrideWith(_DesignQuiz.new),
+    manualQuizControllerProvider.overrideWith2(_DesignQuiz.new),
     flashcardsReadyProvider.overrideWith(
       (ref, id) async => (
         deck: FlashcardDeck(

@@ -116,6 +116,8 @@ class _FriendRequestsScreenState extends ConsumerState<FriendRequestsScreen> {
               key: FriendRequestsScreen.rowKeyOf(request.id),
               name: request.name,
               line: request.caption,
+              personKey: PersonRow.tapKeyOf(request.id),
+              onTap: () => context.push(Routes.person(request.id)),
             ),
             const SizedBox(height: AppSpacing.xs),
             Row(

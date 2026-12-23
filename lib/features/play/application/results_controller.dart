@@ -67,6 +67,16 @@ class ResultsLeaderboardController extends Notifier<ResultsLeaderboardState> {
   /// under the heading "Class leaderboard" (INC-35).
   static const initialScope = LeaderboardScope.friend;
 
+  /// The rows the results show: the top three, and the student's own row
+  /// when it ranks lower ("View all" opens the rest).
+  static const previewRows = 3;
+
+  /// How many top rows to ask for; null asks for them all.
+  int? get limit => previewRows;
+
+  /// The chip the rows open on.
+  LeaderboardScope get startScope => initialScope;
+
   /// Counts the requests; a request is current while its number is the last.
   int _request = 0;
 
@@ -75,9 +85,9 @@ class ResultsLeaderboardController extends Notifier<ResultsLeaderboardState> {
     // After build: a load may not touch the state before the provider has
     // finished building.
     scheduleMicrotask(() {
-      if (ref.mounted) unawaited(_load(initialScope, showLoader: false));
+      if (ref.mounted) unawaited(_load(startScope, showLoader: false));
     });
-    return const ResultsLeaderboardState(scope: initialScope);
+    return ResultsLeaderboardState(scope: startScope);
   }
 
   Future<void> _load(LeaderboardScope scope, {required bool showLoader}) async {
@@ -89,7 +99,7 @@ class ResultsLeaderboardController extends Notifier<ResultsLeaderboardState> {
     try {
       entries = await ref
           .read(leaderboardRepositoryProvider)
-          .fetchLeaderboard(quizId, scope: scope);
+          .fetchLeaderboard(quizId, scope: scope, limit: limit);
     } on Object {
       entries = null;
     }
@@ -126,6 +136,27 @@ final resultsLeaderboardProvider = NotifierProvider.autoDispose
     .family<ResultsLeaderboardController, ResultsLeaderboardState, String>(
       ResultsLeaderboardController.new,
     );
+
+/// The full leaderboard behind "View all" (GAP-19): every row of a quiz,
+/// opening on the chip the results had chosen.
+class FullLeaderboardController extends ResultsLeaderboardController {
+  FullLeaderboardController(this.args) : super(args.quizId);
+
+  final ({String quizId, LeaderboardScope scope}) args;
+
+  @override
+  int? get limit => null;
+
+  @override
+  LeaderboardScope get startScope => args.scope;
+}
+
+final fullLeaderboardProvider = NotifierProvider.autoDispose
+    .family<
+      FullLeaderboardController,
+      ResultsLeaderboardState,
+      ({String quizId, LeaderboardScope scope})
+    >(FullLeaderboardController.new);
 
 /// What the ranking-privacy sheet (133) shows once it has loaded: the names
 /// the options stand for, the choice made and where saving stands.

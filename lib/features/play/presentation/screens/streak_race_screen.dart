@@ -18,11 +18,11 @@ import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
-import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../application/missed_answer.dart';
 import '../../application/streak_race_controller.dart';
 import '../../application/streak_run_controller.dart';
-import '../widgets/rush_online.dart';
+import '../widgets/leave_game_sheet.dart';
 import '../widgets/streak_run_parts.dart';
 import 'streak_run_screen.dart';
 
@@ -48,6 +48,7 @@ class StreakRaceScreen extends ConsumerStatefulWidget {
 
   static const title = 'Streak Run race';
   static const closeLabel = 'Leave race';
+  static const leaveTitle = 'Leave the race?';
   static const leaveBody =
       "You'll be out of the race and won't get XP or study points for it.";
   static const watchingTitle = 'Out of lives';
@@ -177,8 +178,9 @@ class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen> {
   Future<void> _leave() async {
     final race = ref.read(streakRaceControllerProvider(widget.code)).value;
     if (_asksToLeave(race)) {
-      final leave = await showRushLeaveSheet(
+      final leave = await showLeaveGameSheet(
         context,
+        title: StreakRaceScreen.leaveTitle,
         body: StreakRaceScreen.leaveBody,
       );
       if (!leave || !mounted) return;
@@ -195,7 +197,7 @@ class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen> {
     context.pushReplacement(Routes.rushRoom(widget.code));
   }
 
-  void _showMissed(Question q) => showStreakMissedSheet(context, q);
+  void _showMissed(MissedQuestion miss) => showStreakMissedSheet(context, miss);
 
   @override
   Widget build(BuildContext context) {
@@ -500,7 +502,7 @@ class _Results extends StatelessWidget {
   });
 
   final StreakRaceState race;
-  final ValueChanged<Question> onMissed;
+  final ValueChanged<MissedQuestion> onMissed;
   final VoidCallback onPlayAgain;
   final VoidCallback onReview;
 
@@ -584,12 +586,12 @@ class _Results extends StatelessWidget {
                   StreakRunScreen.noMissed,
                   style: AppTypography.b3.copyWith(color: colors.textSecondary),
                 ),
-              for (final q in missed)
+              for (final miss in missed)
                 PlanRow(
                   icon: AppIcons.bookOpen,
-                  title: StreakRunScreen.missedTitleOf(q),
+                  title: StreakRunScreen.missedTitleOf(miss.question),
                   subtitle: StreakRunScreen.missedLine,
-                  onTap: () => onMissed(q),
+                  onTap: () => onMissed(miss),
                 ),
               const SizedBox(height: AppSpacing.md),
             ],

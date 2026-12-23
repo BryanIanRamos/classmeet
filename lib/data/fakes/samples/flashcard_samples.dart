@@ -442,3 +442,53 @@ const sampleGeneratedCards = [
     answer: 'A device connected to the computer from outside, like a printer.',
   ),
 ];
+
+/// A friend's deck, shared by link (D-43): Ara Dela Cruz's "Operating
+/// System Terms". Served by id, never listed in the student's decks.
+const sampleOsTermsDeck = FlashcardDeck(
+  id: 'os-terms-flashcards',
+  title: 'Operating System Terms',
+  topic: 'Operating systems',
+  cards: [
+    Flashcard(
+      id: 'kernel',
+      question: 'What is the kernel?',
+      answer: 'The core of the operating system',
+      explanation:
+          'It manages memory, processes and devices for every other program.',
+    ),
+    Flashcard(
+      id: 'process',
+      question: 'What is a process?',
+      answer: 'A program while it runs',
+      explanation: 'Each process has its own memory and its own state.',
+    ),
+    Flashcard(
+      id: 'thread',
+      question: 'What is a thread?',
+      answer: 'One path of work inside a process',
+      explanation: 'Threads of one process share its memory.',
+    ),
+    Flashcard(
+      id: 'virtual-memory',
+      question: 'What is virtual memory?',
+      answer: 'Disk space used as if it were RAM',
+      explanation: 'It lets programs use more memory than the RAM holds.',
+    ),
+    Flashcard(
+      id: 'driver',
+      question: 'What does a device driver do?',
+      answer: 'Lets the OS talk to a piece of hardware',
+      explanation: 'A printer needs its driver before the OS can print.',
+    ),
+    Flashcard(
+      id: 'file-system',
+      question: 'What is a file system?',
+      answer: 'How files are named, stored and found on a disk',
+      explanation: 'NTFS and ext4 are file systems.',
+    ),
+  ],
+);
+
+/// Decks others share with the student by link: opened by id only.
+const sharedDecks = [sampleOsTermsDeck];

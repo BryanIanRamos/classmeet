@@ -14,6 +14,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/create/presentation/screens/ai_tool_setup_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/add_reviewer_screen.dart';
+import 'package:classmeet/features/study/presentation/screens/all_materials_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/flashcards_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/your_materials_screen.dart';
@@ -208,10 +209,71 @@ void main() {
     expect(find.byType(YourMaterialsScreen), findsNothing);
   });
 
-  testWidgets('View all still shows the placeholder', (tester) async {
-    await pumpTool(tester, 'all');
-    expect(find.byType(ComingSoonScreen), findsOneWidget);
-    expect(find.byType(YourMaterialsScreen), findsNothing);
+  testWidgets('an unknown tool key lands on All materials', (tester) async {
+    await pumpTool(tester, 'nope');
+    expect(find.byType(AllMaterialsScreen), findsOneWidget);
+    expect(find.byType(ComingSoonScreen), findsNothing);
+  });
+
+  group('View all', () {
+    testWidgets('a section per kind, See all and the rows', (tester) async {
+      final container = await pumpTool(tester, 'all');
+      expect(find.byType(AllMaterialsScreen), findsOneWidget);
+      expect(find.byType(ComingSoonScreen), findsNothing);
+      expect(find.text(AllMaterialsScreen.heading), findsOneWidget);
+      final library = await container
+          .read(materialRepositoryProvider)
+          .fetchMaterials();
+      for (final kind in MaterialKind.values) {
+        final count = library.where((m) => m.kind == kind).length;
+        expect(
+          find.byKey(
+            AllMaterialsScreen.sectionKeyOf(kind),
+            skipOffstage: false,
+          ),
+          count == 0 ? findsNothing : findsOneWidget,
+          reason: kind.name,
+        );
+      }
+      expect(
+        find.byType(AppInfoRow, skipOffstage: false),
+        findsNWidgets(library.length),
+      );
+
+      await tap(tester, AllMaterialsScreen.seeAllLabel);
+      expect(location(container), startsWith('/study/'));
+      expect(find.byType(AllMaterialsScreen), findsNothing);
+    });
+
+    testWidgets('a row opens its material; Create opens Create', (
+      tester,
+    ) async {
+      final container = await pumpTool(tester, 'all');
+      await tester.tap(find.byType(AppInfoRow).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      container.read(routerProvider).pop();
+      await tester.pumpAndSettle();
+      await tap(tester, AllMaterialsScreen.createLabel);
+      expect(location(container), Routes.create);
+    });
+
+    testWidgets('empty', (tester) async {
+      await pumpTool(tester, 'all', config: _empty);
+      expect(find.text(AllMaterialsScreen.emptyTitle), findsOneWidget);
+    });
+
+    testWidgets('error', (tester) async {
+      await pumpTool(tester, 'all', config: _error);
+      expect(find.byType(ErrorState), findsOneWidget);
+    });
+
+    testWidgets('fits 360 wide with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpTool(tester, 'all', size: const Size(360, 640));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('empty: the provisional empty state over the action', (

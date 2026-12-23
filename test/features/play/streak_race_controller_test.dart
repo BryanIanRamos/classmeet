@@ -175,6 +175,10 @@ void main() {
     expect(_state(c, code).myMark, RaceMark.wrong);
     expect(_state(c, code).picked, wrong);
     expect(_state(c, code).missed, hasLength(1));
+    expect(
+      _state(c, code).missed.single.given,
+      _state(c, code).question.options[wrong],
+    );
   });
 
   test('the clock running out times out whoever has not answered', () async {
@@ -189,6 +193,7 @@ void main() {
     expect(race.marks.values.toSet(), {RaceMark.timedOut});
     expect(race.me.lives, StreakRunRules.lives - 1);
     expect(race.missed, hasLength(1));
+    expect(race.missed.single.given, isNull);
 
     // Ara's late reply counts for nothing.
     await _waits.releaseAll();

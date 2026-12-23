@@ -313,4 +313,38 @@ void main() {
       );
     });
   });
+
+  group('notes (GAP-30)', () {
+    SavedNote note(String sentence, {String id = ''}) => SavedNote(
+      id: id,
+      materialId: 'week-1',
+      sentence: sentence,
+      text: 'Plain words.',
+      savedAt: DateTime(2026, 12, 22),
+    );
+
+    test('keeps notes per reviewer, newest first, once each', () async {
+      final repo = FakeReaderRepository(FakeConfig.instant);
+      final a = await repo.saveNote(note('A'));
+      final b = await repo.saveNote(note('B'));
+      expect(await repo.saveNote(note('A')), same(a));
+      expect(a.id, isNotEmpty);
+      expect((await repo.fetchNotes('week-1')).map((n) => n.id), [b.id, a.id]);
+      expect(await repo.fetchNotes('week-2'), isEmpty);
+      await repo.deleteNote(a.id);
+      expect((await repo.fetchNotes('week-1')).map((n) => n.id), [b.id]);
+    });
+
+    test('the error scenario fails', () {
+      expect(
+        FakeReaderRepository(
+          const FakeConfig(
+            scenario: FakeScenario.error,
+            latency: Duration.zero,
+          ),
+        ).saveNote(note('A')),
+        throwsA(isA<RepositoryException>()),
+      );
+    });
+  });
 }

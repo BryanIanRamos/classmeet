@@ -1,3 +1,5 @@
+import 'quiz.dart';
+
 /// A missed question in the Mistake Bank (127).
 final class MistakeEntry {
   const MistakeEntry({
@@ -32,6 +34,17 @@ final class MistakeEntry {
     missCount: missCount ?? this.missCount,
     correctStreak: correctStreak ?? this.correctStreak,
   );
+}
+
+/// One missed question opened from the bank (GAP-32): its entry and, when
+/// the bank kept it, the question with its answer.
+final class MistakeDetail {
+  const MistakeDetail({required this.entry, this.question});
+
+  final MistakeEntry entry;
+
+  /// Null for a question whose answer was not saved (it can't be practised).
+  final Question? question;
 }
 
 /// The "12 of 38 mastered" summary card (127).

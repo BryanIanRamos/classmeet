@@ -96,6 +96,20 @@ void main() {
     );
   });
 
+  testWidgets('leave the quiz sheet (GAP-33)', (tester) async {
+    await renderScreen(
+      tester,
+      'play/124_leave_sheet',
+      _screen,
+      overrides: _overrides(),
+      prepare: (tester) async {
+        await _answer(tester, 'Central Processing Unit');
+        await tester.tap(find.bySemanticsLabel('Back'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('129 wrong answer sheet', (tester) async {
     await renderScreen(
       tester,

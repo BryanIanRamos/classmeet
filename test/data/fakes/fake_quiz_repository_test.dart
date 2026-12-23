@@ -1,5 +1,6 @@
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_quiz_repository.dart';
+import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -119,6 +120,20 @@ void main() {
     expect((await repo.fetchQuizzes()).first.id, 'new');
     expect((await repo.fetchQuestions('new')).single.id, 'new-q1');
     expect((await repo.fetchContinueQuiz())?.id, 'intro-computing');
+  });
+
+  test("a friend's shared quiz is served but not listed (D-43)", () async {
+    final quiz = await repo.fetchQuiz(networkingBasicsQuizId);
+    expect(quiz.title, 'Networking Basics Quiz');
+    final questions = await repo.fetchQuestions(networkingBasicsQuizId);
+    expect(questions, hasLength(quiz.questionCount));
+    for (final q in questions) {
+      expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
+    }
+    expect(
+      (await repo.fetchQuizzes()).map((q) => q.id),
+      isNot(contains(networkingBasicsQuizId)),
+    );
   });
 
   test('a practice set is served but not listed', () async {

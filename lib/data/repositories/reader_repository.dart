@@ -24,4 +24,14 @@ abstract interface class ReaderRepository {
   /// The reviewer's visual summary (CP7): its main ideas, connected; throws
   /// for an unknown material.
   Future<VisualSummary> fetchVisualSummary(String materialId);
+
+  /// The explanations kept from "Explain simply" in [materialId], newest
+  /// first (GAP-30).
+  Future<List<SavedNote>> fetchNotes(String materialId);
+
+  /// Keeps [note] and returns it with its id. The same explanation of the
+  /// same sentence is kept once.
+  Future<SavedNote> saveNote(SavedNote note);
+
+  Future<void> deleteNote(String noteId);
 }

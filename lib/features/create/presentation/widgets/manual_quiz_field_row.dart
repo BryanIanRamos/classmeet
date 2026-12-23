@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/app_info_row.dart';
 import '../../../../core/widgets/layout/app_tap_target.dart';
@@ -14,7 +16,16 @@ import '../../../../core/widgets/layout/app_tap_target.dart';
 /// 12/14 padding, 3 between. A long text wraps and the row grows; a tap
 /// anywhere on the row puts the cursor in the field.
 ///
-/// Feature-local: only CP1 edits inside a status row.
+/// [multiline] takes line breaks (the Enter key adds one) and shows at least
+/// [minLines] lines: the notes of a written reviewer (D-41). The reviewer's
+/// notes also give their own [focusNode] (the formatting bar follows it) and
+/// a [textStyle] in place of C1 Grey-500 (B3, as the reader shows them,
+/// D-42). An [errorText] (a required field left empty) turns the border
+/// Ember-500 and shows under the row in C1 Ember-700, 4 below (no frame
+/// draws it, INC-116).
+///
+/// Feature-local: CP1 and the question page edit inside a status row; the
+/// reviewer editor (study, D-41) uses it too.
 class ManualQuizFieldRow extends StatefulWidget {
   const ManualQuizFieldRow({
     super.key,
@@ -24,6 +35,12 @@ class ManualQuizFieldRow extends StatefulWidget {
     required this.onChanged,
     this.textInputAction = TextInputAction.next,
     this.textCapitalization = TextCapitalization.sentences,
+    this.multiline = false,
+    this.minLines = 1,
+    this.focusNode,
+    this.textStyle,
+    this.errorText,
+    this.inputFormatters,
   });
 
   final String label;
@@ -32,24 +49,44 @@ class ManualQuizFieldRow extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final TextInputAction textInputAction;
   final TextCapitalization textCapitalization;
+  final bool multiline;
+  final int minLines;
+
+  /// The field's focus; the row makes its own when null.
+  final FocusNode? focusNode;
+
+  /// The text's style (the hint's size too); C1 Grey-500 when null.
+  final TextStyle? textStyle;
+
+  /// What is wrong with the field; null when nothing is.
+  final String? errorText;
+
+  /// Limits on what can be typed, such as a maximum length.
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<ManualQuizFieldRow> createState() => _ManualQuizFieldRowState();
 }
 
 class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
-  final _focus = FocusNode();
+  FocusNode? _ownFocus;
+
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   @override
   void dispose() {
-    _focus.dispose();
+    _ownFocus?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return GestureDetector(
+    final style =
+        widget.textStyle ??
+        AppTypography.c1.copyWith(color: colors.textSecondary);
+    final errorText = widget.errorText;
+    final row = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focus.requestFocus,
       // The field's own node takes the box's taps for screen readers.
@@ -58,7 +95,9 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
         decoration: BoxDecoration(
           color: AppColors.grey50,
           borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
-          border: Border.all(color: AppColors.grey300),
+          border: Border.all(
+            color: errorText == null ? AppColors.grey300 : AppColors.ember500,
+          ),
         ),
         child: Padding(
           // The border is laid out, as in AppInfoRow (INC-14).
@@ -81,18 +120,21 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
                   controller: widget.controller,
                   focusNode: _focus,
                   onChanged: widget.onChanged,
-                  minLines: 1,
+                  inputFormatters: widget.inputFormatters,
+                  minLines: widget.minLines,
                   maxLines: null,
-                  keyboardType: TextInputType.text,
-                  textInputAction: widget.textInputAction,
+                  keyboardType: widget.multiline
+                      ? TextInputType.multiline
+                      : TextInputType.text,
+                  textInputAction: widget.multiline
+                      ? TextInputAction.newline
+                      : widget.textInputAction,
                   textCapitalization: widget.textCapitalization,
-                  style: AppTypography.c1.copyWith(color: colors.textSecondary),
+                  style: style,
                   cursorColor: AppColors.sage500,
                   decoration: InputDecoration.collapsed(
                     hintText: widget.hint,
-                    hintStyle: AppTypography.c1.copyWith(
-                      color: colors.textGrey,
-                    ),
+                    hintStyle: style.copyWith(color: colors.textGrey),
                   ),
                 ),
               ],
@@ -100,6 +142,19 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
           ),
         ),
       ),
+    );
+    if (errorText == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          errorText,
+          style: AppTypography.c1.copyWith(color: AppColors.ember700),
+        ),
+      ],
     );
   }
 }

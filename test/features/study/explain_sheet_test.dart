@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/data/fakes/fake_ai_repository.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/models/reader.dart';
@@ -10,6 +9,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/ai_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/profile/application/profile_providers.dart';
+import 'package:classmeet/features/study/presentation/screens/reader_notes_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/worked_example_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/explain_sheet.dart';
@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../home/home_test_helpers.dart';
+import 'reader_test_helpers.dart';
 
 const _sentence = 'input–process–output cycle.';
 
@@ -59,9 +60,11 @@ Future<_Ai> _openSheet(
   ExplainAction action = ExplainAction.explain,
   Size size = const Size(428, 926),
   void Function(_Ai ai)? setUp,
+  List<Override> overrides = const [],
 }) async {
   late _Ai ai;
-  final overrides = <Override>[
+  final all = <Override>[
+    ...overrides,
     aiRepositoryProvider.overrideWith((ref) {
       ai = _Ai(
         FakeAiRepository(
@@ -77,7 +80,7 @@ Future<_Ai> _openSheet(
     tester,
     size: size,
     location: Routes.reader('week-1'),
-    overrides: overrides,
+    overrides: all,
   );
   await tester.tapOnText(find.textRange.ofSubstring(_sentence));
   await tester.pumpAndSettle();
@@ -209,13 +212,35 @@ void main() {
       );
     });
 
-    testWidgets('Save to notes opens its coming-soon page', (tester) async {
+    testWidgets('Save to notes keeps the answer and opens the notes', (
+      tester,
+    ) async {
       await _openSheet(tester);
-      await tester.tap(find.text('Save to notes'));
+      await tester.tap(find.byKey(ExplainSheet.saveKey));
       await tester.pumpAndSettle();
       expect(find.byType(ExplainSheet), findsNothing);
       expect(location(tester), Routes.readerNotes('week-1'));
-      expect(find.byType(ComingSoonScreen), findsOneWidget);
+      expect(find.byType(ReaderNotesScreen), findsOneWidget);
+      expect(find.textContaining(_sentence), findsOneWidget);
+      expect(find.text(ReaderNotesScreen.countOf(1)), findsOneWidget);
+    });
+
+    testWidgets('a failed save stays on the sheet and says so', (tester) async {
+      await _openSheet(
+        tester,
+        overrides: [
+          readerRepositoryProvider.overrideWithValue(
+            TestReaderRepository(
+              onSaveNote: (_, _) =>
+                  Future.error(const RepositoryException('offline')),
+            ),
+          ),
+        ],
+      );
+      await tester.tap(find.byKey(ExplainSheet.saveKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplainSheet), findsOneWidget);
+      expect(find.text(ExplainSheet.saveFailed), findsOneWidget);
     });
 
     testWidgets('closing the sheet while it loads does not throw', (

@@ -21,6 +21,7 @@ class PlanRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onTap,
+    this.subtitleLines = 1,
   });
 
   static const tileSize = 44.0;
@@ -30,6 +31,10 @@ class PlanRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+
+  /// How many lines the subtitle may take before it is cut (a shared work's
+  /// counts sit on a second line, D-43).
+  final int subtitleLines;
   final VoidCallback? onTap;
 
   @override
@@ -72,7 +77,7 @@ class PlanRow extends StatelessWidget {
                     ),
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      maxLines: subtitleLines,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.b3.copyWith(
                         color: colors.textSecondary,

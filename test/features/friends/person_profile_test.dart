@@ -10,6 +10,7 @@ import 'package:classmeet/features/friends/presentation/screens/person_profile_s
 import 'package:classmeet/features/friends/presentation/screens/shared_link_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_button.dart';
 import 'package:classmeet/features/friends/presentation/widgets/follow_counts_line.dart';
+import 'package:classmeet/features/profile/presentation/widgets/mascot_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,6 +55,32 @@ String _followLabel(WidgetTester tester, String personId) => tester
 
 void main() {
   group('person profile (D-35)', () {
+    testWidgets('their owl: look, motto, vibes, subject and traits (D-44)', (
+      tester,
+    ) async {
+      await _openPerson(tester, 'ara-dela-cruz');
+      expect(
+        find.text(PersonProfileScreen.owlTitleOf('Ara Dela Cruz')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(MascotCard.mottoOf('Notes first, panic never.')),
+        findsOneWidget,
+      );
+      expect(find.text('Night owl'), findsOneWidget);
+      expect(find.text('Streak keeper'), findsOneWidget);
+      expect(
+        find.text(MascotCard.subjectOf('Database Management Systems')),
+        findsOneWidget,
+      );
+      expect(find.text(MascotCard.customizeLabel), findsNothing);
+    });
+
+    testWidgets('someone who said nothing has the starter owl', (tester) async {
+      await _openPerson(tester, 'kim-navarro');
+      expect(find.text(MascotCard.emptyLine), findsOneWidget);
+    });
+
     testWidgets('header, counts, Following, tiles and shared work', (
       tester,
     ) async {
@@ -78,13 +105,38 @@ void main() {
         findsNothing,
       );
       expect(find.text('Data Structures and Algorithms'), findsOneWidget);
-      expect(find.text('18 pages'), findsOneWidget);
+      expect(find.text('18 pages\n24 likes · 3 comments'), findsOneWidget);
+    });
+
+    testWidgets("a friend's reviewers, quizzes and flashcards (D-43)", (
+      tester,
+    ) async {
+      await _openPerson(tester, 'ara-dela-cruz');
+      for (final kind in SharedKind.values) {
+        await tester.scrollUntilVisible(
+          find.text(PersonProfileScreen.sectionTitleOf(kind)),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+      }
+      expect(
+        find.text('4 pages · ITE13\n9 likes · 2 comments'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('5 questions · ITE13\n6 likes · 1 comment'),
+        findsOneWidget,
+      );
+      expect(find.text('6 cards\n3 likes · 0 comments'), findsOneWidget);
     });
 
     testWidgets('a shared row opens its link preview', (tester) async {
       await _openPerson(tester, rheaSantosId);
       expect(find.text('Week 3: Hardware'), findsOneWidget);
-      expect(find.text('10 pages · ITE13'), findsOneWidget);
+      expect(
+        find.text('10 pages · ITE13\n31 likes · 0 comments'),
+        findsOneWidget,
+      );
       await _tapVisible(tester, find.text('Week 1: Computer Basics'));
       expect(find.byType(SharedLinkScreen), findsOneWidget);
       expect(
@@ -96,11 +148,11 @@ void main() {
     });
 
     testWidgets('"Follows you" and nothing shared', (tester) async {
-      await _openPerson(tester, 'ara-dela-cruz');
+      await _openPerson(tester, 'kim-navarro');
       expect(find.byType(AppBadge), findsOneWidget);
       expect(find.text(PersonProfileScreen.followsYouLabel), findsOneWidget);
       expect(
-        find.text(PersonProfileScreen.emptyOf('Ara Dela Cruz')),
+        find.text(PersonProfileScreen.emptyOf('Kim Navarro')),
         findsOneWidget,
       );
     });

@@ -15,6 +15,7 @@ String creationNounOf(CreateTool tool) => switch (tool) {
   CreateTool.visualSummaries => 'visual summary',
   CreateTool.stepByStep => 'explanation',
   CreateTool.readingSummaries => 'summary',
+  CreateTool.manualReviewer => 'reviewer',
 };
 
 /// "Generation interrupted" (v2 CP10): what a failed AI run shows in place

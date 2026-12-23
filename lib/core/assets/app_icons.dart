@@ -25,6 +25,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 abstract final class AppIcons {
   static const accessibility = LucideIcons.accessibility;
   static const alignLeft = LucideIcons.alignLeft;
+  static const arrowDown = LucideIcons.arrowDown;
   static const arrowLeft = LucideIcons.arrowLeft;
   static const arrowRight = LucideIcons.arrowRight;
   static const arrowUp = LucideIcons.arrowUp;
@@ -37,16 +38,19 @@ abstract final class AppIcons {
       LucideIcons.chartNoAxesColumnIncreasing;
   static const check = LucideIcons.check;
   static const chevronDown = LucideIcons.chevronDown;
+  static const chevronUp = LucideIcons.chevronUp;
   static const chevronLeft = LucideIcons.chevronLeft;
   static const chevronRight = LucideIcons.chevronRight;
   static const chevronsUpDown = LucideIcons.chevronsUpDown;
   static const circleCheck = LucideIcons.circleCheck;
+  static const circleHelp = LucideIcons.circleQuestionMark;
   static const circleUser = LucideIcons.circleUser;
   static const circleX = LucideIcons.circleX;
   static const clipboardCheck = LucideIcons.clipboardCheck;
   static const clipboardPaste = LucideIcons.clipboardPaste;
   static const clock7 = LucideIcons.clock7;
   static const coins = LucideIcons.coins;
+  static const ellipsisVertical = LucideIcons.ellipsisVertical;
   static const eye = LucideIcons.eye;
   static const eyeOff = LucideIcons.eyeOff;
   static const fileDown = LucideIcons.fileDown;
@@ -110,6 +114,18 @@ abstract final class AppIcons {
   static const wifiOff = LucideIcons.wifiOff;
   static const x = LucideIcons.x;
   static const zap = LucideIcons.zap;
+
+  // The reviewer editor's formatting bar and photos (D-42: no Figma frame,
+  // so none in [byFigmaName]).
+  static const aLargeSmall = LucideIcons.aLargeSmall;
+  static const bold = LucideIcons.bold;
+  static const imageOff = LucideIcons.imageOff;
+  static const imagePlus = LucideIcons.imagePlus;
+  static const images = LucideIcons.images;
+  static const italic = LucideIcons.italic;
+  static const list = LucideIcons.list;
+  static const listOrdered = LucideIcons.listOrdered;
+  static const palette = LucideIcons.palette;
 
   // Boss Fight's own glyphs (D-32: no Figma frame, so none in
   // [byFigmaName]): the enemies on the map, camp, and the spells.

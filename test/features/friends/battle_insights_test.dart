@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/core/widgets/selection/app_toggle.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
+import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
 import 'package:classmeet/data/fakes/samples/group_samples.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
 import 'package:classmeet/data/fakes/samples/sharing_samples.dart';
+import 'package:classmeet/data/models/rush_room.dart';
+import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/friends/presentation/screens/creator_stats_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/friends_tab.dart';
 import 'package:classmeet/features/play/presentation/screens/battle_lobby_screen.dart';
@@ -16,6 +21,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'friends_test_helpers.dart';
+
+/// Rooms whose people never answer (no timers left at the end).
+FakeRushRoomRepository _rooms() => FakeRushRoomRepository(
+  FakeConfig.instant,
+  wait: (_) => Completer<void>().future,
+);
 
 const _empty = FakeConfig(scenario: FakeScenario.empty, latency: Duration.zero);
 final _lobby = Routes.battleLobby(sampleBattleLobbyId);
@@ -52,11 +63,54 @@ void main() {
       expect(find.text('Start battle (3 of 4 ready)'), findsOneWidget);
       expect(_enabled(tester, 'Start battle (3 of 4 ready)'), isTrue);
       expect(find.text(BattleLobbyScreen.needMoreNote), findsNothing);
+      expect(
+        find.text('Quiz Battle is one on one: you play Ara.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Start opens the live battle; the invite copies', (
-      tester,
-    ) async {
+    testWidgets('Start opens a room with the rival invited', (tester) async {
+      final rooms = _rooms();
+      final router = await pumpFriends(
+        tester,
+        open: _lobby,
+        realLobby: true,
+        overrides: [rushRoomRepositoryProvider.overrideWithValue(rooms)],
+      );
+      await tester.tap(find.text('Start battle (3 of 4 ready)'));
+      await tester.pumpAndSettle();
+      final path = router.routerDelegate.currentConfiguration.uri.path;
+      expect(path, startsWith('/play/rush-room/'));
+      expect(find.byType(BattleLobbyScreen), findsNothing);
+      final room = await rooms.watchRoom(path.split('/').last).first;
+      expect(room.game, RoomGame.quizBattle);
+      expect(room.quizId, sampleBattleLobby.quizId);
+      expect(room.seatOf('ara-dela-cruz')?.state, RushSeatState.invited);
+    });
+
+    testWidgets("a room that can't open says so", (tester) async {
+      await pumpFriends(
+        tester,
+        open: _lobby,
+        realLobby: true,
+        overrides: [
+          rushRoomRepositoryProvider.overrideWithValue(
+            FakeRushRoomRepository(
+              const FakeConfig(
+                scenario: FakeScenario.error,
+                latency: Duration.zero,
+              ),
+            ),
+          ),
+        ],
+      );
+      await tester.tap(find.text('Start battle (3 of 4 ready)'));
+      await tester.pumpAndSettle();
+      expect(find.text(BattleLobbyScreen.startFailed), findsOneWidget);
+      expect(find.byType(BattleLobbyScreen), findsOneWidget);
+    });
+
+    testWidgets('the invite copies', (tester) async {
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -73,7 +127,7 @@ void main() {
           null,
         ),
       );
-      final router = await pumpFriends(tester, open: _lobby, realLobby: true);
+      await pumpFriends(tester, open: _lobby, realLobby: true);
       await tester.tap(find.text(BattleLobbyScreen.inviteLabel));
       await tester.pumpAndSettle();
       expect(
@@ -82,23 +136,19 @@ void main() {
         '15 questions, 20 seconds each.',
       );
       expect(find.text(BattleLobbyScreen.copiedNote), findsOneWidget);
-      await tester.tap(find.text('Start battle (3 of 4 ready)'));
-      await tester.pumpAndSettle();
-      expect(stubOf('live battle'), findsOneWidget);
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(BattleLobbyScreen), findsOneWidget);
     });
 
-    testWidgets('a fresh challenge waits for the friend', (tester) async {
+    testWidgets('a fresh challenge can start with the friend invited', (
+      tester,
+    ) async {
       await pumpFriends(tester, realLobby: true);
       await tester.tap(find.text(FriendsTab.challengeLabel).first);
       await tester.pumpAndSettle();
       expect(find.byType(BattleLobbyScreen), findsOneWidget);
       expect(find.text('Invite sent to Ara'), findsOneWidget);
       expect(find.text('Start battle (1 of 2 ready)'), findsOneWidget);
-      expect(_enabled(tester, 'Start battle (1 of 2 ready)'), isFalse);
-      expect(find.text(BattleLobbyScreen.needMoreNote), findsOneWidget);
+      expect(_enabled(tester, 'Start battle (1 of 2 ready)'), isTrue);
+      expect(find.text(BattleLobbyScreen.needMoreNote), findsNothing);
     });
 
     testWidgets('a failed lobby retries', (tester) async {

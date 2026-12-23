@@ -10,6 +10,8 @@ import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_run_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/streak_run_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -195,10 +197,60 @@ void main() {
       expect(_label('3 lives left'), findsOneWidget);
     });
 
-    testWidgets('the close button leaves the run', (tester) async {
+    testWidgets('the close button asks before quitting the run', (
+      tester,
+    ) async {
       await _open(tester);
+      await _answer(tester, right: true);
       await tester.tap(find.byTooltip(StreakRunScreen.closeLabel));
       await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
+      expect(find.text(StreakRunScreen.leaveTitle), findsOneWidget);
+      expect(find.text(StreakRunScreen.leaveBody), findsOneWidget);
+
+      // Stay keeps the run as it was.
+      await tester.tap(find.byKey(LeaveGameSheet.stayKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(find.text(_questions[1].prompt), findsOneWidget);
+      expect(location(tester), _route);
+
+      await tester.tap(find.byTooltip(StreakRunScreen.closeLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(StreakRunScreen.quitLabel));
+      await tester.pumpAndSettle();
+      expect(location(tester), Routes.home);
+    });
+
+    testWidgets('Back asks too, and the clock waits meanwhile', (tester) async {
+      await _open(tester, clock: true);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
+      expect(location(tester), _route);
+
+      await tester.pump(const Duration(seconds: 20));
+      expect(_run(tester).lives, 3, reason: 'no question timed out');
+
+      await tester.tap(find.byKey(LeaveGameSheet.stayKey));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(LeaveGameSheet), findsNothing);
+      expect(find.text(_questions.first.prompt), findsOneWidget);
+      // Stops the clock.
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a finished run leaves without asking', (tester) async {
+      await _open(tester);
+      for (var i = 0; i < 3; i++) {
+        await _answer(tester, right: false);
+      }
+      expect(find.text(StreakRunScreen.outOfLivesTitle), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaveGameSheet), findsNothing);
       expect(location(tester), Routes.home);
     });
   });
@@ -239,6 +291,12 @@ void main() {
       await tester.tap(find.widgetWithText(PlanRow, q.topic ?? q.prompt).first);
       await tester.pumpAndSettle();
       expect(find.byType(AppSheet), findsOneWidget);
+      expect(find.text(StreakMissedSheet.yourAnswerTitle), findsOneWidget);
+      final picked = q.options[q.correctIndex == 0 ? 1 : 0];
+      expect(
+        find.descendant(of: find.byType(AppSheet), matching: find.text(picked)),
+        findsOneWidget,
+      );
       expect(find.text(q.options[q.correctIndex]), findsOneWidget);
       expect(find.text(q.explanation!), findsOneWidget);
     });

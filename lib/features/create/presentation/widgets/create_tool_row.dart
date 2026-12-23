@@ -83,13 +83,15 @@ class CreateToolRow extends StatefulWidget {
 
   /// The tool's icon (specs 119 and 121). Flashcards use Figma's `layers-3`,
   /// which shares the `layers` glyph (INC-10); Reading summaries and the
-  /// Manual quiz both use `book-open`.
+  /// Manual quiz both use `book-open`; the Manual reviewer (D-41) uses
+  /// `notebook-pen`.
   static IconData iconFor(CreateTool tool) => switch (tool) {
     CreateTool.quizzes => AppIcons.clipboardCheck,
     CreateTool.flashcards => AppIcons.layers,
     CreateTool.visualSummaries => AppIcons.network,
     CreateTool.stepByStep => AppIcons.alignLeft,
     CreateTool.readingSummaries || CreateTool.manualQuiz => AppIcons.bookOpen,
+    CreateTool.manualReviewer => AppIcons.notebookPen,
   };
 
   /// The cost as the row shows it: the talon number, "free today" for the

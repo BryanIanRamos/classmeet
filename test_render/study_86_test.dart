@@ -4,6 +4,7 @@ import 'package:classmeet/data/device/note_picker.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_material_repository.dart';
 import 'package:classmeet/data/models/material.dart';
+import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/material_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
@@ -68,6 +69,12 @@ class _FrozenUploads implements MaterialRepository {
   @override
   Future<StudyMaterial> fetchMaterial(String materialId) =>
       _fake.fetchMaterial(materialId);
+
+  @override
+  Future<StudyMaterial> saveWrittenReviewer(
+    ReviewerDraft draft, {
+    String? materialId,
+  }) => _fake.saveWrittenReviewer(draft, materialId: materialId);
 
   @override
   Future<StudyMaterial> createReviewer({

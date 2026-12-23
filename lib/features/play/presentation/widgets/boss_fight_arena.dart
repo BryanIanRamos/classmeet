@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -8,9 +9,15 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../data/models/mascot.dart';
+import '../../../profile/application/mascot_providers.dart';
 import '../../application/boss_fight_adventure.dart';
+import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
+import 'boss_fight_actors.dart';
+import 'boss_fight_art.dart';
 import 'boss_fight_fighters.dart';
+import 'boss_fight_marks.dart';
 import 'question_hearts.dart';
 
 /// Who struck last in a Boss Fight.
@@ -21,14 +28,19 @@ enum BossFightAttacker { player, enemy }
 /// the enemy on the right, and both sides' hearts at the top: the player's
 /// as hearts, the enemy's (as many as the quiz size gives) as "♥ 3/4".
 ///
+/// The fighters are the animated characters of [bossFightArtProvider]
+/// ([BossFightActors], D-38); without that file they are plain shapes
+/// ([BossFightHero], [BossFightFoe]), which the next lines describe.
+///
 /// Each new [strikes] plays one attack by [attacker]: the attacker lunges
 /// and swings its front arm, the other one shakes, flashes and shows "−1".
 /// A side out of hearts is squashed flat. With reduced motion the attack is
 /// skipped and only the hearts change.
 ///
 /// [BossFightArena.duel] is a Quiz Battle's stage (D-37): the user against
-/// a friend, the same fighter facing them in Sky, both with hearts.
-class BossFightArena extends StatefulWidget {
+/// a friend, each side the owl its player dressed (D-44), both with
+/// hearts.
+class BossFightArena extends ConsumerStatefulWidget {
   const BossFightArena({
     super.key,
     required this.playerHearts,
@@ -40,31 +52,53 @@ class BossFightArena extends StatefulWidget {
     this.intent,
     this.armored = false,
     this.shielded = false,
-  }) : rivalName = null;
+    this.outcome,
+    this.casts = 0,
+    this.spell,
+  }) : rivalName = null,
+       rivalId = null,
+       playerMax = BossFightRules.playerHearts;
 
-  /// The user against [rivalName], both with [BossFightRules.playerHearts]
-  /// at most.
+  /// The user against [rivalName], both with [maxHearts] at most (D-40: a
+  /// Quiz Battle has its own number). [shielded] and [rivalShielded] ring
+  /// a side whose Shield is up; [outcome] tells the animated fighters how
+  /// many hearts a strike took (none when blocked); [casts] counts the
+  /// user's cards played.
   const BossFightArena.duel({
     super.key,
     required this.playerHearts,
     required String this.rivalName,
+    this.rivalId,
     required int rivalHearts,
     required this.strikes,
     required this.attacker,
+    int maxHearts = BossFightRules.playerHearts,
+    this.shielded = false,
+    bool rivalShielded = false,
+    this.outcome,
+    this.casts = 0,
   }) : enemy = null,
        enemyHearts = rivalHearts,
-       enemyMax = BossFightRules.playerHearts,
+       enemyMax = maxHearts,
+       playerMax = maxHearts,
        intent = null,
-       armored = false,
-       shielded = false;
+       armored = rivalShielded,
+       spell = null;
 
   final int playerHearts;
+
+  /// The player's hearts at the start.
+  final int playerMax;
 
   /// The enemy; null in a duel.
   final BossFightEnemy? enemy;
 
   /// The friend a duel is against; null in a Boss Fight.
   final String? rivalName;
+
+  /// Their person id, whose owl the rival wears (D-44); the starter owl
+  /// when null.
+  final String? rivalId;
   final int enemyHearts;
 
   /// The enemy's hearts at the start of its fight.
@@ -81,6 +115,17 @@ class BossFightArena extends StatefulWidget {
   /// The player's Shield is on: a Sage ring around the fighter.
   final bool shielded;
 
+  /// What the last strike did, for the animated fighters: a Power strike,
+  /// the hearts it cost, a switched type, a heal.
+  final BossFightOutcome? outcome;
+
+  /// The player's spells so far: the animated hero casts each one.
+  final int casts;
+
+  /// The enemy's spell on the round on screen, which the animated enemy
+  /// casts.
+  final EnemySpell? spell;
+
   static const height = 220.0;
 
   /// How long one attack takes.
@@ -93,33 +138,26 @@ class BossFightArena extends StatefulWidget {
   static const shake = 6.0;
   static const shakes = 5;
 
-  /// How high the "−1" rises.
-  static const damageRise = 24.0;
-
   /// The ground's share of the height, and where the fighters stand on it.
   static const groundShare = 0.28;
   static const footing = AppSpacing.md;
 
   static const playerLabel = 'You';
-  static const damageText = '−1';
+  static const damageText = BossFightDamage.text;
 
   static const playerKey = ValueKey('boss-fight-player');
   static const enemyKey = ValueKey('boss-fight-enemy');
   static const intentKey = ValueKey('boss-fight-intent');
-
-  /// The bubble over the enemy with its next spell, and its glyph.
-  static const intentSize = 28.0;
-  static const intentGlyphSize = 16.0;
 
   /// A guard ring: how far it stands out from the fighter, and its width.
   static const guardOutset = 4.0;
   static const guardWidth = 2.0;
 
   @override
-  State<BossFightArena> createState() => _BossFightArenaState();
+  ConsumerState<BossFightArena> createState() => _BossFightArenaState();
 }
 
-class _BossFightArenaState extends State<BossFightArena>
+class _BossFightArenaState extends ConsumerState<BossFightArena>
     with SingleTickerProviderStateMixin {
   late final AnimationController _strike = AnimationController(
     vsync: this,
@@ -171,6 +209,8 @@ class _BossFightArenaState extends State<BossFightArena>
   @override
   Widget build(BuildContext context) {
     final fallDuration = AppMotion.of(context, AppMotion.standard);
+    final art = ref.watch(bossFightArtProvider);
+    final file = art.value;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.md),
       child: SizedBox(
@@ -204,7 +244,7 @@ class _BossFightArenaState extends State<BossFightArena>
                           label: BossFightArena.playerLabel,
                           hearts: QuestionHearts(
                             left: widget.playerHearts,
-                            max: BossFightRules.playerHearts,
+                            max: widget.playerMax,
                           ),
                           alignment: Alignment.centerLeft,
                         ),
@@ -228,75 +268,110 @@ class _BossFightArenaState extends State<BossFightArena>
                     ],
                   ),
                 ),
-                Positioned(
-                  left: AppSpacing.lg,
-                  right: AppSpacing.lg,
-                  bottom: BossFightArena.footing,
-                  child: ExcludeSemantics(
-                    child: AnimatedBuilder(
-                      animation: _strike,
-                      builder: (context, _) {
-                        final t = _strike.value;
-                        final lunge = _strike.isAnimating
-                            ? _lunge.transform(t)
-                            : 0.0;
-                        final hitT = _hit.transform(t);
-                        final hit = _strike.isAnimating && hitT > 0 && hitT < 1;
-                        final byPlayer =
-                            widget.attacker == BossFightAttacker.player;
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            _Fighter(
-                              key: BossFightArena.playerKey,
-                              dx: byPlayer
-                                  ? lunge * reach
-                                  : _shakeOf(hit, hitT),
-                              flash: !byPlayer && hit,
-                              damage: !byPlayer && _strike.isAnimating
-                                  ? hitT
-                                  : null,
-                              fallen: widget.playerHearts <= 0,
-                              fallDuration: fallDuration,
-                              guard: widget.shielded ? AppColors.sage300 : null,
-                              child: BossFightHero(punch: byPlayer ? lunge : 0),
-                            ),
-                            const Spacer(),
-                            _Fighter(
-                              key: BossFightArena.enemyKey,
-                              dx: byPlayer
-                                  ? _shakeOf(hit, hitT)
-                                  : -lunge * reach,
-                              flash: byPlayer && hit,
-                              damage: byPlayer && _strike.isAnimating
-                                  ? hitT
-                                  : null,
-                              fallen: widget.enemyHearts <= 0,
-                              fallDuration: fallDuration,
-                              guard: widget.armored ? AppColors.sky500 : null,
-                              intent: widget.intent,
-                              child: switch (widget.enemy) {
-                                final enemy? => BossFightFoe(
-                                  enemy: enemy,
-                                  punch: byPlayer ? 0 : lunge,
+                if (file != null)
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: BossFightActors(
+                        file: file,
+                        enemy: widget.enemy,
+                        playerHearts: widget.playerHearts,
+                        enemyHearts: widget.enemyHearts,
+                        strikes: widget.strikes,
+                        attacker: widget.attacker,
+                        outcome: widget.outcome,
+                        casts: widget.casts,
+                        spell: widget.spell,
+                        intent: widget.intent,
+                        armored: widget.armored,
+                        shielded: widget.shielded,
+                        heroLook: ref.watch(myOwlLookProvider),
+                        rivalLook: switch (widget.rivalId) {
+                          final id? => ref.watch(owlLookOfProvider(id)),
+                          null => OwlLook.starter,
+                        },
+                      ),
+                    ),
+                  )
+                // While the characters load the stage waits for them.
+                else if (!art.isLoading)
+                  Positioned(
+                    left: AppSpacing.lg,
+                    right: AppSpacing.lg,
+                    bottom: BossFightArena.footing,
+                    child: ExcludeSemantics(
+                      child: AnimatedBuilder(
+                        animation: _strike,
+                        builder: (context, _) {
+                          final t = _strike.value;
+                          final lunge = _strike.isAnimating
+                              ? _lunge.transform(t)
+                              : 0.0;
+                          final hitT = _hit.transform(t);
+                          final hit =
+                              _strike.isAnimating && hitT > 0 && hitT < 1;
+                          final byPlayer =
+                              widget.attacker == BossFightAttacker.player;
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              _Fighter(
+                                key: BossFightArena.playerKey,
+                                dx: byPlayer
+                                    ? lunge * reach
+                                    : _shakeOf(hit, hitT),
+                                flash: !byPlayer && hit,
+                                damage: !byPlayer && _strike.isAnimating
+                                    ? hitT
+                                    : null,
+                                fallen: widget.playerHearts <= 0,
+                                fallDuration: fallDuration,
+                                guard: widget.shielded
+                                    ? AppColors.sage300
+                                    : null,
+                                child: BossFightHero(
+                                  punch: byPlayer ? lunge : 0,
                                 ),
-                                // The rival faces the user.
-                                null => Transform.flip(
-                                  flipX: true,
-                                  child: BossFightHero(
+                              ),
+                              const Spacer(),
+                              _Fighter(
+                                key: BossFightArena.enemyKey,
+                                dx: byPlayer
+                                    ? _shakeOf(hit, hitT)
+                                    : -lunge * reach,
+                                flash: byPlayer && hit,
+                                damage: byPlayer && _strike.isAnimating
+                                    ? hitT
+                                    : null,
+                                fallen: widget.enemyHearts <= 0,
+                                fallDuration: fallDuration,
+                                guard: widget.armored
+                                    ? (widget.enemy == null
+                                          ? AppColors.sage300
+                                          : AppColors.sky500)
+                                    : null,
+                                intent: widget.intent,
+                                child: switch (widget.enemy) {
+                                  final enemy? => BossFightFoe(
+                                    enemy: enemy,
                                     punch: byPlayer ? 0 : lunge,
-                                    body: BossFightHero.rivalBody,
-                                    limb: BossFightHero.rivalLimb,
                                   ),
-                                ),
-                              },
-                            ),
-                          ],
-                        );
-                      },
+                                  // The rival faces the user.
+                                  null => Transform.flip(
+                                    flipX: true,
+                                    child: BossFightHero(
+                                      punch: byPlayer ? 0 : lunge,
+                                      body: BossFightHero.rivalBody,
+                                      limb: BossFightHero.rivalLimb,
+                                    ),
+                                  ),
+                                },
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
               ],
             );
           },
@@ -478,34 +553,14 @@ class _Fighter extends StatelessWidget {
             ),
           if (intent case final intent?)
             Positioned(
-              top: -BossFightArena.intentSize - AppSpacing.xs,
-              child: Container(
+              top: -BossFightIntentBubble.size - AppSpacing.xs,
+              child: BossFightIntentBubble(
                 key: BossFightArena.intentKey,
-                width: BossFightArena.intentSize,
-                height: BossFightArena.intentSize,
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.plume300),
-                ),
-                child: Icon(
-                  intent,
-                  size: BossFightArena.intentGlyphSize,
-                  color: AppColors.plume500,
-                ),
+                glyph: intent,
               ),
             ),
           if (damage != null && damage > 0 && damage < 1)
-            Positioned(
-              top: -BossFightArena.damageRise * damage,
-              child: Opacity(
-                opacity: 1 - damage,
-                child: Text(
-                  BossFightArena.damageText,
-                  style: AppTypography.s1.copyWith(color: AppColors.ember700),
-                ),
-              ),
-            ),
+            Positioned(top: 0, child: BossFightDamage(progress: damage)),
         ],
       ),
     );

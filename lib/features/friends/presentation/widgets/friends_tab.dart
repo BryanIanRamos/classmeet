@@ -93,7 +93,7 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
     try {
       final lobby = await ref
           .read(groupRepositoryProvider)
-          .challenge(friend.name);
+          .challenge(friendId: friend.id, friendName: friend.name);
       if (!mounted) return;
       setState(() => _busy = null);
       await context.push(Routes.battleLobby(lobby.id));
@@ -173,6 +173,8 @@ class _FriendsTabState extends ConsumerState<FriendsTab> {
       name: f.name,
       line: friendLineOf(f),
       trailing: _actionOf(f),
+      personKey: PersonRow.tapKeyOf(f.id),
+      onTap: () => context.push(Routes.person(f.id)),
     );
     final active = matching.where((f) => f.status.isActive).toList();
     final away = matching.where((f) => !f.status.isActive).toList();

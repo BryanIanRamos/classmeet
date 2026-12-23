@@ -1,23 +1,27 @@
 import 'package:go_router/go_router.dart';
 
-import '../../core/router/coming_soon_route.dart';
 import '../../core/router/routes.dart';
-import '../../core/widgets/feedback/coming_soon_screen.dart';
 import 'presentation/screens/add_reviewer_screen.dart';
+import 'presentation/screens/all_materials_screen.dart';
 import 'presentation/screens/class_page_screen.dart';
 import 'presentation/screens/class_quiz_screen.dart';
 import 'presentation/screens/course_overview_screen.dart';
 import 'presentation/screens/downloads_screen.dart';
 import 'presentation/screens/flashcards_screen.dart';
 import 'presentation/screens/mind_map_screen.dart';
+import 'presentation/screens/reader_notes_screen.dart';
 import 'presentation/screens/reader_quiz_start_screen.dart';
 import 'presentation/screens/reader_screen.dart';
 import 'presentation/screens/reader_summary_screen.dart';
 import 'presentation/screens/review_center_screen.dart';
+import 'presentation/screens/review_coverage_screen.dart';
+import 'presentation/screens/review_program_screen.dart';
 import 'presentation/screens/study_screen.dart';
 import 'presentation/screens/worked_example_screen.dart';
+import 'presentation/screens/write_reviewer_screen.dart';
 import 'presentation/screens/your_materials_screen.dart';
 import 'presentation/screens/your_quizzes_screen.dart';
+import 'presentation/widgets/materials_format.dart';
 
 /// The Study tab: My Materials and My Classes (92/93, `?tab=classes`).
 /// Details (85–91) are nested under `/study` on the root navigator.
@@ -31,14 +35,11 @@ final studyBranch = StatefulShellBranch(
           path: 'add',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, _) => const AddReviewerScreen(),
-          routes: [
-            comingSoonRoute(
-              'more',
-              title: 'More ways to import',
-              gapId: 'GAP-13',
-              parentNavigatorKey: rootNavigatorKey,
-            ),
-          ],
+        ),
+        GoRoute(
+          path: 'write',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, _) => const WriteReviewerScreen(),
         ),
         GoRoute(
           path: 'downloads',
@@ -70,17 +71,20 @@ final studyBranch = StatefulShellBranch(
           builder: (_, state) =>
               ReviewCenterScreen(centerId: state.pathParameters['centerId']!),
           routes: [
-            comingSoonRoute(
-              'coverage',
-              title: 'Exam coverage',
-              gapId: 'GAP-77',
+            GoRoute(
+              path: 'coverage',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReviewCoverageScreen(
+                centerId: state.pathParameters['centerId']!,
+              ),
             ),
-            comingSoonRoute(
-              'program/:programId',
-              title: 'Review program',
-              gapId: 'GAP-77',
+            GoRoute(
+              path: 'program/:programId',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReviewProgramScreen(
+                centerId: state.pathParameters['centerId']!,
+                programId: state.pathParameters['programId']!,
+              ),
             ),
           ],
         ),
@@ -105,6 +109,13 @@ final studyBranch = StatefulShellBranch(
           ),
           routes: [
             GoRoute(
+              path: 'edit',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => WriteReviewerScreen(
+                materialId: state.pathParameters['materialId'],
+              ),
+            ),
+            GoRoute(
               path: 'quiz-me',
               parentNavigatorKey: rootNavigatorKey,
               builder: (_, state) => ReaderQuizStartScreen(
@@ -112,11 +123,12 @@ final studyBranch = StatefulShellBranch(
                 text: state.uri.queryParameters['text'] ?? '',
               ),
             ),
-            comingSoonRoute(
-              'notes',
-              title: 'Notes',
-              gapId: 'GAP-30',
+            GoRoute(
+              path: 'notes',
               parentNavigatorKey: rootNavigatorKey,
+              builder: (_, state) => ReaderNotesScreen(
+                materialId: state.pathParameters['materialId']!,
+              ),
             ),
             GoRoute(
               path: 'summary',
@@ -161,19 +173,26 @@ final studyBranch = StatefulShellBranch(
           builder: (_, state) =>
               MindMapScreen(materialId: state.pathParameters['materialId']!),
         ),
+        // "View all" (`tool/all`, GAP-12), before `tool/:tool`.
+        GoRoute(
+          path: 'tool/$allToolsKey',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, _) => const AllMaterialsScreen(),
+        ),
         // CS4 "Your reviewers" (`tool/reviewer`) and CS8 "Your mind maps"
-        // (`tool/mindMap`). "View all" (`tool/all`) has no page yet (GAP-12).
+        // (`tool/mindMap`). Every tool the app links to has a page; an unknown
+        // key (a typed or stale link) lands on All materials instead.
         GoRoute(
           path: 'tool/:tool',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (_, state) {
-            final page = MaterialToolPage.ofTool(
-              state.pathParameters['tool'] ?? '',
-            );
-            return page == null
-                ? const ComingSoonScreen(title: 'Study tools', gapId: 'GAP-12')
-                : YourMaterialsScreen(page: page);
-          },
+          redirect: (_, state) =>
+              MaterialToolPage.ofTool(state.pathParameters['tool'] ?? '') ==
+                  null
+              ? Routes.studyTool(allToolsKey)
+              : null,
+          builder: (_, state) => YourMaterialsScreen(
+            page: MaterialToolPage.ofTool(state.pathParameters['tool'] ?? '')!,
+          ),
         ),
       ],
     ),

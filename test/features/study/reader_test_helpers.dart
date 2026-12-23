@@ -15,6 +15,7 @@ class TestReaderRepository implements ReaderRepository {
     this.onAddHighlight,
     this.onMindMap,
     this.onTranscript,
+    this.onSaveNote,
     FakeConfig config = FakeConfig.instant,
   }) : base = FakeReaderRepository(config);
 
@@ -25,6 +26,8 @@ class TestReaderRepository implements ReaderRepository {
   onMindMap;
   final Future<Transcript> Function(String materialId, ReaderRepository base)?
   onTranscript;
+  final Future<SavedNote> Function(SavedNote note, ReaderRepository base)?
+  onSaveNote;
 
   @override
   Future<List<ReaderSection>> fetchSections(String materialId) =>
@@ -37,6 +40,17 @@ class TestReaderRepository implements ReaderRepository {
   @override
   Future<Highlight> addHighlight(Highlight highlight) =>
       onAddHighlight?.call(highlight, base) ?? base.addHighlight(highlight);
+
+  @override
+  Future<List<SavedNote>> fetchNotes(String materialId) =>
+      base.fetchNotes(materialId);
+
+  @override
+  Future<SavedNote> saveNote(SavedNote note) =>
+      onSaveNote?.call(note, base) ?? base.saveNote(note);
+
+  @override
+  Future<void> deleteNote(String noteId) => base.deleteNote(noteId);
 
   @override
   Future<MindMap> fetchMindMap(String materialId) =>

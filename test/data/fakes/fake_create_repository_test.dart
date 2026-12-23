@@ -219,29 +219,59 @@ void main() {
   group('saveManualQuiz', () {
     const draft = ManualQuizDraft(
       title: ' Computer Basics Practice ',
-      prompt: 'Which device is used to enter text? ',
-      correctAnswer: 'Keyboard',
-      otherOptions: ['Monitor', 'Printer', 'Speaker'],
+      questions: [
+        ManualQuestion(
+          prompt: 'Which device is used to enter text? ',
+          answer: 'Keyboard',
+          wrongChoices: ['Monitor', 'Printer', 'Speaker'],
+        ),
+        ManualQuestion(
+          type: QuestionType.trueOrFalse,
+          prompt: 'RAM keeps data when the power is off.',
+          isTrue: false,
+        ),
+        ManualQuestion(
+          type: QuestionType.identification,
+          prompt: 'The brain of the computer',
+          answer: 'CPU',
+          explanation: 'It runs the instructions.',
+        ),
+      ],
     );
 
-    test('adds a free one-question quiz at the top of the list', () async {
+    test('adds a free quiz with every question at the top', () async {
       final quiz = await repo.saveManualQuiz(draft);
       expect(quiz.id, 'manual-1');
       expect(quiz.title, 'Computer Basics Practice');
-      expect((quiz.classCode, quiz.questionCount), ('', 1));
+      expect((quiz.classCode, quiz.questionCount), ('', 3));
       expect(quiz.isManual, isTrue);
       expect(quiz.isAiGenerated, isFalse);
-      expect(quiz.types, {QuestionType.multipleChoice});
+      expect(quiz.types, {
+        QuestionType.multipleChoice,
+        QuestionType.trueOrFalse,
+        QuestionType.identification,
+      });
       expect(wallet.spent, isEmpty);
 
       expect((await quizzes.fetchQuizzes()).first.id, quiz.id);
       expect((await quizzes.fetchQuiz(quiz.id)).title, quiz.title);
-      final question = (await quizzes.fetchQuestions(quiz.id)).single;
-      expect(question.id, 'manual-1-q1');
-      expect(question.prompt, 'Which device is used to enter text?');
-      expect(question.options, ['Monitor', 'Printer', 'Keyboard', 'Speaker']);
-      expect(question.correctIndex, 2);
-      expect(question.type, QuestionType.multipleChoice);
+      final questions = await quizzes.fetchQuestions(quiz.id);
+      expect(
+        [for (final q in questions) q.id],
+        ['manual-1-q1', 'manual-1-q2', 'manual-1-q3'],
+      );
+      expect(questions.first.prompt, 'Which device is used to enter text?');
+      expect(questions.first.options, [
+        'Monitor',
+        'Printer',
+        'Keyboard',
+        'Speaker',
+      ]);
+      expect(questions.first.correctIndex, 2);
+      expect(questions[1].options, ['True', 'False']);
+      expect(questions[1].correctIndex, 1);
+      expect(questions[2].type, QuestionType.identification);
+      expect(questions[2].explanation, 'It runs the instructions.');
 
       expect((await repo.saveManualQuiz(draft)).id, 'manual-2');
     });
@@ -253,6 +283,60 @@ void main() {
         throwsA(isA<RepositoryException>()),
       );
       expect(await quizzes.fetchQuizzes(), hasLength(sampleQuizzes.length));
+    });
+  });
+
+  group('updateManualQuiz', () {
+    const first = ManualQuizDraft(
+      title: 'Practice',
+      questions: [
+        ManualQuestion(prompt: 'P', answer: 'A', wrongChoices: ['B']),
+      ],
+    );
+
+    test('replaces the quiz in its place, keeping its best score', () async {
+      final saved = await repo.saveManualQuiz(first);
+      await repo.saveManualQuiz(first.copyWith(title: 'Newer'));
+      quizzes.replaceQuiz(saved.copyWith(bestPercent: 80), const []);
+
+      final updated = await repo.updateManualQuiz(
+        saved.id,
+        first.copyWith(
+          title: ' Practice 2 ',
+          questions: [
+            ...first.questions,
+            const ManualQuestion(type: QuestionType.trueOrFalse, prompt: 'S'),
+          ],
+        ),
+      );
+      expect(updated.id, saved.id);
+      expect(updated.title, 'Practice 2');
+      expect((updated.questionCount, updated.bestPercent), (2, 80));
+      expect(updated.isManual, isTrue);
+
+      final list = await quizzes.fetchQuizzes();
+      expect([list[0].title, list[1].title], ['Newer', 'Practice 2']);
+      expect(await quizzes.fetchQuestions(saved.id), hasLength(2));
+    });
+
+    test('a quiz made another way keeps its class and kind', () async {
+      final before = (await quizzes.fetchQuizzes()).firstWhere(
+        (q) => q.id == sampleQuizId,
+      );
+      final updated = await repo.updateManualQuiz(sampleQuizId, first);
+      expect(updated.title, 'Practice');
+      expect(updated.questionCount, 1);
+      expect(updated.isManual, isFalse);
+      expect(updated.classCode, before.classCode);
+      expect(updated.difficulty, before.difficulty);
+      expect(await quizzes.fetchQuestions(sampleQuizId), hasLength(1));
+    });
+
+    test('refuses an unknown quiz', () async {
+      await expectLater(
+        repo.updateManualQuiz('nope', first),
+        throwsA(isA<RepositoryException>()),
+      );
     });
   });
 

@@ -13,6 +13,7 @@ import 'package:classmeet/features/friends/presentation/screens/friend_requests_
 import 'package:classmeet/features/friends/presentation/screens/friends_screen.dart';
 import 'package:classmeet/features/friends/presentation/widgets/friend_code_sheet.dart';
 import 'package:classmeet/features/friends/presentation/widgets/friends_tab.dart';
+import 'package:classmeet/features/friends/presentation/widgets/person_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +106,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AppAlert), findsOneWidget);
       expect(find.text(FriendsTab.challengeFailed), findsOneWidget);
+    });
+
+    testWidgets('a friend, a request and a classmate open profiles (D-43)', (
+      tester,
+    ) async {
+      await pumpFriends(tester);
+      await _scrollTo(tester, find.byKey(PersonRow.tapKeyOf('ara-dela-cruz')));
+      await tester.tap(find.byKey(PersonRow.tapKeyOf('ara-dela-cruz')));
+      await tester.pumpAndSettle();
+      expect(stubOf('person ara-dela-cruz'), findsOneWidget);
+
+      await pumpFriends(tester, open: Routes.friendRequests);
+      await tester.tap(find.byKey(PersonRow.tapKeyOf('mika-ramos')));
+      await tester.pumpAndSettle();
+      expect(stubOf('person mika-ramos'), findsOneWidget);
+
+      await pumpFriends(tester, open: Routes.addFriend);
+      await tester.tap(find.byKey(PersonRow.tapKeyOf('kim-navarro')));
+      await tester.pumpAndSettle();
+      expect(stubOf('person kim-navarro'), findsOneWidget);
+    });
+
+    testWidgets("the row's action stays its own", (tester) async {
+      await pumpFriends(tester, open: Routes.friendRequests);
+      await tester.tap(find.text(FriendRequestsScreen.acceptLabel).first);
+      await tester.pumpAndSettle();
+      expect(stubOf('person mika-ramos'), findsNothing);
+      expect(find.text(FriendRequestsScreen.title), findsOneWidget);
     });
 
     testWidgets('requests: accept and decline, then back', (tester) async {

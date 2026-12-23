@@ -1,6 +1,5 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
-import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_profile_repository.dart';
@@ -9,6 +8,12 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/planner/presentation/widgets/plan_row.dart';
+import 'package:classmeet/features/profile/presentation/screens/accessibility_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/help_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/language_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/notification_settings_screen.dart';
+import 'package:classmeet/features/profile/presentation/screens/privacy_settings_screen.dart';
 import 'package:classmeet/features/profile/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,10 +25,19 @@ import '../home/home_test_helpers.dart';
 import '../play/mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
 /// Settings (PP4): eight rows whose subtitles follow the student's choices,
-/// with placeholder pages behind the ones not designed yet.
+/// each opening its page.
 
 final _back = find.bySemanticsLabel('Back');
 final _retry = find.text('Try again');
+
+/// The settings rows with their own Settings page (GAP-74), and those pages.
+const _pages = {
+  SettingsLink.language: LanguageSettingsScreen,
+  SettingsLink.notifications: NotificationSettingsScreen,
+  SettingsLink.accessibility: AccessibilitySettingsScreen,
+  SettingsLink.privacy: PrivacySettingsScreen,
+  SettingsLink.help: HelpSettingsScreen,
+};
 
 Finder _row(SettingsLink link) => find.widgetWithText(PlanRow, link.title);
 
@@ -122,6 +136,7 @@ void main() {
               prefs: const OnboardingPrefs(
                 language: LearningLanguage.taglish,
                 reminderTime: ReminderTime.evening,
+                studyReminders: true,
               ),
             ),
           ),
@@ -132,31 +147,47 @@ void main() {
     });
 
     test('the lines read well', () {
-      String reminders(ReminderTime time) =>
-          SettingsScreen.remindersLineOf(OnboardingPrefs(reminderTime: time));
+      String reminders(ReminderTime time) => SettingsScreen.remindersLineOf(
+        OnboardingPrefs(reminderTime: time, studyReminders: true),
+      );
       expect(reminders(ReminderTime.morning), 'Reminders at 8 AM');
       expect(reminders(ReminderTime.afternoon), 'Reminders at 1 PM');
+      expect(
+        SettingsScreen.remindersLineOf(
+          const OnboardingPrefs(reminderTime: ReminderTime.evening),
+        ),
+        'Reminders off',
+      );
       expect(
         SettingsScreen.storageLineOf(0, wifiOnly: false),
         '0 B used · Any network',
       );
-      expect(SettingsLink.titleOf('privacy'), 'Privacy and data');
-      expect(SettingsLink.titleOf('nope'), SettingsScreen.title);
     });
   });
 
   group('SettingsScreen (PP4): navigation', () {
-    for (final link in SettingsLink.values.where((l) => l.slug != null)) {
-      testWidgets('${link.title} opens its placeholder (GAP-74)', (
-        tester,
-      ) async {
+    test('every row with a slug has its page', () {
+      expect({
+        for (final l in SettingsLink.values)
+          if (l.slug != null) l,
+      }, _pages.keys.toSet());
+    });
+
+    for (final MapEntry(key: link, value: page) in _pages.entries) {
+      testWidgets('${link.title} opens its page', (tester) async {
         await _open(tester);
         await _tap(tester, _row(link));
         expect(location(tester), Routes.settingsPage(link.slug!));
-        expect(find.byType(ComingSoonScreen), findsOneWidget);
-        expect(find.text(link.title), findsOneWidget);
+        expect(find.byType(page), findsOneWidget);
       });
     }
+
+    testWidgets('Account opens Edit profile', (tester) async {
+      await _open(tester);
+      await _tap(tester, _row(SettingsLink.account));
+      expect(location(tester), Routes.editProfile);
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+    });
 
     testWidgets('Downloads and storage opens Downloads', (tester) async {
       await _open(tester);

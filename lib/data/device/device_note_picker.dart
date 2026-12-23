@@ -58,6 +58,19 @@ final class DeviceNotePicker implements NotePicker {
     return 'IMG_${date}_$time$extension';
   }
 
+  /// The gallery on a phone; elsewhere the file chooser, for images.
+  @override
+  Future<PickedNote?> choosePhoto() async {
+    if (!hasCamera) return _pick(FileType.image);
+    final photo = await _camera.pickImage(source: ImageSource.gallery);
+    if (photo == null) return null;
+    return PickedNote(
+      name: photo.name,
+      sizeBytes: await photo.length(),
+      path: photo.path,
+    );
+  }
+
   @override
   Future<PickedNote?> chooseFile() =>
       _pick(FileType.custom, extensions: fileExtensions);

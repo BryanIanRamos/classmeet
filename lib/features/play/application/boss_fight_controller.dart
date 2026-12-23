@@ -8,8 +8,10 @@ import '../../../data/models/quiz.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
 import '../../profile/application/profile_providers.dart';
+import 'bank_misses.dart';
 import 'boss_fight_adventure.dart';
 import 'boss_fight_round.dart';
+import 'missed_answer.dart';
 
 /// Where a Boss Fight adventure stands.
 enum BossFightPhase {
@@ -41,6 +43,7 @@ final class BossFightOutcome {
     required this.right,
     this.damage = 0,
     this.armorBroken = false,
+    this.powered = false,
     this.taken = 0,
     this.shielded = false,
     this.regenerated = false,
@@ -57,6 +60,9 @@ final class BossFightOutcome {
 
   /// The enemy's armor took a hit and broke.
   final bool armorBroken;
+
+  /// The player's Power strike was on: two hits instead of one.
+  final bool powered;
 
   /// Hearts the player lost.
   final int taken;
@@ -155,8 +161,8 @@ final class BossFightState {
   /// Right answers so far.
   final int rights;
 
-  /// The rounds answered wrong, in order.
-  final List<BossFightRound> missed;
+  /// The rounds answered wrong, in order, with what the player answered.
+  final List<MissedRound> missed;
 
   /// Every type a round came in.
   final Set<QuestionType> modesFaced;
@@ -289,7 +295,7 @@ final class BossFightState {
     Object? picked = _keep,
     String? typed,
     int? rights,
-    List<BossFightRound>? missed,
+    List<MissedRound>? missed,
     Set<QuestionType>? modesFaced,
     int? strikes,
     List<int>? deck,
@@ -606,6 +612,7 @@ class BossFightController extends AsyncNotifier<BossFightState> {
             right: true,
             damage: damage,
             armorBroken: fight.armor,
+            powered: fight.powerStrike,
             charged: charged,
             switchedTo: mode == fight.mode ? null : mode,
             anchored: anchored,
@@ -624,7 +631,15 @@ class BossFightController extends AsyncNotifier<BossFightState> {
           playerHearts: fight.playerHearts - taken,
           shield: false,
           enemyHearts: fight.enemyHearts + (regenerated ? 1 : 0),
-          missed: [...fight.missed, round],
+          missed: [
+            ...fight.missed,
+            MissedRound(
+              round,
+              given: timedOut
+                  ? null
+                  : givenOf(round, picked: fight.picked, typed: fight.typed),
+            ),
+          ],
           weakSpots: fight.weakSpots.contains(index)
               ? fight.weakSpots
               : [...fight.weakSpots, index],
@@ -661,6 +676,9 @@ class BossFightController extends AsyncNotifier<BossFightState> {
   /// [BossFightState.rewardFailed] when they could not be added.
   void _finish(BossFightState done) {
     state = AsyncData(done);
+    unawaited(
+      bankMisses(ref, quizId, done.missed.map((m) => m.round.question)),
+    );
     if (done.xp > 0) unawaited(_reward(done));
   }
 

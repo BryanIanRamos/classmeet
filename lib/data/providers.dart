@@ -22,7 +22,9 @@ import 'fakes/fake_friends_repository.dart';
 import 'fakes/fake_game_repository.dart';
 import 'fakes/fake_group_repository.dart';
 import 'fakes/fake_leaderboard_repository.dart';
+import 'fakes/fake_mascot_repository.dart';
 import 'fakes/fake_material_repository.dart';
+import 'fakes/fake_me.dart';
 import 'fakes/fake_mistake_repository.dart';
 import 'fakes/fake_notification_repository.dart';
 import 'fakes/fake_people_repository.dart';
@@ -34,8 +36,10 @@ import 'fakes/fake_review_center_repository.dart';
 import 'fakes/fake_rush_room_repository.dart';
 import 'fakes/fake_search_repository.dart';
 import 'fakes/fake_sharing_repository.dart';
+import 'fakes/fake_study_log.dart';
 import 'fakes/fake_study_plan_repository.dart';
 import 'fakes/fake_wallet_repository.dart';
+import 'fakes/fake_work_feedback_repository.dart';
 import 'fakes/samples/class_samples.dart' show joinableClassCode;
 import 'local/device_prefs.dart';
 import 'repositories/ai_repository.dart';
@@ -52,6 +56,7 @@ import 'repositories/friends_repository.dart';
 import 'repositories/game_repository.dart';
 import 'repositories/group_repository.dart';
 import 'repositories/leaderboard_repository.dart';
+import 'repositories/mascot_repository.dart';
 import 'repositories/material_repository.dart';
 import 'repositories/mistake_repository.dart';
 import 'repositories/notification_repository.dart';
@@ -66,6 +71,7 @@ import 'repositories/search_repository.dart';
 import 'repositories/sharing_repository.dart';
 import 'repositories/study_plan_repository.dart';
 import 'repositories/wallet_repository.dart';
+import 'repositories/work_feedback_repository.dart';
 
 /// The one place where screens meet data (D-02, D-18).
 ///
@@ -123,9 +129,29 @@ final homeScreenWidgetsProvider = Provider<HomeScreenWidgets>(
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => FakeAuthRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
-final profileRepositoryProvider = Provider<ProfileRepository>(
+
+/// What the student answers and finishes while the app runs (D-46): the
+/// attempt fake writes it; the planner and leaderboard fakes read it, so
+/// progress, mastery, the weekly recap and the student's row are live.
+final _studyLog = Provider<FakeStudyLog>((ref) {
+  ref.watch(fakeConfigProvider);
+  return FakeStudyLog();
+});
+
+final _fakeProfile = Provider<FakeProfileRepository>(
   (ref) => FakeProfileRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => ref.watch(_fakeProfile),
+);
+
+/// The signed-in student for the other fakes (D-46): the profile fake's,
+/// read on each call, so Edit profile shows everywhere the student is named.
+MeOf _me(Ref ref) {
+  final profile = ref.watch(_fakeProfile);
+  return () => profile.current;
+}
+
 final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => FakeCatalogRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
@@ -157,7 +183,11 @@ final reviewCenterRepositoryProvider = Provider<ReviewCenterRepository>(
   (ref) => FakeReviewCenterRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 final studyPlanRepositoryProvider = Provider<StudyPlanRepository>(
-  (ref) => FakeStudyPlanRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) => FakeStudyPlanRepository(
+    _fakeConfig(ref),
+    clock: _clock(ref),
+    log: ref.watch(_studyLog),
+  ),
 );
 
 // Friends and sharing (v2 CF8–CF16).
@@ -168,19 +198,58 @@ final groupRepositoryProvider = Provider<GroupRepository>(
   (ref) => FakeGroupRepository(_fakeConfig(ref), clock: _clock(ref)),
 );
 final sharingRepositoryProvider = Provider<SharingRepository>(
-  (ref) => FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) =>
+      FakeSharingRepository(_fakeConfig(ref), clock: _clock(ref), me: _me(ref)),
 );
 
-/// Public profiles and following (D-35).
-final peopleRepositoryProvider = Provider<PeopleRepository>(
-  (ref) => FakePeopleRepository(_fakeConfig(ref)),
-);
+/// Public profiles and following (D-35); the student's own works are what
+/// the sharing fake shares beyond Private (D-43).
+final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
+  final sharing = ref.watch(sharingRepositoryProvider);
+  return FakePeopleRepository(
+    _fakeConfig(ref),
+    myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
+    me: _me(ref),
+  );
+});
+
+/// Likes and comments on shared work (D-43). The student's own work is
+/// what the sharing fake shares beyond Private.
+final workFeedbackRepositoryProvider = Provider<WorkFeedbackRepository>((ref) {
+  final sharing = ref.watch(sharingRepositoryProvider);
+  return FakeWorkFeedbackRepository(
+    _fakeConfig(ref),
+    myWorks: sharing is FakeSharingRepository ? () => sharing.myWorks : null,
+    clock: _clock(ref),
+    me: _me(ref),
+  );
+});
+
+/// Owl mascots (D-44). Study points from the wallet fake unlock pieces.
+final mascotRepositoryProvider = Provider<MascotRepository>((ref) {
+  final wallet = ref.watch(walletRepositoryProvider);
+  return FakeMascotRepository(
+    _fakeConfig(ref),
+    studyPoints: wallet is FakeWalletRepository
+        ? () => wallet.studyPoints
+        : null,
+  );
+});
 
 // Study. The AI fake spends talons from the shared wallet.
 // "Create flashcards" writes a new deck into the shared flashcard and
-// material fakes, so the Study screens see it.
+// material fakes, so the Study screens see it; a written reviewer (D-41)
+// writes its sections into the shared reader fake, so the reader serves it.
+final _fakeReader = Provider<FakeReaderRepository>(
+  (ref) => FakeReaderRepository(_fakeConfig(ref)),
+);
 final _fakeMaterials = Provider<FakeMaterialRepository>(
-  (ref) => FakeMaterialRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) => FakeMaterialRepository(
+    _fakeConfig(ref),
+    clock: _clock(ref),
+    reader: ref.watch(_fakeReader),
+    me: _me(ref),
+  ),
 );
 final _fakeFlashcards = Provider<FakeFlashcardRepository>(
   (ref) => FakeFlashcardRepository(_fakeConfig(ref)),
@@ -189,7 +258,7 @@ final materialRepositoryProvider = Provider<MaterialRepository>(
   (ref) => ref.watch(_fakeMaterials),
 );
 final readerRepositoryProvider = Provider<ReaderRepository>(
-  (ref) => FakeReaderRepository(_fakeConfig(ref)),
+  (ref) => ref.watch(_fakeReader),
 );
 final flashcardRepositoryProvider = Provider<FlashcardRepository>(
   (ref) => ref.watch(_fakeFlashcards),
@@ -225,14 +294,22 @@ final attemptRepositoryProvider = Provider<AttemptRepository>(
     quizzes: ref.watch(_fakeQuizzes),
     mistakes: ref.watch(_fakeMistakes),
     wallet: ref.watch(walletRepositoryProvider),
+    log: ref.watch(_studyLog),
   ),
 );
 final commentRepositoryProvider = Provider<CommentRepository>(
-  (ref) => FakeCommentRepository(_fakeConfig(ref), clock: _clock(ref)),
+  (ref) =>
+      FakeCommentRepository(_fakeConfig(ref), clock: _clock(ref), me: _me(ref)),
 );
-final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
-  (ref) => FakeLeaderboardRepository(_fakeConfig(ref)),
-);
+final leaderboardRepositoryProvider = Provider<LeaderboardRepository>((ref) {
+  final profile = ref.watch(_fakeProfile);
+  return FakeLeaderboardRepository(
+    _fakeConfig(ref),
+    log: ref.watch(_studyLog),
+    me: () => profile.current,
+    visibility: () => profile.visibility,
+  );
+});
 final mistakeRepositoryProvider = Provider<MistakeRepository>(
   (ref) => ref.watch(_fakeMistakes),
 );
@@ -246,7 +323,7 @@ final gameRepositoryProvider = Provider<GameRepository>(
 /// people until the backend. Tests override it with a fake whose waits
 /// return at once.
 final rushRoomRepositoryProvider = Provider<RushRoomRepository>(
-  (ref) => FakeRushRoomRepository(_fakeConfig(ref)),
+  (ref) => FakeRushRoomRepository(_fakeConfig(ref), me: _me(ref)),
 );
 final createRepositoryProvider = Provider<CreateRepository>(
   (ref) => FakeCreateRepository(
@@ -256,6 +333,7 @@ final createRepositoryProvider = Provider<CreateRepository>(
     materials: ref.watch(_fakeMaterials),
     flashcards: ref.watch(_fakeFlashcards),
     clock: _clock(ref),
+    me: _me(ref),
   ),
 );
 

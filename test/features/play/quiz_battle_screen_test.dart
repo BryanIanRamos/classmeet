@@ -5,14 +5,21 @@ import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
+import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/models/rush_request.dart';
 import 'package:classmeet/data/models/rush_room.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/application/battle_cards.dart';
+import 'package:classmeet/features/play/application/power_cards.dart';
 import 'package:classmeet/features/play/application/quiz_battle_controller.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_battle_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
-import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
+import 'package:classmeet/features/play/presentation/widgets/battle_card_parts.dart';
+import 'package:classmeet/features/play/presentation/widgets/game_guide_view.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/power_card.dart';
+import 'package:classmeet/features/play/presentation/widgets/power_card_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,9 +27,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../home/home_test_helpers.dart';
 import 'mistake_bank_test_helpers.dart' show setTextScale, useSize;
 
-/// A Quiz Battle on screen (D-37): the handoff from the room, a round in
-/// the arena, waiting for the friend, what the round did, the results,
-/// play again and leaving.
+/// A Quiz Battle on screen (D-37, D-40): the handoff from the room, the
+/// card stops, a round in the arena, waiting for the friend, what the round
+/// did, the results, play again and leaving.
 
 /// Waits the test ends when it likes.
 class _Waits {
@@ -53,9 +60,13 @@ class _Scripted extends FakeRushRoomRepository {
   final _Waits waits;
   bool right = true;
 
+  /// Ara's choice at a stop: nothing, unless a test says.
+  RushReply shop = const RushReply();
+
   @override
   Future<RushReply?> request(String code, RushRequest request) async {
     await waits(Duration.zero);
+    if (request.kind == RushRequestKind.shop) return shop;
     const took = Duration(seconds: 4);
     if (request.typed) {
       return RushReply(text: right ? request.rightText : 'nope', took: took);
@@ -99,6 +110,7 @@ Future<void> _pump(
   WidgetTester tester, {
   required String location,
   Size size = const Size(428, 926),
+  DevicePrefs? intros,
 }) async {
   useSize(tester, size);
   await tester.pumpWidget(const SizedBox.shrink());
@@ -106,7 +118,9 @@ Future<void> _pump(
     tester,
     location: location,
     size: size,
+    playIntros: intros != null,
     overrides: [
+      if (intros != null) devicePrefsProvider.overrideWithValue(intros),
       rushRoomRepositoryProvider.overrideWithValue(_rooms),
       streakRunClockProvider.overrideWithValue(false),
       quizBattleRandomProvider.overrideWithValue(Random(1)),
@@ -150,10 +164,21 @@ Future<void> _answer(
   }
 }
 
-/// Lets Ara answer, then waits out the reveal.
+/// Lets Ara answer, then waits out the reveal (and passes a stop next).
 Future<void> _reveal(WidgetTester tester) async {
   await _waits.release(tester);
   await tester.pump(QuizBattleScreen.revealDelay);
+  await tester.pumpAndSettle();
+  await _passStop(tester);
+}
+
+/// At a stop: Ready, Ara's choice, both cards, and on to the round.
+Future<void> _passStop(WidgetTester tester) async {
+  final ready = find.byKey(BattleStopPanel.readyKey);
+  if (ready.evaluate().isEmpty) return;
+  await _tap(tester, ready);
+  await _waits.release(tester);
+  await tester.pump(QuizBattleScreen.stopRevealDelay);
   await tester.pumpAndSettle();
 }
 
@@ -170,35 +195,49 @@ void main() {
     await _tap(tester, find.byKey(RushRoomScreen.startKey));
     expect(find.byType(QuizBattleScreen), findsOneWidget);
     expect(find.text(QuizBattleScreen.title), findsOneWidget);
-    expect(find.text('Round 1 · 20 seconds left'), findsOneWidget);
+    expect(find.text('Pick a free card'), findsOneWidget);
     expect(find.text('Ara'), findsOneWidget, reason: 'the arena tag');
+    await _passStop(tester);
+    expect(find.text('Round 1 · 20 seconds left'), findsOneWidget);
   });
 
   testWidgets('a round: waiting for Ara, then who was faster', (tester) async {
     final code = await _room();
     await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _passStop(tester);
     await _answer(tester, code, right: true);
     expect(find.text('Waiting for Ara'), findsOneWidget);
     await _waits.release(tester);
     expect(find.text('Waiting for Ara'), findsNothing);
     expect(find.text('You were faster!'), findsOneWidget);
     expect(find.text('Ara loses a heart.'), findsOneWidget);
+    expect(find.text('Points: you +2 · Ara +1'), findsOneWidget);
     expect(_battle(tester, code).rivalHearts, QuizBattleRules.hearts - 1);
 
     await tester.pump(QuizBattleScreen.revealDelay);
     await tester.pumpAndSettle();
     expect(find.text('Round 2 · 20 seconds left'), findsOneWidget);
 
-    // Wrong: Ara hits.
+    // Wrong: Ara hits; what the user answered and the right answer show.
+    final round = _battle(tester, code).round!;
     await _answer(tester, code, right: false);
     await _waits.release(tester);
     expect(find.text('Ara got it right'), findsOneWidget);
     expect(find.text('You lose a heart.'), findsOneWidget);
+    final given = round.isTyped
+        ? 'not it'
+        : round.options[_battle(tester, code).picked];
+    expect(
+      tester.widget<Text>(find.byKey(QuizBattleScreen.yourAnswerKey)).data,
+      'Your answer: $given',
+    );
+    expect(find.text('Correct answer: ${round.correctText}.'), findsOneWidget);
   });
 
   testWidgets('nobody right shows the answer', (tester) async {
     final code = await _room();
     await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _passStop(tester);
     _rooms.right = false;
     await _answer(tester, code, right: false);
     await _waits.release(tester);
@@ -207,19 +246,20 @@ void main() {
     expect(find.text('The answer was "$answer".'), findsOneWidget);
   });
 
-  testWidgets('five hits win; Play again goes back to the room', (
+  testWidgets('eight hits win; Play again goes back to the room', (
     tester,
   ) async {
     final code = await _room();
     await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _passStop(tester);
     _rooms.right = false;
     for (var i = 0; i < QuizBattleRules.hearts; i++) {
       await _answer(tester, code, right: true);
       await _reveal(tester);
     }
     expect(find.text('You won the battle!'), findsOneWidget);
-    expect(find.text('After 5 rounds.'), findsOneWidget);
-    expect(find.text('You 5 · Ara 0'), findsOneWidget);
+    expect(find.text('After 8 rounds.'), findsOneWidget);
+    expect(find.text('You 8 · Ara 0'), findsOneWidget);
     expect(find.text('Missed (0)'), findsOneWidget);
     expect(
       (await _rooms.watchRoom(code).first).status,
@@ -232,12 +272,13 @@ void main() {
   testWidgets('losing every heart: Ara won', (tester) async {
     final code = await _room();
     await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _passStop(tester);
     for (var i = 0; i < QuizBattleRules.hearts; i++) {
       await _answer(tester, code, right: false);
       await _reveal(tester);
     }
     expect(find.text('Ara won the battle'), findsOneWidget);
-    expect(find.text('Missed (5)'), findsOneWidget);
+    expect(find.text('Missed (8)'), findsOneWidget);
   });
 
   testWidgets('leaving asks first; Leave takes the user out of the room', (
@@ -245,12 +286,13 @@ void main() {
   ) async {
     final code = await _room();
     await _pump(tester, location: Routes.quizBattleRoom(code));
+    await _passStop(tester);
     await _tap(tester, find.byTooltip(QuizBattleScreen.closeLabel));
     expect(find.text(QuizBattleScreen.leaveBody), findsOneWidget);
-    await _tap(tester, find.byKey(RushLeaveSheet.stayKey));
+    await _tap(tester, find.byKey(LeaveGameSheet.stayKey));
     expect(find.byType(QuizBattleScreen), findsOneWidget);
     await _tap(tester, find.byTooltip(QuizBattleScreen.closeLabel));
-    await _tap(tester, find.byKey(RushLeaveSheet.leaveKey));
+    await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
     expect(find.byType(QuizBattleScreen), findsNothing);
   });
 
@@ -304,9 +346,223 @@ void main() {
         location: Routes.quizBattleRoom(code),
         size: Size(width, 760),
       );
+      await _tap(tester, find.byKey(BattleStopPanel.buyKey(0)));
+      expect(tester.takeException(), isNull, reason: 'the stop fits');
+      await _passStop(tester);
       await _answer(tester, code, right: true);
       await _waits.release(tester);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the free stop: take a card, play it, both cards show', (
+    tester,
+  ) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    expect(
+      find.text(BattleStopPanel.handTitleOf(const BattleSide())),
+      findsOneWidget,
+    );
+    expect(find.text(BattleStopPanel.emptyHand), findsOneWidget);
+    expect(find.text('Ready'), findsOneWidget);
+    await _tap(tester, find.byKey(BattleStopPanel.buyKey(0)));
+    expect(find.text(BattleStopPanel.boughtLabel), findsOneWidget);
+    expect(find.text('Your hand (1/3)'), findsOneWidget);
+    expect(find.text(BattleStopPanel.keepLabel), findsOneWidget);
+    expect(
+      find.byKey(BattleStopPanel.buyKey(1)),
+      findsOneWidget,
+      reason: 'shown, but one free card only',
+    );
+    expect(_battle(tester, code).stop!.bought, {0});
+    await _tap(tester, find.byKey(BattleStopPanel.handKey(0)));
+    expect(find.text('Play Shield'), findsOneWidget);
+    _rooms.shop = const RushReply(buys: ['freeze'], item: 'freeze');
+    await _tap(tester, find.byKey(BattleStopPanel.readyKey));
+    expect(find.text('Waiting for Ara'), findsOneWidget);
+    await _waits.release(tester);
+    expect(find.text('You played Shield'), findsOneWidget);
+    expect(find.text('Ara played Freeze'), findsOneWidget);
+    final b = _battle(tester, code);
+    expect(b.me.shield, isTrue);
+    expect(b.me.frozen, isTrue);
+    expect(find.text('Shield'), findsOneWidget, reason: 'the effect chip');
+    await tester.pump(QuizBattleScreen.stopRevealDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('Round 1 · 20 seconds left'), findsOneWidget);
+    expect(
+      find.textContaining('Frozen: your answer unlocks in 5 seconds'),
+      findsOneWidget,
+    );
+  });
+
+  test('copy of the cards', () {
+    const base = QuizBattleState(
+      rivalId: 'a',
+      rivalName: 'Ara Dela Cruz',
+      round: null,
+      myGain: 1,
+      rivalGain: 2,
+    );
+    expect(QuizBattleScreen.pointsLineOf(base), 'Points: you +1 · Ara +2');
+    expect(
+      battleHitLineOf(
+        const BattleHit(byMe: true, onMe: false, hearts: 2),
+        'Ara',
+      ),
+      'Ara loses 2 hearts.',
+    );
+    expect(
+      battleHitLineOf(
+        const BattleHit(byMe: false, onMe: true, hearts: 0, blocked: true),
+        'Ara',
+      ),
+      'Your Shield blocked it.',
+    );
+    expect(
+      battleHitLineOf(
+        const BattleHit(byMe: true, onMe: true, hearts: 1, returned: true),
+        'Ara',
+      ),
+      "Ara's Reverse sent it back: you lose a heart.",
+    );
+    expect(
+      battleHitLineOf(
+        const BattleHit(
+          byMe: false,
+          onMe: false,
+          hearts: 1,
+          returned: true,
+          card: true,
+        ),
+        'Ara',
+      ),
+      "Your Reverse sent Ara's Strike back: Ara loses a heart.",
+    );
+    expect(BattlePath.describe(1, true), 'Card stop 1, before question 1.');
+    expect(
+      BattlePath.describe(1, false),
+      'Question 1. Card stop in 2 more questions.',
+    );
+    expect(BattlePath.describe(3, false), 'Question 3. Card stop after it.');
+    expect(
+      battleHitLineOf(
+        const BattleHit(byMe: true, onMe: false, hearts: 1, card: true),
+        'Ara',
+      ),
+      'Your Strike: Ara loses a heart.',
+    );
+    expect(
+      BattleSides.lineOf(const BattleSide(points: 1)),
+      '1 point · 0 cards',
+    );
+  });
+
+  group('guide and cards (D-47)', () {
+    PowerCard? popup(WidgetTester tester) {
+      final found = find.byType(PowerCardPopup);
+      return found.evaluate().isEmpty
+          ? null
+          : tester.widget<PowerCardPopup>(found).card;
+    }
+
+    Future<void> gotIt(WidgetTester tester) async {
+      await tester.tap(find.byKey(PowerCardPopup.doneKey));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the guide first, then each new card of the stop in full', (
+      tester,
+    ) async {
+      final prefs = MemoryDevicePrefs();
+      final code = await _room();
+      await _pump(tester, location: Routes.quizBattleRoom(code), intros: prefs);
+      expect(find.byType(GameGuideView), findsOneWidget);
+      expect(find.text('Right and fast'), findsOneWidget);
+      await tester.tap(find.byKey(GameGuideView.skipKey));
+      await tester.pumpAndSettle();
+      expect(prefs.getString(PrefKeys.playSeenGuides), 'quizBattle');
+
+      final dealt = <String>[];
+      for (var card = popup(tester); card != null; card = popup(tester)) {
+        dealt.add(card.id);
+        expect(card.kicker, QuizBattleScreen.freeKicker);
+        await gotIt(tester);
+      }
+      expect(dealt, ['card.shield', 'card.freeze', 'card.hint']);
+      expect(
+        prefs.getString(PrefKeys.playSeenCards),
+        'card.shield,card.freeze,card.hint',
+      );
+      expect(_battle(tester, code).stop, isNotNull);
+    });
+
+    testWidgets('the next round waits while a card is up', (tester) async {
+      final code = await _room();
+      await _pump(
+        tester,
+        location: Routes.quizBattleRoom(code),
+        intros: MemoryDevicePrefs({PrefKeys.playSeenGuides: 'quizBattle'}),
+      );
+      expect(popup(tester)?.id, 'card.shield');
+      // Done at the stop under the cards, and Ara too.
+      final ctl = ProviderScope.containerOf(
+        tester.element(find.byType(QuizBattleScreen)),
+      ).read(quizBattleControllerProvider(code).notifier);
+      ctl
+        ..buy(0)
+        ..ready();
+      await _waits.release(tester);
+      expect(_battle(tester, code).stop!.revealed, isTrue);
+      await tester.pump(QuizBattleScreen.stopRevealDelay * 2);
+      await tester.pumpAndSettle();
+      expect(_battle(tester, code).stop, isNotNull, reason: 'it waits');
+
+      while (popup(tester) != null) {
+        await gotIt(tester);
+      }
+      expect(_battle(tester, code).stop, isNull, reason: 'the round began');
+    });
+
+    testWidgets("the friend's card seen before slides in as a strip", (
+      tester,
+    ) async {
+      final code = await _room();
+      await _pump(
+        tester,
+        location: Routes.quizBattleRoom(code),
+        intros: MemoryDevicePrefs({
+          PrefKeys.playSeenGuides: 'quizBattle',
+          PrefKeys.playSeenCards: 'card.shield,card.freeze,card.hint',
+        }),
+      );
+      expect(popup(tester), isNull, reason: 'every offer was seen');
+      _rooms.shop = const RushReply(buys: ['freeze'], item: 'freeze');
+      await _tap(tester, find.byKey(BattleStopPanel.readyKey));
+      await _waits.release(tester);
+      final strip = tester.widget<PowerCardStrip>(find.byType(PowerCardStrip));
+      expect(strip.card.kicker, 'Ara played');
+      expect(strip.card.title, 'Freeze');
+      expect(popup(tester), isNull);
+    });
+
+    testWidgets('a tap on an offer shows it in full', (tester) async {
+      final code = await _room();
+      await _pump(tester, location: Routes.quizBattleRoom(code));
+      expect(popup(tester), isNull, reason: 'intros are off');
+      await _tap(tester, find.byKey(BattleStopPanel.offerKey(1)));
+      expect(popup(tester)?.title, 'Freeze');
+      expect(find.text(BattleCard.freeze.effect), findsOneWidget);
+      await gotIt(tester);
+      expect(popup(tester), isNull);
+    });
+
+    testWidgets('? opens the guide', (tester) async {
+      final code = await _room();
+      await _pump(tester, location: Routes.quizBattleRoom(code));
+      await _tap(tester, find.byKey(QuizBattleScreen.guideKey));
+      expect(find.byType(GameGuideView), findsOneWidget);
+    });
+  });
 }

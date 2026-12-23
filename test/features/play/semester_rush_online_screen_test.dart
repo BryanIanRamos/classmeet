@@ -12,6 +12,7 @@ import 'package:classmeet/features/play/application/semester_rush_controller.dar
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/semester_rush_screen.dart';
+import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_board.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_copy.dart';
 import 'package:classmeet/features/play/presentation/widgets/rush_online.dart';
@@ -372,12 +373,12 @@ void main() {
       await _open(tester);
       await _tap(tester, find.byTooltip(SemesterRushScreen.closeLabel));
 
-      expect(find.byType(RushLeaveSheet), findsOneWidget);
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
       expect(find.text(RushCopy.leaveTitle), findsOneWidget);
       expect(find.text(RushCopy.leaveBody), findsOneWidget);
 
-      await _tap(tester, find.byKey(RushLeaveSheet.stayKey));
-      expect(find.byType(RushLeaveSheet), findsNothing);
+      await _tap(tester, find.byKey(LeaveGameSheet.stayKey));
+      expect(find.byType(LeaveGameSheet), findsNothing);
       expect(find.byType(SemesterRushScreen), findsOneWidget);
       final room = await _rooms.watchRoom(_setup.roomCode!).first;
       expect(room.me?.state, RushSeatState.playing);
@@ -391,16 +392,18 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(RushLeaveSheet), findsOneWidget);
+      expect(find.byType(LeaveGameSheet), findsOneWidget);
 
-      await _tap(tester, find.byKey(RushLeaveSheet.leaveKey));
+      await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(SemesterRushScreen), findsNothing);
       final room = await _rooms.watchRoom(_setup.roomCode!).first;
       expect(room.me?.state, RushSeatState.left);
     });
 
-    testWidgets('practice closes without asking', (tester) async {
+    testWidgets('practice asks too, with what leaving costs there', (
+      tester,
+    ) async {
       useSize(tester, const Size(428, 926));
       await pumpHome(
         tester,
@@ -413,7 +416,9 @@ void main() {
       await _tap(tester, find.byTooltip(SemesterRushScreen.closeLabel));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(RushLeaveSheet), findsNothing);
+      expect(find.text(RushCopy.leaveSoloBody), findsOneWidget);
+      expect(find.text(RushCopy.leaveBody), findsNothing);
+      await _tap(tester, find.byKey(LeaveGameSheet.leaveKey));
       expect(find.byType(SemesterRushScreen), findsNothing);
     });
   });

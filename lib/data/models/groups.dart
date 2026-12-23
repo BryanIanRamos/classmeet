@@ -242,6 +242,7 @@ final class BattlePlayer {
     required this.name,
     this.state = BattlePlayerState.invited,
     this.isYou = false,
+    this.personId,
   });
 
   /// A first name, or "You".
@@ -249,14 +250,19 @@ final class BattlePlayer {
   final BattlePlayerState state;
   final bool isYou;
 
+  /// Who it is, for the battle's room invite; null for the student.
+  final String? personId;
+
   BattlePlayer copyWith({
     String? name,
     BattlePlayerState? state,
     bool? isYou,
+    String? personId,
   }) => BattlePlayer(
     name: name ?? this.name,
     state: state ?? this.state,
     isYou: isYou ?? this.isYou,
+    personId: personId ?? this.personId,
   );
 }
 
@@ -265,6 +271,7 @@ final class BattlePlayer {
 final class BattleLobby {
   const BattleLobby({
     required this.id,
+    required this.quizId,
     required this.subject,
     required this.scope,
     this.questions = 15,
@@ -274,6 +281,9 @@ final class BattleLobby {
   });
 
   final String id;
+
+  /// The quiz the battle asks from.
+  final String quizId;
 
   /// "ITE 13".
   final String subject;
@@ -288,8 +298,22 @@ final class BattleLobby {
   int get readyCount =>
       players.where((p) => p.state == BattlePlayerState.ready).length;
 
+  /// Who a Quiz Battle (one on one, D-37) is played against: the first
+  /// ready classmate, else the first invited; null when there is none.
+  BattlePlayer? get rival {
+    final others = [
+      for (final p in players)
+        if (!p.isYou && p.personId != null) p,
+    ];
+    for (final p in others) {
+      if (p.state == BattlePlayerState.ready) return p;
+    }
+    return others.isEmpty ? null : others.first;
+  }
+
   BattleLobby copyWith({
     String? id,
+    String? quizId,
     String? subject,
     String? scope,
     int? questions,
@@ -298,6 +322,7 @@ final class BattleLobby {
     List<BattlePlayer>? players,
   }) => BattleLobby(
     id: id ?? this.id,
+    quizId: quizId ?? this.quizId,
     subject: subject ?? this.subject,
     scope: scope ?? this.scope,
     questions: questions ?? this.questions,

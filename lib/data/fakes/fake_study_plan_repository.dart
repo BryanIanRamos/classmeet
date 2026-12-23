@@ -4,6 +4,8 @@ import '../models/study_plan.dart';
 import '../repositories/repository_exception.dart';
 import '../repositories/study_plan_repository.dart';
 import 'fake_config.dart';
+import 'fake_study_log.dart';
+import 'live_progress.dart';
 import 'samples/study_plan_samples.dart';
 
 /// In-memory [StudyPlanRepository]. Dates count from the clock, so "In 5
@@ -17,11 +19,19 @@ import 'samples/study_plan_samples.dart';
 /// before it, the weakest topics first (the last one with the mistake bank),
 /// and a mock exam on the eve of a midterm, finals or board exam (AP8).
 class FakeStudyPlanRepository implements StudyPlanRepository {
-  FakeStudyPlanRepository(this._config, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  FakeStudyPlanRepository(
+    this._config, {
+    DateTime Function()? clock,
+    FakeStudyLog? log,
+  }) : _clock = clock ?? DateTime.now,
+       _log = log ?? FakeStudyLog();
 
   final FakeConfig _config;
   final DateTime Function() _clock;
+
+  /// What the student answered while the app runs: it moves the mastery,
+  /// progress and weekly recap (D-46, `live_progress.dart`).
+  final FakeStudyLog _log;
 
   late final List<PlannerItem> _items = _config.isEmpty
       ? []
@@ -150,9 +160,22 @@ class FakeStudyPlanRepository implements StudyPlanRepository {
   @override
   Future<LearningProgress> fetchProgress(ProgressRange range) => _config.answer(
     'fetchProgress',
-    () => progressSample(range, _clock()),
-    empty: () => LearningProgress(range: range),
+    () => _liveProgress(progressSample(range, _clock())),
+    empty: () => _liveProgress(LearningProgress(range: range)),
   );
+
+  LearningProgress _liveProgress(LearningProgress base) => liveProgress(
+    base,
+    _log.answers,
+    planSubjects,
+    now: _clock(),
+    startOf: (subject) =>
+        _config.isEmpty ? 0 : _meanOf(_baseMastery(subject.id)),
+  );
+
+  static double _meanOf(SubjectMastery m) => m.topics.isEmpty
+      ? 0
+      : m.topics.map((t) => t.score).reduce((a, b) => a + b) / m.topics.length;
 
   @override
   Future<SubjectMastery> fetchMastery(String subjectId) =>
@@ -161,12 +184,16 @@ class FakeStudyPlanRepository implements StudyPlanRepository {
   @override
   Future<WeeklyRecap> fetchWeeklyRecap() => _config.answer(
     'fetchWeeklyRecap',
-    () => weeklyRecapSample(_clock()),
+    () => liveRecap(weeklyRecapSample(_clock()), _log.answers, _log.finished),
     empty: () {
       final today = _today;
-      return WeeklyRecap(
-        start: DateTime(today.year, today.month, today.day - 6),
-        end: today,
+      return liveRecap(
+        WeeklyRecap(
+          start: DateTime(today.year, today.month, today.day - 6),
+          end: today,
+        ),
+        _log.answers,
+        _log.finished,
       );
     },
   );
@@ -192,8 +219,16 @@ class FakeStudyPlanRepository implements StudyPlanRepository {
     throw RepositoryException('Unknown exam: $examId');
   }
 
+  /// The mastery moved by the student's answers in the subject's class.
+  SubjectMastery _mastery(String subjectId) => liveMastery(
+    _baseMastery(subjectId),
+    _subject(subjectId),
+    answersOf(_subject(subjectId), _log.answers, planSubjects),
+    hasBase: !_config.isEmpty && subjectMasterySamples.containsKey(subjectId),
+  );
+
   /// The sample mastery, or every topic at 0% in the empty scenario.
-  SubjectMastery _mastery(String subjectId) {
+  SubjectMastery _baseMastery(String subjectId) {
     final subject = _subject(subjectId);
     final sample = subjectMasterySamples[subjectId];
     if (_config.isEmpty || sample == null) {

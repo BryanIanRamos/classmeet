@@ -218,7 +218,12 @@ class _QuizResultsScreenState extends ConsumerState<QuizResultsScreen> {
                           onScopeSelected: controller.selectScope,
                           onRetry: controller.retry,
                           onViewAll: () => _open(
-                            () => context.push<Object?>(Routes.leaderboard),
+                            () => context.push<Object?>(
+                              Routes.leaderboard(
+                                quizId,
+                                scope: leaderboard.scope.name,
+                              ),
+                            ),
                           ),
                           onYouTap: (entry) => _open(
                             () => showRankingPrivacySheet(

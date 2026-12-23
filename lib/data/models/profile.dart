@@ -23,6 +23,9 @@ final class UserProfile {
 
   /// Leaderboard nickname, e.g. "Owl_4821" (133).
   final String nickname;
+
+  /// The profile picture: an `assets/` image (the samples) or a photo on
+  /// this device (Edit profile); null shows the username's initial.
   final String? avatarAsset;
 
   /// e.g. "BSIT 2A" (8).
@@ -32,12 +35,18 @@ final class UserProfile {
   final String schoolShort;
   final YearLevel? yearLevel;
 
+  /// The longest username (Edit profile).
+  static const maxUsernameLength = 20;
+
+  /// The longest program and section ("BSIT 2A").
+  static const maxProgramLength = 20;
+
   UserProfile copyWith({
     String? id,
     String? username,
     String? email,
     String? nickname,
-    String? avatarAsset,
+    String? Function()? avatarAsset,
     String? programLabel,
     String? schoolShort,
     YearLevel? yearLevel,
@@ -47,7 +56,7 @@ final class UserProfile {
       username: username ?? this.username,
       email: email ?? this.email,
       nickname: nickname ?? this.nickname,
-      avatarAsset: avatarAsset ?? this.avatarAsset,
+      avatarAsset: avatarAsset == null ? this.avatarAsset : avatarAsset(),
       programLabel: programLabel ?? this.programLabel,
       schoolShort: schoolShort ?? this.schoolShort,
       yearLevel: yearLevel ?? this.yearLevel,

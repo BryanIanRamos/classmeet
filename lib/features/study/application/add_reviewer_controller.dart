@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert' show utf8;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -199,8 +198,8 @@ const fallbackReviewerTitle = 'New reviewer';
 /// out adds nothing; one picker is open at a time; a picker that fails is
 /// reported and adds nothing. Tests and renders pick the design's samples
 /// (`IMG_2042.jpg`, 2 MB; `Lecture_notes.pdf`, 3 MB; the names count up).
-/// [addText] adds pasted text as a finished file at once (provisional,
-/// GAP-13).
+/// "Paste text" opens the reviewer editor instead (D-41), so typed notes
+/// are kept.
 ///
 /// **Uploads.** Each [UploadEntry] listens to its own `upload` stream.
 /// [remove] cancels a file still going up or drops a finished or failed one;
@@ -227,7 +226,6 @@ const fallbackReviewerTitle = 'New reviewer';
 class AddReviewerController extends Notifier<AddReviewerState> {
   final _subscriptions = <int, StreamSubscription<UploadItem>>{};
   int _nextId = 1;
-  int _pasted = 0;
   late NotePicker _picker;
 
   /// A picker is open: another tap waits for it.
@@ -239,7 +237,6 @@ class AddReviewerController extends Notifier<AddReviewerState> {
   @override
   AddReviewerState build() {
     _nextId = 1;
-    _pasted = 0;
     _picking = false;
     // Watched, so a fresh screen gets a fresh picker (the samples restart).
     _picker = ref.watch(notePickerProvider);
@@ -320,6 +317,30 @@ class AddReviewerController extends Notifier<AddReviewerState> {
     startUpload(note.name, note.sizeBytes, source: source);
   }
 
+  /// The size a link import shows while it comes in: nothing is fetched
+  /// before the backend (D-18), so every link counts as one small file.
+  static const linkBytes = 850 * 1024;
+
+  /// Whether [text] is a web link ClassMeet can import (http or https, with
+  /// a host that has a dot).
+  static bool isLink(String text) {
+    final uri = Uri.tryParse(text.trim());
+    return uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.contains('.');
+  }
+
+  /// "docs.google.com · week-3-notes": the row name of a link import.
+  static String linkNameOf(String link) {
+    final uri = Uri.parse(link.trim());
+    final last = uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+    return last == null ? uri.host : '${uri.host} · $last';
+  }
+
+  /// "Import from a link" (GAP-13): the link comes in like a file, under
+  /// "Uploads".
+  void importLink(String link) => startUpload(linkNameOf(link), linkBytes);
+
   /// Adds a row for [fileName] and starts its upload, with [source] as the
   /// tile to show as used. What the pickers call.
   void startUpload(
@@ -339,32 +360,6 @@ class AddReviewerController extends Notifier<AddReviewerState> {
       ],
     );
     _listen(id);
-  }
-
-  /// Adds pasted [text] as a finished file ("Pasted text.txt"). Blank text
-  /// adds nothing. Provisional (GAP-13): the text itself is not kept, since
-  /// the repository takes file names and sizes only.
-  void addText(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
-    final bytes = utf8.encode(trimmed).length;
-    final number = ++_pasted;
-    state = state.copyWith(
-      source: AddReviewerSource.pasteText,
-      uploads: [
-        ...state.uploads,
-        UploadEntry(
-          id: _nextId++,
-          item: UploadItem(
-            fileName: number == 1
-                ? 'Pasted text.txt'
-                : 'Pasted text $number.txt',
-            sentBytes: bytes,
-            totalBytes: bytes,
-          ),
-        ),
-      ],
-    );
   }
 
   /// Starts (or restarts) the upload of the row [id].
