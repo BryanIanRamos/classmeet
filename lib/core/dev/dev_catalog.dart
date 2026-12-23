@@ -329,6 +329,10 @@ class DevCatalog extends StatelessWidget {
       Routes.quizSetup('intro-computing', mode: 'semesterRush'),
     ),
     (
+      'Summit Climb (D-49): the mountain, climbing, a slip and its swing',
+      Routes.summitClimbPreview,
+    ),
+    (
       "Rooms with friends: Ara's invite and Join with a code (Play tab)",
       Routes.play,
     ),

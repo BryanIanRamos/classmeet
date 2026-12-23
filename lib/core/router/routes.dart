@@ -247,6 +247,10 @@ abstract final class Routes {
   static String bossFight(String quizId, {String? level}) =>
       '/play/boss-fight/$quizId${level == null ? '' : '?level=$level'}';
 
+  /// Debug only: the Summit Climb's mountain with buttons that play its
+  /// moments (D-49), to tune the animation.
+  static const summitClimbPreview = '/play/summit-climb-preview';
+
   /// Semester Rush on [quizId] (D-34); [query] holds the match setup
   /// (`length`, `classmates`).
   static String semesterRush(
