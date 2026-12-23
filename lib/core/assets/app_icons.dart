@@ -32,6 +32,7 @@ abstract final class AppIcons {
   static const bell = LucideIcons.bell;
   static const bookOpen = LucideIcons.bookOpen;
   static const brain = LucideIcons.brain;
+  static const cable = LucideIcons.cable;
   static const calendarDays = LucideIcons.calendarDays;
   static const camera = LucideIcons.camera;
   static const chartNoAxesColumnIncreasing =
@@ -49,6 +50,7 @@ abstract final class AppIcons {
   static const clipboardCheck = LucideIcons.clipboardCheck;
   static const clipboardPaste = LucideIcons.clipboardPaste;
   static const clock7 = LucideIcons.clock7;
+  static const cloudLightning = LucideIcons.cloudLightning;
   static const coins = LucideIcons.coins;
   static const ellipsisVertical = LucideIcons.ellipsisVertical;
   static const eye = LucideIcons.eye;
@@ -58,11 +60,13 @@ abstract final class AppIcons {
   static const filePen = LucideIcons.filePen;
   static const filePenLine = LucideIcons.filePenLine;
   static const fileText = LucideIcons.fileText;
+  static const flagTriangleRight = LucideIcons.flagTriangleRight;
   static const flame = LucideIcons.flame;
   static const flipVertical2 = LucideIcons.flipVertical2;
   static const gamepad2 = LucideIcons.gamepad2;
   static const gift = LucideIcons.gift;
   static const graduationCap = LucideIcons.graduationCap;
+  static const handHelping = LucideIcons.handHelping;
   static const heart = LucideIcons.heart;
   static const house = LucideIcons.house;
   static const info = LucideIcons.info;
@@ -77,6 +81,7 @@ abstract final class AppIcons {
   static const mail = LucideIcons.mail;
   static const messageCircle = LucideIcons.messageCircle;
   static const minus = LucideIcons.minus;
+  static const mountainSnow = LucideIcons.mountainSnow;
   static const network = LucideIcons.network;
   static const notebookPen = LucideIcons.notebookPen;
   static const penLine = LucideIcons.penLine;

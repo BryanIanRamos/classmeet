@@ -23,6 +23,7 @@ class OwlView extends ConsumerWidget {
     this.animate = true,
     this.climbing = false,
     this.hanging = false,
+    this.victory = false,
     this.expression = OwlExpression.none,
   });
 
@@ -37,6 +38,9 @@ class OwlView extends ConsumerWidget {
   final bool climbing;
   final bool hanging;
   final OwlExpression expression;
+
+  /// Cheers, as the Boss Fight's hero does after a win.
+  final bool victory;
 
   static const defaultSize = 160.0;
 
@@ -57,6 +61,7 @@ class OwlView extends ConsumerWidget {
                 animate: moving,
                 climbing: climbing,
                 hanging: hanging,
+                victory: victory,
                 expression: expression,
               ),
             )
