@@ -150,7 +150,10 @@ Future<bool> _playUntil(
       case RushPhase.waiting:
         await _waits.release(tester);
         c.tick();
-      case RushPhase.finished || RushPhase.unplayable:
+      case RushPhase.starting ||
+          RushPhase.moving ||
+          RushPhase.finished ||
+          RushPhase.unplayable:
         break;
     }
     await tester.pump();

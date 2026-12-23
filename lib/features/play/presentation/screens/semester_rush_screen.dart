@@ -161,7 +161,11 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
             onContinue: _controller.next,
           ),
         ),
-        _ => _Board(state: s, controller: _controller),
+        _ => _Board(
+          state: s,
+          controller: _controller,
+          pace: ref.watch(semesterRushPaceProvider),
+        ),
       };
     } else if (view.hasError && !view.isLoading) {
       body = Center(
@@ -237,12 +241,20 @@ class _Scroll extends StatelessWidget {
   );
 }
 
-/// The board, the user's items, and the step under them.
+/// The board (with a token walking on it, [RushPhase.moving]), the
+/// user's items, and the step under them.
 class _Board extends StatelessWidget {
-  const _Board({required this.state, required this.controller});
+  const _Board({
+    required this.state,
+    required this.controller,
+    required this.pace,
+  });
 
   final RushState state;
   final SemesterRushController controller;
+
+  /// How fast a walk is drawn (the match waits on it at the same pace).
+  final RushPace pace;
 
   @override
   Widget build(BuildContext context) {
@@ -263,6 +275,8 @@ class _Board extends StatelessWidget {
         onContinue: controller.next,
       ),
       RushPhase.waiting => RushWaitPanel(state: s),
+      RushPhase.starting => RushStartPanel(state: s),
+      RushPhase.moving => RushMovePanel(state: s),
       RushPhase.shopping => RushShopPanel(
         state: s,
         onBuy: controller.buy,
@@ -279,6 +293,8 @@ class _Board extends StatelessWidget {
           children: [
             RushBoardView(
               match: s.match,
+              walk: s.phase == RushPhase.moving ? s.walk : null,
+              walkTime: s.walk == null ? Duration.zero : pace.moveOf(s.walk!),
               maxExtent: constraints.maxHeight * SemesterRushScreen.boardShare,
               center: RushStandings(
                 match: s.match,

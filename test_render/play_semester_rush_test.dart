@@ -58,6 +58,9 @@ Future<void> _until(
         c.leaveCanteen();
       case RushPhase.waiting:
         c.tick();
+      case RushPhase.starting || RushPhase.moving:
+        // The board holds a moment (the paced renders); then it goes on.
+        await tester.pump(const Duration(milliseconds: 100));
       case RushPhase.finished:
         c.restart();
       case RushPhase.unplayable:
@@ -83,12 +86,18 @@ void main() {
     String name,
     Future<void> Function(WidgetTester tester) prepare, {
     bool fullPage = false,
+    bool paced = false,
   }) => renderScreen(
     tester,
     'semester-rush/$name',
     screen,
-    overrides: overrides,
+    overrides: [
+      ...overrides,
+      if (paced) semesterRushPaceProvider.overrideWithValue(const RushPace()),
+    ],
     fullPage: fullPage,
+    // A walk is caught mid-hop, not settled.
+    settle: !paced,
     prepare: (tester) async {
       await tester.pump();
       await prepare(tester);
@@ -229,6 +238,24 @@ void main() {
       '12_results',
       (t) => _until(t, (s) => s.phase == RushPhase.finished),
       fullPage: true,
+    );
+  });
+  testWidgets('semester rush: a token walking the board', (tester) async {
+    await render(
+      tester,
+      '21_walking',
+      (t) =>
+          _until(t, (s) => s.phase == RushPhase.moving && s.walk!.steps >= 5),
+      paced: true,
+    );
+  });
+
+  testWidgets("semester rush: a classmate's turn starting", (tester) async {
+    await render(
+      tester,
+      '22_turn_start',
+      (t) => _until(t, (s) => s.phase == RushPhase.starting),
+      paced: true,
     );
   });
 }

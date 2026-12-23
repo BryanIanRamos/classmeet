@@ -102,7 +102,10 @@ final class _Table {
       case RushPhase.waiting:
         await waits.release();
         ctl.tick();
-      case RushPhase.finished || RushPhase.unplayable:
+      case RushPhase.starting ||
+          RushPhase.moving ||
+          RushPhase.finished ||
+          RushPhase.unplayable:
         return;
     }
     await pumpEventQueue();

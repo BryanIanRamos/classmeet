@@ -5,6 +5,7 @@ import 'package:classmeet/core/dev/token_gallery.dart';
 import 'package:classmeet/core/router/app_router.dart';
 import 'package:classmeet/features/auth/application/session_controller.dart';
 import 'package:classmeet/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:classmeet/features/play/application/semester_rush_controller.dart';
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
@@ -27,6 +28,8 @@ Future<ProviderContainer> pumpCatalog(
   final container = ProviderContainer(
     overrides: [
       initialSessionStatusProvider.overrideWithValue(SessionStatus.ready),
+      // A match's walks would outlive the tree (the container goes after).
+      semesterRushPaceProvider.overrideWithValue(RushPace.off),
     ],
   );
   addTearDown(container.dispose);
