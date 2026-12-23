@@ -155,6 +155,10 @@ void main() {
             'hat',
             'glasses',
             'neckwear',
+            // Summit Climb poses and face (D-49).
+            'climbing',
+            'hanging',
+            'expression',
           ],
         ]),
         reason: character.artboard,
