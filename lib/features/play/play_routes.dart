@@ -22,6 +22,7 @@ import 'presentation/screens/semester_rush_screen.dart';
 import 'presentation/screens/streak_race_screen.dart';
 import 'presentation/screens/streak_run_screen.dart';
 import 'presentation/screens/summit_climb_preview_screen.dart';
+import 'presentation/screens/summit_climb_screen.dart';
 
 /// The game mode of a `?mode=` value; Standard for none or an unknown one.
 GameMode _modeNamed(String? name) =>
@@ -100,6 +101,12 @@ final playBranch = StatefulShellBranch(
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
               StreakRunScreen(quizId: state.pathParameters['quizId']!),
+        ),
+        GoRoute(
+          path: 'summit-climb/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              SummitClimbScreen(quizId: state.pathParameters['quizId']!),
         ),
         GoRoute(
           path: 'quiz-battle/:code',

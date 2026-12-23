@@ -478,28 +478,6 @@ void main() {
       }
     }
 
-    testWidgets('With friends lists the Summit Climb preview (debug), which '
-        'opens without a quiz', (tester) async {
-      await pumpPlayHub(tester, size: _tall);
-
-      await tester.tap(_type(PlayHubChoice.friends));
-      await tester.pumpAndSettle();
-      expect(find.text(GameGroupSheet.summitClimbTitle), findsOneWidget);
-      expect(find.text(GameGroupSheet.summitClimbBadge), findsOneWidget);
-      await tester.tap(find.byKey(GameGroupSheet.summitClimbKey));
-      await tester.pumpAndSettle();
-      expect(location(tester), Routes.summitClimbPreview);
-      expect(find.byType(GameGroupSheet), findsNothing);
-    });
-
-    testWidgets('Solo does not list the Summit Climb', (tester) async {
-      await pumpPlayHub(tester, size: _tall);
-
-      await tester.tap(_type(PlayHubChoice.solo));
-      await tester.pumpAndSettle();
-      expect(find.byKey(GameGroupSheet.summitClimbKey), findsNothing);
-    });
-
     testWidgets('closing a sheet stays on the hub', (tester) async {
       await pumpPlayHub(tester, size: _tall);
 

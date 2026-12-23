@@ -1,11 +1,8 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/format/count_noun.dart';
-import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/display/app_list_row.dart';
@@ -96,14 +93,6 @@ class GameGroupSheet extends StatelessWidget {
 
   static Key rowKey(GameMode mode) => ValueKey('game-group-sheet-${mode.name}');
 
-  /// Debug builds only: the Summit Climb (D-49), not a game yet, listed
-  /// with the friends' games so its animation preview can be tried.
-  static const summitClimbKey = ValueKey('game-group-sheet-summit-climb');
-  static const summitClimbTitle = 'Summit Climb';
-  static const summitClimbCaption =
-      'Climb a mountain as a rope team. Animation preview';
-  static const summitClimbBadge = 'Preview';
-
   @override
   Widget build(BuildContext context) {
     return _ChoiceSheet(
@@ -118,21 +107,6 @@ class GameGroupSheet extends StatelessWidget {
             leadingTint: AppColors.sage50,
             showChevron: true,
             onTap: () => Navigator.pop(context, mode),
-          ),
-        if (kDebugMode && group == GameGroup.friends)
-          AppListRow(
-            key: summitClimbKey,
-            title: summitClimbTitle,
-            subtitle: summitClimbCaption,
-            leadingIcon: AppIcons.mountainSnow,
-            leadingTint: AppColors.sage50,
-            trailingText: summitClimbBadge,
-            showChevron: true,
-            onTap: () {
-              final router = GoRouter.maybeOf(context);
-              Navigator.pop(context);
-              router?.push(Routes.summitClimbPreview);
-            },
           ),
       ],
     );

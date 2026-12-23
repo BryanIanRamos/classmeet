@@ -80,12 +80,14 @@ abstract final class AppIcons {
   static const logOut = LucideIcons.logOut;
   static const mail = LucideIcons.mail;
   static const messageCircle = LucideIcons.messageCircle;
+  static const messageCircleQuestion = LucideIcons.messageCircleQuestionMark;
   static const minus = LucideIcons.minus;
   static const mountainSnow = LucideIcons.mountainSnow;
   static const network = LucideIcons.network;
   static const notebookPen = LucideIcons.notebookPen;
   static const penLine = LucideIcons.penLine;
   static const plus = LucideIcons.plus;
+  static const puzzle = LucideIcons.puzzle;
   static const reply = LucideIcons.reply;
   static const scanLine = LucideIcons.scanLine;
   static const scanQrCode = LucideIcons.scanQrCode;
