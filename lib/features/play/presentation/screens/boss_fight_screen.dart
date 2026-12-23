@@ -13,7 +13,6 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
-import '../../../../core/widgets/display/app_list_row.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
@@ -34,6 +33,7 @@ import '../widgets/boss_fight_spell_bar.dart';
 import '../widgets/hint_fade.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
+import '../widgets/power_card.dart';
 import '../widgets/question_hearts.dart';
 import '../widgets/question_typed_answer.dart';
 import '../widgets/quiz_pill.dart';
@@ -92,7 +92,10 @@ class BossFightScreen extends ConsumerStatefulWidget {
   static const startLabel = 'Start adventure';
 
   // Camp.
-  static const rewardHeading = 'Choose a reward';
+  static const rewardHeading = 'Choose a power-up';
+  static const chooseLabel = 'Choose';
+  static const restKicker = '+1 heart';
+  static const restFullKicker = 'Hearts full';
   static const pathHeading = 'The path';
   static const restLabel = 'Rest';
   static const restDetail = 'Get 1 more heart back instead of a spell.';
@@ -169,10 +172,26 @@ class BossFightScreen extends ConsumerStatefulWidget {
       ? 'You rest at camp and get ${fight.healed} heart back.'
       : 'You rest at camp. Your hearts are full.';
 
-  static String learnLabelOf(PlayerSpell spell) => 'Learn ${spell.label}';
+  /// A spell offered at camp, as a card: "Costs 3 charge".
+  static PowerCard campCardOf(PlayerSpell spell) => PowerCard(
+    id: 'camp.${spell.name}',
+    title: spell.label,
+    line: spell.description,
+    art: PlayArt.ofSpell(spell),
+    kicker: 'Costs ${spell.cost} charge',
+  );
 
-  static String learnDetailOf(PlayerSpell spell) =>
-      '${spell.description} Costs ${spell.cost} charge.';
+  /// Rest at camp, as a card.
+  static PowerCard restCardOf(BossFightState fight) {
+    final full = fight.playerHearts >= BossFightRules.playerHearts;
+    return PowerCard(
+      id: 'camp.rest',
+      title: restLabel,
+      line: full ? restFullDetail : restDetail,
+      art: PlayArt.camp,
+      kicker: full ? restFullKicker : restKicker,
+    );
+  }
 
   /// The outcome card's title after a right answer.
   static String hitTitleOf(BossFightOutcome outcome) {
@@ -430,6 +449,7 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
           fight: fight,
           onLearn: controller.learn,
           onRest: controller.rest,
+          onInspect: _intro.show,
         ),
         BossFightPhase.won || BossFightPhase.lost => _Results(
           fight: fight,
@@ -659,21 +679,33 @@ class _Start extends StatelessWidget {
   }
 }
 
-/// Camp after an enemy: the heart back, the reward to pick, the path.
+/// Camp after an enemy: the heart back, the power-up to pick (a row of
+/// cards: each spell on offer, and Rest), the path. A tap on a card shows
+/// it in full; its Choose button picks it.
 class _Camp extends StatelessWidget {
   const _Camp({
     required this.fight,
     required this.onLearn,
     required this.onRest,
+    required this.onInspect,
   });
 
   final BossFightState fight;
   final ValueChanged<PlayerSpell> onLearn;
   final VoidCallback onRest;
+  final ValueChanged<PowerCard> onInspect;
 
   @override
   Widget build(BuildContext context) {
-    final full = fight.playerHearts >= BossFightRules.playerHearts;
+    final choices = [
+      for (final spell in fight.offers)
+        (
+          BossFightScreen.campCardOf(spell),
+          BossFightScreen.learnKey(spell),
+          () => onLearn(spell),
+        ),
+      (BossFightScreen.restCardOf(fight), BossFightScreen.restKey, onRest),
+    ];
     return _Page(
       children: [
         const SizedBox(height: AppSpacing.xs),
@@ -690,29 +722,39 @@ class _Camp extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         const _SectionTitle(BossFightScreen.rewardHeading),
-        for (final spell in fight.offers) ...[
-          const SizedBox(height: AppSpacing.sm),
-          AppListRow(
-            key: BossFightScreen.learnKey(spell),
-            leadingIcon: spell.glyph,
-            leadingTint: AppColors.sage50,
-            title: BossFightScreen.learnLabelOf(spell),
-            subtitleWidget: _Detail(BossFightScreen.learnDetailOf(spell)),
-            showChevron: true,
-            onTap: () => onLearn(spell),
-          ),
-        ],
         const SizedBox(height: AppSpacing.sm),
-        AppListRow(
-          key: BossFightScreen.restKey,
-          leadingIcon: AppIcons.tent,
-          leadingTint: AppColors.talon50,
-          title: BossFightScreen.restLabel,
-          subtitleWidget: _Detail(
-            full ? BossFightScreen.restFullDetail : BossFightScreen.restDetail,
+        // The cards share one height, so the buttons line up.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (card, key, onChoose)) in choices.indexed) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: PowerCardView(
+                          card: card,
+                          size: PowerCardSize.medium,
+                          onTap: () => onInspect(card),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      AppButton(
+                        key: key,
+                        label: BossFightScreen.chooseLabel,
+                        size: AppButtonSize.small,
+                        expand: true,
+                        onPressed: onChoose,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
-          showChevron: true,
-          onTap: onRest,
         ),
         const SizedBox(height: AppSpacing.lg),
         const _SectionTitle(BossFightScreen.pathHeading),
@@ -721,20 +763,6 @@ class _Camp extends StatelessWidget {
       ],
     );
   }
-}
-
-/// A camp reward's description, in full (a list row's own subtitle keeps
-/// to one line).
-class _Detail extends StatelessWidget {
-  const _Detail(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: AppTypography.c1.copyWith(color: context.colors.textSecondary),
-  );
 }
 
 /// The attacker of the arena's last strike.
