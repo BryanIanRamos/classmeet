@@ -89,6 +89,13 @@ class SummitMountain extends StatefulWidget {
   static double worldHeight(int legs) =>
       _topMargin + legs * legHeight + _bottomMargin;
 
+  /// The world height of route position [at] on a mountain of [legs].
+  static double altitudeOf(int legs, double at) =>
+      worldHeight(legs) - _bottomMargin - at.clamp(0, legs) * legHeight;
+
+  /// Where the camera keeps the team in the view, from the top.
+  static const cameraFocus = 0.58;
+
   @override
   State<SummitMountain> createState() => _SummitMountainState();
 }
@@ -122,7 +129,6 @@ const _swingOmega = 3.3; // rad/s, about a 1.9 s period
 const _swingDamping = 0.3;
 const _swaySize = 0.07;
 const _cameraRate = 4.0;
-const _cameraFocus = 0.58; // where the team sits in the view, from the top
 const _cameraRest = 2.5; // seconds after a drag before the camera follows
 const _stormRate = 1.2;
 
@@ -385,7 +391,7 @@ class _SummitMountainState extends State<SummitMountain>
     }
     y /= _live.length;
     final max = math.max(0.0, route.height - _viewport);
-    return (y - _viewport * _cameraFocus).clamp(0.0, max);
+    return (y - _viewport * SummitMountain.cameraFocus).clamp(0.0, max);
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -706,6 +712,7 @@ class _ScenePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
     final w = size.width;
     final base = route.baseY;
     final top = route.summitY;
@@ -1006,6 +1013,7 @@ class _StormPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (top >= size.height) return;
+    canvas.clipRect(Offset.zero & size);
     final rect = Rect.fromLTRB(0, top - 20, size.width, size.height);
     canvas.drawRect(
       rect,
