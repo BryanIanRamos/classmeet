@@ -16,6 +16,7 @@ import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/power_cards.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_art.dart';
 import 'package:classmeet/features/play/presentation/widgets/power_card.dart';
+import 'package:classmeet/features/play/presentation/widgets/summit_mountain.dart';
 import 'package:classmeet/features/profile/presentation/widgets/owl_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -26,7 +27,9 @@ import 'package:rive/rive.dart' as rive;
 import 'render_harness.dart';
 
 /// MOCKUP ONLY (no game logic): the co-op mountain quiz the user proposed
-/// (session 45), to agree on the look before it is planned. You and two
+/// (session 45), to agree on the look before it is planned. Second take:
+/// the mountain is tall and the view follows the team (00 shows the whole
+/// of it), the owls climb, swing on the rope after a slip and pull faces. You and two
 /// computer classmates on one rope; slips are pulled up, the team can be
 /// asked, some questions split their clue across the climbers, the team
 /// shares the rope's strength and a storm climbs behind.
@@ -50,25 +53,44 @@ void main() {
     bossFightArtProvider.overrideWith((_) => file),
   ];
 
-  Future<void> landed(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
+  /// Plays [ms] of the moment, in frames (the mountain moves at most 50 ms
+  /// a frame).
+  Future<void> Function(WidgetTester) play(int ms) => (tester) async {
+    for (var t = 0; t < ms; t += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
     }
-  }
+  };
 
-  Future<void> shot(WidgetTester tester, String name, Widget screen) =>
-      renderScreen(
-        tester,
-        'summit-climb/$name',
-        screen,
-        overrides: riveArt(),
-        fullPage: true,
-        settle: false,
-        prepare: landed,
-      );
+  Future<void> shot(
+    WidgetTester tester,
+    String name,
+    Widget screen, {
+    int ms = 1000,
+    bool fullPage = true,
+  }) => renderScreen(
+    tester,
+    'summit-climb/$name',
+    screen,
+    overrides: riveArt(),
+    fullPage: fullPage,
+    settle: false,
+    prepare: play(ms),
+  );
 
-  testWidgets('climb', (t) => shot(t, '01_climb_ask_team', const _Climb()));
-  testWidgets('pull up', (t) => shot(t, '02_pull_up', const _PullUp()));
+  testWidgets(
+    'tall mountain',
+    (t) => shot(t, '00_tall_mountain', const _TallMountain(), fullPage: false),
+  );
+  // Mid-climb: the team walks the trail in the climbing pose.
+  testWidgets(
+    'climb',
+    (t) => shot(t, '01_climb_ask_team', const _Climb(), ms: 600),
+  );
+  // Jun at the far end of the first swing.
+  testWidgets(
+    'pull up',
+    (t) => shot(t, '02_pull_up', const _PullUp(), ms: 950),
+  );
   testWidgets('split', (t) => shot(t, '03_split_clue', const _SplitClue()));
   testWidgets('camp', (t) => shot(t, '04_camp_gear', const _Camp()));
   testWidgets('summit', (t) => shot(t, '05_summit', const _Summit()));
@@ -111,10 +133,12 @@ class _Climb extends StatelessWidget {
     final c = context.colors;
     return _ClimbScaffold(
       leg: 'Leg 2 of 4 · Camp 1 → Camp 2',
-      mountain: const _Mountain(
-        at: [1.78, 1.50, 1.22],
-        storm: 0.2,
+      mountain: _Mountain(
+        from: _team(const [1.40, 1.30, 1.20]),
+        to: _team(const [1.73, 1.63, 1.53]),
+        storm: 0.95,
         stormLabel: 'Storm · 3 questions behind',
+        dragHint: true,
       ),
       team: const [
         _Mate('Mika', _mika, _Mood.answered),
@@ -159,10 +183,18 @@ class _PullUp extends StatelessWidget {
     final c = context.colors;
     return _ClimbScaffold(
       leg: 'Leg 2 of 4 · Camp 1 → Camp 2',
-      mountain: const _Mountain(
-        at: [1.84, 1.56, 1.28],
-        slipped: 2,
-        storm: 0.27,
+      mountain: _Mountain(
+        from: _team(const [1.84, 1.74, 1.64]),
+        to: _team(
+          const [1.84, 1.74, 1.64],
+          slipped: 2,
+          faces: const [
+            OwlExpression.worried,
+            OwlExpression.worried,
+            OwlExpression.scared,
+          ],
+        ),
+        storm: 1.3,
         stormLabel: 'Storm · 2 questions behind',
       ),
       team: const [
@@ -218,9 +250,9 @@ class _SplitClue extends StatelessWidget {
     final c = context.colors;
     return _ClimbScaffold(
       leg: 'Leg 3 of 4 · Camp 2 → Camp 3',
-      mountain: const _Mountain(
-        at: [2.72, 2.42, 2.12],
-        storm: 0.18,
+      mountain: _Mountain(
+        from: _team(const [2.72, 2.62, 2.52]),
+        storm: 1.8,
         stormLabel: 'Storm · 3 questions behind',
       ),
       team: const [
@@ -313,10 +345,16 @@ class _Camp extends StatelessWidget {
     ];
     return _ClimbScaffold(
       leg: 'Camp 2 · rest before Leg 3',
-      mountain: const _Mountain(
-        at: [2.0, 1.76, 1.52],
-        storm: 0.12,
-        camp: 2,
+      mountain: _Mountain(
+        from: _team(
+          const [2.0, 1.9, 1.8],
+          faces: const [
+            OwlExpression.happy,
+            OwlExpression.happy,
+            OwlExpression.happy,
+          ],
+        ),
+        storm: 1.1,
         stormLabel: 'Storm · 3 questions behind',
       ),
       team: const [
@@ -388,10 +426,17 @@ class _Summit extends StatelessWidget {
     ];
     return _ClimbScaffold(
       leg: 'Summit · Computer Basics quiz',
-      mountain: const _Mountain(
-        at: [4.0, 3.62, 3.24],
-        storm: 0.10,
-        camp: 4,
+      mountain: _Mountain(
+        from: _team(
+          const [4, 4, 4],
+          faces: const [
+            OwlExpression.happy,
+            OwlExpression.happy,
+            OwlExpression.happy,
+          ],
+          cheer: true,
+        ),
+        storm: 2.6,
         stormLabel: 'Storm left behind',
       ),
       team: null,
@@ -846,382 +891,319 @@ class _Votes extends StatelessWidget {
 
 // ── The mountain ───────────────────────────────────────────────────────────
 
-/// The route's stops in the panel's unit square: Base, Camp 1–3, Summit.
-const _route = [
-  Offset(0.10, 0.88),
-  Offset(0.28, 0.70),
-  Offset(0.76, 0.54),
-  Offset(0.36, 0.40),
-  Offset(0.60, 0.21),
+/// The rope team at a moment: where each is (Mika, You, Jun), who slipped,
+/// their faces, and the summit cheer.
+List<SummitClimber> _team(
+  List<double> at, {
+  int? slipped,
+  List<OwlExpression> faces = const [
+    OwlExpression.focused,
+    OwlExpression.focused,
+    OwlExpression.focused,
+  ],
+  bool cheer = false,
+}) => [
+  for (final (i, (name, look)) in const [
+    ('Mika', _mika),
+    ('You', _you),
+    ('Jun', _jun),
+  ].indexed)
+    SummitClimber(
+      name: name,
+      look: look,
+      isYou: i == 1,
+      at: at[i],
+      slipped: i == slipped,
+      expression: faces[i],
+      cheering: cheer,
+    ),
 ];
 
-/// Where each stop's label sits, clear of the climbers on the way.
-enum _Side { right, left, below }
-
-const _sides = [_Side.right, _Side.below, _Side.below, _Side.left, _Side.left];
-const _stops = ['Base', 'Camp 1', 'Camp 2', 'Camp 3', 'Summit'];
-
-/// The point [t] along the route (0 = Base, 4 = Summit).
-Offset _along(double t) {
-  final i = t.floor().clamp(0, _route.length - 2);
-  final f = t - i;
-  return Offset.lerp(_route[i], _route[i + 1], f)!;
-}
-
-class _Mountain extends StatelessWidget {
+/// The game's view of the tall mountain: only the stretch around the team,
+/// the camera following them. [from] is where the moment starts and [to]
+/// where it goes (a climb, a slip), so the render catches it moving. A bar
+/// on the right shows where this view is on the whole mountain.
+class _Mountain extends StatefulWidget {
   const _Mountain({
-    required this.at,
+    required this.from,
+    this.to,
     required this.storm,
     required this.stormLabel,
-    this.slipped,
-    this.camp,
+    this.dragHint = false,
   });
 
-  /// Where each climber is on the route (Mika, You, Jun).
-  final List<double> at;
-
-  /// How high the storm reaches, in parts of the panel.
+  final List<SummitClimber> from;
+  final List<SummitClimber>? to;
   final double storm;
   final String stormLabel;
-  final int? slipped;
+  final bool dragHint;
 
-  /// The camp the team is at, if resting.
-  final int? camp;
+  static const height = 300.0;
 
-  static const height = 236.0;
-  static const owl = 54.0;
+  @override
+  State<_Mountain> createState() => _MountainState();
+}
+
+class _MountainState extends State<_Mountain> {
+  late var _climbers = widget.from;
+
+  @override
+  void initState() {
+    super.initState();
+    final to = widget.to;
+    if (to != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _climbers = to);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final looks = [_mika, _you, _jun];
-    final reached = camp ?? at.first.floor();
+    final leader = _climbers.map((c) => c.at).reduce(math.max);
+    final mean =
+        _climbers.map((c) => c.at).reduce((a, b) => a + b) / _climbers.length;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.lg),
       child: SizedBox(
-        height: height,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final size = Size(box.maxWidth, height);
-            Offset px(Offset u) =>
-                Offset(u.dx * size.width, u.dy * size.height);
-            final spots = [
-              for (final (i, t) in at.indexed)
-                px(_along(t)) + Offset(0, i == slipped ? 26 : 0),
-            ];
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _MountainPainter(
-                      reached: reached,
-                      storm: storm,
-                      rope: spots,
-                      slipped: slipped,
-                    ),
-                  ),
+        height: _Mountain.height,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SummitMountain(climbers: _climbers, storm: widget.storm),
+            ),
+            Positioned(
+              right: AppSpacing.xs,
+              top: AppSpacing.sm,
+              bottom: AppSpacing.sm,
+              child: _Altitude(at: leader, mean: mean),
+            ),
+            Positioned(
+              left: AppSpacing.sm,
+              bottom: AppSpacing.sm,
+              child: _Pill(
+                icon: LucideIcons.cloudLightning,
+                label: widget.stormLabel,
+                fill: AppColors.grey900,
+                ink: AppColors.white,
+              ),
+            ),
+            if (widget.dragHint)
+              const Positioned(
+                left: AppSpacing.sm,
+                top: AppSpacing.sm,
+                child: _Pill(
+                  icon: LucideIcons.moveVertical,
+                  label: 'Drag to look around',
+                  fill: AppColors.white,
+                  ink: AppColors.grey600,
                 ),
-                for (final (i, name) in _stops.indexed)
-                  // On the summit the climbers mark the top themselves.
-                  if (!(i == 4 && reached == 4))
-                    _StopLabel(
-                      at: px(_route[i]),
-                      label: name,
-                      side: _sides[i],
-                      done: i <= reached,
-                      next: i == reached + 1,
-                      maxX: size.width,
-                    ),
-                for (final (i, p) in spots.indexed)
-                  Positioned(
-                    left: p.dx - owl / 2,
-                    top: p.dy - owl * 0.78,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        OwlView(look: looks[i], size: owl, animate: false),
-                        if (i == slipped)
-                          const Positioned(
-                            right: 0,
-                            top: 0,
-                            child: _Badge(
-                              LucideIcons.triangleAlert,
-                              AppColors.ember500,
-                            ),
-                          ),
-                        if (i == 1)
-                          const Positioned(
-                            right: 2,
-                            top: 0,
-                            child: _Badge(LucideIcons.user, AppColors.sage500),
-                          ),
-                      ],
-                    ),
-                  ),
-                Positioned(
-                  right: AppSpacing.sm,
-                  bottom: AppSpacing.sm,
-                  child: _Pill(
-                    icon: LucideIcons.cloudLightning,
-                    label: stormLabel,
-                    fill: AppColors.grey900,
-                    ink: AppColors.white,
-                  ),
-                ),
-              ],
-            );
-          },
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge(this.icon, this.fill);
-  final IconData icon;
-  final Color fill;
+/// Where the view is on the whole mountain: Base at the bottom, the summit
+/// flag on top, the view's window and the team's dot.
+class _Altitude extends StatelessWidget {
+  const _Altitude({required this.at, required this.mean});
+  final double at;
+  final double mean;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 16,
-    height: 16,
+    width: 22,
+    padding: const EdgeInsets.symmetric(vertical: 6),
     decoration: BoxDecoration(
-      color: fill,
-      shape: BoxShape.circle,
-      border: Border.all(color: AppColors.white, width: 1.5),
+      color: AppColors.white.withValues(alpha: 0.85),
+      borderRadius: BorderRadius.circular(AppRadii.xl5),
     ),
-    child: Icon(icon, size: 9, color: AppColors.white),
+    child: Column(
+      children: [
+        const Icon(
+          LucideIcons.flagTriangleRight,
+          size: 12,
+          color: AppColors.ember500,
+        ),
+        const SizedBox(height: 4),
+        Expanded(
+          child: CustomPaint(
+            size: const Size(22, double.infinity),
+            painter: _AltitudePainter(at: at, mean: mean),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
-class _StopLabel extends StatelessWidget {
-  const _StopLabel({
-    required this.at,
-    required this.label,
-    required this.side,
-    required this.done,
-    required this.next,
-    required this.maxX,
-  });
-  final Offset at;
-  final String label;
-  final _Side side;
-  final bool done;
-  final bool next;
-  final double maxX;
-
-  @override
-  Widget build(BuildContext context) {
-    final summit = label == 'Summit';
-    final fill = done
-        ? AppColors.sprout500
-        : next
-        ? AppColors.sage500
-        : AppColors.white;
-    final ink = done || next ? AppColors.white : AppColors.grey600;
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(AppRadii.xl5),
-        border: Border.all(color: done || next ? fill : AppColors.grey300),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (summit) ...[
-            Icon(LucideIcons.flagTriangleRight, size: 11, color: ink),
-            const SizedBox(width: 2),
-          ],
-          Text(label, style: AppTypography.c3Bold.copyWith(color: ink)),
-        ],
-      ),
-    );
-    return switch (side) {
-      _Side.right => Positioned(left: at.dx + 10, top: at.dy - 10, child: pill),
-      _Side.left => Positioned(
-        right: maxX - at.dx + 10,
-        top: at.dy - 10,
-        child: pill,
-      ),
-      _Side.below => Positioned(
-        left: at.dx,
-        top: at.dy + 9,
-        child: FractionalTranslation(
-          translation: const Offset(-0.5, 0),
-          child: pill,
-        ),
-      ),
-    };
-  }
-}
-
-class _MountainPainter extends CustomPainter {
-  _MountainPainter({
-    required this.reached,
-    required this.storm,
-    required this.rope,
-    required this.slipped,
-  });
-
-  final int reached;
-  final double storm;
-  final List<Offset> rope;
-  final int? slipped;
+class _AltitudePainter extends CustomPainter {
+  _AltitudePainter({required this.at, required this.mean});
+  final double at;
+  final double mean;
 
   @override
   void paint(Canvas canvas, Size size) {
-    Offset p(double x, double y) => Offset(x * size.width, y * size.height);
-    Path poly(List<Offset> pts) => Path()..addPolygon(pts, true);
-
-    // Sky.
-    canvas.drawRect(
-      Offset.zero & size,
+    const legs = SummitMountain.defaultLegs;
+    final world = SummitMountain.worldHeight(legs);
+    double y(double worldY) => worldY / world * size.height;
+    final x = size.width / 2;
+    canvas.drawLine(
+      Offset(x, 0),
+      Offset(x, size.height),
       Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.sky100, AppColors.sky50],
-        ).createShader(Offset.zero & size),
+        ..color = AppColors.grey300
+        ..strokeWidth = 2,
     );
-    // Far range.
-    canvas.drawPath(
-      poly([
-        p(0, 0.55),
-        p(0.12, 0.38),
-        p(0.24, 0.50),
-        p(0.86, 0.30),
-        p(1, 0.42),
-        p(1, 1),
-        p(0, 1),
-      ]),
+    // The view's window, where the camera keeps the team.
+    final focus = SummitMountain.altitudeOf(legs, mean);
+    final top = (focus - _Mountain.height * SummitMountain.cameraFocus).clamp(
+      0.0,
+      world - _Mountain.height,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(3, y(top), size.width - 3, y(top + _Mountain.height)),
+        const Radius.circular(4),
+      ),
       Paint()..color = AppColors.sage100,
     );
-    // The mountain, a lit side and a shadow side.
-    canvas.drawPath(
-      poly([
-        p(0, 1),
-        p(0, 0.82),
-        p(0.20, 0.66),
-        p(0.32, 0.50),
-        p(0.46, 0.27),
-        p(0.60, 0.08),
-        p(0.72, 0.30),
-        p(0.86, 0.44),
-        p(1, 0.58),
-        p(1, 1),
-      ]),
-      Paint()..color = AppColors.grey300,
-    );
-    canvas.drawPath(
-      poly([
-        p(0.60, 0.08),
-        p(0.72, 0.30),
-        p(0.86, 0.44),
-        p(1, 0.58),
-        p(1, 1),
-        p(0.62, 1),
-        p(0.66, 0.60),
-        p(0.60, 0.30),
-      ]),
-      Paint()..color = AppColors.grey400.withValues(alpha: 0.55),
-    );
-    // Snow cap.
-    canvas.drawPath(
-      poly([
-        p(0.52, 0.21),
-        p(0.60, 0.08),
-        p(0.69, 0.23),
-        p(0.65, 0.20),
-        p(0.62, 0.25),
-        p(0.58, 0.20),
-        p(0.55, 0.24),
-      ]),
-      Paint()..color = AppColors.white,
-    );
-
-    // The route: walked in Sprout, the rest dashed.
-    final walked = Paint()
-      ..color = AppColors.sprout500
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    final ahead = Paint()
-      ..color = AppColors.white
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < _route.length - 1; i++) {
-      final a = p(_route[i].dx, _route[i].dy);
-      final b = p(_route[i + 1].dx, _route[i + 1].dy);
-      if (i < reached) {
-        canvas.drawLine(a, b, walked);
-      } else {
-        final n = ((b - a).distance / 9).floor();
-        for (var k = 0; k < n; k += 2) {
-          canvas.drawLine(
-            Offset.lerp(a, b, k / n)!,
-            Offset.lerp(a, b, math.min(1, (k + 1) / n))!,
-            ahead,
-          );
-        }
-      }
-    }
-    for (var i = 0; i < _route.length; i++) {
-      final c = p(_route[i].dx, _route[i].dy);
-      canvas.drawCircle(c, 7, Paint()..color = AppColors.white);
+    for (var i = 0; i <= legs; i++) {
+      final c = Offset(x, y(SummitMountain.altitudeOf(legs, i.toDouble())));
       canvas.drawCircle(
         c,
-        5,
+        3,
         Paint()
-          ..color = i <= reached
-              ? AppColors.sprout500
-              : i == reached + 1
-              ? AppColors.sage500
-              : AppColors.grey400,
+          ..color = i <= at.floor() ? AppColors.sprout500 : AppColors.grey400,
       );
     }
-
-    // The rope between the climbers, sagging a little.
-    final ropePaint = Paint()
-      ..color = AppColors.talon700
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < rope.length - 1; i++) {
-      final a = rope[i];
-      final b = rope[i + 1];
-      final tight = i + 1 == slipped || i == slipped;
-      final mid = Offset.lerp(a, b, 0.5)! + Offset(0, tight ? 0 : 8);
-      canvas.drawPath(
-        Path()
-          ..moveTo(a.dx, a.dy)
-          ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy),
-        ropePaint,
+    canvas
+      ..drawCircle(
+        Offset(x, y(SummitMountain.altitudeOf(legs, at))),
+        5,
+        Paint()..color = AppColors.white,
+      )
+      ..drawCircle(
+        Offset(x, y(SummitMountain.altitudeOf(legs, at))),
+        3.5,
+        Paint()..color = AppColors.sage500,
       );
-    }
-
-    // The storm climbing from below.
-    final top = size.height * (1 - storm);
-    final stormRect = Rect.fromLTRB(0, top - 14, size.width, size.height);
-    canvas.drawRect(
-      stormRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.grey600.withValues(alpha: 0.0),
-            AppColors.grey600.withValues(alpha: 0.75),
-          ],
-        ).createShader(stormRect),
-    );
-    final cloud = Paint()..color = AppColors.grey500.withValues(alpha: 0.8);
-    for (var x = -10.0; x < size.width + 20; x += 34) {
-      canvas.drawCircle(Offset(x, top + 4), 18, cloud);
-      canvas.drawCircle(Offset(x + 17, top + 10), 14, cloud);
-    }
   }
 
   @override
-  bool shouldRepaint(_MountainPainter old) => true;
+  bool shouldRepaint(_AltitudePainter old) => true;
+}
+
+/// The whole mountain at once, shrunk to fit, with the stretch the phone
+/// shows marked and the rest dimmed: the screen scrolls through it.
+class _TallMountain extends StatelessWidget {
+  const _TallMountain();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const legs = SummitMountain.defaultLegs;
+    const world = 428.0;
+    final height = SummitMountain.worldHeight(legs);
+    final climbers = _team(const [1.62, 1.52, 1.42]);
+    final focus = SummitMountain.altitudeOf(legs, 1.52);
+    final top = focus - _Mountain.height * SummitMountain.cameraFocus;
+    return Scaffold(
+      backgroundColor: c.surfaceWhite,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'The mountain is tall',
+                style: AppTypography.h5.copyWith(color: c.textPrimary),
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'Base, 3 camps and the summit. The game shows only the '
+                'stretch around the team (the bright window) and scrolls '
+                'up as you climb. Drag to look around.',
+                style: AppTypography.b3.copyWith(color: c.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    child: SizedBox(
+                      width: world,
+                      height: height,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: SummitMountain(
+                              climbers: climbers,
+                              storm: 0.9,
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: _WindowPainter(
+                                Rect.fromLTWH(0, top, world, _Mountain.height),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 12,
+                            top: top + 12,
+                            child: Transform.scale(
+                              scale: 2,
+                              alignment: Alignment.topLeft,
+                              child: const _Pill(
+                                icon: LucideIcons.smartphone,
+                                label: 'On screen',
+                                fill: AppColors.sage500,
+                                ink: AppColors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WindowPainter extends CustomPainter {
+  _WindowPainter(this.window);
+  final Rect window;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..drawPath(
+        Path.combine(
+          PathOperation.difference,
+          Path()..addRect(Offset.zero & size),
+          Path()..addRect(window),
+        ),
+        Paint()..color = AppColors.grey900.withValues(alpha: 0.45),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(window.deflate(3), const Radius.circular(16)),
+        Paint()
+          ..color = AppColors.sage500
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_WindowPainter old) => old.window != window;
 }

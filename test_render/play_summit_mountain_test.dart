@@ -13,7 +13,7 @@ import 'render_harness.dart';
 
 /// The Summit Climb's live mountain (D-49) through its debug preview: the
 /// team climbing, a slip and its swing, a camp, the summit, as moments in
-/// `design/renders/summit-climb/live_*`. Needs Rive's host library.
+/// `design/renders/summit-climb-preview/`. Needs Rive's host library.
 ///
 /// ```
 /// flutter test --enable-impeller test_render/play_summit_mountain_test.dart
@@ -50,7 +50,7 @@ void main() {
     Future<void> Function(WidgetTester) play,
   ) => renderScreen(
     tester,
-    'summit-climb/live_$name',
+    'summit-climb-preview/$name',
     const SummitClimbPreviewScreen(),
     overrides: riveArt(),
     settle: false,
