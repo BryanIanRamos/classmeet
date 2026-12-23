@@ -64,6 +64,11 @@ abstract final class PrefKeys {
   static const a11yReduceMotion = 'a11y.reduceMotion';
   static const a11yBoldText = 'a11y.boldText';
 
+  /// Games (D-47): the how-to-play guides and the power-up cards this
+  /// device has shown in full, as comma-separated names.
+  static const playSeenGuides = 'play.seenGuides';
+  static const playSeenCards = 'play.seenCards';
+
   static const all = {
     sessionStatus,
     downloadsWifiOnly,
@@ -75,6 +80,8 @@ abstract final class PrefKeys {
     a11yTextSize,
     a11yReduceMotion,
     a11yBoldText,
+    playSeenGuides,
+    playSeenCards,
   };
 }
 
