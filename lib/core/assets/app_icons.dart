@@ -43,6 +43,7 @@ abstract final class AppIcons {
   static const chevronRight = LucideIcons.chevronRight;
   static const chevronsUpDown = LucideIcons.chevronsUpDown;
   static const circleCheck = LucideIcons.circleCheck;
+  static const circleHelp = LucideIcons.circleQuestionMark;
   static const circleUser = LucideIcons.circleUser;
   static const circleX = LucideIcons.circleX;
   static const clipboardCheck = LucideIcons.clipboardCheck;
