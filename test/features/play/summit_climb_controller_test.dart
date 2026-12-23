@@ -159,6 +159,7 @@ void main() {
       expect(s.slip, isNull);
       expect(s.rescues, 1);
       expect(s.newsWho, 'You');
+      expect(s.newsAbout, 'Jun');
       expect(s.rope, SummitClimbRules.rope);
     },
   );

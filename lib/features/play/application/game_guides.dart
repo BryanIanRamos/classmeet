@@ -1,6 +1,7 @@
 import 'battle_cards.dart';
 import 'power_cards.dart';
 import 'quiz_battle_controller.dart';
+import 'summit_climb_controller.dart';
 
 /// One page of a game's how-to-play guide (D-47).
 final class GuidePage {
@@ -15,7 +16,8 @@ final class GuidePage {
 /// opens on this device, and again from the ? in its top bar.
 enum GameGuide {
   bossFight('Boss Fight'),
-  quizBattle('Quiz Battle');
+  quizBattle('Quiz Battle'),
+  summitClimb('Summit Climb');
 
   const GameGuide(this.label);
 
@@ -82,6 +84,36 @@ enum GameGuide {
             'you lose; after ${QuizBattleRules.maxRounds} questions, most '
             'hearts wins.',
         art: PlayArt.trophy,
+      ),
+    ],
+    summitClimb => const [
+      GuidePage(
+        title: 'Answer to climb',
+        body:
+            'You, Mika and Jun share one rope. Each right answer takes the '
+            'team up a switchback. Stuck? Ask the team once a leg.',
+        art: PlayArt.attack,
+      ),
+      GuidePage(
+        title: 'Slip, then pull',
+        body:
+            'A wrong answer is a slip. The next question is a quick pull: '
+            'get it right to haul your climber back up.',
+        art: PlayArt.heal,
+      ),
+      GuidePage(
+        title: 'Mind the rope and storm',
+        body:
+            'The rope holds ${SummitClimbRules.rope}: a missed pull frays '
+            'it, and at 0 it snaps. The storm climbs with every question.',
+        art: PlayArt.warning,
+      ),
+      GuidePage(
+        title: 'Camp, gear, summit',
+        body:
+            'Each camp mends the rope and slows the storm. Vote for one '
+            'piece of gear, then climb on to the summit.',
+        art: PlayArt.camp,
       ),
     ],
   };

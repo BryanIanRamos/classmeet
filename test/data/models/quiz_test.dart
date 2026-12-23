@@ -60,6 +60,7 @@ void main() {
       'Quiz Battle',
       'Boss Fight',
       'Semester Rush',
+      'Summit Climb',
     ]);
     expect(GameMode.values.map((e) => e.caption), [
       'Learn at your pace',
@@ -68,6 +69,7 @@ void main() {
       'Challenge friends',
       'Beat enemies, then the boss',
       'Board game for 2 to 6',
+      'Climb as a rope team',
     ]);
     expect(GameMode.values.map((e) => e.longCaption), [
       'Practice with explanations after every answer',
@@ -76,6 +78,8 @@ void main() {
       'A one-on-one boss fight',
       'Beat an enemy for each question type, then the boss. Spells help',
       'Race around campus with classmates. Most Credits wins',
+      'Help two classmates up the mountain before the storm. Nobody climbs '
+          'alone',
     ]);
     // Quiz Battle is played as a one-on-one boss fight (D-37).
     expect(GameMode.values.every((e) => e.isDesigned), isTrue);

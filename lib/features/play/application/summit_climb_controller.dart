@@ -212,6 +212,7 @@ final class SummitClimbState {
     this.gear,
     this.news = SummitNews.none,
     this.newsWho,
+    this.newsAbout,
     this.asked = 0,
     this.right = 0,
     this.mateRightCount = const {},
@@ -276,7 +277,11 @@ final class SummitClimbState {
   final SummitGear? gear;
 
   final SummitNews news;
+
+  /// Who the news is by (who slipped, who pulled) and, for a pull, who
+  /// was pulled.
   final String? newsWho;
+  final String? newsAbout;
 
   /// Questions asked, and the ones you got right.
   final int asked;
@@ -367,6 +372,7 @@ final class SummitClimbState {
     SummitGear? Function()? gear,
     SummitNews? news,
     String? Function()? newsWho,
+    String? Function()? newsAbout,
     int? asked,
     int? right,
     Map<SummitMate, int>? mateRightCount,
@@ -400,6 +406,7 @@ final class SummitClimbState {
     gear: gear != null ? gear() : this.gear,
     news: news ?? this.news,
     newsWho: newsWho != null ? newsWho() : this.newsWho,
+    newsAbout: newsAbout != null ? newsAbout() : this.newsAbout,
     asked: asked ?? this.asked,
     right: right ?? this.right,
     mateRightCount: mateRightCount ?? this.mateRightCount,
@@ -647,6 +654,7 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
       mateRescues: mateRescues,
       news: pulled ? SummitNews.pulledUp : SummitNews.ropeFrayed,
       newsWho: () => s.youRight || slip?.mate == null ? 'You' : helper?.label,
+      newsAbout: () => slip?.label,
     );
     if (rope <= 0) return up.copyWith(phase: SummitPhase.snapped);
     final clue =
