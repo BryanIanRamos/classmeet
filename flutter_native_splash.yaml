@@ -1,0 +1,13 @@
+# Native launch screen: the icon logo on white until Flutter draws its first
+# frame (the app has no dark theme, so no dark variant). The image comes from
+# `python tool/brand_icons.py` (1152 px, the logo inside the 768 px circle
+# Android 12+ keeps). Regenerate with `dart run flutter_native_splash:create`.
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: assets/branding/splash_logo.png
+  android_12:
+    color: "#FFFFFF"
+    image: assets/branding/splash_logo.png
+  android: true
+  ios: true
+  web: false

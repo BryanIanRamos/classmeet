@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Study streak" widget's colours, from the app tokens (AppColors). -->
+<resources>
+    <color name="widget_sage100">#D9EAE8</color>
+    <color name="widget_sage500">#42807F</color>
+    <color name="widget_grey300">#D2D5DB</color>
+    <color name="widget_grey900">#131927</color>
+</resources>

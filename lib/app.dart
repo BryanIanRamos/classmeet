@@ -1,22 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:practice1/main_wrapper.dart';
-import 'package:practice1/router/app_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+
+class ClassMeetApp extends ConsumerWidget {
+  const ClassMeetApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Practice 1',
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: 'ClassMeet',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      onGenerateRoute: AppRouter.onGenerateRoute,
-      initialRoute: '/',
-      home: const MainWrapper(),
+      theme: AppTheme.light,
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

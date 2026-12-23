@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Study streak" home-screen widget (13.7, AP5 5567:6142): "4 day
+     streak", this week Monday to Sunday (a bolt in a Sage circle for a
+     studied day, else its letter) and "I reviewed today". A tap opens the
+     Study Streak page. Filled by StudyStreakWidget. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_streak_background"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:text="@string/widget_streak_title_empty"
+        android:textColor="@color/widget_grey900"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day0_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day0_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="M"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day1_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day1_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="T"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day2_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day2_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="W"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day3_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day3_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="T"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day4_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day4_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="F"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day5_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day5_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="S"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="@dimen/widget_day_size"
+            android:layout_height="@dimen/widget_day_size"
+            android:layout_marginEnd="@dimen/widget_day_gap">
+            <ImageView
+                android:id="@+id/day6_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_day_done"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:src="@drawable/widget_zap"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/day6_letter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="S"
+                android:textColor="@color/widget_grey900"
+                android:textSize="12sp" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_today"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/widget_today_pill"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
+        android:text="@string/widget_streak_today_empty"
+        android:textColor="@color/widget_grey900"
+        android:textSize="12sp" />
+</LinearLayout>

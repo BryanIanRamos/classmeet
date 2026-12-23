@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Study streak" widget (13.7, AP5): 3 × 2 cells by default; the app
+     pushes new data, so the widget never polls. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_streak_description"
+    android:initialLayout="@layout/study_streak_widget"
+    android:previewLayout="@layout/study_streak_widget"
+    android:minWidth="190dp"
+    android:minHeight="90dp"
+    android:minResizeWidth="190dp"
+    android:minResizeHeight="90dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

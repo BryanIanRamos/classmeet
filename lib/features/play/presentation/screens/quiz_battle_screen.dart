@@ -1,0 +1,557 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/assets/app_icons.dart';
+import '../../../../core/format/count_noun.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/buttons/app_button.dart';
+import '../../../../core/widgets/display/section_header.dart';
+import '../../../../core/widgets/feedback/app_alert.dart';
+import '../../../../core/widgets/feedback/app_loader.dart';
+import '../../../../core/widgets/feedback/empty_state.dart';
+import '../../../../core/widgets/feedback/error_state.dart';
+import '../../../../core/widgets/selection/app_answer_option.dart';
+import '../../../../data/models/quiz.dart';
+import '../../../planner/presentation/widgets/plan_row.dart';
+import '../../application/quiz_battle_controller.dart';
+import '../../application/streak_run_controller.dart';
+import '../widgets/boss_fight_arena.dart';
+import '../widgets/question_typed_answer.dart';
+import '../widgets/quiz_pill.dart';
+import '../widgets/round_prompt.dart';
+import '../widgets/rush_online.dart';
+import '../widgets/streak_run_parts.dart';
+import 'streak_run_screen.dart';
+
+/// A Quiz Battle (D-37, `/play/quiz-battle/:code`; no Figma frame, built
+/// from the Boss Fight's parts, INC-110), from a battle room once its host
+/// starts: a Boss Fight against a friend.
+///
+/// The battle: the arena with the user and the friend and both sides'
+/// hearts, "Round 3 · 12 seconds left", the round's type and question, and
+/// its options or a box to type in. After the user's answer "Waiting for
+/// Ara"; once both are in, what happened ("You were faster!", "Ara was
+/// faster", "Nobody got it right"), the hit in the arena, and after a
+/// moment the next round.
+///
+/// The results: "You won the battle!" (or Ara won, or a draw), both sides'
+/// right answers, the hearts left and the XP turned into study points, the
+/// missed questions, "Play again" (back to the room) and "Review missed".
+/// Leaving during the battle asks first.
+class QuizBattleScreen extends ConsumerStatefulWidget {
+  const QuizBattleScreen({super.key, required this.code});
+
+  final String code;
+
+  static const title = 'Quiz Battle';
+  static const closeLabel = 'Leave battle';
+  static const leaveBody =
+      "You'll lose the battle and won't get XP or study points for it.";
+  static const playAgainLabel = 'Play again';
+  static const rightAnswersLabel = 'Right answers';
+
+  /// How long a revealed round shows before the next.
+  static const revealDelay = Duration(milliseconds: 1500);
+
+  static const outcomeKey = ValueKey('quiz-battle-outcome');
+  static Key optionKey(int i) => ValueKey('quiz-battle-option-$i');
+
+  /// "Round 3 · 12 seconds left".
+  static String clockLineOf(QuizBattleState b) =>
+      'Round ${b.roundNo} · ${countNoun(b.secondsLeft, 'second')} left';
+
+  /// "Waiting for Ara".
+  static String waitingOf(QuizBattleState b) =>
+      'Waiting for ${b.rivalFirstName}';
+
+  /// What the round did, in a few words.
+  static String outcomeTitleOf(QuizBattleState b) {
+    final both = b.myRight == true && b.rivalRight == true;
+    return switch (b.outcome!) {
+      BattleOutcome.youHit => both ? 'You were faster!' : 'You got it right!',
+      BattleOutcome.rivalHit =>
+        both
+            ? '${b.rivalFirstName} was faster'
+            : '${b.rivalFirstName} got it right',
+      BattleOutcome.tie => 'Dead even',
+      BattleOutcome.bothMissed => 'Nobody got it right',
+    };
+  }
+
+  /// Who lost a heart, or the answer when nobody did.
+  static String outcomeMessageOf(QuizBattleState b) => switch (b.outcome!) {
+    BattleOutcome.youHit => '${b.rivalFirstName} loses a heart.',
+    BattleOutcome.rivalHit => 'You lose a heart.',
+    BattleOutcome.tie =>
+      'You both answered in ${countNoun(b.mySeconds ?? 0, 'second')}. '
+          'Nobody is hit.',
+    BattleOutcome.bothMissed => 'The answer was "${b.round!.correctText}".',
+  };
+
+  /// "You won the battle!", "Ara won the battle", "It's a draw".
+  static String resultTitleOf(QuizBattleState b) => switch (b.result) {
+    BattleResult.won => 'You won the battle!',
+    BattleResult.lost => '${b.rivalFirstName} won the battle',
+    BattleResult.draw => "It's a draw",
+  };
+
+  /// Why it ended.
+  static String resultLineOf(QuizBattleState b) {
+    if (b.rivalLeft) return '${b.rivalFirstName} left the battle.';
+    if (b.myHearts == 0 || b.rivalHearts == 0) {
+      return 'After ${countNoun(b.roundNo, 'round')}.';
+    }
+    return 'Time ran out after ${countNoun(b.roundNo, 'round')}: '
+        'the most hearts left wins.';
+  }
+
+  /// "You 5 · Ara 2".
+  static String rightLineOf(QuizBattleState b) =>
+      'You ${b.myRightAnswers} · ${b.rivalFirstName} ${b.rivalRightAnswers}';
+
+  /// "60 XP converted to 6 study points".
+  static String convertedOf(QuizBattleState b) =>
+      '${b.xp} XP converted to ${countNoun(b.studyPoints, 'study point')}';
+
+  @override
+  ConsumerState<QuizBattleScreen> createState() => _QuizBattleScreenState();
+}
+
+class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
+  Timer? _clock;
+  Timer? _advance;
+
+  QuizBattleController get _controller =>
+      ref.read(quizBattleControllerProvider(widget.code).notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(streakRunClockProvider)) {
+      _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+        _controller.tick();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    _advance?.cancel();
+    super.dispose();
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.play);
+    }
+  }
+
+  bool _asksToLeave(QuizBattleState? b) =>
+      b != null && !b.finished && b.round != null;
+
+  Future<void> _leave() async {
+    final b = ref.read(quizBattleControllerProvider(widget.code)).value;
+    if (_asksToLeave(b)) {
+      final leave = await showRushLeaveSheet(
+        context,
+        body: QuizBattleScreen.leaveBody,
+      );
+      if (!leave || !mounted) return;
+      await _controller.leave();
+      if (!mounted) return;
+    }
+    _close();
+  }
+
+  Future<void> _playAgain() async {
+    await _controller.playAgain();
+    if (!mounted) return;
+    context.pushReplacement(Routes.rushRoom(widget.code));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = quizBattleControllerProvider(widget.code);
+    ref.listen(provider, (before, after) {
+      final was = before?.value;
+      final now = after.value;
+      if (now == null || now.finished) return;
+      final revealed =
+          now.revealed &&
+          (was == null || !was.revealed || was.roundNo != now.roundNo);
+      if (revealed) {
+        _advance?.cancel();
+        _advance = Timer(QuizBattleScreen.revealDelay, () {
+          unawaited(_controller.next());
+        });
+      }
+    });
+    final view = ref.watch(provider);
+    final b = view.value;
+    final colors = context.colors;
+
+    final Widget body;
+    if (b != null && b.round == null) {
+      body = const Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(AppSpacing.lg),
+          child: EmptyState(
+            title: StreakRunScreen.noQuestionsTitle,
+            message: StreakRunScreen.noQuestionsMessage,
+          ),
+        ),
+      );
+    } else if (b != null && b.finished) {
+      body = _Results(
+        battle: b,
+        onMissed: (q) => showStreakMissedSheet(context, q),
+        onPlayAgain: () => unawaited(_playAgain()),
+        onReview: () => context.push(Routes.mistakeBank),
+      );
+    } else if (b != null) {
+      body = _Battle(battle: b, controller: _controller);
+    } else if (view.hasError && !view.isLoading) {
+      body = Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: ErrorState(onRetry: () => ref.invalidate(provider)),
+        ),
+      );
+    } else {
+      body = const Center(child: AppLoader());
+    }
+
+    return PopScope(
+      canPop: !_asksToLeave(b),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        backgroundColor: colors.surfaceWhite,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => unawaited(_leave()),
+                      tooltip: QuizBattleScreen.closeLabel,
+                      icon: Icon(AppIcons.x, color: colors.textSecondary),
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          QuizBattleScreen.title,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.s1.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Balances the close button, so the title stays centred.
+                    const SizedBox(width: kMinInteractiveDimension),
+                  ],
+                ),
+              ),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round: the arena, the clock, the question and the answer.
+class _Battle extends StatelessWidget {
+  const _Battle({required this.battle, required this.controller});
+
+  final QuizBattleState battle;
+  final QuizBattleController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final round = battle.round!;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      children: [
+        BossFightArena.duel(
+          playerHearts: battle.myHearts,
+          rivalName: battle.rivalFirstName,
+          rivalHearts: battle.rivalHearts,
+          strikes: battle.strikes,
+          attacker: switch (battle.lastHitByMe) {
+            true => BossFightAttacker.player,
+            false => BossFightAttacker.enemy,
+            null => null,
+          },
+        ),
+        const SizedBox(height: AppSpacing.md),
+        StreakClockBar(
+          secondsLeft: battle.secondsLeft,
+          total: QuizBattleRules.secondsPerRound,
+          label: QuizBattleScreen.clockLineOf(battle),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        ExcludeSemantics(
+          child: Text(
+            QuizBattleScreen.clockLineOf(battle),
+            style: AppTypography.b3.copyWith(color: colors.textSecondary),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: QuizPill(label: round.mode.label, icon: AppIcons.shuffle),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        RoundPrompt(round: round),
+        const SizedBox(height: AppSpacing.md),
+        if (round.isTyped)
+          QuestionTypedAnswer(
+            // A new box, empty, for each round.
+            key: ValueKey(('quiz-battle-typed', battle.roundNo)),
+            enabled: battle.canAnswer,
+            onChanged: controller.type,
+            onSubmitted: controller.submit,
+          )
+        else
+          for (var i = 0; i < round.options.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            AppAnswerOption(
+              key: QuizBattleScreen.optionKey(i),
+              label: round.options[i],
+              state: _stateOf(i),
+              onTap: battle.canAnswer ? () => controller.answer(i) : null,
+            ),
+          ],
+        const SizedBox(height: AppSpacing.md),
+        if (battle.revealed)
+          _Outcome(battle: battle)
+        else if (battle.waiting)
+          Text(
+            QuizBattleScreen.waitingOf(battle),
+            textAlign: TextAlign.center,
+            style: AppTypography.b3.copyWith(color: colors.textSecondary),
+          ),
+      ],
+    );
+  }
+
+  AppAnswerOptionState _stateOf(int i) {
+    final round = battle.round!;
+    if (battle.myRight == null) return AppAnswerOptionState.idle;
+    if (i == round.correctIndex) {
+      return i == battle.picked
+          ? AppAnswerOptionState.correct
+          : battle.revealed
+          ? AppAnswerOptionState.revealed
+          : AppAnswerOptionState.idle;
+    }
+    if (i == battle.picked) return AppAnswerOptionState.wrong;
+    return AppAnswerOptionState.idle;
+  }
+}
+
+/// What the round did: green when the user hit, red when hit, grey else.
+class _Outcome extends StatelessWidget {
+  const _Outcome({required this.battle});
+
+  final QuizBattleState battle;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, ink) = switch (battle.outcome!) {
+      BattleOutcome.youHit => (AppColors.sprout50, AppColors.sprout900),
+      BattleOutcome.rivalHit => (AppColors.ember50, AppColors.ember700),
+      BattleOutcome.tie ||
+      BattleOutcome.bothMissed => (AppColors.grey50, AppColors.grey900),
+    };
+    return Semantics(
+      key: QuizBattleScreen.outcomeKey,
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(AppRadii.md),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              QuizBattleScreen.outcomeTitleOf(battle),
+              style: AppTypography.b2.copyWith(color: ink),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              QuizBattleScreen.outcomeMessageOf(battle),
+              style: AppTypography.c1.copyWith(color: AppColors.grey900),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The results.
+class _Results extends StatelessWidget {
+  const _Results({
+    required this.battle,
+    required this.onMissed,
+    required this.onPlayAgain,
+    required this.onReview,
+  });
+
+  final QuizBattleState battle;
+  final ValueChanged<Question> onMissed;
+  final VoidCallback onPlayAgain;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final missed = battle.missed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  QuizBattleScreen.resultTitleOf(battle),
+                  textAlign: TextAlign.center,
+                  style: AppTypography.h5.copyWith(color: colors.textPrimary),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                QuizBattleScreen.resultLineOf(battle),
+                textAlign: TextAlign.center,
+                style: AppTypography.b3.copyWith(color: colors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              BossFightArena.duel(
+                playerHearts: battle.myHearts,
+                rivalName: battle.rivalFirstName,
+                rivalHearts: battle.rivalHearts,
+                strikes: battle.strikes,
+                attacker: null,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: StreakTile(
+                      value: QuizBattleScreen.rightLineOf(battle),
+                      label: QuizBattleScreen.rightAnswersLabel,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: StreakTile(
+                      value: '+${battle.xp}',
+                      label: StreakRunScreen.xpLabel,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (battle.saveFailed)
+                const AppAlert(
+                  title: StreakRunScreen.saveFailed,
+                  tone: AppAlertTone.error,
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.talon50,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    border: Border.all(color: AppColors.grey300),
+                  ),
+                  child: Text(
+                    QuizBattleScreen.convertedOf(battle),
+                    style: AppTypography.b4.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.md),
+              SectionHeader(title: 'Missed (${missed.length})'),
+              const SizedBox(height: AppSpacing.xs),
+              if (missed.isEmpty)
+                Text(
+                  StreakRunScreen.noMissed,
+                  style: AppTypography.b3.copyWith(color: colors.textSecondary),
+                ),
+              for (final q in missed)
+                PlanRow(
+                  icon: AppIcons.bookOpen,
+                  title: StreakRunScreen.missedTitleOf(q),
+                  subtitle: StreakRunScreen.missedLine,
+                  onTap: () => onMissed(q),
+                ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppButton(
+                label: QuizBattleScreen.playAgainLabel,
+                expand: true,
+                onPressed: onPlayAgain,
+              ),
+              if (missed.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppButton(
+                  label: StreakRunScreen.reviewLabel,
+                  style: AppButtonStyle.outline,
+                  expand: true,
+                  onPressed: onReview,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
