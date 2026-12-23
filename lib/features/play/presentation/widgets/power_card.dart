@@ -138,7 +138,11 @@ class PowerCardView extends StatelessWidget {
             ],
             AspectRatio(
               aspectRatio: 1,
-              child: PowerCardArt(art: card.art, tone: tone),
+              child: PowerCardArt(
+                art: card.art,
+                tone: tone,
+                theirs: card.theirs,
+              ),
             ),
             SizedBox(height: size.showsLine ? AppSpacing.sm : AppSpacing.xxs),
             Text(
@@ -227,7 +231,7 @@ class PowerCardStrip extends StatelessWidget {
               children: [
                 SizedBox.square(
                   dimension: artSize,
-                  child: PowerCardArt(art: card.art, tone: tone),
+                  child: PowerCardArt(art: card.art, tone: tone, solo: true),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(

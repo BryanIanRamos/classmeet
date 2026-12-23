@@ -1,18 +1,37 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../profile/application/mascot_providers.dart';
 import '../../application/power_cards.dart';
+import 'boss_fight_art.dart';
 import 'power_card.dart';
+import 'power_card_scene.dart';
 
-/// A power-up card's picture (D-47): a soft circle with the power-up's
-/// glyph, and confetti around it as on a printed card.
-class PowerCardArt extends StatelessWidget {
-  const PowerCardArt({super.key, required this.art, required this.tone});
+/// A power-up card's picture (D-47): a soft circle with confetti around it
+/// as on a printed card, and on it the Boss Fight character doing the move
+/// with a prop beside it ([PowerCardScene], from the Rive file). Without the
+/// file (tests, a device that can't run Rive) the power-up's glyph stands
+/// in the circle instead.
+///
+/// [solo] shows the prop alone, for the small strip. A card the rival
+/// plays ([theirs]) shows it alone too, since the user's own owl isn't the
+/// one playing it; an enemy's spell keeps its enemy.
+class PowerCardArt extends ConsumerWidget {
+  const PowerCardArt({
+    super.key,
+    required this.art,
+    required this.tone,
+    this.solo = false,
+    this.theirs = false,
+  });
 
   final PlayArt art;
   final PowerCardTone tone;
+  final bool solo;
+  final bool theirs;
 
   /// The glyph's share of the square.
   static const glyphShare = 0.38;
@@ -43,7 +62,12 @@ class PowerCardArt extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final file = ref.watch(bossFightArtProvider).value;
+    final scene = PowerCardScene.of(art);
+    final alone =
+        solo || (theirs && scene.character == BossFightCharacter.hero);
+    final drawn = file != null && (scene.prop != null || !alone);
     return LayoutBuilder(
       builder: (context, box) {
         final side = box.biggest.shortestSide;
@@ -63,7 +87,22 @@ class PowerCardArt extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            Icon(glyphOf(art), size: side * glyphShare, color: tone.ink),
+            if (drawn)
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: PowerCardSceneView(
+                    file: file,
+                    scene: scene,
+                    look: ref.watch(myOwlLookProvider),
+                    solo: alone,
+                    animate:
+                        !(MediaQuery.maybeDisableAnimationsOf(context) ??
+                            false),
+                  ),
+                ),
+              )
+            else
+              Icon(glyphOf(art), size: side * glyphShare, color: tone.ink),
           ],
         );
       },

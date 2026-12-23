@@ -7,7 +7,8 @@ library;
 
 abstract final class AppAnimations {
   /// The Boss Fight characters: the Hero Owl and the four enemies, one
-  /// artboard each (D-38).
+  /// artboard each (D-38); and the power-up cards' props, one "Prop …"
+  /// artboard each (D-47).
   static const bossFight = 'assets/rive/boss_fight.riv';
 
   /// Every file, for the asset check.
