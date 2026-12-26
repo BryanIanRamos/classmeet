@@ -367,6 +367,19 @@ void main() {
       );
     });
 
+    testArt('the file has every scene, each with its loop', (tester) async {
+      for (final backdrop in BossFightBackdrop.values) {
+        final artboard = _file!.artboard(backdrop.artboard);
+        expect(artboard, isNotNull, reason: backdrop.artboard);
+        expect(artboard!.width, 800, reason: backdrop.artboard);
+        expect(artboard.height, 440, reason: backdrop.artboard);
+        final machine = artboard.defaultStateMachine();
+        expect(machine, isNotNull, reason: backdrop.artboard);
+        machine!.dispose();
+        artboard.dispose();
+      }
+    });
+
     testWidgets('without the file the drawn meadow stays', (tester) async {
       await _pump(tester, _arena(), art: () async => null);
       await tester.pump();
