@@ -7,11 +7,13 @@
 // - every file under assets/images is a WebP listed in AppImages.all
 // - every AppAnimations entry exists and is registered, and every file under
 //   assets/rive is listed there
+// - the same for AppSound and assets/sounds
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:classmeet/core/assets/app_animations.dart';
 import 'package:classmeet/core/assets/app_images.dart';
+import 'package:classmeet/core/assets/app_sounds.dart';
 
 final errors = <String>[];
 final warnings = <String>[];
@@ -69,6 +71,20 @@ void main() {
   for (final path in _filesUnder('assets/rive')) {
     if (!AppAnimations.all.contains(path)) {
       errors.add('$path: not listed in AppAnimations.all');
+    }
+  }
+
+  final sounds = {for (final s in AppSound.values) s.path};
+  for (final path in sounds) {
+    if (!File(path).existsSync()) {
+      errors.add('$path: file missing (python tool/make_sounds.py)');
+    } else if (!_isRegistered(path, registered)) {
+      errors.add('$path: not registered in pubspec.yaml');
+    }
+  }
+  for (final path in _filesUnder(AppSound.folder)) {
+    if (!sounds.contains(path)) {
+      errors.add('$path: not listed in AppSound');
     }
   }
 

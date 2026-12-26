@@ -80,6 +80,8 @@ flutter:
   # SVG fallbacks for AppIcons. Check with `dart run tool/check_assets.dart`.
   # Add each assets/images/<section>/ folder here once it has files.
   # assets/rive/ holds the Rive exports listed in app_animations.dart.
+  # assets/sounds/ holds the games' sounds listed in app_sounds.dart
+  # (made by tool/make_sounds.py).
   assets:
     - assets/images/common/
     - assets/images/home/
@@ -89,6 +91,7 @@ flutter:
     - assets/images/play/
     - assets/icons/
     - assets/rive/
+    - assets/sounds/
 
   # Bundled static fonts (SIL OFL 1.1; licenses in assets/fonts/OFL-*.txt).
   fonts:
