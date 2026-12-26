@@ -16,6 +16,7 @@ import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
 import 'boss_fight_actors.dart';
 import 'boss_fight_art.dart';
+import 'boss_fight_backdrop.dart';
 import 'boss_fight_fighters.dart';
 import 'boss_fight_marks.dart';
 import 'question_hearts.dart';
@@ -228,9 +229,18 @@ class _BossFightArenaState extends ConsumerState<BossFightArena>
             final reach = max(0.0, gap) * BossFightArena.lungeShare;
             return Stack(
               children: [
-                const Positioned.fill(
+                Positioned.fill(
                   child: ExcludeSemantics(
-                    child: CustomPaint(painter: _BackdropPainter()),
+                    child: file == null
+                        ? const CustomPaint(painter: _BackdropPainter())
+                        : BossFightBackdropArt(
+                            file: file,
+                            backdrop: BossFightBackdrop.of(widget.enemy),
+                            animate: fallDuration > Duration.zero,
+                            fallback: const CustomPaint(
+                              painter: _BackdropPainter(),
+                            ),
+                          ),
                   ),
                 ),
                 Positioned(

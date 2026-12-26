@@ -10,6 +10,7 @@ import 'package:classmeet/features/play/application/boss_fight_controller.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_actors.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_arena.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_art.dart';
+import 'package:classmeet/features/play/presentation/widgets/boss_fight_backdrop.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_fighters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -350,5 +351,62 @@ void main() {
     await _run(tester, 150);
     expect(_left(tester, BossFightArena.enemyKey), lessThan(home - 50));
     expect(_damage, findsOneWidget);
+  });
+
+  group('BossFightBackdrop', () {
+    test('each enemy has its own scene, and the 1v1 the stage', () {
+      final scenes = {
+        for (final enemy in BossFightEnemy.values) BossFightBackdrop.of(enemy),
+      };
+      expect(scenes, hasLength(BossFightEnemy.values.length));
+      expect(scenes, isNot(contains(BossFightBackdrop.stage)));
+      expect(BossFightBackdrop.of(null), BossFightBackdrop.stage);
+      expect(
+        BossFightBackdrop.of(BossFightEnemy.examWarden),
+        BossFightBackdrop.hall,
+      );
+    });
+
+    testWidgets('without the file the drawn meadow stays', (tester) async {
+      await _pump(tester, _arena(), art: () async => null);
+      await tester.pump();
+      expect(find.byType(BossFightBackdropArt), findsNothing);
+    });
+
+    testArt('the arena puts up the scene of its enemy', (tester) async {
+      for (final enemy in BossFightEnemy.values) {
+        await _pump(tester, _arena(enemy: enemy));
+        await _run(tester, 100);
+        final art = tester.widget<BossFightBackdropArt>(
+          find.byType(BossFightBackdropArt),
+        );
+        expect(art.backdrop, BossFightBackdrop.of(enemy));
+        expect(art.animate, isTrue);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testArt('the 1v1 has the stage, and reduced motion holds it still', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const BossFightArena.duel(
+          playerHearts: 5,
+          rivalName: 'Mika',
+          rivalHearts: 5,
+          strikes: 0,
+          attacker: null,
+        ),
+        reduceMotion: true,
+      );
+      await _run(tester, 100);
+      final art = tester.widget<BossFightBackdropArt>(
+        find.byType(BossFightBackdropArt),
+      );
+      expect(art.backdrop, BossFightBackdrop.stage);
+      expect(art.animate, isFalse);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
