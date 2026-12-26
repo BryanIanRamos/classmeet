@@ -6,10 +6,12 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../application/boss_fight_round.dart';
+import 'question_code.dart';
 
 /// A question as Boss Fight and Semester Rush ask it ([BossFightRound]): its
 /// prompt, and on a true or false round the answer to judge, on a fill-in
-/// round (or a hinted identification) the answer with hidden letters.
+/// round (or a hinted identification) the answer with hidden letters. Code
+/// in the question (D-50) shows compact under the prompt ([QuestionCode]).
 class RoundPrompt extends StatelessWidget {
   const RoundPrompt({super.key, required this.round});
 
@@ -39,6 +41,10 @@ class RoundPrompt extends StatelessWidget {
               style: AppTypography.s1.copyWith(color: colors.textPrimary),
             ),
           ),
+          if (QuestionCode.has(round.question)) ...[
+            const SizedBox(height: AppSpacing.sm),
+            QuestionCode(question: round.question, compact: true),
+          ],
           if (claim != null) ...[
             const SizedBox(height: AppSpacing.sm),
             RoundClaim(claim: claim),

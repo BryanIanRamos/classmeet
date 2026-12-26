@@ -66,6 +66,8 @@ final class Question {
     this.topic,
     this.claim,
     this.pattern,
+    this.code,
+    this.codeLanguage,
   });
 
   final String id;
@@ -94,6 +96,15 @@ final class Question {
   /// with some letters hidden ("K_y_o_r_"). Null on a question as written.
   final String? pattern;
 
+  /// Code the question asks about (D-50), shown under the prompt as a code
+  /// block, e.g. "What does this print?". Display only: nothing runs it.
+  /// Null on a question without code.
+  final String? code;
+
+  /// The language of [code], as a name such as `python`, `javascript`,
+  /// `java`, `c` or `cpp`; unknown or null shows it without colours.
+  final String? codeLanguage;
+
   Question copyWith({
     String? id,
     String? prompt,
@@ -106,6 +117,8 @@ final class Question {
     String? topic,
     String? claim,
     String? pattern,
+    String? code,
+    String? codeLanguage,
   }) => Question(
     id: id ?? this.id,
     prompt: prompt ?? this.prompt,
@@ -118,6 +131,8 @@ final class Question {
     topic: topic ?? this.topic,
     claim: claim ?? this.claim,
     pattern: pattern ?? this.pattern,
+    code: code ?? this.code,
+    codeLanguage: codeLanguage ?? this.codeLanguage,
   );
 }
 

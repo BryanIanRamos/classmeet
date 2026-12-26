@@ -36,10 +36,26 @@ const sampleNumberSystemsQuiz = Quiz(
   isAiGenerated: true,
 );
 
-/// "My quizzes" in CS5's order.
+/// Id of the "Programming Basics Quiz" (D-50): questions with code.
+const programmingBasicsQuizId = 'programming-basics';
+
+/// "Programming Basics Quiz" (D-50; sample, no Figma frame): 8 "what does
+/// this print?" questions, each with a short snippet in Python,
+/// JavaScript, Java, C or C++.
+const sampleProgrammingBasicsQuiz = Quiz(
+  id: programmingBasicsQuizId,
+  title: 'Programming Basics Quiz',
+  classCode: 'ITE13',
+  questionCount: 8,
+  difficulty: Difficulty.easy,
+  types: {QuestionType.multipleChoice, QuestionType.trueOrFalse},
+);
+
+/// "My quizzes" in CS5's order, then the code quiz (D-50).
 const List<Quiz> sampleQuizzes = [
   sampleIntroComputingQuiz,
   sampleNumberSystemsQuiz,
+  sampleProgrammingBasicsQuiz,
 ];
 
 const _tf = ['True', 'False'];
@@ -491,5 +507,115 @@ final List<Question> sampleNetworkingBasicsQuestions = [
     ['21', '80', '443', '8080'],
     2,
     'HTTPS uses port 443; plain HTTP uses port 80.',
+  ),
+];
+
+const _programmingSource = 'Programming Basics';
+
+/// What most code questions ask.
+const _prints = 'What does this code print?';
+
+Question _pb(
+  int n,
+  String language,
+  String code,
+  List<String> options,
+  int correct,
+  String explanation, {
+  String prompt = _prints,
+  QuestionType type = QuestionType.multipleChoice,
+}) => Question(
+  id: '$programmingBasicsQuizId-q$n',
+  prompt: prompt,
+  category: _programmingSource,
+  type: type,
+  options: options,
+  correctIndex: correct,
+  explanation: explanation,
+  sourceLabel: _programmingSource,
+  code: code,
+  codeLanguage: language,
+);
+
+/// The 8 questions of [sampleProgrammingBasicsQuiz] (D-50), each with code.
+final List<Question> sampleProgrammingBasicsQuestions = [
+  _pb(
+    1,
+    'python',
+    'x = 3\n'
+        'y = x * 2\n'
+        'print(x + y)',
+    ['6', '9', '12', '32'],
+    1,
+    'y is 3 × 2 = 6, so x + y is 3 + 6 = 9.',
+  ),
+  _pb(
+    2,
+    'javascript',
+    'let s = "Hi";\n'
+        's += "!";\n'
+        'console.log(s.length);',
+    ['2', '3', '4', 'Hi!'],
+    1,
+    's becomes "Hi!", which has 3 characters.',
+  ),
+  _pb(
+    3,
+    'java',
+    'int total = 0;\n'
+        'for (int i = 1; i <= 3; i++) {\n'
+        '  total += i;\n'
+        '}\n'
+        'System.out.println(total);',
+    ['3', '5', '6', '10'],
+    2,
+    'The loop adds 1, 2 and 3: 1 + 2 + 3 = 6.',
+  ),
+  _pb(
+    4,
+    'c',
+    'int a = 7, b = 2;\n'
+        'printf("%d", a / b);',
+    ['2', '3', '3.5', '4'],
+    1,
+    'Dividing two ints in C drops the remainder: 7 / 2 is 3.',
+  ),
+  _pb(
+    5,
+    'python',
+    'nums = [4, 8, 15]\n'
+        'print(nums[1])',
+    ['4', '8', '15', 'An error'],
+    1,
+    'Lists count from 0, so nums[1] is the second item, 8.',
+  ),
+  _pb(
+    6,
+    'cpp',
+    'int x = 5;\n'
+        'x++;\n'
+        'cout << x * 2 << endl;',
+    ['10', '11', '12', '6'],
+    2,
+    'x++ makes x 6, and 6 × 2 is 12.',
+  ),
+  _pb(
+    7,
+    'python',
+    'print(10 // 3 == 3)',
+    _tf,
+    0,
+    '// divides and drops the remainder: 10 // 3 is 3, so it prints True.',
+    prompt: 'True or false: this code prints True.',
+    type: QuestionType.trueOrFalse,
+  ),
+  _pb(
+    8,
+    'javascript',
+    'const items = ["a", "b", "c"];\n'
+        'console.log(items.indexOf("c"));',
+    ['1', '2', '3', '-1'],
+    1,
+    'indexOf counts from 0: "a" is 0, "b" is 1 and "c" is 2.',
   ),
 ];

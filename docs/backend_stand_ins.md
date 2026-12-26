@@ -94,3 +94,4 @@ New stand-ins, newest last. Add a row in the same commit that adds the file or c
 | Date | Path | What it stands in for |
 |---|---|---|
 | 2026-12-26 | `lib/data/fakes/samples/reader_samples.dart` | Sample code blocks (`ReaderCode`, D-50) in the data structures reviewers: generated reviewers with code come from the backend |
+| 2026-12-26 | `lib/data/fakes/samples/quiz_samples.dart` | "Programming Basics Quiz" (`programmingBasicsQuizId`, D-50): 8 sample questions with code, listed in My quizzes; also its id in `fake_quiz_repository.dart` |

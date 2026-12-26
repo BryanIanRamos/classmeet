@@ -111,6 +111,7 @@ class QuestionContent extends StatelessWidget {
                 category: question.category ?? run.quiz.title,
                 claim: question.claim,
                 pattern: question.pattern,
+                question: question,
               ),
               const SizedBox(height: blockGap),
               QuestionOptions(
