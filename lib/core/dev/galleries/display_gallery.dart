@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../assets/app_icons.dart';
 import '../../assets/app_images.dart';
+import '../../code/code_language.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/display/app_avatar.dart';
 import '../../widgets/display/app_badge.dart';
+import '../../widgets/display/app_code_block.dart';
 import '../../widgets/display/app_info_row.dart';
 import '../../widgets/display/app_status_card.dart';
 import '../../widgets/selection/app_chip.dart';
@@ -263,6 +265,90 @@ class AppInfoRowMatrix extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const AppInfoRow(title: 'Title only'),
+        ],
+      ),
+    );
+  }
+}
+
+/// [AppCodeBlock] in each language at the regular size, then the compact
+/// size with a height cap (the game modes), a long line that scrolls
+/// sideways, and plain output without line numbers (D-50: no DS sheet).
+class AppCodeBlockMatrix extends StatelessWidget {
+  const AppCodeBlockMatrix({super.key});
+
+  /// Content width of a reviewer page at 428.
+  static const width = 380.0;
+
+  static const samples = {
+    CodeLanguage.python:
+        '# Average of a list\n'
+        'def average(nums: list) -> float:\n'
+        '    total = sum(nums)\n'
+        '    return total / len(nums)\n'
+        '\n'
+        'print(average([2, 4, 9]))  # 5.0',
+    CodeLanguage.javascript:
+        'const scores = [90, 75, 88];\n'
+        'function best(list) {\n'
+        '  return Math.max(...list);\n'
+        '}\n'
+        'console.log(`Best: \${best(scores)}`);',
+    CodeLanguage.java:
+        'public class Hello {\n'
+        '  public static void main(String[] args) {\n'
+        '    int x = 10; // ten\n'
+        '    System.out.println("x = " + x);\n'
+        '  }\n'
+        '}',
+    CodeLanguage.c:
+        '#include <stdio.h>\n'
+        '\n'
+        'int main(void) {\n'
+        '  /* print a number */\n'
+        '  printf("%d\\n", 42);\n'
+        '  return 0;\n'
+        '}',
+    CodeLanguage.cpp:
+        '#include <iostream>\n'
+        'using namespace std;\n'
+        '\n'
+        'int main() {\n'
+        '  cout << "Hi" << endl;\n'
+        '  return 0;\n'
+        '}',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final MapEntry(key: language, value: code) in samples.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: AppCodeBlock(code: code, language: language),
+            ),
+          const Text('Compact, max height 96', style: AppTypography.c2),
+          const SizedBox(height: AppSpacing.xxs),
+          AppCodeBlock(
+            code: samples[CodeLanguage.java]!,
+            language: CodeLanguage.java,
+            size: AppCodeBlockSize.compact,
+            maxHeight: 96,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const Text('Long line, plain output', style: AppTypography.c2),
+          const SizedBox(height: AppSpacing.xxs),
+          const AppCodeBlock(
+            code:
+                'names = ["Ana", "Ben", "Carla", "Dino", "Ella", "Fe", "Gio"]',
+            language: CodeLanguage.python,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const AppCodeBlock(code: 'Total: 5.0', showLineNumbers: false),
         ],
       ),
     );

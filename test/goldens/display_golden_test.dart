@@ -75,4 +75,13 @@ void main() {
       'display_status_card.png',
     );
   });
+
+  testWidgets('AppCodeBlock (D-50)', (tester) async {
+    await golden(
+      tester,
+      const AppCodeBlockMatrix(),
+      const Size(420, 1460),
+      'display_code_block.png',
+    );
+  });
 }

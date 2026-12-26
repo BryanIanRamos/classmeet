@@ -159,6 +159,9 @@ abstract final class AppIcons {
   static const bot = LucideIcons.bot;
   static const copy = LucideIcons.copy;
 
+  // Code blocks in reviewers and quizzes (D-50: no Figma frame).
+  static const codeXml = LucideIcons.codeXml;
+
   /// Figma layer name (without the `li:` prefix) → glyph.
   static const Map<String, IconData> byFigmaName = {
     'accessibility': accessibility,
