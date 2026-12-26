@@ -302,7 +302,11 @@ abstract final class AppTypography {
 
   // Code (D-50): no Figma style; the app's code blocks in reviewers and
   // quizzes. A little more line height than body text, so lines of code
-  // stay apart.
+  // stay apart. Ligatures are off: a student sees `->` and `<<` as typed,
+  // not joined into arrows.
+
+  /// Turns off JetBrains Mono's joined characters (`calt`).
+  static const codeFeatures = [FontFeature.disable('calt')];
 
   /// 14/22 Regular monospace: code in reviewers and quiz questions.
   static const code = TextStyle(
@@ -311,6 +315,7 @@ abstract final class AppTypography {
     height: 22 / 14,
     fontWeight: FontWeight.w400,
     letterSpacing: 0,
+    fontFeatures: codeFeatures,
     leadingDistribution: TextLeadingDistribution.even,
   );
 
@@ -321,6 +326,7 @@ abstract final class AppTypography {
     height: 18 / 12,
     fontWeight: FontWeight.w400,
     letterSpacing: 0,
+    fontFeatures: codeFeatures,
     leadingDistribution: TextLeadingDistribution.even,
   );
 

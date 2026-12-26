@@ -82,6 +82,12 @@ void main() {
     });
   }
 
+  test('code styles show characters as typed: no ligatures', () {
+    for (final style in [AppTypography.code, AppTypography.codeSmall]) {
+      expect(style.fontFeatures, contains(const FontFeature.disable('calt')));
+    }
+  });
+
   test('every style uses a bundled family and weight', () {
     for (final MapEntry(key: name, value: style)
         in AppTypography.byFigmaName.entries) {
