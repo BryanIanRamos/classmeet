@@ -380,6 +380,31 @@ void main() {
       }
     });
 
+    test('each scene lights the fighters: daylight as drawn, the dark '
+        'scenes darker, and a shadow everywhere', () {
+      expect(BossFightBackdrop.meadow.light.filter, isNull);
+      for (final backdrop in BossFightBackdrop.values) {
+        expect(backdrop.light.shadow, greaterThan(0), reason: '$backdrop');
+      }
+      for (final dark in [BossFightBackdrop.marsh, BossFightBackdrop.hall]) {
+        final light = dark.light;
+        // The tint takes some of every channel away: darker, and bluer.
+        final kept = 1 - light.strength + light.strength * light.tint!.r;
+        expect(kept, lessThan(0.85), reason: '$dark');
+        expect(light.tint!.b, greaterThan(light.tint!.r), reason: '$dark');
+      }
+      expect(
+        BossFightBackdrop.quarry.light.tint!.r,
+        greaterThan(BossFightBackdrop.quarry.light.tint!.b),
+      );
+    });
+
+    test('the torches light the sides facing each other', () {
+      final light = BossFightBackdrop.hall.light;
+      expect(light.glowStart(onLeft: true), Alignment.centerRight);
+      expect(light.glowStart(onLeft: false), Alignment.centerLeft);
+    });
+
     testWidgets('without the file the drawn meadow stays', (tester) async {
       await _pump(tester, _arena(), art: () async => null);
       await tester.pump();
@@ -395,6 +420,13 @@ void main() {
         );
         expect(art.backdrop, BossFightBackdrop.of(enemy));
         expect(art.animate, isTrue);
+        // Both fighters stand in its light, each on a shadow.
+        final lit = tester.widgetList<BossFightLit>(find.byType(BossFightLit));
+        expect(lit, hasLength(2));
+        for (final fighter in lit) {
+          expect(fighter.light, same(BossFightBackdrop.of(enemy).light));
+        }
+        expect(find.byType(BossFightFootShadow), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       }
     });

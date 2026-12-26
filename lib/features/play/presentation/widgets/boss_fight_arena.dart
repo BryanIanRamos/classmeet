@@ -294,6 +294,7 @@ class _BossFightArenaState extends ConsumerState<BossFightArena>
                         intent: widget.intent,
                         armored: widget.armored,
                         shielded: widget.shielded,
+                        light: BossFightBackdrop.of(widget.enemy).light,
                         heroLook: ref.watch(myOwlLookProvider),
                         rivalLook: switch (widget.rivalId) {
                           final id? => ref.watch(owlLookOfProvider(id)),

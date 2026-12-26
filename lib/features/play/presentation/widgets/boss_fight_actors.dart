@@ -10,6 +10,7 @@ import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import 'boss_fight_arena.dart';
 import 'boss_fight_art.dart';
+import 'boss_fight_backdrop.dart';
 import 'boss_fight_marks.dart';
 
 /// How one attack is timed, from its start: when the attacker crosses the
@@ -100,9 +101,13 @@ class BossFightActors extends StatefulWidget {
     required this.shielded,
     this.heroLook = OwlLook.starter,
     this.rivalLook = OwlLook.starter,
+    this.light = BossFightLight.daylight,
   });
 
   final File file;
+
+  /// The scene's light on both fighters, and their shadows' darkness.
+  final BossFightLight light;
 
   /// How the user's owl is dressed (D-44).
   final OwlLook heroLook;
@@ -330,6 +335,8 @@ class _BossFightActorsState extends State<BossFightActors>
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         const size = BossFightActors.size;
+        double shadowWidth(BossFightCharacter character) =>
+            size * BossFightFootShadow.widthShare * character.scale;
         final byHero = widget.attacker != BossFightAttacker.enemy;
         // A smaller foe stands further in, so a blow has further to go.
         final reach = max(
@@ -360,6 +367,19 @@ class _BossFightActorsState extends State<BossFightActors>
                   clipBehavior: Clip.none,
                   alignment: Alignment.topCenter,
                   children: [
+                    Positioned(
+                      left: (size - shadowWidth(character)) / 2,
+                      top:
+                          size * character.feet -
+                          shadowWidth(character) *
+                              BossFightFootShadow.heightShare /
+                              2,
+                      width: shadowWidth(character),
+                      height:
+                          shadowWidth(character) *
+                          BossFightFootShadow.heightShare,
+                      child: BossFightFootShadow(alpha: widget.light.shadow),
+                    ),
                     Positioned.fill(
                       child: Transform.scale(
                         scale: character.scale,
@@ -382,7 +402,11 @@ class _BossFightActorsState extends State<BossFightActors>
                 ),
               );
             },
-            child: child,
+            child: BossFightLit(
+              light: widget.light,
+              onLeft: isHero,
+              child: child,
+            ),
           ),
         );
         final heroSide = side(
