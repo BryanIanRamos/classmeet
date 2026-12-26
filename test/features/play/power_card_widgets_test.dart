@@ -187,6 +187,108 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('with a time it runs a bar down and closes by itself, once', (
+      tester,
+    ) async {
+      var done = 0;
+      await _pump(
+        tester,
+        PowerCardPopup(
+          card: PowerCard.enemy(EnemySpell.armor, 'Fib Bot'),
+          onDone: () => done++,
+          closeAfter: const Duration(seconds: 4),
+        ),
+      );
+      expect(find.byKey(PowerCardPopup.timerKey), findsOneWidget);
+      expect(find.text(PowerCardPopup.tapHint), findsNothing);
+      double bar() => tester
+          .widget<LinearProgressIndicator>(find.byKey(PowerCardPopup.timerKey))
+          .value!;
+      // Full while the card is dealt, then it runs down.
+      await tester.pump(PowerCardPopup.duration ~/ 2);
+      expect(bar(), 1);
+      for (var i = 0; i < 10 && bar() == 1; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(bar(), lessThan(1));
+      expect(bar(), greaterThan(0));
+      expect(done, 0);
+      await tester.pumpAndSettle();
+      expect(done, 1);
+      // Got it after the time is up does not close it twice.
+      await tester.tap(find.byKey(PowerCardPopup.doneKey));
+      expect(done, 1);
+    });
+
+    testWidgets('with less motion the bar starts at once', (tester) async {
+      var done = 0;
+      await _pump(
+        tester,
+        PowerCardPopup(
+          card: PowerCard.enemy(EnemySpell.armor, 'Fib Bot'),
+          onDone: () => done++,
+          closeAfter: const Duration(seconds: 4),
+        ),
+        reduceMotion: true,
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(PowerCardPopup.duration);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byKey(PowerCardPopup.timerKey),
+            )
+            .value,
+        lessThan(1),
+      );
+      await tester.pumpAndSettle();
+      expect(done, 1);
+    });
+
+    testWidgets('tap to close: anywhere closes it, buttons do their own', (
+      tester,
+    ) async {
+      var done = 0;
+      var acted = 0;
+      await _pump(
+        tester,
+        PowerCardPopup(
+          card: PowerCard.spell(PlayerSpell.shield),
+          onDone: () => done++,
+          actionLabel: 'Cast now',
+          onAction: () => acted++,
+          tapToClose: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(PowerCardPopup.tapHint), findsOneWidget);
+      expect(find.byKey(PowerCardPopup.timerKey), findsNothing);
+      await tester.tap(find.byKey(PowerCardPopup.actionKey));
+      expect((acted, done), (1, 0));
+      await tester.tapAt(const Offset(20, 40));
+      expect(done, 1);
+      await tester.tapAt(const Offset(20, 40));
+      expect(done, 1, reason: 'closes once');
+    });
+
+    testWidgets('without tap to close a tap outside does nothing', (
+      tester,
+    ) async {
+      var done = 0;
+      await _pump(
+        tester,
+        PowerCardPopup(
+          card: PowerCard.spell(PlayerSpell.heal),
+          onDone: () => done++,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 40));
+      expect(done, 0);
+    });
   });
 
   group('GameGuideView', () {

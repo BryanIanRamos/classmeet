@@ -332,6 +332,8 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
       isCardSeen: (id) => ref.read(playIntroProvider).sawCard(id),
       onSawGuide: () => unawaited(intro.sawGuide(GameGuide.bossFight)),
       onSawCard: (id) => unawaited(intro.sawCard(id)),
+      cardTime: ref.read(bossFightCardTimeProvider),
+      tapToClose: true,
     )..addListener(_onIntro);
     if (ref.read(bossFightClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -352,8 +354,8 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   /// The guide or a card came or went: Back's rule changes with it.
   void _onIntro() => setState(() {});
 
-  /// Pops up what a new round brings (D-47): the enemy's next spell, and
-  /// each spell the charge now pays for.
+  /// Pops up what a new round brings (D-47): the enemy's next spell (in
+  /// full every time), and each spell the charge now pays for.
   void _announce(BossFightState? fight) {
     if (fight == null || fight.isEmpty) return;
     if (fight.phase == BossFightPhase.ready) {
@@ -367,7 +369,8 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     final at = (fight.stage, fight.turn);
     if (intent != null && at != _intentAt) {
       _intentAt = at;
-      _intro.announce(PowerCard.enemy(intent, fight.enemy.label));
+      // The enemy's spell pops up every time: the fight comes alive.
+      _intro.announce(PowerCard.enemy(intent, fight.enemy.label), always: true);
     }
     final affordable = {
       for (final spell in fight.known)

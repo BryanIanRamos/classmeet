@@ -9,6 +9,10 @@ import 'quiz_run_controller.dart';
 /// Figma has no frame for it, so every number here is assumed. The
 /// enemies' hearts follow the quiz size ([BossFightPlan]).
 abstract final class BossFightRules {
+  /// How long a power-up card that pops up by itself stays (the deal
+  /// included) before it closes on its own.
+  static const cardTime = Duration(seconds: 4);
+
   /// The player's hearts for the whole adventure, and the most they can be.
   static const playerHearts = 5;
 

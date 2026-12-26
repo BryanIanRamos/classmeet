@@ -5,6 +5,7 @@ import 'package:classmeet/data/local/device_prefs.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/boss_fight_controller.dart';
+import 'package:classmeet/features/play/application/boss_fight_round.dart';
 import 'package:classmeet/features/play/application/power_cards.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/game_guide_view.dart';
@@ -31,6 +32,8 @@ const _guideSeen = {PrefKeys.playSeenGuides: 'bossFight'};
 Future<MemoryDevicePrefs> _open(
   WidgetTester tester, {
   Map<String, Object> saved = const {},
+  // Cards wait for a tap unless a test looks at them closing by themselves.
+  Duration? cardTime,
 }) async {
   final prefs = MemoryDevicePrefs(saved);
   useSize(tester, const Size(428, 926));
@@ -43,6 +46,7 @@ Future<MemoryDevicePrefs> _open(
       devicePrefsProvider.overrideWithValue(prefs),
       bossFightRandomProvider.overrideWithValue(Random(7)),
       bossFightClockProvider.overrideWithValue(false),
+      bossFightCardTimeProvider.overrideWithValue(cardTime),
     ],
   );
   return prefs;
@@ -208,5 +212,84 @@ void main() {
     expect(card?.theirs, isTrue);
     expect(find.text(PowerCardPopup.theirsHeading), findsOneWidget);
     expect(card?.kicker, contains('casts next'));
+  });
+
+  /// Wrong answers (resting at camp) until the enemy's next spell is up in
+  /// full.
+  Future<void> toEnemyCard(WidgetTester tester) async {
+    final ctl = _ctl(tester);
+    for (var i = 0; i < 30 && !(_popup(tester)?.theirs ?? false); i++) {
+      final fight = _fight(tester);
+      if (fight.phase == BossFightPhase.camp) {
+        ctl.rest();
+      } else if (fight.canAnswer) {
+        final round = fight.round!;
+        if (round.isTyped) {
+          ctl
+            ..type('${round.answer} nope')
+            ..submit();
+        } else {
+          ctl.answer(round.correctIndex == 0 ? 1 : 0);
+        }
+        if (_fight(tester).playerHearts <= 1) break;
+        ctl.next();
+      }
+      // Short of the card's time: it is still up when found.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Starts the adventure without settling: a card that closes by itself
+  /// is still up.
+  Future<void> startShort(WidgetTester tester) async {
+    final start = find.byKey(BossFightScreen.startKey);
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  final seenAll = {
+    ..._guideSeen,
+    PrefKeys.playSeenCards: [
+      for (final s in EnemySpell.values) 'enemy.${s.name}',
+    ].join(','),
+  };
+
+  testWidgets('an enemy spell seen before still pops up in full', (
+    tester,
+  ) async {
+    final prefs = await _open(tester, saved: seenAll);
+    expect(prefs.getString(PrefKeys.playSeenCards), contains('enemy.'));
+    await startShort(tester);
+    await toEnemyCard(tester);
+    expect(_popup(tester)?.theirs, isTrue);
+    expect(find.byType(PowerCardStrip), findsNothing);
+  });
+
+  testWidgets('it closes by itself after a short time', (tester) async {
+    await _open(tester, saved: _guideSeen, cardTime: BossFightRules.cardTime);
+    await startShort(tester);
+    await toEnemyCard(tester);
+    expect(_popup(tester)?.theirs, isTrue);
+    expect(find.byKey(PowerCardPopup.timerKey), findsOneWidget);
+    expect(find.text(PowerCardPopup.tapHint), findsOneWidget);
+    // Still up just before its time, gone after.
+    await tester.pump(BossFightRules.cardTime - const Duration(seconds: 1));
+    expect(find.byType(PowerCardPopup), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(PowerCardPopup), findsNothing);
+  });
+
+  testWidgets('a tap anywhere closes it sooner', (tester) async {
+    await _open(tester, saved: _guideSeen, cardTime: BossFightRules.cardTime);
+    await startShort(tester);
+    await toEnemyCard(tester);
+    expect(_popup(tester)?.theirs, isTrue);
+    await tester.tapAt(const Offset(20, 120));
+    await tester.pump();
+    expect(find.byType(PowerCardPopup), findsNothing);
   });
 }

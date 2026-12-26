@@ -89,6 +89,27 @@ void main() {
     );
   });
 
+  testWidgets('pop-up, enemy, closes by itself (Boss Fight)', (tester) async {
+    await renderScreen(
+      tester,
+      'play/power_card_popup_timed',
+      PowerCardPopup(
+        card: PowerCard.enemy(EnemySpell.armor, 'Fib Sprite'),
+        onDone: () {},
+        closeAfter: const Duration(seconds: 4),
+        tapToClose: true,
+      ),
+      settle: false,
+      // Dealt, then part of the bar run down.
+      prepare: (tester) async {
+        await landed(tester);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      },
+    );
+  });
+
   for (final (name, card) in [
     ('heal', PowerCard.spell(PlayerSpell.heal)),
     ('shield', PowerCard.spell(PlayerSpell.shield)),

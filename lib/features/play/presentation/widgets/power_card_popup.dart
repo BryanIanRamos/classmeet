@@ -15,6 +15,10 @@ import 'power_card.dart';
 /// [actionLabel], such as "Cast now"). The game's clock waits meanwhile;
 /// the screen that shows it pauses its own clock.
 ///
+/// With [closeAfter] it closes by itself after that time (the deal
+/// included), a bar under the buttons running down meanwhile; with
+/// [tapToClose] a tap anywhere closes it.
+///
 /// With reduced motion the card is just there, face up.
 class PowerCardPopup extends StatefulWidget {
   const PowerCardPopup({
@@ -23,6 +27,8 @@ class PowerCardPopup extends StatefulWidget {
     required this.onDone,
     this.actionLabel,
     this.onAction,
+    this.closeAfter,
+    this.tapToClose = false,
   });
 
   final PowerCard card;
@@ -30,12 +36,27 @@ class PowerCardPopup extends StatefulWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// It closes by itself after this, the deal included; null = it waits.
+  final Duration? closeAfter;
+
+  /// A tap anywhere closes it.
+  final bool tapToClose;
+
   static const newHeading = 'New power-up!';
   static const theirsHeading = 'Watch out!';
   static const doneLabel = 'Got it';
+  static const tapHint = 'Tap anywhere to close';
 
   static const doneKey = ValueKey('power-card-popup-done');
   static const actionKey = ValueKey('power-card-popup-action');
+  static const timerKey = ValueKey('power-card-popup-timer');
+
+  /// The bar that runs down before it closes by itself.
+  static const timerHeight = 4.0;
+  static const timerTrackAlpha = 0.3;
+
+  /// The least time the bar runs, after the deal.
+  static const minCountdown = Duration(seconds: 1);
 
   /// The card's width; it shrinks to fit a narrow screen.
   static const cardWidth = 260.0;
@@ -56,7 +77,7 @@ class PowerCardPopup extends StatefulWidget {
 }
 
 class _PowerCardPopupState extends State<PowerCardPopup>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
     duration: PowerCardPopup.duration,
@@ -74,11 +95,52 @@ class _PowerCardPopupState extends State<PowerCardPopup>
     curve: const Interval(0.45, 1, curve: Curves.easeInOutCubic),
   );
 
+  /// Runs down after the deal; at its end the card closes by itself.
+  AnimationController? _countdown;
+  var _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final closeAfter = widget.closeAfter;
+    if (closeAfter != null) {
+      final left = closeAfter - PowerCardPopup.duration;
+      _countdown =
+          AnimationController(
+            vsync: this,
+            duration: left < PowerCardPopup.minCountdown
+                ? PowerCardPopup.minCountdown
+                : left,
+          )..addStatusListener((status) {
+            if (status == AnimationStatus.completed) _close();
+          });
+      _motion.addStatusListener((status) {
+        if (status == AnimationStatus.completed) _startCountdown();
+      });
+    }
+  }
+
+  void _startCountdown() {
+    final countdown = _countdown;
+    if (countdown == null || countdown.isAnimating || countdown.value > 0) {
+      return;
+    }
+    countdown.forward();
+  }
+
+  /// Closes once, whether the bar ran out or the screen was tapped.
+  void _close() {
+    if (_done) return;
+    _done = true;
+    widget.onDone();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _motion.value = 1;
+      _startCountdown();
     } else if (!_motion.isAnimating && _motion.value == 0) {
       _motion.forward();
     }
@@ -86,6 +148,7 @@ class _PowerCardPopupState extends State<PowerCardPopup>
 
   @override
   void dispose() {
+    _countdown?.dispose();
     _motion.dispose();
     super.dispose();
   }
@@ -94,66 +157,107 @@ class _PowerCardPopupState extends State<PowerCardPopup>
   Widget build(BuildContext context) {
     final card = widget.card;
     final action = widget.actionLabel;
+    final countdown = _countdown;
     return Material(
       color: AppColors.black50,
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FadeTransition(
-                  opacity: _rise,
-                  child: Text(
-                    PowerCardPopup.headingOf(card),
-                    textAlign: TextAlign.center,
-                    style: AppTypography.h5.copyWith(color: AppColors.white),
+      child: GestureDetector(
+        // Buttons take their own taps; the rest of the screen closes it.
+        onTap: widget.tapToClose ? _close : null,
+        behavior: HitTestBehavior.opaque,
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FadeTransition(
+                    opacity: _rise,
+                    child: Text(
+                      PowerCardPopup.headingOf(card),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.h5.copyWith(color: AppColors.white),
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: PowerCardPopup.cardWidth,
+                  const SizedBox(height: AppSpacing.md),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: PowerCardPopup.cardWidth,
+                    ),
+                    child: AnimatedBuilder(
+                      animation: _motion,
+                      builder: (context, child) => _dealt(child!),
+                      child: PowerCardView(card: card),
+                    ),
                   ),
-                  child: AnimatedBuilder(
-                    animation: _motion,
-                    builder: (context, child) => _dealt(child!),
-                    child: PowerCardView(card: card),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: PowerCardPopup.cardWidth,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (action != null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: PowerCardPopup.cardWidth,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (action != null) ...[
+                          AppButton(
+                            key: PowerCardPopup.actionKey,
+                            label: action,
+                            onPressed: widget.onAction,
+                            expand: true,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
                         AppButton(
-                          key: PowerCardPopup.actionKey,
-                          label: action,
-                          onPressed: widget.onAction,
+                          key: PowerCardPopup.doneKey,
+                          label: PowerCardPopup.doneLabel,
+                          onPressed: _close,
+                          // A second filled button: an outline one is lost
+                          // on the dimmed game.
+                          tone: action == null
+                              ? AppButtonTone.sage
+                              : AppButtonTone.neutral,
                           expand: true,
                         ),
-                        const SizedBox(height: AppSpacing.xs),
+                        if (countdown != null) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          ExcludeSemantics(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                PowerCardPopup.timerHeight / 2,
+                              ),
+                              child: AnimatedBuilder(
+                                animation: countdown,
+                                builder: (context, _) =>
+                                    LinearProgressIndicator(
+                                      key: PowerCardPopup.timerKey,
+                                      value: 1 - countdown.value,
+                                      minHeight: PowerCardPopup.timerHeight,
+                                      color: AppColors.white,
+                                      backgroundColor: AppColors.white
+                                          .withValues(
+                                            alpha:
+                                                PowerCardPopup.timerTrackAlpha,
+                                          ),
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (widget.tapToClose) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            PowerCardPopup.tapHint,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.c1.copyWith(
+                              color: AppColors.white,
+                            ),
+                          ),
+                        ],
                       ],
-                      AppButton(
-                        key: PowerCardPopup.doneKey,
-                        label: PowerCardPopup.doneLabel,
-                        onPressed: widget.onDone,
-                        // A second filled button: an outline one is lost
-                        // on the dimmed game.
-                        tone: action == null
-                            ? AppButtonTone.sage
-                            : AppButtonTone.neutral,
-                        expand: true,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

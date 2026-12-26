@@ -811,3 +811,10 @@ final bossFightRandomProvider = Provider<Random>((_) => Random());
 /// Whether the Hourglass ticks by itself. Tests and renders turn it off and
 /// call [BossFightController.tick] themselves.
 final bossFightClockProvider = Provider<bool>((_) => true);
+
+/// How long a power-up card that pops up by itself stays before it closes
+/// (a tap closes it sooner); null = it waits for a tap. Tests that look at
+/// a card set null.
+final bossFightCardTimeProvider = Provider<Duration?>(
+  (_) => BossFightRules.cardTime,
+);

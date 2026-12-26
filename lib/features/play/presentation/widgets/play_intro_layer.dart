@@ -12,11 +12,19 @@ import 'power_card_popup.dart';
 
 /// A power-up card waiting to pop up in full, with an optional action.
 final class _Announced {
-  const _Announced(this.card, this.actionLabel, this.onAction);
+  const _Announced(
+    this.card,
+    this.actionLabel,
+    this.onAction, {
+    this.closeAfter,
+  });
 
   final PowerCard card;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// It closes by itself after this; null = it waits for a tap.
+  final Duration? closeAfter;
 }
 
 /// What a game shows over itself (D-47): its how-to-play guide, power-up
@@ -27,6 +35,10 @@ final class _Announced {
 /// guide or a full card is up the game is [paused]: its screen stops its
 /// clock. With [enabled] off (tests of the game itself) nothing pops up
 /// and the guide opens only from [openGuide].
+///
+/// With [cardTime] a card that pops up by itself closes after that time
+/// (one asked for, by a tap, still waits); with [tapToClose] a tap
+/// anywhere on the dimmed screen closes a card in full.
 class PlayIntroHost extends ChangeNotifier {
   PlayIntroHost({
     required this.guide,
@@ -35,6 +47,8 @@ class PlayIntroHost extends ChangeNotifier {
     required this.isCardSeen,
     required this.onSawGuide,
     required this.onSawCard,
+    this.cardTime,
+    this.tapToClose = false,
   }) : _guideOpen = enabled && !sawGuide;
 
   final GameGuide guide;
@@ -44,6 +58,12 @@ class PlayIntroHost extends ChangeNotifier {
   final bool Function(String id) isCardSeen;
   final VoidCallback onSawGuide;
   final ValueChanged<String> onSawCard;
+
+  /// How long a card that pops up by itself stays; null = until a tap.
+  final Duration? cardTime;
+
+  /// A tap anywhere closes a card in full, not only "Got it".
+  final bool tapToClose;
 
   static const stripTime = Duration(milliseconds: 2400);
 
@@ -78,21 +98,23 @@ class PlayIntroHost extends ChangeNotifier {
 
   /// [card] has just become a thing to know: in full the first time, as a
   /// strip after that (unless [stripIfSeen] is off: the game already shows
-  /// it). [actionLabel] and [onAction] add a button to the full card (such
-  /// as "Cast now").
+  /// it), or in full every time with [always]. [actionLabel] and
+  /// [onAction] add a button to the full card (such as "Cast now").
   void announce(
     PowerCard card, {
     String? actionLabel,
     VoidCallback? onAction,
     bool stripIfSeen = true,
+    bool always = false,
   }) {
     if (!enabled) return;
-    if (isCardSeen(card.id) || _shown.contains(card.id)) {
+    final seen = isCardSeen(card.id) || _shown.contains(card.id);
+    if (seen && !always) {
       if (stripIfSeen) _showStrip(card);
       return;
     }
     _shown.add(card.id);
-    _queue.add(_Announced(card, actionLabel, onAction));
+    _queue.add(_Announced(card, actionLabel, onAction, closeAfter: cardTime));
     if (_popup == null) _next();
     notifyListeners();
   }
@@ -107,7 +129,12 @@ class PlayIntroHost extends ChangeNotifier {
 
   void _next() {
     _popup = _queue.isEmpty ? null : _queue.removeFirst();
+    if (_popup != null) _deals++;
   }
+
+  /// Cards dealt in full so far: each one is a new pop-up, even the same
+  /// card again.
+  var _deals = 0;
 
   void _showStrip(PowerCard card) {
     _strip = card;
@@ -231,11 +258,13 @@ class PlayIntroLayer extends StatelessWidget {
               Positioned.fill(
                 child: PowerCardPopup(
                   // A new deal for each card.
-                  key: ValueKey(('power-card-popup', popup.card.id)),
+                  key: ValueKey(('power-card-popup', host._deals)),
                   card: popup.card,
                   onDone: host.closePopup,
                   actionLabel: popup.actionLabel,
                   onAction: popup.onAction == null ? null : host._act,
+                  closeAfter: popup.closeAfter,
+                  tapToClose: host.tapToClose,
                 ),
               ),
             if (host.guideOpen)
