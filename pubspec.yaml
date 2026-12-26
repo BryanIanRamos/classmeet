@@ -43,7 +43,7 @@ dependencies:
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
   mobile_scanner: ^7.5.0
-  rive: ^0.14.11
+  rive: ^0.15.0
 
 dev_dependencies:
   flutter_test:

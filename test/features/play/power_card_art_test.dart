@@ -67,7 +67,8 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     try {
-      if (!await rive.RiveNative.init()) return;
+      final init = await rive.RiveNative.init();
+      if (init is rive.RiveNativeInitFailed) return;
     } catch (_) {
       return;
     }

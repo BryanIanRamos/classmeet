@@ -36,7 +36,10 @@ final class _Dice implements SummitDice {
 void main() {
   late rive.File file;
   setUpAll(() async {
-    await rive.RiveNative.init();
+    expect(
+      await rive.RiveNative.init(),
+      isNot(isA<rive.RiveNativeInitFailed>()),
+    );
     file = (await rive.File.decode(
       io.File(AppAnimations.bossFight).readAsBytesSync(),
       riveFactory: rive.Factory.flutter,
