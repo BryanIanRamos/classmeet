@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/code/code_language.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/display/app_code_block.dart';
 import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../data/models/note_lists.dart';
@@ -28,6 +30,9 @@ typedef ReaderPick = ({String sectionId, TextRange range, String text});
 ///
 /// A written reviewer's photos (D-42) sit between the paragraphs where the
 /// student put them, 8 apart like paragraphs; a tap opens one full screen.
+/// Code blocks (D-50) sit between the paragraphs the same way, after the
+/// photos of the same place, as an [AppCodeBlock]; they are not text to
+/// pick or highlight.
 /// Its list items ([NoteLists]) are lines of their own, 4 apart, inset 8,
 /// with the bullet or number in a [listMarkerWidth] column and the text
 /// wrapping under its own start.
@@ -78,6 +83,9 @@ class ReaderReadView extends StatefulWidget {
 
   static ValueKey<String> photoKeyOf(String sectionId, int photo) =>
       ValueKey('reader-photo-$sectionId-$photo');
+
+  static ValueKey<String> codeKeyOf(String sectionId, int code) =>
+      ValueKey('reader-code-$sectionId-$code');
 
   @override
   State<ReaderReadView> createState() => _ReaderReadViewState();
@@ -310,8 +318,29 @@ class _ReaderReadViewState extends State<ReaderReadView> {
       }
     }
 
+    var code = 0;
+    void addCodes(int upTo) {
+      while (code < section.codes.length &&
+          (section.codes[code].after <= upTo ||
+              upTo >= section.paragraphs.length)) {
+        final block = section.codes[code];
+        if (paragraphs.isNotEmpty) {
+          paragraphs.add(const SizedBox(height: ReaderReadView.paragraphGap));
+        }
+        paragraphs.add(
+          AppCodeBlock(
+            key: ReaderReadView.codeKeyOf(section.id, code),
+            code: block.code,
+            language: CodeLanguage.fromName(block.language),
+          ),
+        );
+        code++;
+      }
+    }
+
     for (var i = 0; i < section.paragraphs.length; i++) {
       addPhotos(i);
+      addCodes(i);
       final text = section.paragraphs[i];
       if (paragraphs.isNotEmpty) {
         paragraphs.add(const SizedBox(height: ReaderReadView.paragraphGap));
@@ -320,6 +349,7 @@ class _ReaderReadViewState extends State<ReaderReadView> {
       offset += text.length + ReaderSection.paragraphBreak.length;
     }
     addPhotos(section.paragraphs.length);
+    addCodes(section.paragraphs.length);
     return Column(
       key: _keyFor(section.id),
       crossAxisAlignment: CrossAxisAlignment.stretch,

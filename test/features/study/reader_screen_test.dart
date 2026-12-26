@@ -1,5 +1,6 @@
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
+import 'package:classmeet/core/widgets/display/app_code_block.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/coming_soon_screen.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
@@ -16,6 +17,7 @@ import 'package:classmeet/features/study/presentation/screens/reader_summary_scr
 import 'package:classmeet/features/study/presentation/screens/worked_example_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_listen_view.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_paragraph.dart';
+import 'package:classmeet/features/study/presentation/widgets/reader_read_view.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_selection_toolbar.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_visual_view.dart';
 import 'package:flutter/material.dart';
@@ -399,6 +401,56 @@ void main() {
       await _open(tester, size: const Size(360, 800));
       expect(tester.widget<AppTabs>(find.byType(AppTabs)).scrollable, isTrue);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('code blocks (D-50)', () {
+    const reviewer = 'data-structures-reviewer';
+
+    testWidgets('sit between the paragraphs where they belong', (tester) async {
+      await _open(tester, materialId: reviewer);
+      final python = find.byKey(ReaderReadView.codeKeyOf('$reviewer-1', 0));
+      final js = find.byKey(ReaderReadView.codeKeyOf('$reviewer-1', 1));
+      expect(python, findsOneWidget);
+      expect(js, findsOneWidget);
+      expect(
+        find.descendant(of: python, matching: find.text('Python')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: js, matching: find.text('JavaScript')),
+        findsOneWidget,
+      );
+
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      final stack = find.textContaining('A stack is', findRichText: true);
+      final queue = find.textContaining('A queue is', findRichText: true);
+      expect(top(stack), lessThan(top(python)));
+      expect(top(python), lessThan(top(queue)));
+      expect(top(queue), lessThan(top(js)));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fit a 360 phone; long lines scroll inside the block', (
+      tester,
+    ) async {
+      await _open(tester, materialId: reviewer, size: const Size(360, 800));
+      expect(find.byType(AppCodeBlock), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Listen reads the paragraphs, not the code', (tester) async {
+      await _open(tester, materialId: reviewer, tab: 'listen');
+      expect(find.byType(ReaderListenView), findsOneWidget);
+      expect(
+        find.textContaining('A stack is', findRichText: true),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('stack.append', findRichText: true),
+        findsNothing,
+      );
+      expect(find.byType(AppCodeBlock), findsNothing);
     });
   });
 }

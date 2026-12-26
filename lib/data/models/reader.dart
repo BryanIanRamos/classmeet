@@ -48,12 +48,38 @@ final class ReaderPhoto {
       ReaderPhoto(path: path ?? this.path, after: after ?? this.after);
 }
 
+/// A block of code in a reviewer (D-50), shown after the first [after]
+/// paragraphs of its section (0: before them all). Display only: nothing
+/// runs it.
+///
+/// [language] is a name such as `python`, `javascript`, `java`, `c` or
+/// `cpp`, as a backend would send it; an unknown or empty name shows the
+/// code without colours.
+final class ReaderCode {
+  const ReaderCode({required this.code, this.language = '', this.after = 0});
+
+  final String code;
+  final String language;
+  final int after;
+
+  ReaderCode copyWith({String? code, String? language, int? after}) =>
+      ReaderCode(
+        code: code ?? this.code,
+        language: language ?? this.language,
+        after: after ?? this.after,
+      );
+}
+
 /// A numbered section of a reviewer, e.g. "1.1 What is a computer?" (87).
 ///
 /// A written reviewer (D-41) can style its text and hold photos (D-42):
 /// [styles] count in [text] like a [Highlight], and [photos] sit between
 /// the paragraphs, in order. The paragraphs stay plain text, so reading,
 /// listening and explaining work the same on every reviewer.
+///
+/// [codes] (D-50) sit between the paragraphs too, in order; where a photo
+/// and a code block share a place, the photo comes first. Code is not part
+/// of [text]: highlights, Listen and Explain never see it.
 final class ReaderSection {
   const ReaderSection({
     required this.id,
@@ -63,6 +89,7 @@ final class ReaderSection {
     this.paragraphs = const [],
     this.styles = const [],
     this.photos = const [],
+    this.codes = const [],
   });
 
   final String id;
@@ -72,6 +99,7 @@ final class ReaderSection {
   final List<String> paragraphs;
   final List<StyleRun> styles;
   final List<ReaderPhoto> photos;
+  final List<ReaderCode> codes;
 
   /// Between two paragraphs in [text].
   static const paragraphBreak = '\n\n';
@@ -91,6 +119,7 @@ final class ReaderSection {
     List<String>? paragraphs,
     List<StyleRun>? styles,
     List<ReaderPhoto>? photos,
+    List<ReaderCode>? codes,
   }) => ReaderSection(
     id: id ?? this.id,
     materialId: materialId ?? this.materialId,
@@ -99,6 +128,7 @@ final class ReaderSection {
     paragraphs: paragraphs ?? this.paragraphs,
     styles: styles ?? this.styles,
     photos: photos ?? this.photos,
+    codes: codes ?? this.codes,
   );
 }
 
