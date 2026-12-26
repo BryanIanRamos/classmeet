@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/app_sounds.dart';
 import '../../../../core/format/count_noun.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -22,6 +24,7 @@ import '../../application/boss_fight_adventure.dart';
 import '../../application/boss_fight_controller.dart';
 import '../../application/boss_fight_round.dart';
 import '../../application/game_guides.dart';
+import '../../application/game_sounds.dart';
 import '../../application/missed_answer.dart';
 import '../../application/play_intro_controller.dart';
 import '../../application/power_cards.dart';
@@ -29,6 +32,7 @@ import '../widgets/boss_fight_arena.dart';
 import '../widgets/boss_fight_art.dart';
 import '../widgets/boss_fight_glyphs.dart';
 import '../widgets/boss_fight_map.dart';
+import '../widgets/boss_fight_sounds.dart';
 import '../widgets/boss_fight_spell_bar.dart';
 import '../widgets/hint_fade.dart';
 import '../widgets/leave_game_sheet.dart';
@@ -313,6 +317,9 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   /// The guide and the power-up cards (D-47).
   late final PlayIntroHost _intro;
 
+  /// The card in full on screen, to hear each new one.
+  PowerCard? _heardCard;
+
   /// The spells the charge paid for when the last round began, and the
   /// round whose enemy spell was shown: what pops up is what is new.
   var _affordable = <PlayerSpell>{};
@@ -324,6 +331,7 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   @override
   void initState() {
     super.initState();
+    ref.read(gameSoundsProvider).load(BossFightSounds.all);
     final intro = ref.read(playIntroProvider.notifier);
     _intro = PlayIntroHost(
       guide: GameGuide.bossFight,
@@ -352,7 +360,26 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
   }
 
   /// The guide or a card came or went: Back's rule changes with it.
-  void _onIntro() => setState(() {});
+  void _onIntro() {
+    final card = _intro.popup;
+    if (card != null && !identical(card, _heardCard)) {
+      ref.read(gameSoundsProvider).play(AppSound.cardPop);
+    }
+    _heardCard = card;
+    setState(() {});
+  }
+
+  void _sound(BossFightState? before, BossFightState? after) {
+    ref
+        .read(gameSoundsProvider)
+        .playAll(
+          BossFightSounds.cuesOf(
+            before,
+            after,
+            animate: AppMotion.of(context, AppMotion.standard) > Duration.zero,
+          ),
+        );
+  }
 
   /// Pops up what a new round brings (D-47): the enemy's next spell (in
   /// full every time), and each spell the charge now pays for.
@@ -432,7 +459,12 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     final colors = context.colors;
     // Loads the fighters while the map is on screen.
     ref.watch(bossFightArtProvider);
-    ref.listen(provider, (_, next) => _announce(next.value));
+    // Keeps the sounds loaded while the game is open.
+    ref.watch(gameSoundsProvider);
+    ref.listen(provider, (before, next) {
+      _sound(before?.value, next.value);
+      _announce(next.value);
+    });
 
     final Widget body;
     if (fight != null && fight.isEmpty) {
