@@ -752,6 +752,99 @@ void main() {
     });
   });
 
+  group('BossFightScreen: a new spell from camp', () {
+    final chipKey = BossFightSpellBar.spellKey(PlayerSpell.powerStrike);
+    final tagKey = BossFightSpellBar.newKey(PlayerSpell.powerStrike);
+
+    /// Clears the first enemy and taps Choose under Power strike; leaves
+    /// the first frame of the next fight on screen.
+    Future<void> learn(WidgetTester tester) async {
+      await _start(tester);
+      await _clear(tester);
+      final choose = find.byKey(
+        BossFightScreen.learnKey(PlayerSpell.powerStrike),
+      );
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pump();
+    }
+
+    testWidgets('its chip pops in and glows, then wears a New tag', (
+      tester,
+    ) async {
+      await learn(tester);
+      expect(_fight(tester).turn, 0);
+      expect(find.byKey(tagKey), findsOneWidget);
+      // The pop starts smaller than the chip.
+      final start = tester.getRect(find.byKey(chipKey)).width;
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpAndSettle();
+      final end = tester.getRect(find.byKey(chipKey)).width;
+      expect(start, lessThan(end * 0.7));
+      expect(find.byKey(tagKey), findsOneWidget);
+      expect(find.text(BossFightSpellBar.newLabel), findsOneWidget);
+      // The other spells have no tag.
+      for (final spell in PlayerSpell.starting) {
+        expect(find.byKey(BossFightSpellBar.newKey(spell)), findsNothing);
+      }
+    });
+
+    testWidgets('the tag stays on the next questions without the pop', (
+      tester,
+    ) async {
+      await learn(tester);
+      await tester.pumpAndSettle();
+      await _answer(tester, right: false);
+      await tester.tap(find.byKey(BossFightScreen.continueKey));
+      await tester.pump();
+      expect(_fight(tester).turn, 1);
+      expect(find.byKey(tagKey), findsOneWidget);
+      final width = tester.getRect(find.byKey(chipKey)).width;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(chipKey)).width, width);
+    });
+
+    testWidgets('casting it takes the tag away', (tester) async {
+      await learn(tester);
+      await tester.pumpAndSettle();
+      while (!_fight(tester).canCast(PlayerSpell.powerStrike)) {
+        await _answer(tester, right: true);
+        await _continue(tester);
+      }
+      expect(find.byKey(tagKey), findsOneWidget);
+      await tester.tap(find.byKey(chipKey));
+      await tester.pumpAndSettle();
+      expect(_fight(tester).powerStrike, isTrue);
+      expect(find.byKey(tagKey), findsNothing);
+    });
+
+    testWidgets('a screen reader hears it is new', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await learn(tester);
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Power strike, new spell, ')),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('with less motion the tag shows without moving', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await learn(tester);
+      expect(find.byKey(tagKey), findsOneWidget);
+      final width = tester.getRect(find.byKey(chipKey)).width;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(chipKey)).width, width);
+    });
+  });
+
   group('BossFightScreen: results', () {
     testWidgets('the boss down completes the adventure', (tester) async {
       await _start(tester);

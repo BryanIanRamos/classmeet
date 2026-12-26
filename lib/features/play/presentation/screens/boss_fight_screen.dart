@@ -458,7 +458,13 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
         ),
         BossFightPhase.answering ||
         BossFightPhase.playerHit ||
-        BossFightPhase.enemyHit => _Fight(fight: fight, controller: controller),
+        BossFightPhase.enemyHit => _Fight(
+          fight: fight,
+          controller: controller,
+          // The spell from camp pops on the first question, once a
+          // power-up card or the guide is out of the way.
+          popFresh: fight.turn == 0 && !_intro.paused,
+        ),
       };
     } else if (view.hasError && !view.isLoading) {
       body = Center(
@@ -799,10 +805,17 @@ class _Arena extends StatelessWidget {
 
 /// A fight in progress: the arena, the round and what happened.
 class _Fight extends StatelessWidget {
-  const _Fight({required this.fight, required this.controller});
+  const _Fight({
+    required this.fight,
+    required this.controller,
+    required this.popFresh,
+  });
 
   final BossFightState fight;
   final BossFightController controller;
+
+  /// The spell learned at camp pops in the bar ([BossFightSpellBar]).
+  final bool popFresh;
 
   @override
   Widget build(BuildContext context) {
@@ -822,6 +835,8 @@ class _Fight extends StatelessWidget {
                   maxCharge: BossFightRules.maxCharge,
                   spells: fight.known,
                   silenced: fight.silenced,
+                  fresh: fight.fresh,
+                  popFresh: popFresh,
                   stateOf: (spell) =>
                       BossFightScreen.spellStateOf(fight, spell),
                   onCast: controller.cast,

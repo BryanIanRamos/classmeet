@@ -161,4 +161,12 @@ void main() {
       }
     }, fullPage: true);
   });
+
+  testWidgets('boss fight: a spell from camp, New', (tester) async {
+    await render(tester, '12_new_spell', (t) {
+      _ctl(t).start();
+      _clear(t);
+      _ctl(t).learn(PlayerSpell.powerStrike);
+    });
+  });
 }

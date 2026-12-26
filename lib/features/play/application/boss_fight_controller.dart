@@ -115,6 +115,7 @@ final class BossFightState {
     this.turn = 0,
     this.charge = 0,
     this.known = PlayerSpell.starting,
+    this.fresh,
     this.casts = 0,
     this.shield = false,
     this.powerStrike = false,
@@ -186,6 +187,10 @@ final class BossFightState {
 
   /// The spells the player can cast, in the order learned.
   final List<PlayerSpell> known;
+
+  /// The spell learned at the last camp: the bar marks it New until it is
+  /// cast or the next camp comes.
+  final PlayerSpell? fresh;
 
   /// Spells cast so far.
   final int casts;
@@ -303,6 +308,7 @@ final class BossFightState {
     int? turn,
     int? charge,
     List<PlayerSpell>? known,
+    Object? fresh = _keep,
     int? casts,
     bool? shield,
     bool? powerStrike,
@@ -335,6 +341,7 @@ final class BossFightState {
     turn: turn ?? this.turn,
     charge: charge ?? this.charge,
     known: known ?? this.known,
+    fresh: identical(fresh, _keep) ? this.fresh : fresh as PlayerSpell?,
     casts: casts ?? this.casts,
     shield: shield ?? this.shield,
     powerStrike: powerStrike ?? this.powerStrike,
@@ -568,6 +575,7 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     final paid = fight.copyWith(
       charge: fight.charge - spell.cost,
       casts: fight.casts + 1,
+      fresh: fight.fresh == spell ? null : fight.fresh,
     );
     state = AsyncData(switch (spell) {
       PlayerSpell.shield => paid.copyWith(shield: true),
@@ -715,6 +723,7 @@ class BossFightController extends AsyncNotifier<BossFightState> {
       playerHearts: hearts,
       healed: hearts - fight.playerHearts,
       offers: unknown.take(BossFightRules.campOffers).toList(),
+      fresh: null,
       effect: null,
       secondsLeft: null,
       armor: false,
@@ -728,7 +737,10 @@ class BossFightController extends AsyncNotifier<BossFightState> {
     if (fight == null || fight.phase != BossFightPhase.camp) return;
     if (!fight.offers.contains(spell)) return;
     state = AsyncData(
-      _enter(fight.copyWith(known: [...fight.known, spell]), fight.stage + 1),
+      _enter(
+        fight.copyWith(known: [...fight.known, spell], fresh: spell),
+        fight.stage + 1,
+      ),
     );
   }
 

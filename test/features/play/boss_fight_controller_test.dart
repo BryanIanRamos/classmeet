@@ -323,6 +323,35 @@ void main() {
       expect(fight.turn, 0);
     });
 
+    test('the spell learned is fresh until cast or the next camp', () async {
+      final c = await _start();
+      expect(_fight(c).fresh, isNull);
+      _clear(c);
+      _ctl(c).learn(PlayerSpell.powerStrike);
+      expect(_fight(c).fresh, PlayerSpell.powerStrike);
+      // Answers keep it fresh until it is cast.
+      while (!_fight(c).canCast(PlayerSpell.powerStrike)) {
+        _play(c, right: true);
+        expect(_fight(c).stage, 1);
+        expect(_fight(c).fresh, PlayerSpell.powerStrike);
+      }
+      _ctl(c).cast(PlayerSpell.powerStrike);
+      expect(_fight(c).powerStrike, isTrue);
+      expect(_fight(c).fresh, isNull);
+    });
+
+    test('the next camp ends the fresh spell; resting learns none', () async {
+      final c = await _start();
+      _clear(c);
+      _ctl(c).learn(PlayerSpell.heal);
+      expect(_fight(c).fresh, PlayerSpell.heal);
+      _clear(c);
+      expect(_fight(c).phase, BossFightPhase.camp);
+      expect(_fight(c).fresh, isNull);
+      _ctl(c).rest();
+      expect(_fight(c).fresh, isNull);
+    });
+
     test('the next camp offers what is left, Anchor last', () async {
       final c = await _start();
       _clear(c);
