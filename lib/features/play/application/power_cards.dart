@@ -89,6 +89,7 @@ final class PowerCard {
     required this.art,
     this.kicker,
     this.theirs = false,
+    this.caster,
   });
 
   /// A Boss Fight spell, ready to cast.
@@ -120,13 +121,14 @@ final class PowerCard {
   );
 
   /// The spell [enemy] casts on the next question.
-  factory PowerCard.enemy(EnemySpell spell, String enemy) => PowerCard(
+  factory PowerCard.enemy(EnemySpell spell, BossFightEnemy enemy) => PowerCard(
     id: 'enemy.${spell.name}',
     title: spell.label,
     line: spell.warning,
     art: PlayArt.ofEnemy(spell),
-    kicker: '$enemy casts next',
+    kicker: '${enemy.label} casts next',
     theirs: true,
+    caster: enemy,
   );
 
   final String id;
@@ -137,6 +139,10 @@ final class PowerCard {
 
   /// The other side's power-up: worded as what it does to the user.
   final bool theirs;
+
+  /// The enemy that casts it, for an enemy's spell: its picture shows that
+  /// enemy, since spells are shared (the boss casts Armor too).
+  final BossFightEnemy? caster;
 
   PowerCardTone get tone => art.tone;
 

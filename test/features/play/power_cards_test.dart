@@ -32,8 +32,12 @@ void main() {
     });
 
     test('an enemy spell is a night card with its warning', () {
-      final card = PowerCard.enemy(EnemySpell.silence, 'Blank Golem');
+      final card = PowerCard.enemy(
+        EnemySpell.silence,
+        BossFightEnemy.blankGolem,
+      );
       expect(card.id, 'enemy.silence');
+      expect(card.caster, BossFightEnemy.blankGolem);
       expect(card.line, EnemySpell.silence.warning);
       expect(card.kicker, 'Blank Golem casts next');
       expect(card.tone, PowerCardTone.night);

@@ -83,7 +83,7 @@ void main() {
       tester,
       'play/power_card_popup_enemy',
       PowerCardPopup(
-        card: PowerCard.enemy(EnemySpell.silence, 'Blank Golem'),
+        card: PowerCard.enemy(EnemySpell.silence, BossFightEnemy.blankGolem),
         onDone: () {},
       ),
     );
@@ -94,7 +94,7 @@ void main() {
       tester,
       'play/power_card_popup_timed',
       PowerCardPopup(
-        card: PowerCard.enemy(EnemySpell.armor, 'Fib Sprite'),
+        card: PowerCard.enemy(EnemySpell.armor, BossFightEnemy.fibSprite),
         onDone: () {},
         closeAfter: const Duration(seconds: 4),
         tapToClose: true,
@@ -113,7 +113,11 @@ void main() {
   for (final (name, card) in [
     ('heal', PowerCard.spell(PlayerSpell.heal)),
     ('shield', PowerCard.spell(PlayerSpell.shield)),
-    ('enemy', PowerCard.enemy(EnemySpell.regenerate, 'Muddle Imp')),
+    ('enemy', PowerCard.enemy(EnemySpell.regenerate, BossFightEnemy.muddleImp)),
+    (
+      'boss_armor',
+      PowerCard.enemy(EnemySpell.armor, BossFightEnemy.examWarden),
+    ),
     ('rival', PowerCard.rivalCard(BattleCard.freeze, 'Ara')),
   ]) {
     testWidgets('pop-up $name, Rive', (tester) async {
@@ -155,7 +159,8 @@ Widget _cardSheet() {
   final cards = [
     for (final s in PlayerSpell.values) PowerCard.spell(s),
     for (final c in BattleCard.values) PowerCard.card(c),
-    for (final e in EnemySpell.values) PowerCard.enemy(e, 'Fib Bot'),
+    for (final enemy in BossFightEnemy.values)
+      for (final spell in enemy.spells) PowerCard.enemy(spell, enemy),
   ];
   return Scaffold(
     backgroundColor: Colors.white,

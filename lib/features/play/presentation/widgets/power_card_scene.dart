@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:rive/rive.dart';
 
 import '../../../../data/models/mascot.dart';
+import '../../application/boss_fight_adventure.dart';
 import '../../application/power_cards.dart';
 import 'boss_fight_art.dart';
 
@@ -35,7 +36,40 @@ final class PowerCardScene {
 
   static const _hero = BossFightCharacter.hero;
 
-  static PowerCardScene of(PlayArt art) => switch (art) {
+  /// The scene for [art]. An enemy's spell cast [by] another enemy than
+  /// the one it is drawn with (the boss casts Armor, which Fib Sprite
+  /// shows) puts the caster in; a move it doesn't know becomes its warning.
+  static PowerCardScene of(PlayArt art, {BossFightEnemy? by}) {
+    final scene = _of(art);
+    final character = scene.character;
+    if (by == null || character == null || character == _hero) return scene;
+    final caster = BossFightCharacter.of(by);
+    if (caster == character) return scene;
+    final move = scene.move;
+    return PowerCardScene(
+      character: caster,
+      move: move == null || caster.moves.contains(move)
+          ? move
+          : BossFightMove.warn,
+      guarded: scene.guarded,
+      victory: scene.victory,
+      prop: scene.prop,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PowerCardScene &&
+      other.character == character &&
+      other.move == move &&
+      other.guarded == guarded &&
+      other.victory == victory &&
+      other.prop == prop;
+
+  @override
+  int get hashCode => Object.hash(character, move, guarded, victory, prop);
+
+  static PowerCardScene _of(PlayArt art) => switch (art) {
     PlayArt.shield => const PowerCardScene(
       character: _hero,
       guarded: true,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../profile/application/mascot_providers.dart';
+import '../../application/boss_fight_adventure.dart';
 import '../../application/power_cards.dart';
 import 'boss_fight_art.dart';
 import 'power_card.dart';
@@ -18,7 +19,8 @@ import 'power_card_scene.dart';
 ///
 /// [solo] shows the prop alone, for the small strip. A card the rival
 /// plays ([theirs]) shows it alone too, since the user's own owl isn't the
-/// one playing it; an enemy's spell keeps its enemy.
+/// one playing it; an enemy's spell shows the enemy that casts it
+/// ([caster]), or the one the spell belongs to when none is given.
 class PowerCardArt extends ConsumerWidget {
   const PowerCardArt({
     super.key,
@@ -26,12 +28,14 @@ class PowerCardArt extends ConsumerWidget {
     required this.tone,
     this.solo = false,
     this.theirs = false,
+    this.caster,
   });
 
   final PlayArt art;
   final PowerCardTone tone;
   final bool solo;
   final bool theirs;
+  final BossFightEnemy? caster;
 
   /// The glyph's share of the square.
   static const glyphShare = 0.38;
@@ -64,7 +68,7 @@ class PowerCardArt extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final file = ref.watch(bossFightArtProvider).value;
-    final scene = PowerCardScene.of(art);
+    final scene = PowerCardScene.of(art, by: caster);
     final alone =
         solo || (theirs && scene.character == BossFightCharacter.hero);
     final drawn = file != null && (scene.prop != null || !alone);

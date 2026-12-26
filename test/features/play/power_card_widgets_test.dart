@@ -124,7 +124,7 @@ void main() {
     await _pump(
       tester,
       PowerCardStrip(
-        card: PowerCard.enemy(EnemySpell.blind, 'Exam Warden'),
+        card: PowerCard.enemy(EnemySpell.blind, BossFightEnemy.examWarden),
         onTap: () => taps++,
       ),
       size: const Size(360, 800),
@@ -160,7 +160,7 @@ void main() {
       await _pump(
         tester,
         PowerCardPopup(
-          card: PowerCard.enemy(EnemySpell.armor, 'Fib Bot'),
+          card: PowerCard.enemy(EnemySpell.armor, BossFightEnemy.fibSprite),
           onDone: () {},
           actionLabel: 'Cast now',
           onAction: () => acted++,
@@ -195,7 +195,7 @@ void main() {
       await _pump(
         tester,
         PowerCardPopup(
-          card: PowerCard.enemy(EnemySpell.armor, 'Fib Bot'),
+          card: PowerCard.enemy(EnemySpell.armor, BossFightEnemy.fibSprite),
           onDone: () => done++,
           closeAfter: const Duration(seconds: 4),
         ),
@@ -227,7 +227,7 @@ void main() {
       await _pump(
         tester,
         PowerCardPopup(
-          card: PowerCard.enemy(EnemySpell.armor, 'Fib Bot'),
+          card: PowerCard.enemy(EnemySpell.armor, BossFightEnemy.fibSprite),
           onDone: () => done++,
           closeAfter: const Duration(seconds: 4),
         ),

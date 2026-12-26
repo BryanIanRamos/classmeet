@@ -370,7 +370,7 @@ class _BossFightScreenState extends ConsumerState<BossFightScreen> {
     if (intent != null && at != _intentAt) {
       _intentAt = at;
       // The enemy's spell pops up every time: the fight comes alive.
-      _intro.announce(PowerCard.enemy(intent, fight.enemy.label), always: true);
+      _intro.announce(PowerCard.enemy(intent, fight.enemy), always: true);
     }
     final affordable = {
       for (final spell in fight.known)

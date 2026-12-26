@@ -168,6 +168,7 @@ class PowerCardView extends StatelessWidget {
                 art: card.art,
                 tone: tone,
                 theirs: card.theirs,
+                caster: card.caster,
               ),
             ),
             SizedBox(

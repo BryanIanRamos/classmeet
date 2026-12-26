@@ -4,6 +4,7 @@ import 'package:classmeet/core/assets/app_animations.dart';
 import 'package:classmeet/core/theme/app_theme.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/providers.dart';
+import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/power_cards.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_art.dart';
 import 'package:classmeet/features/play/presentation/widgets/power_card_art.dart';
@@ -29,6 +30,7 @@ Future<void> _pump(
   bool solo = false,
   bool theirs = false,
   bool reduceMotion = false,
+  BossFightEnemy? caster,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -48,6 +50,7 @@ Future<void> _pump(
                 tone: art.tone,
                 solo: solo,
                 theirs: theirs,
+                caster: caster,
               ),
             ),
           ),
@@ -99,6 +102,30 @@ void main() {
     }
   });
 
+  test('each enemy casts its own spells on its card, with moves it knows', () {
+    for (final enemy in BossFightEnemy.values) {
+      for (final spell in enemy.spells) {
+        final scene = PowerCardScene.of(PlayArt.ofEnemy(spell), by: enemy);
+        final reason = '${enemy.name} casts ${spell.name}';
+        expect(scene.character, BossFightCharacter.of(enemy), reason: reason);
+        if (scene.move case final move?) {
+          expect(scene.character!.moves, contains(move), reason: reason);
+        }
+      }
+    }
+  });
+
+  test("a caster doesn't change the owl's own cards", () {
+    expect(
+      PowerCardScene.of(PlayArt.heal, by: BossFightEnemy.examWarden),
+      PowerCardScene.of(PlayArt.heal),
+    );
+    expect(
+      PowerCardScene.of(PlayArt.armor, by: BossFightEnemy.fibSprite),
+      PowerCardScene.of(PlayArt.armor),
+    );
+  });
+
   testWidgets('without the file the glyph stands in', (tester) async {
     await _pump(tester, PlayArt.heal);
     expect(find.byIcon(PowerCardArt.glyphOf(PlayArt.heal)), findsOneWidget);
@@ -126,6 +153,24 @@ void main() {
   testArt('an enemy spell shows the enemy', (tester) async {
     await _pump(tester, PlayArt.regenerate, file: _file, theirs: true);
     expect(_actor(tester).character, BossFightCharacter.muddleImp);
+  });
+
+  testArt('the boss casting Armor is the boss behind its armor', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      PlayArt.armor,
+      file: _file,
+      theirs: true,
+      caster: BossFightEnemy.examWarden,
+    );
+    expect(_actor(tester).character, BossFightCharacter.examWarden);
+    expect(_actor(tester).guarded, isTrue);
+    expect(
+      tester.widget<PropView>(find.byType(PropView)).artboard,
+      'Prop Shield',
+    );
   });
 
   testArt('a card the rival plays shows the prop alone', (tester) async {
