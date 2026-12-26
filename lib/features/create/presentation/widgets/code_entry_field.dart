@@ -8,18 +8,18 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_dropdown.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
-import '../../../create/presentation/widgets/manual_quiz_field_row.dart';
+import 'manual_quiz_field_row.dart';
 
 /// A code block being written (D-50: no Figma frame), in the reviewer
-/// editor and on the manual question page: the language ([AppDropdown],
+/// editor (study) and on the manual question page: the language ([AppDropdown],
 /// medium) with a remove button beside it, then the code in a field
 /// ([ManualQuizFieldRow] in its code mode, Code/Body, at least
 /// [minLines] lines). 8 apart.
 ///
 /// The language is a name ([CodeLanguage.name], or empty for "Code", no
 /// colours), as the models keep it.
-class ReviewerCodeField extends StatelessWidget {
-  const ReviewerCodeField({
+class CodeEntryField extends StatelessWidget {
+  const CodeEntryField({
     super.key,
     required this.controller,
     required this.language,

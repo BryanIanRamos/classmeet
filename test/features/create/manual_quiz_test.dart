@@ -7,14 +7,17 @@ import 'package:classmeet/core/widgets/display/app_status_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/empty_state.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/core/widgets/inputs/app_dropdown.dart';
 import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/quiz.dart';
+import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/features/create/application/manual_quiz_controller.dart';
 import 'package:classmeet/features/create/application/quiz_generation_controller.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_question_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_editor_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_preview_screen.dart';
 import 'package:classmeet/features/create/presentation/screens/manual_quiz_saved_screen.dart';
+import 'package:classmeet/features/create/presentation/widgets/code_entry_field.dart';
 import 'package:classmeet/features/create/presentation/widgets/manual_question_actions_sheet.dart';
 import 'package:classmeet/features/create/presentation/widgets/manual_question_tile.dart';
 import 'package:classmeet/features/create/presentation/widgets/manual_quiz_field_row.dart';
@@ -830,6 +833,79 @@ void main() {
       await tester.pumpAndSettle();
       final button = tester.getRect(find.text('Save draft'));
       expect(button.bottom, lessThanOrEqualTo(640 - 300));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('code in a question (D-50)', () {
+    Finder codeText() => find.descendant(
+      of: find.byKey(ManualQuestionScreen.codeKey),
+      matching: find.byType(TextField),
+    );
+
+    ManualQuestion first(WidgetTester tester) => container(
+      tester,
+    ).read(manualQuizControllerProvider(null)).requireValue.questions.first;
+
+    Future<void> writeCode(WidgetTester tester) async {
+      await _tapKey(tester, ManualQuestionScreen.addCodeKey);
+      expect(find.byType(CodeEntryField), findsOneWidget);
+      expect(
+        tester.widget<TextField>(codeText()).focusNode!.hasFocus,
+        isTrue,
+        reason: 'the cursor goes in the code',
+      );
+      await _enter(tester, codeText(), 'x = 3\nprint(x * 2)');
+      await _tapKey(tester, AppDropdown.boxKey);
+      await _tap(tester, 'Python');
+    }
+
+    testWidgets('Add code opens a code block; x takes it out', (tester) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _write(tester, prompt: 'What does this print?');
+      await writeCode(tester);
+      expect(first(tester).code, 'x = 3\nprint(x * 2)');
+      expect(first(tester).codeLanguage, 'python');
+
+      await _tapKey(tester, ManualQuestionScreen.removeCodeKey);
+      expect(find.byType(CodeEntryField), findsNothing);
+      expect(find.byKey(ManualQuestionScreen.addCodeKey), findsOneWidget);
+      expect((first(tester).code, first(tester).codeLanguage), ('', ''));
+    });
+
+    testWidgets('the saved quiz keeps the code; the page shows it again', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.manualQuiz);
+      await _enter(tester, _title, 'Python Basics');
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _write(
+        tester,
+        prompt: 'What does this print?',
+        answer: '6',
+        wrong: ['5'],
+      );
+      await writeCode(tester);
+      await _tap(tester, ManualQuestionScreen.doneLabel);
+      await _tap(tester, 'Preview quiz');
+      await _tap(tester, 'Save quiz');
+      final saved = await container(
+        tester,
+      ).read(quizRepositoryProvider).fetchQuestions('manual-1');
+      expect(saved.single.code, 'x = 3\nprint(x * 2)');
+      expect(saved.single.codeLanguage, 'python');
+    });
+
+    testWidgets('fits a 360 phone with the code block open', (tester) async {
+      await pumpHome(
+        tester,
+        location: Routes.manualQuiz,
+        size: const Size(360, 640),
+      );
+      await _tapKey(tester, ManualQuizEditorScreen.addQuestionKey);
+      await _tapKey(tester, ManualQuestionScreen.addCodeKey);
+      expect(find.byType(CodeEntryField), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

@@ -16,6 +16,7 @@ import '../../../../core/widgets/layout/status_scaffold.dart';
 import '../../../../core/widgets/selection/app_chip.dart';
 import '../../../../data/models/create.dart';
 import '../../application/manual_quiz_controller.dart';
+import '../widgets/code_entry_field.dart';
 import '../widgets/manual_quiz_field_row.dart';
 
 /// The page of one question of the manual quiz builder (D-41, no frame,
@@ -29,6 +30,9 @@ import '../widgets/manual_quiz_field_row.dart';
 /// place: the question (a statement, a sentence with ____), the correct
 /// answer and up to three wrong choices, True/False chips, or the answer to
 /// type; "Insert blank" for a fill-in sentence; an optional explanation.
+/// "Add code" under the question (D-50, no frame) opens a code block
+/// ([CodeEntryField]: the language and the code) the question asks about;
+/// its remove button takes the code out again.
 /// What is still missing shows under the fields. "Done" (back to the
 /// editor) over "Remove question".
 ///
@@ -54,6 +58,8 @@ class ManualQuestionScreen extends ConsumerStatefulWidget {
   static const correctLabel = 'Correct answer';
   static const correctHint = 'The right answer';
   static const typedAnswerHint = 'A word or a few words';
+  static const addCodeLabel = 'Add code';
+  static const removeCodeLabel = 'Remove code';
 
   /// "Wrong choice 1", "Wrong choice 2 (optional)", …: the first is needed.
   static String wrongLabelOf(int index) =>
@@ -104,6 +110,10 @@ class ManualQuestionScreen extends ConsumerStatefulWidget {
   static const promptKey = ValueKey('manual-question-prompt');
   static const answerKey = ValueKey('manual-question-answer');
   static const explanationKey = ValueKey('manual-question-explanation');
+  static const addCodeKey = ValueKey('manual-question-add-code');
+  static const codeKey = ValueKey('manual-question-code');
+  static const codeLanguageKey = ValueKey('manual-question-code-language');
+  static const removeCodeKey = ValueKey('manual-question-remove-code');
   static ValueKey<String> wrongKeyOf(int index) =>
       ValueKey('manual-question-wrong-$index');
 
@@ -125,6 +135,12 @@ class _ManualQuestionScreenState extends ConsumerState<ManualQuestionScreen> {
   final _prompt = TextEditingController();
   final _answer = TextEditingController();
   final _explanation = TextEditingController();
+  final _code = TextEditingController();
+  final _codeFocus = FocusNode();
+
+  /// The code block is open: the question has code, or "Add code" was
+  /// tapped.
+  var _codeOpen = false;
   final _wrong = List.generate(
     ManualQuestion.maxWrongChoices,
     (_) => TextEditingController(),
@@ -135,9 +151,10 @@ class _ManualQuestionScreenState extends ConsumerState<ManualQuestionScreen> {
 
   @override
   void dispose() {
-    for (final c in [_prompt, _answer, _explanation, ..._wrong]) {
+    for (final c in [_prompt, _answer, _explanation, _code, ..._wrong]) {
       c.dispose();
     }
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -146,6 +163,8 @@ class _ManualQuestionScreenState extends ConsumerState<ManualQuestionScreen> {
     _prompt.text = question.prompt;
     _answer.text = question.answer;
     _explanation.text = question.explanation;
+    _code.text = question.code;
+    _codeOpen = question.hasCode;
     for (final (i, c) in _wrong.indexed) {
       c.text = i < question.wrongChoices.length ? question.wrongChoices[i] : '';
     }
@@ -178,6 +197,20 @@ class _ManualQuestionScreenState extends ConsumerState<ManualQuestionScreen> {
       selection: TextSelection.collapsed(offset: start + insert.length),
     );
     _edit((q) => q.copyWith(prompt: _prompt.text));
+  }
+
+  void _openCode() {
+    setState(() => _codeOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _codeFocus.requestFocus();
+    });
+  }
+
+  void _removeCode() {
+    FocusScope.of(context).unfocus();
+    _code.clear();
+    _codeOpen = false;
+    _edit((q) => q.copyWith(code: '', codeLanguage: ''));
   }
 
   void _close() {
@@ -290,6 +323,31 @@ class _ManualQuestionScreenState extends ConsumerState<ManualQuestionScreen> {
             label: ManualQuestionScreen.insertBlankLabel,
             leadingIcon: AppIcons.plus,
             onPressed: _insertBlank,
+            size: AppButtonSize.small,
+            style: AppButtonStyle.outline,
+          ),
+        ),
+      if (_codeOpen)
+        CodeEntryField(
+          key: ManualQuestionScreen.codeKey,
+          controller: _code,
+          focusNode: _codeFocus,
+          language: question.codeLanguage,
+          onCode: (code) => _edit((q) => q.copyWith(code: code)),
+          onLanguage: (l) => _edit((q) => q.copyWith(codeLanguage: l)),
+          languageKey: ManualQuestionScreen.codeLanguageKey,
+          removeKey: ManualQuestionScreen.removeCodeKey,
+          removeLabel: ManualQuestionScreen.removeCodeLabel,
+          onRemove: _removeCode,
+        )
+      else
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppButton(
+            key: ManualQuestionScreen.addCodeKey,
+            label: ManualQuestionScreen.addCodeLabel,
+            leadingIcon: AppIcons.codeXml,
+            onPressed: _openCode,
             size: AppButtonSize.small,
             style: AppButtonStyle.outline,
           ),

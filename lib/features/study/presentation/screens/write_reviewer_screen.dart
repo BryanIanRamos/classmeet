@@ -20,12 +20,12 @@ import '../../../../data/device/note_picker.dart';
 import '../../../../data/models/reviewer_draft.dart';
 import '../../../../data/models/styled_text.dart';
 import '../../../../data/providers.dart';
+import '../../../create/presentation/widgets/code_entry_field.dart';
 import '../../../create/presentation/widgets/manual_quiz_field_row.dart';
 import '../../application/add_reviewer_controller.dart';
 import '../../application/reviewer_editor_controller.dart';
 import '../widgets/add_reviewer_save_to.dart';
 import '../widgets/note_format_bar.dart';
-import '../widgets/reviewer_code_field.dart';
 import '../widgets/reviewer_photo.dart';
 import '../widgets/reviewer_photo_source_sheet.dart';
 import '../widgets/reviewer_section_actions_sheet.dart';
@@ -68,7 +68,7 @@ import '../widgets/rich_notes_controller.dart';
 /// notice.
 ///
 /// Code (D-50, no frame): "Add code" beside "Add photo" puts an empty code
-/// block at the cursor the same way ([ReviewerCodeField]: the language and
+/// block at the cursor the same way ([CodeEntryField]: the language and
 /// the code, with a remove button) and puts the cursor in it. An empty code
 /// block is left out on save. A section holds up to
 /// [ReviewerSectionDraft.maxCodes].
@@ -701,7 +701,7 @@ class _Section extends StatelessWidget {
         removeKey: WriteReviewerScreen.removePhotoKeyOf(index, insert),
         onRemove: () => onRemoveInsert(insert),
       ),
-      ReviewerCode(:final language) => ReviewerCodeField(
+      ReviewerCode(:final language) => CodeEntryField(
         key: WriteReviewerScreen.codeKeyOf(index, insert),
         controller: fields.codes[insert]!.controller,
         focusNode: fields.codes[insert]!.focus,

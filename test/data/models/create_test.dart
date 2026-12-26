@@ -260,6 +260,23 @@ void main() {
       );
     });
 
+    test('code (D-50) goes to the quiz question and back; blank code is '
+        'none', () {
+      final withCode = design.copyWith(
+        code: 'print(1)',
+        codeLanguage: 'python',
+      );
+      expect(withCode.isBlank, isFalse);
+      expect(const ManualQuestion(code: 'x').isBlank, isFalse);
+      final stored = withCode.toQuestion('id');
+      expect((stored.code, stored.codeLanguage), ('print(1)', 'python'));
+      final back = ManualQuestion.fromQuestion(stored);
+      expect((back.code, back.codeLanguage), ('print(1)', 'python'));
+      final blank = design.copyWith(code: '  ', codeLanguage: 'python');
+      final none = blank.toQuestion('id');
+      expect((none.code, none.codeLanguage), (null, null));
+    });
+
     test('copyWith keeps what it is not given', () {
       final c = design.copyWith(prompt: 'P');
       expect([c.prompt, c.answer], ['P', 'Keyboard']);

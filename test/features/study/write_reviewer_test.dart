@@ -13,13 +13,13 @@ import 'package:classmeet/data/models/styled_text.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/material_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/create/presentation/widgets/code_entry_field.dart';
 import 'package:classmeet/features/study/application/reviewer_editor_controller.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/write_reviewer_screen.dart';
 import 'package:classmeet/features/study/presentation/widgets/add_reviewer_save_to.dart';
 import 'package:classmeet/features/study/presentation/widgets/note_format_bar.dart';
 import 'package:classmeet/features/study/presentation/widgets/reader_read_view.dart';
-import 'package:classmeet/features/study/presentation/widgets/reviewer_code_field.dart';
 import 'package:classmeet/features/study/presentation/widgets/reviewer_photo.dart';
 import 'package:classmeet/features/study/presentation/widgets/reviewer_section_actions_sheet.dart';
 import 'package:flutter/material.dart';
@@ -705,7 +705,7 @@ void main() {
       await tester.pump();
       await _tap(tester, find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
       await _tap(tester, find.byKey(WriteReviewerScreen.removeCodeKeyOf(0, 0)));
-      expect(find.byType(ReviewerCodeField), findsNothing);
+      expect(find.byType(CodeEntryField), findsNothing);
       expect(notesOf(tester).text, 'One.\n\nTwo.');
       expect(firstSection(tester).inserts, isEmpty);
     });
@@ -733,7 +733,7 @@ void main() {
         size: const Size(360, 640),
       );
       await _tap(tester, find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
-      expect(find.byType(ReviewerCodeField), findsOneWidget);
+      expect(find.byType(CodeEntryField), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
