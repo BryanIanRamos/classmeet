@@ -69,6 +69,9 @@ abstract final class PrefKeys {
   static const playSeenGuides = 'play.seenGuides';
   static const playSeenCards = 'play.seenCards';
 
+  /// Whether the games play sound effects.
+  static const playSounds = 'play.sounds';
+
   static const all = {
     sessionStatus,
     downloadsWifiOnly,
@@ -82,6 +85,7 @@ abstract final class PrefKeys {
     a11yBoldText,
     playSeenGuides,
     playSeenCards,
+    playSounds,
   };
 }
 

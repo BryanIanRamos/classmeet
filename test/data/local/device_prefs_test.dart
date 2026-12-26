@@ -19,6 +19,7 @@ void main() {
       PrefKeys.a11yBoldText,
       PrefKeys.playSeenGuides,
       PrefKeys.playSeenCards,
+      PrefKeys.playSounds,
     ];
     expect(keys.toSet(), hasLength(keys.length));
     expect(PrefKeys.all, keys.toSet());

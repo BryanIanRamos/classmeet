@@ -5,6 +5,7 @@ import '../core/env.dart';
 import 'device/code_scanner.dart';
 import 'device/home_screen_widgets.dart';
 import 'device/note_picker.dart';
+import 'device/sound_player.dart';
 import 'device/speech_engine.dart';
 import 'device/study_reminders.dart';
 import 'fakes/fake_ai_repository.dart';
@@ -93,6 +94,13 @@ final devicePrefsProvider = Provider<DevicePrefs>((ref) => MemoryDevicePrefs());
 /// tests, renders and desktop builds play the transcript's own timing.
 final speechEngineProvider = Provider<SpeechEngine>(
   (ref) => const SilentSpeechEngine(),
+);
+
+/// Plays the games' sound effects. `main` overrides it with the phone's
+/// speaker on Android and iOS; the default is silent (tests, renders, desktop
+/// builds).
+final soundPlayerProvider = Provider<SoundPlayer>(
+  (ref) => const SilentSoundPlayer(),
 );
 
 /// The camera and file chooser of Add reviewer (10.3). `main` overrides it

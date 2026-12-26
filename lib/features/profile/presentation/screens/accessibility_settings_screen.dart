@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/selection/app_toggle_row.dart';
 import '../../../../core/widgets/selection/selectable_card.dart';
+import '../../../play/application/game_sounds.dart';
 import '../../application/accessibility_controller.dart';
 import '../widgets/settings_page.dart';
 
 /// Settings → Accessibility (GAP-74, `/profile/settings/accessibility`, no
 /// frame): the app's text size (Default, Large, Larger), reduced motion and
-/// bold text, on top of the phone's own settings. They are kept on this
-/// device and show at once across the app.
+/// bold text, on top of the phone's own settings, and the games' sound
+/// effects. They are kept on this device and show at once across the app.
 ///
 /// PP4's line also names dark mode and a dyslexia-friendly font; the app has
 /// neither yet (INC-117), so the line names what this page has.
@@ -25,9 +26,13 @@ class AccessibilitySettingsScreen extends ConsumerWidget {
   static const boldTitle = 'Bold text';
   static const boldLine = 'Thicker letters everywhere in the app.';
 
+  static const soundTitle = 'Sound effects';
+  static const soundLine = 'Sounds in games. Your own music keeps playing.';
+
   static Key sizeKeyOf(AppTextSize size) => ValueKey('text-size-$size');
   static const motionKey = Key('a11y-motion');
   static const boldKey = Key('a11y-bold');
+  static const soundKey = Key('a11y-sound');
 
   /// What a size's card says, at that size.
   static String sampleOf(AppTextSize size) => switch (size) {
@@ -39,6 +44,7 @@ class AccessibilitySettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(accessibilityProvider);
+    final sounds = ref.watch(gameSoundsOnProvider);
     final editor = ref.read(accessibilityProvider.notifier);
     return SettingsPage<AccessibilitySettings>(
       title: title,
@@ -72,6 +78,15 @@ class AccessibilitySettingsScreen extends ConsumerWidget {
           caption: boldLine,
           value: settings.boldText,
           onChanged: (on) => editor.setBoldText(on: on),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppToggleRow(
+          key: soundKey,
+          title: soundTitle,
+          caption: soundLine,
+          value: sounds,
+          onChanged: (on) =>
+              ref.read(gameSoundsOnProvider.notifier).set(on: on),
         ),
       ],
     );

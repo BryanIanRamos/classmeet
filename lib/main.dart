@@ -7,6 +7,7 @@ import 'core/app_retry.dart';
 import 'data/device/android_home_screen_widgets.dart';
 import 'data/device/camera_code_scanner.dart';
 import 'data/device/device_note_picker.dart';
+import 'data/device/device_sound_player.dart';
 import 'data/device/local_study_reminders.dart';
 import 'data/device/tts_speech_engine.dart';
 import 'data/local/shared_device_prefs.dart';
@@ -19,7 +20,8 @@ Future<void> main() async {
   // where the last session stopped (D-22).
   final prefs = await SharedDevicePrefs.loadOrMemory();
   // The phone reads Listen aloud (10.5), takes photos of notes (10.3),
-  // schedules study reminders (10.6) and scans class QR codes (10.4);
+  // schedules study reminders (10.6), scans class QR codes (10.4) and plays
+  // the games' sounds;
   // desktop builds have none of these, so they stay silent, choose image
   // files, schedule nothing and show the drawn viewfinder. Android also
   // keeps the "Study streak" home-screen widget up to date (13.7).
@@ -32,6 +34,7 @@ Future<void> main() async {
       overrides: [
         devicePrefsProvider.overrideWithValue(prefs),
         if (isPhone) speechEngineProvider.overrideWithValue(TtsSpeechEngine()),
+        if (isPhone) soundPlayerProvider.overrideWithValue(DeviceSoundPlayer()),
         if (isPhone)
           studyRemindersProvider.overrideWithValue(LocalStudyReminders()),
         if (isPhone)

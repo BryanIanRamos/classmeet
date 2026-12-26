@@ -81,6 +81,17 @@ void main() {
     expect(prefs.getBool(PrefKeys.a11yBoldText), isTrue);
   });
 
+  testWidgets('sound effects are on until turned off, and kept', (
+    tester,
+  ) async {
+    final prefs = await _open(tester);
+    final sound = _toggleOf(AccessibilitySettingsScreen.soundKey);
+    expect(tester.widget<AppToggle>(sound).value, isTrue);
+    await _tap(tester, sound);
+    expect(tester.widget<AppToggle>(sound).value, isFalse);
+    expect(prefs.getBool(PrefKeys.playSounds), isFalse);
+  });
+
   testWidgets('stored choices are read at launch', (tester) async {
     await _open(
       tester,
@@ -103,7 +114,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
-      find.byKey(AccessibilitySettingsScreen.boldKey),
+      find.byKey(AccessibilitySettingsScreen.soundKey),
       200,
       scrollable: find.byType(Scrollable).first,
     );
