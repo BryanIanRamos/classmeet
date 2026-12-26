@@ -32,6 +32,7 @@ import '../widgets/boss_fight_art.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
 import '../widgets/power_card.dart';
+import '../widgets/question_code.dart';
 import '../widgets/streak_run_parts.dart';
 import '../widgets/summit_climb_parts.dart';
 import '../widgets/summit_mountain.dart';
@@ -654,6 +655,10 @@ class _Climb extends StatelessWidget {
       const SizedBox(height: AppSpacing.xxs),
       Text(q.prompt, style: AppTypography.s1.copyWith(color: c.textPrimary)),
       const SizedBox(height: AppSpacing.sm),
+      if (QuestionCode.has(q)) ...[
+        QuestionCode(question: q, compact: true),
+        const SizedBox(height: AppSpacing.sm),
+      ],
       if (s.suggestion case (final mate, _)) ...[
         SummitSuggestion(
           look: mate.look,

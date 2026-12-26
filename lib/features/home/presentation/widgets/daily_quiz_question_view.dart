@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/code/code_language.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/display/app_code_block.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../../../data/models/quiz.dart';
 import 'daily_quiz_counter.dart';
@@ -53,6 +55,7 @@ class DailyQuizQuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final code = question.code;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -68,6 +71,15 @@ class DailyQuizQuestionView extends StatelessWidget {
             style: AppTypography.s1.copyWith(color: colors.textPrimary),
           ),
         ),
+        // Code in the question (D-50), under it, as wide as the prompt.
+        if (code != null && code.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: AppCodeBlock(
+              code: code,
+              language: CodeLanguage.fromName(question.codeLanguage),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: Text(
