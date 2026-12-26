@@ -57,7 +57,7 @@ void main() {
       expect(
         const ReviewerSectionDraft(
           notes: [StyledText(), StyledText()],
-          photos: [ReviewerPhoto('a.jpg')],
+          inserts: [ReviewerPhoto('a.jpg')],
         ).isBlank,
         isFalse,
       );
@@ -73,7 +73,7 @@ void main() {
       );
 
       test('a photo cuts the block at the cursor', () {
-        final s = section.withPhoto(const ReviewerPhoto('a.jpg'), at: 5);
+        final s = section.withInsert(const ReviewerPhoto('a.jpg'), at: 5);
         expect([for (final n in s.notes) n.text], ['One.', 'Two.']);
         expect(s.notes[1].runs.single.start, 0);
         expect(s.notes[1].runs.single.end, 4);
@@ -83,27 +83,27 @@ void main() {
 
       test('without a place it goes after the notes', () {
         final s = section
-            .withPhoto(const ReviewerPhoto('a.jpg'))
-            .withPhoto(const ReviewerPhoto('b.jpg'));
+            .withInsert(const ReviewerPhoto('a.jpg'))
+            .withInsert(const ReviewerPhoto('b.jpg'));
         expect([for (final n in s.notes) n.text], ['One.\n\nTwo.', '', '']);
         expect([for (final p in s.photos) p.path], ['a.jpg', 'b.jpg']);
       });
 
       test('removing a photo joins the notes around it', () {
         final s = section
-            .withPhoto(const ReviewerPhoto('a.jpg'), at: 5)
-            .withoutPhoto(0);
+            .withInsert(const ReviewerPhoto('a.jpg'), at: 5)
+            .withoutInsert(0);
         expect([for (final n in s.notes) n.text], ['One.\n\nTwo.']);
         expect(s.notes.single.runs.single.start, 6);
         expect(s.photos, isEmpty);
-        expect(identical(s.withoutPhoto(3), s), isTrue);
+        expect(identical(s.withoutInsert(3), s), isTrue);
       });
 
       test('a section holds up to ${ReviewerSectionDraft.maxPhotos}', () {
         var s = section;
         for (var i = 0; i < ReviewerSectionDraft.maxPhotos; i++) {
           expect(s.canAddPhoto, isTrue);
-          s = s.withPhoto(ReviewerPhoto('$i.jpg'));
+          s = s.withInsert(ReviewerPhoto('$i.jpg'));
         }
         expect(s.canAddPhoto, isFalse);
       });
@@ -114,8 +114,8 @@ void main() {
           classId: 'c',
           sections: [
             section
-                .withPhoto(const ReviewerPhoto('a.jpg'), at: 5)
-                .withPhoto(const ReviewerPhoto('b.jpg')),
+                .withInsert(const ReviewerPhoto('a.jpg'), at: 5)
+                .withInsert(const ReviewerPhoto('b.jpg')),
           ],
         );
         final read = draft.toSections('m').single;
@@ -132,6 +132,70 @@ void main() {
         expect([for (final n in back.notes) n.text], ['One.', 'Two.', '']);
         expect([for (final p in back.photos) p.path], ['a.jpg', 'b.jpg']);
         expect(back.notes[1].runs.single.marks, bold);
+      });
+    });
+
+    group('code (D-50)', () {
+      const section = ReviewerSectionDraft(notes: [StyledText('One.\n\nTwo.')]);
+      const code = ReviewerCode(code: 'print(1)', language: 'python');
+
+      test('a code block cuts the block; it can be edited and removed', () {
+        final s = section.withInsert(const ReviewerCode(), at: 5);
+        expect([for (final n in s.notes) n.text], ['One.', 'Two.']);
+        expect(s.codes.single.isBlank, isTrue);
+        final typed = s.withInsertAt(0, code);
+        expect(typed.codes.single.code, 'print(1)');
+        expect(typed.photos, isEmpty);
+        final gone = typed.withoutInsert(0);
+        expect(gone.inserts, isEmpty);
+        expect(gone.notes.single.text, 'One.\n\nTwo.');
+        expect(identical(typed.withInsertAt(4, code), typed), isTrue);
+      });
+
+      test('only a blank code block leaves a section blank', () {
+        const blank = ReviewerSectionDraft(inserts: [ReviewerCode()]);
+        expect(blank.isBlank, isTrue);
+        expect(const ReviewerSectionDraft(inserts: [code]).isBlank, isFalse);
+      });
+
+      test('a section holds up to ${ReviewerSectionDraft.maxCodes}', () {
+        var s = section;
+        for (var i = 0; i < ReviewerSectionDraft.maxCodes; i++) {
+          expect(s.canAddCode, isTrue);
+          s = s.withInsert(code);
+        }
+        expect(s.canAddCode, isFalse);
+        expect(s.canAddPhoto, isTrue, reason: 'photos count apart');
+      });
+
+      test('toSections places code among photos and drops empty code; '
+          'fromSection reads it back in order', () {
+        final draft = ReviewerDraft(
+          title: 'T',
+          classId: 'c',
+          sections: [
+            section
+                .withInsert(const ReviewerPhoto('a.jpg'), at: 5)
+                .withInsert(code, block: 1, at: 0)
+                .withInsert(const ReviewerCode()),
+          ],
+        );
+        final read = draft.toSections('m').single;
+        expect(read.paragraphs, ['One.', 'Two.']);
+        expect(
+          [for (final p in read.photos) (p.path, p.after)],
+          [('a.jpg', 1)],
+        );
+        expect(
+          [for (final c in read.codes) (c.code, c.language, c.after)],
+          [('print(1)', 'python', 1)],
+        );
+        final back = ReviewerSectionDraft.fromSection(read);
+        expect(
+          [for (final i in back.inserts) i.runtimeType],
+          [ReviewerPhoto, ReviewerCode],
+        );
+        expect([for (final n in back.notes) n.text], ['One.', '', 'Two.']);
       });
     });
   });

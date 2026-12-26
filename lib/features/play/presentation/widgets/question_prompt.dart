@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../data/models/quiz.dart';
+import 'question_code.dart';
 import 'round_prompt.dart';
 
 /// The question itself (frames 124-126, 129, "Frame 1257"): the topic in
@@ -12,6 +14,9 @@ import 'round_prompt.dart';
 /// quiz it belongs to when the question has none ([category]); it is left out
 /// when there is neither. Both texts wrap, so a long question or topic just
 /// grows the block.
+///
+/// A question with code (D-50) shows it under the question as a code block
+/// ([QuestionCode]), 12 below.
 ///
 /// A question a Standard game turned into another type (D-37) adds what that
 /// type needs under it: the answer to judge ([claim], true or false) or the
@@ -23,9 +28,13 @@ class QuestionPrompt extends StatelessWidget {
     this.category,
     this.claim,
     this.pattern,
+    this.question,
   });
 
   final String prompt;
+
+  /// The question, for its code (D-50); null shows none.
+  final Question? question;
 
   /// The answer a turned true or false question asks about.
   final String? claim;
@@ -45,6 +54,7 @@ class QuestionPrompt extends StatelessWidget {
     final category = this.category;
     final claim = this.claim;
     final pattern = this.pattern;
+    final question = this.question;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,6 +70,10 @@ class QuestionPrompt extends StatelessWidget {
           prompt,
           style: AppTypography.s1.copyWith(color: colors.textPrimary),
         ),
+        if (question != null && QuestionCode.has(question)) ...[
+          const SizedBox(height: AppSpacing.sm),
+          QuestionCode(question: question),
+        ],
         if (claim != null) ...[
           const SizedBox(height: AppSpacing.sm),
           RoundClaim(claim: claim),

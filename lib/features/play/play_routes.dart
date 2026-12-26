@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
@@ -20,6 +21,8 @@ import 'presentation/screens/rush_room_screen.dart';
 import 'presentation/screens/semester_rush_screen.dart';
 import 'presentation/screens/streak_race_screen.dart';
 import 'presentation/screens/streak_run_screen.dart';
+import 'presentation/screens/summit_climb_preview_screen.dart';
+import 'presentation/screens/summit_climb_screen.dart';
 
 /// The game mode of a `?mode=` value; Standard for none or an unknown one.
 GameMode _modeNamed(String? name) =>
@@ -100,6 +103,12 @@ final playBranch = StatefulShellBranch(
               StreakRunScreen(quizId: state.pathParameters['quizId']!),
         ),
         GoRoute(
+          path: 'summit-climb/:quizId',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              SummitClimbScreen(quizId: state.pathParameters['quizId']!),
+        ),
+        GoRoute(
           path: 'quiz-battle/:code',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>
@@ -149,6 +158,12 @@ final playBranch = StatefulShellBranch(
             ),
           ),
         ),
+        if (kDebugMode)
+          GoRoute(
+            path: 'summit-climb-preview',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (_, _) => const SummitClimbPreviewScreen(),
+          ),
       ],
     ),
   ],

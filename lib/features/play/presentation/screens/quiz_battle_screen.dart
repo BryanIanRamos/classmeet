@@ -30,6 +30,8 @@ import '../../application/quiz_battle_controller.dart';
 import '../../application/streak_run_controller.dart';
 import '../widgets/battle_card_parts.dart';
 import '../widgets/boss_fight_arena.dart';
+import '../widgets/frost_overlay.dart';
+import '../widgets/hint_fade.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
 import '../widgets/question_typed_answer.dart';
@@ -145,6 +147,9 @@ class QuizBattleScreen extends ConsumerStatefulWidget {
   /// "Points: you +2 · Ara +1".
   static String pointsLineOf(QuizBattleState b) =>
       'Points: you +${b.myGain} · ${b.rivalFirstName} +${b.rivalGain}';
+
+  /// The ice over the screen while a Freeze holds the user's answer.
+  static const frostKey = ValueKey('quiz-battle-frost');
 
   /// "Frozen: your answer unlocks in 3 seconds".
   static String frozenLineOf(QuizBattleState b) =>
@@ -383,51 +388,62 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
       },
       child: PlayIntroLayer(
         host: _intro,
-        child: Scaffold(
-          backgroundColor: colors.surfaceWhite,
-          body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => unawaited(_leave()),
-                        tooltip: QuizBattleScreen.closeLabel,
-                        icon: Icon(AppIcons.x, color: colors.textSecondary),
+        child: Stack(
+          children: [
+            Scaffold(
+              backgroundColor: colors.surfaceWhite,
+              body: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
                       ),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            QuizBattleScreen.title,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.s1.copyWith(
-                              color: colors.textPrimary,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => unawaited(_leave()),
+                            tooltip: QuizBattleScreen.closeLabel,
+                            icon: Icon(AppIcons.x, color: colors.textSecondary),
+                          ),
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                QuizBattleScreen.title,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.s1.copyWith(
+                                  color: colors.textPrimary,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          IconButton(
+                            key: QuizBattleScreen.guideKey,
+                            onPressed: _intro.openGuide,
+                            tooltip: QuizBattleScreen.guideLabel,
+                            icon: Icon(
+                              AppIcons.circleHelp,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        key: QuizBattleScreen.guideKey,
-                        onPressed: _intro.openGuide,
-                        tooltip: QuizBattleScreen.guideLabel,
-                        icon: Icon(
-                          AppIcons.circleHelp,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Expanded(child: body),
+                  ],
                 ),
-                Expanded(child: body),
-              ],
+              ),
             ),
-          ),
+            // A Freeze holds the user's answer: ice over the screen.
+            Positioned.fill(
+              child: FrostOverlay(
+                key: QuizBattleScreen.frostKey,
+                frozen: b != null && b.stop == null && b.lockedSeconds > 0,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -528,16 +544,19 @@ class _Battle extends StatelessWidget {
             )
           else
             for (var i = 0; i < round.options.length; i++)
-              // A Hint took this option away.
-              if (!round.removed.contains(i)) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.sm),
-                AppAnswerOption(
-                  key: QuizBattleScreen.optionKey(i),
-                  label: round.options[i],
-                  state: _stateOf(i),
-                  onTap: battle.canAnswer ? () => controller.answer(i) : null,
+              // A Hint takes this option away: it fades out.
+              HintFade(
+                gone: round.removed.contains(i),
+                child: Padding(
+                  padding: EdgeInsets.only(top: i > 0 ? AppSpacing.sm : 0),
+                  child: AppAnswerOption(
+                    key: QuizBattleScreen.optionKey(i),
+                    label: round.options[i],
+                    state: _stateOf(i),
+                    onTap: battle.canAnswer ? () => controller.answer(i) : null,
+                  ),
                 ),
-              ],
+              ),
           const SizedBox(height: AppSpacing.md),
           if (battle.revealed)
             _Outcome(battle: battle)

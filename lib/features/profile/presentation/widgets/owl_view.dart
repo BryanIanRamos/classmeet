@@ -21,6 +21,11 @@ class OwlView extends ConsumerWidget {
     this.size = defaultSize,
     this.semanticLabel,
     this.animate = true,
+    this.climbing = false,
+    this.slipping = false,
+    this.hanging = false,
+    this.victory = false,
+    this.expression = OwlExpression.none,
   });
 
   final OwlLook look;
@@ -29,6 +34,15 @@ class OwlView extends ConsumerWidget {
   final double size;
   final String? semanticLabel;
   final bool animate;
+
+  /// Poses and face of the Summit Climb (D-49); see [BossFightActor].
+  final bool climbing;
+  final bool slipping;
+  final bool hanging;
+  final OwlExpression expression;
+
+  /// Cheers, as the Boss Fight's hero does after a win.
+  final bool victory;
 
   static const defaultSize = 160.0;
 
@@ -47,6 +61,11 @@ class OwlView extends ConsumerWidget {
                 character: BossFightCharacter.hero,
                 look: look,
                 animate: moving,
+                climbing: climbing,
+                slipping: slipping,
+                hanging: hanging,
+                victory: victory,
+                expression: expression,
               ),
             )
           : Padding(

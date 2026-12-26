@@ -177,7 +177,12 @@ class QuizSetupScreen extends ConsumerWidget {
       context.pushReplacement(Routes.streakRun(args.quizId));
       return;
     }
-    // So does Boss Fight (D-31), at its level (D-37).
+    // So does Summit Climb (D-49), with its computer classmates.
+    if (ref.read(provider).mode == GameMode.summitClimb) {
+      context.pushReplacement(Routes.summitClimb(args.quizId));
+      return;
+    }
+    // And Boss Fight (D-31), at its level (D-37).
     if (ref.read(provider).mode == GameMode.bossFight) {
       final level = ref.read(provider).bossLevel;
       context.pushReplacement(

@@ -35,6 +35,7 @@ Future<void> _open(
   FakeConfig config = FakeConfig.instant,
   int seed = 7,
   Size size = const Size(428, 926),
+  RushPace pace = RushPace.off,
 }) async {
   useSize(tester, size);
   await tester.pumpWidget(const SizedBox.shrink());
@@ -45,6 +46,7 @@ Future<void> _open(
     overrides: [
       semesterRushRandomProvider.overrideWithValue(Random(seed)),
       semesterRushClockProvider.overrideWithValue(false),
+      semesterRushPaceProvider.overrideWithValue(pace),
     ],
   );
   await tester.pump();
@@ -85,6 +87,9 @@ Future<bool> _playUntil(
         c.pickPlayer(s.match.rivalsOf(RushState.you).first.id);
       case RushPhase.shopping:
         c.leaveCanteen();
+      case RushPhase.starting || RushPhase.moving:
+        // The board holds a moment; then the match goes on.
+        await tester.pump(const Duration(milliseconds: 100));
       case RushPhase.waiting || RushPhase.finished || RushPhase.unplayable:
         break;
     }
@@ -119,6 +124,55 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('a move walks on the board: who, how far, where it stops', (
+    tester,
+  ) async {
+    const pace = RushPace();
+    await _open(tester, pace: pace);
+    final reached = await _playUntil(
+      tester,
+      (s) => s.phase == RushPhase.moving && s.walk!.steps > 1,
+    );
+    expect(reached, isTrue);
+    final s = _state(tester);
+    final walk = s.walk!;
+    expect(find.byType(RushBoardView), findsOneWidget);
+    expect(find.byType(RushWalker), findsOneWidget);
+    expect(find.byType(RushMovePanel), findsOneWidget);
+    expect(find.text(RushCopy.moveTitle(s.match, walk)), findsOneWidget);
+    expect(find.text(RushCopy.moveBody(walk)), findsOneWidget);
+    await tester.pump(pace.hop);
+    expect(find.byKey(RushWalker.countKey), findsOneWidget);
+    // The match goes on by itself once the token has stopped.
+    await tester.pump(pace.waitOf(walk));
+    final after = _state(tester);
+    expect(
+      after.phase != RushPhase.moving || after.walk!.serial != walk.serial,
+      isTrue,
+    );
+  });
+
+  testWidgets("a classmate's turn starts on the board for a moment", (
+    tester,
+  ) async {
+    const pace = RushPace();
+    await _open(tester, pace: pace);
+    final reached = await _playUntil(
+      tester,
+      (s) => s.phase == RushPhase.starting,
+    );
+    expect(reached, isTrue);
+    final s = _state(tester);
+    expect(s.isYourTurn, isFalse);
+    expect(find.byType(RushBoardView), findsOneWidget);
+    expect(find.byType(RushStartPanel), findsOneWidget);
+    expect(find.text(RushCopy.turnOf(s.match, s.match.active.id)), findsOne);
+    expect(find.text(RushCopy.startBody(s)), findsOneWidget);
+    await tester.pump(pace.turnIntro);
+    await tester.pump();
+    expect(_state(tester).phase, isNot(RushPhase.starting));
+  });
+
   testWidgets('the board with everyone on Enrollment and the standings', (
     tester,
   ) async {

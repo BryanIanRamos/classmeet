@@ -1,30 +1,62 @@
 import 'reader.dart';
 import 'styled_text.dart';
 
+/// Something the student puts between the notes of a reviewer section: a
+/// [ReviewerPhoto] (D-42) or a [ReviewerCode] block (D-50).
+sealed class ReviewerInsert {
+  const ReviewerInsert();
+
+  /// Nothing in it: a code block with no code. Saving leaves it out.
+  bool get isBlank;
+}
+
 /// A photo the student adds to a reviewer section (D-42): the picked file
 /// on this device, or an `assets/` path for the samples.
-final class ReviewerPhoto {
+final class ReviewerPhoto extends ReviewerInsert {
   const ReviewerPhoto(this.path);
 
   final String path;
+
+  @override
+  bool get isBlank => false;
+}
+
+/// A block of code the student adds to a reviewer section (D-50): the code
+/// and its [language] name (`python`, `javascript`, `java`, `c`, `cpp`, or
+/// empty for none), shown in the reader as a code block. Display only.
+final class ReviewerCode extends ReviewerInsert {
+  const ReviewerCode({this.code = '', this.language = ''});
+
+  final String code;
+  final String language;
+
+  @override
+  bool get isBlank => code.trim().isEmpty;
+
+  ReviewerCode copyWith({String? code, String? language}) => ReviewerCode(
+    code: code ?? this.code,
+    language: language ?? this.language,
+  );
 }
 
 /// A section of a reviewer the student writes (D-41): a [heading], then its
-/// notes, which may be styled and hold photos (D-42).
+/// notes, which may be styled and hold photos (D-42) and code (D-50).
 ///
-/// The notes are [notes] blocks with a photo between each two:
-/// `notes[0]`, `photos[0]`, `notes[1]`, …, the last block after the last
-/// photo, so there is always one more block than photos (a block may be
-/// empty). In each block blank lines split the paragraphs.
+/// The notes are [notes] blocks with an insert (a photo or a code block)
+/// between each two: `notes[0]`, `inserts[0]`, `notes[1]`, …, the last block
+/// after the last insert, so there is always one more block than inserts (a
+/// block may be empty). In each block blank lines split the paragraphs.
 final class ReviewerSectionDraft {
   const ReviewerSectionDraft({
     this.heading = '',
     this.notes = const [StyledText()],
-    this.photos = const [],
+    this.inserts = const [],
   });
 
   /// The section as the reader serves it, back in the editor: its
-  /// paragraphs as blocks around the photos, with their styles.
+  /// paragraphs as blocks around the photos and code blocks, with their
+  /// styles. Where a photo and a code block share a place, the photo comes
+  /// first, as the reader shows them.
   factory ReviewerSectionDraft.fromSection(ReaderSection section) {
     final text = section.styledText;
     final paragraphs = section.paragraphs;
@@ -38,29 +70,50 @@ final class ReviewerSectionDraft {
     StyledText block(int from, int to) => from >= to
         ? const StyledText()
         : text.slice(starts[from], starts[to - 1] + paragraphs[to - 1].length);
-    final photos = [...section.photos]
-      ..sort((a, b) => a.after.compareTo(b.after));
+    // Photos before code at the same place; a stable sort keeps each
+    // list's own order.
+    final placed = <(int, ReviewerInsert)>[
+      for (final p in section.photos) (p.after, ReviewerPhoto(p.path)),
+      for (final c in section.codes)
+        (c.after, ReviewerCode(code: c.code, language: c.language)),
+    ];
+    final order = [for (var i = 0; i < placed.length; i++) i]
+      ..sort((a, b) {
+        final byPlace = placed[a].$1.compareTo(placed[b].$1);
+        return byPlace != 0 ? byPlace : a.compareTo(b);
+      });
     final notes = <StyledText>[];
+    final inserts = <ReviewerInsert>[];
     var from = 0;
-    for (final photo in photos) {
-      final to = photo.after.clamp(from, paragraphs.length);
+    for (final i in order) {
+      final to = placed[i].$1.clamp(from, paragraphs.length);
       notes.add(block(from, to));
+      inserts.add(placed[i].$2);
       from = to;
     }
     notes.add(block(from, paragraphs.length));
     return ReviewerSectionDraft(
       heading: section.title,
       notes: notes,
-      photos: [for (final p in photos) ReviewerPhoto(p.path)],
+      inserts: inserts,
     );
   }
 
   final String heading;
   final List<StyledText> notes;
-  final List<ReviewerPhoto> photos;
+  final List<ReviewerInsert> inserts;
+
+  /// The photos among the [inserts], in order.
+  List<ReviewerPhoto> get photos => [...inserts.whereType<ReviewerPhoto>()];
+
+  /// The code blocks among the [inserts], in order.
+  List<ReviewerCode> get codes => [...inserts.whereType<ReviewerCode>()];
 
   /// The most photos a section holds.
   static const maxPhotos = 10;
+
+  /// The most code blocks a section holds.
+  static const maxCodes = 10;
 
   /// The notes as plain text, the blocks a blank line apart.
   String get body => StyledText.join(
@@ -76,17 +129,26 @@ final class ReviewerSectionDraft {
   /// The paragraphs as plain text.
   List<String> get paragraphs => [for (final p in styledParagraphs) p.text];
 
-  /// Nothing written in it and no photo.
+  /// Nothing written in it, no photo and no code.
   bool get isBlank =>
-      heading.trim().isEmpty && photos.isEmpty && notes.every((n) => n.isBlank);
+      heading.trim().isEmpty &&
+      inserts.every((i) => i.isBlank) &&
+      notes.every((n) => n.isBlank);
 
   /// Another photo fits ([maxPhotos]).
   bool get canAddPhoto => photos.length < maxPhotos;
 
-  /// The section with [photo] at [at] in block [block] (the end of the last
-  /// block when not given): the block is cut there, the photo goes between
+  /// Another code block fits ([maxCodes]).
+  bool get canAddCode => codes.length < maxCodes;
+
+  /// The section with [insert] at [at] in block [block] (the end of the last
+  /// block when not given): the block is cut there, the insert goes between
   /// its two halves and the white space at the cut is dropped.
-  ReviewerSectionDraft withPhoto(ReviewerPhoto photo, {int? block, int? at}) {
+  ReviewerSectionDraft withInsert(
+    ReviewerInsert insert, {
+    int? block,
+    int? at,
+  }) {
     final index = (block ?? notes.length - 1).clamp(0, notes.length - 1);
     final cut = notes[index];
     final offset = (at ?? cut.length).clamp(0, cut.length);
@@ -97,32 +159,41 @@ final class ReviewerSectionDraft {
         cut.slice(offset).trimLeft(),
         ...notes.skip(index + 1),
       ],
-      photos: [...photos.take(index), photo, ...photos.skip(index)],
+      inserts: [...inserts.take(index), insert, ...inserts.skip(index)],
     );
   }
 
-  /// The section without photo [index]: the blocks before and after it
+  /// The section without insert [index]: the blocks before and after it
   /// become one, a blank line apart.
-  ReviewerSectionDraft withoutPhoto(int index) {
-    if (index < 0 || index >= photos.length) return this;
+  ReviewerSectionDraft withoutInsert(int index) {
+    if (index < 0 || index >= inserts.length) return this;
     final joined = StyledText.join(
       [notes[index], notes[index + 1]].where((n) => !n.isBlank),
       ReaderSection.paragraphBreak,
     );
     return copyWith(
       notes: [...notes.take(index), joined, ...notes.skip(index + 2)],
-      photos: [...photos.take(index), ...photos.skip(index + 1)],
+      inserts: [...inserts.take(index), ...inserts.skip(index + 1)],
+    );
+  }
+
+  /// The section with insert [index] replaced by [insert] (a code block's
+  /// new code or language).
+  ReviewerSectionDraft withInsertAt(int index, ReviewerInsert insert) {
+    if (index < 0 || index >= inserts.length) return this;
+    return copyWith(
+      inserts: [...inserts.take(index), insert, ...inserts.skip(index + 1)],
     );
   }
 
   ReviewerSectionDraft copyWith({
     String? heading,
     List<StyledText>? notes,
-    List<ReviewerPhoto>? photos,
+    List<ReviewerInsert>? inserts,
   }) => ReviewerSectionDraft(
     heading: heading ?? this.heading,
     notes: notes ?? this.notes,
-    photos: photos ?? this.photos,
+    inserts: inserts ?? this.inserts,
   );
 }
 
@@ -168,8 +239,9 @@ final class ReviewerDraft {
 
   /// The kept sections as the reader serves them for [materialId]:
   /// numbered from 1, ids "materialId-s1", …, a missing heading
-  /// [defaultHeadingOf] its number. Each photo sits after the paragraphs
-  /// of the blocks before it; the styles count in the section's text.
+  /// [defaultHeadingOf] its number. Each photo and code block sits after
+  /// the paragraphs of the blocks before it (an empty code block is left
+  /// out); the styles count in the section's text.
   List<ReaderSection> toSections(String materialId) => [
     for (final (i, s) in filledSections.indexed) _toSection(materialId, i, s),
   ];
@@ -181,12 +253,20 @@ final class ReviewerDraft {
   ) {
     final paragraphs = <StyledText>[];
     final photos = <ReaderPhoto>[];
+    final codes = <ReaderCode>[];
     for (final (b, block) in section.notes.indexed) {
       paragraphs.addAll(block.paragraphs);
-      if (b < section.photos.length) {
-        photos.add(
-          ReaderPhoto(path: section.photos[b].path, after: paragraphs.length),
-        );
+      if (b < section.inserts.length) {
+        final after = paragraphs.length;
+        switch (section.inserts[b]) {
+          case ReviewerPhoto(:final path):
+            photos.add(ReaderPhoto(path: path, after: after));
+          case ReviewerCode(:final code, :final language)
+              when code.trim().isNotEmpty:
+            codes.add(ReaderCode(code: code, language: language, after: after));
+          case ReviewerCode():
+          // A code block with no code is left out.
+        }
       }
     }
     final text = StyledText.join(paragraphs, ReaderSection.paragraphBreak);
@@ -200,6 +280,7 @@ final class ReviewerDraft {
       paragraphs: [for (final p in paragraphs) p.text],
       styles: text.runs,
       photos: photos,
+      codes: codes,
     );
   }
 

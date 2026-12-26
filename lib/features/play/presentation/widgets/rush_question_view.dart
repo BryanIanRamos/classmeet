@@ -10,6 +10,7 @@ import '../../../../core/widgets/feedback/app_alert.dart';
 import '../../../../core/widgets/selection/app_answer_option.dart';
 import '../../application/missed_answer.dart';
 import '../../application/semester_rush_controller.dart';
+import 'hint_fade.dart';
 import 'question_typed_answer.dart';
 import 'round_prompt.dart';
 import 'rush_board.dart';
@@ -108,18 +109,20 @@ class RushQuestionView extends StatelessWidget {
             ),
           ],
         ] else
-          for (final i in [
-            for (var i = 0; i < round.options.length; i++)
-              if (!round.removed.contains(i)) i,
-          ]) ...[
-            AppAnswerOption(
-              key: optionKey(i),
-              label: round.options[i],
-              state: _stateOf(i),
-              onTap: answering ? () => onAnswer(i) : null,
+          for (var i = 0; i < round.options.length; i++)
+            // A Hint takes this option away: it fades out.
+            HintFade(
+              gone: round.removed.contains(i),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: AppAnswerOption(
+                  key: optionKey(i),
+                  label: round.options[i],
+                  state: _stateOf(i),
+                  onTap: answering ? () => onAnswer(i) : null,
+                ),
+              ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
         if (state.canUseNotes) ...[
           const SizedBox(height: AppSpacing.sm),
           AppButton(

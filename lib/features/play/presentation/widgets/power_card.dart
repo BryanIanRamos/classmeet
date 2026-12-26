@@ -58,7 +58,21 @@ enum PowerCardSize {
     border: 4,
     radius: AppRadii.xl,
     padding: AppSpacing.md,
+    kicker: AppTypography.c1Bold,
     title: AppTypography.h5,
+    line: AppTypography.b3,
+    showsLine: true,
+  ),
+
+  /// A card in a row that tells all of it (the Boss Fight camp's choice):
+  /// kicker, art, name and what it does, in small type.
+  medium(
+    border: 3,
+    radius: AppRadii.md,
+    padding: AppSpacing.xs,
+    kicker: AppTypography.c3Bold,
+    title: AppTypography.b3Bold,
+    line: AppTypography.c1,
     showsLine: true,
   ),
 
@@ -67,7 +81,9 @@ enum PowerCardSize {
     border: 3,
     radius: AppRadii.sm,
     padding: AppSpacing.xs,
+    kicker: AppTypography.c3Bold,
     title: AppTypography.c1Bold,
+    line: AppTypography.c1,
     showsLine: false,
   );
 
@@ -75,7 +91,9 @@ enum PowerCardSize {
     required this.border,
     required this.radius,
     required this.padding,
+    required this.kicker,
     required this.title,
+    required this.line,
     required this.showsLine,
   });
 
@@ -83,7 +101,11 @@ enum PowerCardSize {
   final double border;
   final double radius;
   final double padding;
+  final TextStyle kicker;
   final TextStyle title;
+  final TextStyle line;
+
+  /// Shows the kicker and what the card does.
   final bool showsLine;
 }
 
@@ -132,15 +154,27 @@ class PowerCardView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.c1Bold.copyWith(color: tone.ink),
+                style: size.kicker.copyWith(color: tone.ink),
               ),
-              const SizedBox(height: AppSpacing.xs),
+              SizedBox(
+                height: size == PowerCardSize.large
+                    ? AppSpacing.xs
+                    : AppSpacing.xxs,
+              ),
             ],
             AspectRatio(
               aspectRatio: 1,
-              child: PowerCardArt(art: card.art, tone: tone),
+              child: PowerCardArt(
+                art: card.art,
+                tone: tone,
+                theirs: card.theirs,
+              ),
             ),
-            SizedBox(height: size.showsLine ? AppSpacing.sm : AppSpacing.xxs),
+            SizedBox(
+              height: size == PowerCardSize.large
+                  ? AppSpacing.sm
+                  : AppSpacing.xxs,
+            ),
             Text(
               card.title,
               textAlign: TextAlign.center,
@@ -153,7 +187,7 @@ class PowerCardView extends StatelessWidget {
               Text(
                 card.line,
                 textAlign: TextAlign.center,
-                style: AppTypography.b3.copyWith(color: tone.text),
+                style: size.line.copyWith(color: tone.text),
               ),
             ],
             if (footer case final footer?) ...[
@@ -227,7 +261,7 @@ class PowerCardStrip extends StatelessWidget {
               children: [
                 SizedBox.square(
                   dimension: artSize,
-                  child: PowerCardArt(art: card.art, tone: tone),
+                  child: PowerCardArt(art: card.art, tone: tone, solo: true),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(

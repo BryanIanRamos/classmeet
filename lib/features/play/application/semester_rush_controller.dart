@@ -120,6 +120,14 @@ enum RushPhase {
   /// Online: the match waits for other people ([RushState.waiting]).
   waiting,
 
+  /// Someone else's turn begins: the board shows whose it is and what
+  /// they chose for a moment ([RushPace.turnIntro]) before the question.
+  starting,
+
+  /// A token walks the board ([RushState.walk]) for a moment
+  /// ([RushPace.waitOf]) before the space it stops on plays.
+  moving,
+
   /// The match is over: standings, awards and rewards.
   finished,
 
@@ -199,6 +207,94 @@ final class RushWait {
   RushWait tick() => RushWait(kind, ids, max(0, secondsLeft - 1));
 }
 
+/// Why a token walks the board.
+enum RushWalkKind {
+  /// A right answer: the die total.
+  right,
+
+  /// A missed answer: one space.
+  missed,
+
+  /// The Free period event card's free roll.
+  freePeriod,
+
+  /// A right Shortcut answer: a jump to the next Exam Hall.
+  shortcut,
+}
+
+/// A token's walk on the board: [playerId] from [from] over [path], the
+/// spaces it lands on in turn (the last is its stop), one hop each; a
+/// Shortcut jumps straight to its one space. [serial] tells walks apart,
+/// so one right after another starts afresh.
+final class RushWalk {
+  const RushWalk({
+    required this.serial,
+    required this.playerId,
+    required this.from,
+    required this.path,
+    required this.kind,
+  });
+
+  final int serial;
+  final String playerId;
+  final int from;
+  final List<int> path;
+  final RushWalkKind kind;
+
+  /// The space the walk stops on.
+  int get to => path.last;
+
+  /// Spaces walked (a Shortcut's jump counts as one).
+  int get steps => path.length;
+
+  bool get jumps => kind == RushWalkKind.shortcut;
+}
+
+/// How long the match lets the user watch, so they can follow who moves
+/// and how far: a token's hop from one space to the next (a long walk
+/// hops faster, so it takes at most [longestWalk]), a Shortcut's jump, a
+/// beat on the space it stops on, and the start of someone else's turn.
+/// The board draws a walk in [moveOf]; the match goes on after
+/// [waitOf]. Off ([RushPace.off]) when the clock is off, so tests and
+/// renders step through at once.
+final class RushPace {
+  const RushPace({
+    this.hop = const Duration(milliseconds: 320),
+    this.longestWalk = const Duration(milliseconds: 2800),
+    this.jump = const Duration(milliseconds: 800),
+    this.land = const Duration(milliseconds: 700),
+    this.turnIntro = const Duration(milliseconds: 1600),
+  });
+
+  static const off = RushPace(
+    hop: Duration.zero,
+    longestWalk: Duration.zero,
+    jump: Duration.zero,
+    land: Duration.zero,
+    turnIntro: Duration.zero,
+  );
+
+  final Duration hop;
+  final Duration longestWalk;
+  final Duration jump;
+  final Duration land;
+  final Duration turnIntro;
+
+  /// How long [walk]'s token is on the move.
+  Duration moveOf(RushWalk walk) {
+    if (walk.jumps) return jump;
+    final all = hop * walk.steps;
+    return all > longestWalk ? longestWalk : all;
+  }
+
+  /// How long the match waits on [walk]: the move, then a beat on the
+  /// stop.
+  Duration waitOf(RushWalk walk) {
+    final move = moveOf(walk);
+    return move == Duration.zero ? Duration.zero : move + land;
+  }
+}
+
 /// A Semester Rush match as the user plays it (D-34).
 final class RushState {
   const RushState({
@@ -225,6 +321,7 @@ final class RushState {
     this.left = const {},
     this.waiting,
     this.stepSecondsLeft,
+    this.walk,
   });
 
   /// The user's player id.
@@ -286,6 +383,9 @@ final class RushState {
   /// null when it waits for the user (practice).
   final int? stepSecondsLeft;
 
+  /// The token walking the board ([RushPhase.moving]), or the last walk.
+  final RushWalk? walk;
+
   RushPlayer get me => match.player(you);
   bool get isYourTurn => match.active.id == you;
 
@@ -338,6 +438,7 @@ final class RushState {
     Set<String>? left,
     Object? waiting = _keep,
     Object? stepSecondsLeft = _keep,
+    Object? walk = _keep,
   }) => RushState(
     match: match ?? this.match,
     difficulties: difficulties,
@@ -368,6 +469,7 @@ final class RushState {
     stepSecondsLeft: identical(stepSecondsLeft, _keep)
         ? this.stepSecondsLeft
         : stepSecondsLeft as int?,
+    walk: identical(walk, _keep) ? this.walk : walk as RushWalk?,
   );
 
   static const _keep = Object();
@@ -382,7 +484,9 @@ final class RushState {
 /// and [tick] each second) on a question, [next] after an answer, an event
 /// card or a turn's summary, [pickPlayer] for a Duel or Group Study, and
 /// [buy], [buyCredit] and [leaveCanteen] at the Canteen. Computers play at
-/// once. At the end the user's XP and study points are added once.
+/// once, though a token's walk and the start of someone else's turn stay
+/// on screen a moment ([RushPace]). At the end the user's XP and study
+/// points are added once.
 ///
 /// Online, this phone runs the match (the host's, D-36): a person's turns,
 /// picks, Canteen visits and answers come as replies to requests through
@@ -399,6 +503,13 @@ class SemesterRushController extends AsyncNotifier<RushState> {
 
   late Random _random;
   late RushDeck _deck;
+  late RushPace _pace;
+
+  /// Counts the walks, for [RushWalk.serial].
+  var _walks = 0;
+
+  /// Ends the hold on screen ([_hold]); cancelled when the match goes.
+  Timer? _holding;
 
   /// The quiz the questions come from (the room's, in a room).
   var _quizId = '';
@@ -436,6 +547,8 @@ class SemesterRushController extends AsyncNotifier<RushState> {
       });
     });
     _random = ref.watch(semesterRushRandomProvider);
+    _pace = ref.watch(semesterRushPaceProvider);
+    ref.onDispose(() => _holding?.cancel());
     _waiting = null;
     _people.clear();
     _away.clear();
@@ -639,6 +752,7 @@ class SemesterRushController extends AsyncNotifier<RushState> {
           card: null,
           others: const {},
           waiting: null,
+          walk: null,
         ),
       );
       await _turn();
@@ -665,6 +779,10 @@ class SemesterRushController extends AsyncNotifier<RushState> {
     final round = _draw(difficulty, match.active.position);
     _put(_s.copyWith(difficulty: difficulty, rolls: rolls));
     final mine = id == RushState.you;
+    if (!mine) {
+      await _hold(_s.copyWith(phase: RushPhase.starting), _pace.turnIntro);
+      if (!ref.mounted) return;
+    }
     final answered = await _answers(
       RushAsk(
         round: round,
@@ -795,6 +913,7 @@ class SemesterRushController extends AsyncNotifier<RushState> {
   /// The active player moves [steps], plays the space they stop on, then
   /// the Canteen if they passed it.
   Future<void> _moveAndPlay(int steps, {required bool right}) async {
+    final from = _s.match.active.position;
     _update((m) {
       final moved = m.move(steps);
       return moved.note(
@@ -807,9 +926,42 @@ class SemesterRushController extends AsyncNotifier<RushState> {
         ),
       );
     });
+    await _walk(
+      from,
+      RushBoard.path(from, steps),
+      right ? RushWalkKind.right : RushWalkKind.missed,
+    );
+    if (!ref.mounted) return;
     await _space();
     if (!ref.mounted || !_s.match.passedCanteen) return;
     await _canteen();
+  }
+
+  /// Shows [next] for [time] (at once, with nothing shown, when the pace
+  /// is off).
+  Future<void> _hold(RushState next, Duration time) {
+    if (time <= Duration.zero) return Future.value();
+    _put(next);
+    final held = Completer<void>();
+    _holding = Timer(time, held.complete);
+    return held.future;
+  }
+
+  /// The active player's token walks from [from] over [path] on the board
+  /// (it is already at its stop in the match).
+  Future<void> _walk(int from, List<int> path, RushWalkKind kind) {
+    if (path.isEmpty) return Future.value();
+    final walk = RushWalk(
+      serial: ++_walks,
+      playerId: _s.match.active.id,
+      from: from,
+      path: path,
+      kind: kind,
+    );
+    return _hold(
+      _s.copyWith(phase: RushPhase.moving, walk: walk),
+      _pace.waitOf(walk),
+    );
   }
 
   // ── Spaces ─────────────────────────────────────────────────────────────
@@ -969,7 +1121,11 @@ class SemesterRushController extends AsyncNotifier<RushState> {
       RushAsk(round: round, kind: RushAskKind.shortcut, difficulty: difficulty),
     );
     if (right != true) return;
-    _update((m) => m.jump(RushBoard.nextExamHall(m.active.position)));
+    final from = _s.match.active.position;
+    final to = RushBoard.nextExamHall(from);
+    _update((m) => m.jump(to));
+    await _walk(from, [to], RushWalkKind.shortcut);
+    if (!ref.mounted) return;
     await _examHall(id);
   }
 
@@ -998,6 +1154,7 @@ class SemesterRushController extends AsyncNotifier<RushState> {
         }
       case RushEventCard.freePeriod:
         final roll = 1 + _random.nextInt(RushDifficulty.medium.dieSides);
+        final from = _s.match.active.position;
         _update((m) {
           final moved = m.move(roll);
           return moved.note(
@@ -1009,6 +1166,8 @@ class SemesterRushController extends AsyncNotifier<RushState> {
             ),
           );
         });
+        await _walk(from, RushBoard.path(from, roll), RushWalkKind.freePeriod);
+        if (!ref.mounted) return;
         await _space();
       case RushEventCard.libraryHours ||
           RushEventCard.lostNotes ||
@@ -1420,7 +1579,10 @@ class SemesterRushController extends AsyncNotifier<RushState> {
         } else {
           _resume({now.phase});
         }
-      case RushPhase.finished || RushPhase.unplayable:
+      case RushPhase.starting ||
+          RushPhase.moving ||
+          RushPhase.finished ||
+          RushPhase.unplayable:
         return;
     }
   }
@@ -1528,3 +1690,9 @@ final semesterRushRandomProvider = Provider<Random>((_) => Random());
 /// Whether question timers tick by themselves. Tests and renders turn it
 /// off and call [SemesterRushController.tick] themselves.
 final semesterRushClockProvider = Provider<bool>((_) => true);
+
+/// How long walks and turn starts stay on screen; off with the clock.
+final semesterRushPaceProvider = Provider<RushPace>(
+  (ref) =>
+      ref.watch(semesterRushClockProvider) ? const RushPace() : RushPace.off,
+);

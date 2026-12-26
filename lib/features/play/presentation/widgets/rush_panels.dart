@@ -424,6 +424,55 @@ class RushSummaryPanel extends StatelessWidget {
   }
 }
 
+/// Someone else's turn begins: whose it is, what they chose and rolled,
+/// and the items they used first; the match goes on by itself.
+class RushStartPanel extends StatelessWidget {
+  const RushStartPanel({super.key, required this.state});
+
+  final RushState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final m = state.match;
+    return Semantics(
+      liveRegion: true,
+      child: RushPanel(
+        title: RushCopy.turnOf(m, m.active.id),
+        body: RushCopy.startBody(state),
+        children: [
+          for (final n in state.turnNotes)
+            Text(
+              RushCopy.noteText(m, n),
+              style: AppTypography.b3.copyWith(color: colors.textPrimary),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A token walking the board: who moves, how far, why, and where it
+/// stops; the match goes on by itself.
+class RushMovePanel extends StatelessWidget {
+  const RushMovePanel({super.key, required this.state});
+
+  final RushState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final walk = state.walk;
+    if (walk == null) return const SizedBox.shrink();
+    return Semantics(
+      liveRegion: true,
+      child: RushPanel(
+        title: RushCopy.moveTitle(state.match, walk),
+        body: RushCopy.moveBody(walk),
+      ),
+    );
+  }
+}
+
 /// The items the user carries, under the board.
 class RushItemsLine extends StatelessWidget {
   const RushItemsLine({super.key, required this.items});

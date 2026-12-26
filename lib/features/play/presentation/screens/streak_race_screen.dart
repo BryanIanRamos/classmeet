@@ -362,7 +362,7 @@ class _Race extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              StreakQuestionCard(prompt: q.prompt),
+              StreakQuestionCard(prompt: q.prompt, question: q),
               const SizedBox(height: AppSpacing.md),
               StreakAnswerGrid(
                 options: q.options,

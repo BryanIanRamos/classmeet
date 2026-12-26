@@ -7,6 +7,7 @@ import 'package:classmeet/data/models/create.dart';
 import 'package:classmeet/data/models/wallet.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/play/application/semester_rush_board.dart';
 import 'package:classmeet/features/play/application/semester_rush_controller.dart';
 import 'package:classmeet/features/play/application/semester_rush_match.dart';
 import 'package:classmeet/features/play/application/semester_rush_rules.dart';
@@ -25,12 +26,14 @@ Future<ProviderContainer> _open({
   RushSetup setup = _setup,
   int seed = 7,
   FakeConfig config = FakeConfig.instant,
+  RushPace pace = RushPace.off,
   List<Override> overrides = const [],
 }) async {
   final container = ProviderContainer(
     overrides: [
       fakeConfigProvider.overrideWithValue(config),
       semesterRushRandomProvider.overrideWithValue(Random(seed)),
+      semesterRushPaceProvider.overrideWithValue(pace),
       ...overrides,
     ],
     retry: (_, _) => null,
@@ -82,6 +85,9 @@ Future<void> _step(ProviderContainer c, {bool right = true}) async {
       _ctl(c).pickPlayer(s.match.rivalsOf(_you).first.id);
     case RushPhase.shopping:
       _ctl(c).leaveCanteen();
+    case RushPhase.starting || RushPhase.moving:
+      // The board holds a moment ([_quick]); then the match goes on.
+      await Future<void>.delayed(const Duration(milliseconds: 2));
     case RushPhase.waiting || RushPhase.finished || RushPhase.unplayable:
       return;
   }
@@ -94,7 +100,7 @@ Future<bool> _playUntil(
   bool Function(RushState s) stop, {
   bool right = true,
 }) async {
-  for (var i = 0; i < 3000; i++) {
+  for (var i = 0; i < 6000; i++) {
     final s = _state(c);
     if (stop(s)) return true;
     if (s.phase == RushPhase.finished) return false;
@@ -114,6 +120,15 @@ Future<ProviderContainer> _reach(
   }
   fail('No seed reached the state');
 }
+
+/// A pace fast enough to play through a whole match, slow enough to see.
+const _quick = RushPace(
+  hop: Duration(milliseconds: 1),
+  longestWalk: Duration(milliseconds: 6),
+  jump: Duration(milliseconds: 1),
+  land: Duration(milliseconds: 1),
+  turnIntro: Duration(milliseconds: 1),
+);
 
 class _BrokenWallet extends FakeWalletRepository {
   _BrokenWallet() : super(FakeConfig.instant);
@@ -374,6 +389,8 @@ void main() {
             case RushPhase.shopping:
               ctl.leaveCanteen();
             case RushPhase.waiting ||
+                RushPhase.starting ||
+                RushPhase.moving ||
                 RushPhase.finished ||
                 RushPhase.unplayable:
               break;
@@ -387,7 +404,10 @@ void main() {
         containsAll(
           RushPhase.values.toSet()
             ..remove(RushPhase.unplayable)
-            ..remove(RushPhase.waiting),
+            ..remove(RushPhase.waiting)
+            // The pace is off here: walks and turn starts show at once.
+            ..remove(RushPhase.starting)
+            ..remove(RushPhase.moving),
         ),
       );
       expect(
@@ -464,6 +484,104 @@ void main() {
       await pumpEventQueue();
       expect(_state(c).match.round, 1);
       expect(_state(c).match.log, isEmpty);
+    });
+  });
+  group('watching the board', () {
+    RushWalk walk(int steps, [RushWalkKind kind = RushWalkKind.right]) =>
+        RushWalk(
+          serial: 1,
+          playerId: _you,
+          from: 0,
+          path: [for (var i = 1; i <= steps; i++) i],
+          kind: kind,
+        );
+
+    test('a long walk hops faster, at most the longest walk', () {
+      const pace = RushPace();
+      expect(pace.moveOf(walk(3)), pace.hop * 3);
+      expect(pace.moveOf(walk(20)), pace.longestWalk);
+      expect(pace.moveOf(walk(1, RushWalkKind.shortcut)), pace.jump);
+      expect(pace.waitOf(walk(3)), pace.hop * 3 + pace.land);
+      expect(RushPace.off.waitOf(walk(3)), Duration.zero);
+    });
+
+    test('the pace is off with the clock', () {
+      final off = ProviderContainer(
+        overrides: [semesterRushClockProvider.overrideWithValue(false)],
+      );
+      addTearDown(off.dispose);
+      expect(off.read(semesterRushPaceProvider), same(RushPace.off));
+      final on = ProviderContainer();
+      addTearDown(on.dispose);
+      expect(on.read(semesterRushPaceProvider).hop, greaterThan(Duration.zero));
+    });
+
+    test(
+      'every move walks its path, and others\' turns start on the board',
+      () async {
+        final c = await _open(pace: _quick);
+        final walks = <RushState>[];
+        final starts = <RushState>[];
+        RushPhase? last;
+        c.listen(semesterRushControllerProvider(_setup), (_, next) {
+          final s = next.value;
+          if (s == null) return;
+          if (s.phase == RushPhase.moving &&
+              (walks.isEmpty || walks.last.walk!.serial != s.walk!.serial)) {
+            walks.add(s);
+          }
+          if (s.phase == RushPhase.starting && last != RushPhase.starting) {
+            starts.add(s);
+          }
+          last = s.phase;
+        });
+        expect(await _playUntil(c, (_) => false), isFalse);
+
+        expect(starts, isNotEmpty);
+        for (final s in starts) {
+          expect(s.isYourTurn, isFalse);
+          expect(s.ask, isNull);
+          expect(s.difficulty, isNotNull);
+          expect(s.rolls, isNotEmpty);
+        }
+
+        expect(walks, isNotEmpty);
+        final kinds = <RushWalkKind>{};
+        for (final s in walks) {
+          final w = s.walk!;
+          kinds.add(w.kind);
+          expect(w.playerId, s.match.active.id);
+          // The match already has the token on its stop.
+          expect(s.match.player(w.playerId).position, w.to);
+          if (w.jumps) {
+            expect(w.steps, 1);
+            expect(RushBoard.spaceAt(w.to), RushSpace.examHall);
+            continue;
+          }
+          expect(w.path, RushBoard.path(w.from, w.steps));
+          final note = s.match.log.last;
+          expect(note.kind, RushNoteKind.moved);
+          expect(note.amount, w.steps);
+          expect(note.at, w.to);
+          if (w.kind == RushWalkKind.missed) expect(w.steps, 1);
+        }
+        expect(kinds, containsAll({RushWalkKind.right, RushWalkKind.missed}));
+        // Each walk is a new one, so the board starts it afresh.
+        final serials = [for (final s in walks) s.walk!.serial];
+        expect(serials.toSet().length, serials.length);
+      },
+    );
+
+    test('with the pace off nothing holds', () async {
+      final c = await _open();
+      final phases = <RushPhase>{};
+      c.listen(
+        semesterRushControllerProvider(_setup),
+        (_, next) => phases.add(next.value!.phase),
+      );
+      await _playUntil(c, (s) => s.match.round == 3);
+      expect(phases, isNot(contains(RushPhase.starting)));
+      expect(phases, isNot(contains(RushPhase.moving)));
     });
   });
 }

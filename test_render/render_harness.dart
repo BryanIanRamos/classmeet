@@ -180,6 +180,11 @@ double _maxScrollExtent(WidgetTester tester) {
   var extent = 0.0;
   final scrollables = find.byType(Scrollable, skipOffstage: false);
   for (final state in tester.stateList<ScrollableState>(scrollables)) {
+    // A scroll view inside another (a scrolling panel on a page) moves
+    // within its own box: only the page's own scroll grows the frame.
+    if (Scrollable.maybeOf(state.context, axis: Axis.vertical) != null) {
+      continue;
+    }
     final position = state.position;
     if (position.axis == Axis.vertical && position.hasContentDimensions) {
       extent = math.max(extent, position.maxScrollExtent);

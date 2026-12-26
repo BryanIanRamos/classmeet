@@ -7,8 +7,10 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/layout/app_sheet.dart';
+import '../../../../data/models/quiz.dart';
 import '../../application/missed_answer.dart';
 import '../../application/streak_run_controller.dart';
+import 'question_code.dart';
 
 /// The parts a Streak Run (PP6, PP7) and a Streak Run race (D-37) share:
 /// the lives, the clock bar, the answer boxes and the result tiles.
@@ -264,27 +266,46 @@ class StreakTile extends StatelessWidget {
   }
 }
 
-/// The question in its outlined box (PP6), read as a heading.
+/// The question in its outlined box (PP6), read as a heading; code in the
+/// [question] (D-50) shows compact under it ([QuestionCode]).
 class StreakQuestionCard extends StatelessWidget {
-  const StreakQuestionCard({super.key, required this.prompt});
+  const StreakQuestionCard({super.key, required this.prompt, this.question});
 
   final String prompt;
 
+  /// The question, for its code; null shows none.
+  final Question? question;
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.lg),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(AppRadii.md),
-      border: Border.all(color: AppColors.grey300),
-    ),
-    child: Semantics(
-      header: true,
-      child: Text(
-        prompt,
-        style: AppTypography.s1.copyWith(color: context.colors.textPrimary),
+  Widget build(BuildContext context) {
+    final question = this.question;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.grey300),
       ),
-    ),
-  );
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              prompt,
+              style: AppTypography.s1.copyWith(
+                color: context.colors.textPrimary,
+              ),
+            ),
+          ),
+          if (question != null && QuestionCode.has(question)) ...[
+            const SizedBox(height: AppSpacing.sm),
+            QuestionCode(question: question, compact: true),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// "Combo x3" in white on Sage-500 (PP6), shown from a combo of 2.

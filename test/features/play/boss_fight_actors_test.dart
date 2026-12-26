@@ -99,7 +99,8 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     try {
-      if (!await rive.RiveNative.init()) return;
+      final init = await rive.RiveNative.init();
+      if (init is rive.RiveNativeInitFailed) return;
     } catch (_) {
       return;
     }
@@ -155,6 +156,11 @@ void main() {
             'hat',
             'glasses',
             'neckwear',
+            // Summit Climb poses and face (D-49).
+            'climbing',
+            'slipping',
+            'hanging',
+            'expression',
           ],
         ]),
         reason: character.artboard,

@@ -71,9 +71,9 @@ enum PlayArt {
     reverse => PowerCardTone.grey,
     armor || regenerate || silence || hourglass || blind => PowerCardTone.night,
     attack => PowerCardTone.sky,
-    charge || cards => PowerCardTone.talon,
+    charge || cards || camp => PowerCardTone.talon,
     warning => PowerCardTone.night,
-    camp || trophy => PowerCardTone.sprout,
+    trophy => PowerCardTone.sprout,
   };
 }
 

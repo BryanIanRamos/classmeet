@@ -20,6 +20,7 @@ import '../../../../data/device/note_picker.dart';
 import '../../../../data/models/reviewer_draft.dart';
 import '../../../../data/models/styled_text.dart';
 import '../../../../data/providers.dart';
+import '../../../create/presentation/widgets/code_entry_field.dart';
 import '../../../create/presentation/widgets/manual_quiz_field_row.dart';
 import '../../application/add_reviewer_controller.dart';
 import '../../application/reviewer_editor_controller.dart';
@@ -66,6 +67,12 @@ import '../widgets/rich_notes_controller.dart';
 /// [ReviewerSectionDraft.maxPhotos]. A photo that cannot be picked shows a
 /// notice.
 ///
+/// Code (D-50, no frame): "Add code" beside "Add photo" puts an empty code
+/// block at the cursor the same way ([CodeEntryField]: the language and
+/// the code, with a remove button) and puts the cursor in it. An empty code
+/// block is left out on save. A section holds up to
+/// [ReviewerSectionDraft.maxCodes].
+///
 /// A new reviewer opens in the reader in the editor's place; an edited one
 /// returns to its reader, reloaded. A failed save shows a notice over the
 /// fields. Back drops what was written. The page loads under a loader; a
@@ -82,7 +89,7 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
   static const eyebrow = 'WRITE YOUR OWN';
   static const heading = 'New reviewer';
   static const body =
-      'Type or paste your notes, style them and add photos. Give each '
+      'Type or paste your notes, style them and add photos or code. Give each '
       'section a heading; a blank line starts a new paragraph.';
   static const titleLabel = 'Reviewer title';
   static const titleHint = 'Name your reviewer';
@@ -90,9 +97,10 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
   static const headingHint = 'Input devices';
   static const notesLabel = 'Notes';
   static const notesHint = 'Type or paste your notes here';
-  static const moreNotesHint = 'Keep writing after the photo';
+  static const moreNotesHint = 'Keep writing here';
   static const addSectionLabel = 'Add section';
   static const addPhotoLabel = 'Add photo';
+  static const addCodeLabel = 'Add code';
   static const saveLabel = 'Save reviewer';
   static const saveChangesLabel = 'Save changes';
 
@@ -148,6 +156,21 @@ class WriteReviewerScreen extends ConsumerStatefulWidget {
   static ValueKey<String> removePhotoKeyOf(int index, int photo) =>
       ValueKey('reviewer-remove-photo-$index-$photo');
 
+  /// Keys of section [index]'s "Add code" and of its code block at insert
+  /// [insert] (counted with the photos, as the blocks are).
+  static ValueKey<String> addCodeKeyOf(int index) =>
+      ValueKey('reviewer-add-code-$index');
+  static ValueKey<String> codeKeyOf(int index, int insert) =>
+      ValueKey('reviewer-code-$index-$insert');
+  static ValueKey<String> codeLanguageKeyOf(int index, int insert) =>
+      ValueKey('reviewer-code-language-$index-$insert');
+  static ValueKey<String> removeCodeKeyOf(int index, int insert) =>
+      ValueKey('reviewer-remove-code-$index-$insert');
+
+  /// "Remove code block 1 of section 2".
+  static String removeCodeLabelOf(int section, int code) =>
+      'Remove code block $code of section $section';
+
   @override
   ConsumerState<WriteReviewerScreen> createState() =>
       _WriteReviewerScreenState();
@@ -168,6 +191,21 @@ final class _NotesBlock {
   }
 }
 
+/// A code block's field (D-50): its controller and focus.
+final class _CodeBox {
+  _CodeBox(String code)
+    : controller = TextEditingController(text: code),
+      focus = FocusNode();
+
+  final TextEditingController controller;
+  final FocusNode focus;
+
+  void dispose() {
+    controller.dispose();
+    focus.dispose();
+  }
+}
+
 /// The fields of one section; [id] keeps them with their section when
 /// sections move.
 final class _SectionFields {
@@ -178,6 +216,9 @@ final class _SectionFields {
   final TextEditingController heading;
   var blocks = <_NotesBlock>[];
 
+  /// The code blocks' fields, by their insert's place.
+  var codes = <int, _CodeBox>{};
+
   /// The notes field written in last; null before any was.
   _NotesBlock? lastWritten;
 
@@ -185,6 +226,9 @@ final class _SectionFields {
     heading.dispose();
     for (final b in blocks) {
       b.dispose();
+    }
+    for (final c in codes.values) {
+      c.dispose();
     }
   }
 }
@@ -237,9 +281,16 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
       if (identical(b.controller, _active)) _active = null;
       b.dispose();
     }
+    for (final c in fields.codes.values) {
+      c.dispose();
+    }
     fields
       ..lastWritten = null
-      ..blocks = [for (final notes in section.notes) _block(fields, notes)];
+      ..blocks = [for (final notes in section.notes) _block(fields, notes)]
+      ..codes = {
+        for (final (i, insert) in section.inserts.indexed)
+          if (insert is ReviewerCode) i: _CodeBox(insert.code),
+      };
   }
 
   _NotesBlock _block(_SectionFields fields, StyledText notes) {
@@ -377,6 +428,32 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
     });
   }
 
+  /// Puts an empty code block at the cursor of the section's notes field
+  /// written in last, or after its notes, and the cursor in it (D-50).
+  void _addCode(int index) {
+    final fields = _sections![index];
+    final last = fields.lastWritten;
+    final block = last == null ? -1 : fields.blocks.indexOf(last);
+    final selection = last?.controller.selection;
+    final at = selection != null && selection.isValid ? selection.end : null;
+    // The new block's place among the inserts: after the notes block it
+    // cuts, or after the last one.
+    final insert = block >= 0 ? block : fields.blocks.length - 1;
+    FocusScope.of(context).unfocus();
+    final added = _controller.addCode(
+      index,
+      block: block >= 0 ? block : null,
+      at: block >= 0 ? at : null,
+    );
+    if (!added) return;
+    final section = _sectionAt(index);
+    if (section == null) return;
+    setState(() => _setBlocks(fields, section));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) fields.codes[insert]?.focus.requestFocus();
+    });
+  }
+
   /// Scrolls to the first field Save found missing and puts the cursor in
   /// it.
   Future<void> _showMissing() async {
@@ -407,9 +484,10 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
     if (mounted) focus?.requestFocus();
   }
 
-  void _removePhoto(int index, int photo) {
+  /// Takes out a photo or a code block; the notes around it join.
+  void _removeInsert(int index, int insert) {
     FocusScope.of(context).unfocus();
-    _controller.removePhoto(index, photo);
+    _controller.removeInsert(index, insert);
     final section = _sectionAt(index);
     if (section == null) return;
     setState(() => _setBlocks(_sections![index], section));
@@ -526,15 +604,21 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
               key: ValueKey(fields.id),
               index: i,
               fields: fields,
-              photos: i < draft.sections.length
-                  ? draft.sections[i].photos
+              inserts: i < draft.sections.length
+                  ? draft.sections[i].inserts
                   : const [],
               canAddPhoto:
                   i < draft.sections.length && draft.sections[i].canAddPhoto,
+              canAddCode:
+                  i < draft.sections.length && draft.sections[i].canAddCode,
               onHeading: (text) => _controller.setHeading(i, text),
               onMore: () => _more(i),
               onAddPhoto: () => _addPhoto(i),
-              onRemovePhoto: (photo) => _removePhoto(i, photo),
+              onAddCode: () => _addCode(i),
+              onRemoveInsert: (insert) => _removeInsert(i, insert),
+              onCode: (insert, code) => _controller.setCode(i, insert, code),
+              onCodeLanguage: (insert, language) =>
+                  _controller.setCodeLanguage(i, insert, language),
               notesAnchor: i == 0 ? _notesAnchor : null,
               notesError: i == 0 && missing.contains(ReviewerDraftField.notes)
                   ? WriteReviewerScreen.notesMissing
@@ -563,31 +647,74 @@ class _WriteReviewerScreenState extends ConsumerState<WriteReviewerScreen> {
 }
 
 /// One section: "Section 2" (S2) with the more button, the heading field,
-/// then its notes fields with a photo between each two, and "Add photo";
-/// 8 apart.
+/// then its notes fields with a photo or a code block between each two, and
+/// "Add photo" and "Add code"; 8 apart.
 class _Section extends StatelessWidget {
   const _Section({
     super.key,
     required this.index,
     required this.fields,
-    required this.photos,
+    required this.inserts,
     required this.canAddPhoto,
+    required this.canAddCode,
     required this.onHeading,
     required this.onMore,
     required this.onAddPhoto,
-    required this.onRemovePhoto,
+    required this.onAddCode,
+    required this.onRemoveInsert,
+    required this.onCode,
+    required this.onCodeLanguage,
     this.notesAnchor,
     this.notesError,
   });
 
   final int index;
   final _SectionFields fields;
-  final List<ReviewerPhoto> photos;
+  final List<ReviewerInsert> inserts;
   final bool canAddPhoto;
+  final bool canAddCode;
   final ValueChanged<String> onHeading;
   final VoidCallback onMore;
   final VoidCallback onAddPhoto;
-  final ValueChanged<int> onRemovePhoto;
+  final VoidCallback onAddCode;
+  final ValueChanged<int> onRemoveInsert;
+
+  /// Code block [insert]'s code or language changed.
+  final void Function(int insert, String code) onCode;
+  final void Function(int insert, String language) onCodeLanguage;
+
+  /// Insert [insert] (a photo or a code block), numbered among its kind
+  /// from 1.
+  Widget _insert(int insert) {
+    final number = index + 1;
+    final item = inserts[insert];
+    final ofKind = inserts
+        .take(insert + 1)
+        .where((i) => i.runtimeType == item.runtimeType)
+        .length;
+    return switch (item) {
+      ReviewerPhoto(:final path) => _Photo(
+        key: WriteReviewerScreen.photoKeyOf(index, insert),
+        section: number,
+        number: ofKind,
+        path: path,
+        removeKey: WriteReviewerScreen.removePhotoKeyOf(index, insert),
+        onRemove: () => onRemoveInsert(insert),
+      ),
+      ReviewerCode(:final language) => CodeEntryField(
+        key: WriteReviewerScreen.codeKeyOf(index, insert),
+        controller: fields.codes[insert]!.controller,
+        focusNode: fields.codes[insert]!.focus,
+        language: language,
+        onCode: (code) => onCode(insert, code),
+        onLanguage: (l) => onCodeLanguage(insert, l),
+        languageKey: WriteReviewerScreen.codeLanguageKeyOf(index, insert),
+        removeKey: WriteReviewerScreen.removeCodeKeyOf(index, insert),
+        removeLabel: WriteReviewerScreen.removeCodeLabelOf(number, ofKind),
+        onRemove: () => onRemoveInsert(insert),
+      ),
+    };
+  }
 
   /// Marks the first notes field, for the scroll to a missing field.
   final Key? notesAnchor;
@@ -631,16 +758,9 @@ class _Section extends StatelessWidget {
           onChanged: onHeading,
         ),
         for (final (b, block) in fields.blocks.indexed) ...[
-          if (b > 0 && b - 1 < photos.length) ...[
+          if (b > 0 && b - 1 < inserts.length) ...[
             const SizedBox(height: AppSpacing.xs),
-            _Photo(
-              key: WriteReviewerScreen.photoKeyOf(index, b - 1),
-              section: number,
-              number: b,
-              path: photos[b - 1].path,
-              removeKey: WriteReviewerScreen.removePhotoKeyOf(index, b - 1),
-              onRemove: () => onRemovePhoto(b - 1),
-            ),
+            _insert(b - 1),
           ],
           const SizedBox(height: AppSpacing.xs),
           KeyedSubtree(
@@ -665,16 +785,27 @@ class _Section extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.xs),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppButton(
-            key: WriteReviewerScreen.addPhotoKeyOf(index),
-            label: WriteReviewerScreen.addPhotoLabel,
-            leadingIcon: AppIcons.imagePlus,
-            onPressed: canAddPhoto ? onAddPhoto : null,
-            size: AppButtonSize.small,
-            style: AppButtonStyle.outline,
-          ),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            AppButton(
+              key: WriteReviewerScreen.addPhotoKeyOf(index),
+              label: WriteReviewerScreen.addPhotoLabel,
+              leadingIcon: AppIcons.imagePlus,
+              onPressed: canAddPhoto ? onAddPhoto : null,
+              size: AppButtonSize.small,
+              style: AppButtonStyle.outline,
+            ),
+            AppButton(
+              key: WriteReviewerScreen.addCodeKeyOf(index),
+              label: WriteReviewerScreen.addCodeLabel,
+              leadingIcon: AppIcons.codeXml,
+              onPressed: canAddCode ? onAddCode : null,
+              size: AppButtonSize.small,
+              style: AppButtonStyle.outline,
+            ),
+          ],
         ),
       ],
     );

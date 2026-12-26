@@ -23,6 +23,8 @@ import 'package:classmeet/features/play/presentation/widgets/boss_fight_fighters
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_map.dart';
 import 'package:classmeet/features/play/presentation/widgets/boss_fight_spell_bar.dart';
 import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/power_card.dart';
+import 'package:classmeet/features/play/presentation/widgets/power_card_popup.dart';
 import 'package:classmeet/features/play/presentation/widgets/question_hearts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -668,10 +670,21 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(BossFightScreen.rewardHeading), findsOneWidget);
-      expect(find.text('Learn Heal'), findsOneWidget);
-      expect(find.text('Learn Power strike'), findsOneWidget);
+      // A row of cards: the two spells on offer, then Rest.
+      expect(find.byType(PowerCardView), findsNWidgets(3));
+      expect(find.text('Heal'), findsOneWidget);
+      expect(find.text('Costs 3 charge'), findsWidgets);
+      expect(find.text('Power strike'), findsOneWidget);
       expect(find.text(BossFightScreen.restLabel), findsOneWidget);
+      expect(find.text(BossFightScreen.restFullKicker), findsOneWidget);
       expect(find.text(BossFightScreen.restFullDetail), findsOneWidget);
+      expect(find.text(BossFightScreen.chooseLabel), findsNWidgets(3));
+      final cards = tester.getRect(find.byType(PowerCardView).first);
+      expect(
+        tester.getRect(find.byType(PowerCardView).last).top,
+        cards.top,
+        reason: 'side by side',
+      );
       expect(
         find.bySemanticsLabel(
           'Fib Sprite, True or false · casts Armor, 3 hearts, defeated',
@@ -706,6 +719,20 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a tap on a camp card shows it in full', (tester) async {
+      await _start(tester);
+      await _clear(tester);
+      final heal = find.widgetWithText(PowerCardView, 'Heal');
+      await tester.ensureVisible(heal);
+      await tester.tap(heal);
+      await tester.pumpAndSettle();
+      expect(find.byType(PowerCardPopup), findsOneWidget);
+      expect(_fight(tester).phase, BossFightPhase.camp, reason: 'not picked');
+      await tester.tap(find.byKey(PowerCardPopup.doneKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(PowerCardPopup), findsNothing);
     });
 
     testWidgets('resting gives a heart back and goes on', (tester) async {

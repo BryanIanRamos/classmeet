@@ -16,6 +16,7 @@ import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_battle_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/battle_card_parts.dart';
+import 'package:classmeet/features/play/presentation/widgets/frost_overlay.dart';
 import 'package:classmeet/features/play/presentation/widgets/game_guide_view.dart';
 import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/power_card.dart';
@@ -388,13 +389,19 @@ void main() {
     expect(b.me.shield, isTrue);
     expect(b.me.frozen, isTrue);
     expect(find.text('Shield'), findsOneWidget, reason: 'the effect chip');
+    FrostOverlay frost() =>
+        tester.widget(find.byKey(QuizBattleScreen.frostKey));
+    expect(frost().frozen, isFalse);
     await tester.pump(QuizBattleScreen.stopRevealDelay);
-    await tester.pumpAndSettle();
+    // Not settled: the snowflakes keep falling while the ice holds.
+    await tester.pump();
+    await tester.pump(FrostOverlay.creepTime);
     expect(find.text('Round 1 · 20 seconds left'), findsOneWidget);
     expect(
       find.textContaining('Frozen: your answer unlocks in 5 seconds'),
       findsOneWidget,
     );
+    expect(frost().frozen, isTrue, reason: 'ice over the screen');
   });
 
   test('copy of the cards', () {

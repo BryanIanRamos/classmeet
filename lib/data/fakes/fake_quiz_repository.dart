@@ -16,6 +16,7 @@ class FakeQuizRepository implements QuizRepository {
     numberSystemsQuizId: sampleNumberSystemsQuestions,
     normalizationQuizId: sampleNormalizationQuestions,
     networkingBasicsQuizId: sampleNetworkingBasicsQuestions,
+    programmingBasicsQuizId: sampleProgrammingBasicsQuestions,
   };
 
   /// Quizzes served by id but never listed: practice sets (mistake practice,

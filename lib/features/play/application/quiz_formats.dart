@@ -82,6 +82,8 @@ abstract final class QuizFormats {
       topic: q.topic,
       claim: round.claim,
       pattern: round.pattern,
+      code: q.code,
+      codeLanguage: q.codeLanguage,
     );
   }
 }

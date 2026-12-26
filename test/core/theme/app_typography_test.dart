@@ -7,6 +7,7 @@ typedef Spec = ({String family, double size, double lineHeight, int weight});
 void main() {
   const jakarta = 'PlusJakartaSans';
   const inter = 'Inter';
+  const mono = 'JetBrainsMono';
 
   // Values copied from design/notes/tokens.md (Figma text styles), plus the
   // unnamed styles found on the screens: task 1.5 and the Bold character
@@ -52,12 +53,16 @@ void main() {
       weight: 400,
     ),
     'Text Font/B1 Body': (family: inter, size: 16, lineHeight: 24, weight: 400),
+    // Code blocks (D-50): no Figma style.
+    'Code/Body': (family: mono, size: 14, lineHeight: 22, weight: 400),
+    'Code/Small': (family: mono, size: 12, lineHeight: 18, weight: 400),
   };
 
   // Weights bundled in pubspec.yaml (task 0.7).
   const bundled = {
     jakarta: {400, 500, 600, 700, 800},
     inter: {400, 500},
+    mono: {400, 500},
   };
 
   test('has exactly the Figma styles', () {
@@ -77,6 +82,12 @@ void main() {
     });
   }
 
+  test('code styles show characters as typed: no ligatures', () {
+    for (final style in [AppTypography.code, AppTypography.codeSmall]) {
+      expect(style.fontFeatures, contains(const FontFeature.disable('calt')));
+    }
+  });
+
   test('every style uses a bundled family and weight', () {
     for (final MapEntry(key: name, value: style)
         in AppTypography.byFigmaName.entries) {
@@ -94,8 +105,8 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // A Wrap, so the list can grow past the test surface's height.
+        child: Wrap(
           children: [
             for (final MapEntry(key: name, value: style)
                 in AppTypography.byFigmaName.entries)

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_semantic_colors.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../data/models/mascot.dart';
@@ -193,17 +195,24 @@ class RushToken extends ConsumerWidget {
 /// Enrollment in the bottom right corner, along the bottom, up the left,
 /// along the top and down the right; [center] fills the middle. Each space
 /// shows its glyph on its zone's fill, a Trap's mark, and the tokens on
-/// it; the active player's space has a Sage outline.
+/// it; the active player's space has a Sage outline. While [walk] is on,
+/// its token hops over the board in [walkTime] instead ([RushWalker]).
 class RushBoardView extends StatelessWidget {
   const RushBoardView({
     super.key,
     required this.match,
     required this.center,
     this.maxExtent = maxSize,
+    this.walk,
+    this.walkTime = Duration.zero,
   });
 
   final RushMatch match;
   final Widget center;
+
+  /// The token walking the board, if one is.
+  final RushWalk? walk;
+  final Duration walkTime;
 
   /// The widest (and tallest) the board may be here.
   final double maxExtent;
@@ -251,7 +260,12 @@ class RushBoardView extends StatelessWidget {
                     height: cell,
                     child: Padding(
                       padding: const EdgeInsets.all(_cellGap / 2),
-                      child: _Space(key: cellKey(i), match: match, index: i),
+                      child: _Space(
+                        key: cellKey(i),
+                        match: match,
+                        index: i,
+                        walking: walk?.playerId,
+                      ),
                     ),
                   ),
                 Positioned(
@@ -264,6 +278,20 @@ class RushBoardView extends StatelessWidget {
                     child: center,
                   ),
                 ),
+                if (walk case final walk?)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: RushWalker(
+                          key: ValueKey(('rush-walk', walk.serial)),
+                          match: match,
+                          walk: walk,
+                          time: walkTime,
+                          cell: cell,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -274,10 +302,18 @@ class RushBoardView extends StatelessWidget {
 }
 
 class _Space extends StatelessWidget {
-  const _Space({super.key, required this.match, required this.index});
+  const _Space({
+    super.key,
+    required this.match,
+    required this.index,
+    this.walking,
+  });
 
   final RushMatch match;
   final int index;
+
+  /// The player whose token is walking, drawn by [RushWalker] instead.
+  final String? walking;
 
   @override
   Widget build(BuildContext context) {
@@ -285,9 +321,10 @@ class _Space extends StatelessWidget {
     final zone = (index % RushBoard.length) ~/ RushBoard.zoneLength;
     final here = [
       for (final p in match.players)
-        if (p.position == index) p,
+        if (p.position == index && p.id != walking) p,
     ];
-    final active = match.active.position == index && !match.finished;
+    final active =
+        match.active.position == index && !match.finished && walking == null;
     final trap = match.traps.containsKey(index);
     final names = [for (final p in here) RushCopy.who(match, p.id)];
     return Semantics(
@@ -381,6 +418,189 @@ class _Tokens extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A token walking the board: [walk]'s player hops from space to space
+/// over its path in [time] (a Shortcut is one high arc), larger than the
+/// tokens standing still. A count over it goes up with each space it lands
+/// on, and each of those spaces lights up in the player's colour, then
+/// fades to a faint trail; the stop stays lit. With animations turned off
+/// it is at its stop at once.
+class RushWalker extends StatefulWidget {
+  const RushWalker({
+    super.key,
+    required this.match,
+    required this.walk,
+    required this.time,
+    required this.cell,
+  });
+
+  final RushMatch match;
+  final RushWalk walk;
+  final Duration time;
+
+  /// The side of one space.
+  final double cell;
+
+  static const tokenSize = 26.0;
+  static const countKey = ValueKey('rush-walk-count');
+
+  static const _countSize = 16.0;
+
+  /// How high a hop lifts the token, and a Shortcut's arc, in spaces.
+  static const _hopLift = 0.35;
+  static const _jumpLift = 1.6;
+
+  /// The lit space's opacity: just landed on, faded to the trail, and the
+  /// stop; a space fades over [_fadeHops] hops.
+  static const _glow = 0.55;
+  static const _trail = 0.18;
+  static const _stopGlow = 0.6;
+  static const _fadeHops = 3.0;
+
+  /// The count grows this much when the token lands, then settles.
+  static const _pop = 0.4;
+
+  @override
+  State<RushWalker> createState() => _RushWalkerState();
+}
+
+class _RushWalkerState extends State<RushWalker>
+    with SingleTickerProviderStateMixin {
+  late final _go = AnimationController(vsync: this, duration: widget.time);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.time == Duration.zero ||
+        MediaQuery.disableAnimationsOf(context)) {
+      _go.value = 1;
+    } else if (_go.status == AnimationStatus.dismissed) {
+      unawaited(_go.forward());
+    }
+  }
+
+  @override
+  void dispose() {
+    _go.dispose();
+    super.dispose();
+  }
+
+  Offset _centre(int index) {
+    final (row, col) = RushBoardView.cellOf(index);
+    final cell = widget.cell;
+    return Offset((col + 0.5) * cell, (row + 0.5) * cell);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _go,
+    builder: (context, _) {
+      final walk = widget.walk;
+      final cell = widget.cell;
+      final colour = RushLook.tokenOf(widget.match, walk.playerId);
+      final n = walk.steps;
+      final done = _go.value * n; // hops done, with the one under way
+      final hop = min(done.floor(), n - 1);
+      final into = (done - hop).clamp(0.0, 1.0);
+      final landed = _go.isCompleted ? n : done.floor();
+      final stops = [walk.from, ...walk.path];
+      final lift =
+          cell *
+          (walk.jumps ? RushWalker._jumpLift : RushWalker._hopLift) *
+          sin(pi * into);
+      final at =
+          Offset.lerp(
+            _centre(stops[hop]),
+            _centre(stops[hop + 1]),
+            Curves.easeInOut.transform(into),
+          )! -
+          Offset(0, lift);
+      const size = RushWalker.tokenSize;
+      // The count pops as the token lands on a space.
+      final sinceLanding = landed == n ? 1.0 : into;
+      final pop = 1 + RushWalker._pop * max(0.0, 1 - sinceLanding * 3);
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var j = 0; j < landed; j++)
+            _lit(
+              walk.path[j],
+              colour.withValues(
+                alpha: j == n - 1
+                    ? RushWalker._stopGlow
+                    : RushWalker._glow +
+                          (RushWalker._trail - RushWalker._glow) *
+                              ((done - j - 1) / RushWalker._fadeHops).clamp(
+                                0.0,
+                                1.0,
+                              ),
+              ),
+            ),
+          Positioned(
+            left: at.dx - size / 2,
+            top: at.dy - size / 2,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.s300,
+              ),
+              child: RushToken(
+                match: widget.match,
+                id: walk.playerId,
+                size: size,
+              ),
+            ),
+          ),
+          if (!walk.jumps && landed > 0)
+            Positioned(
+              left: at.dx + size / 2 - RushWalker._countSize / 2,
+              top: at.dy - size / 2 - RushWalker._countSize / 2,
+              child: Transform.scale(
+                scale: pop,
+                child: Container(
+                  key: RushWalker.countKey,
+                  width: RushWalker._countSize,
+                  height: RushWalker._countSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colour,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.white),
+                  ),
+                  child: Text(
+                    '$landed',
+                    style: AppTypography.c3Bold.copyWith(
+                      color: AppColors.white,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+
+  /// Space [index] lit in [colour].
+  Widget _lit(int index, Color colour) {
+    final (row, col) = RushBoardView.cellOf(index);
+    final cell = widget.cell;
+    const gap = RushBoardView._cellGap / 2;
+    return Positioned(
+      left: col * cell + gap,
+      top: row * cell + gap,
+      width: cell - 2 * gap,
+      height: cell - 2 * gap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colour,
+          borderRadius: BorderRadius.circular(AppRadii.xs),
+        ),
+      ),
     );
   }
 }

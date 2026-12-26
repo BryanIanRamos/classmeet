@@ -20,11 +20,13 @@ import 'package:classmeet/data/repositories/repository_exception.dart';
 import 'package:classmeet/features/play/application/boss_fight_adventure.dart';
 import 'package:classmeet/features/play/application/quiz_formats.dart';
 import 'package:classmeet/features/play/application/streak_run_controller.dart';
+import 'package:classmeet/features/play/application/summit_climb_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/boss_fight_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/question_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/quiz_setup_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_run_screen.dart';
+import 'package:classmeet/features/play/presentation/screens/summit_climb_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/quiz_mode_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -109,6 +111,7 @@ Future<_Attempts> _open(
     overrides: <Override>[
       attemptRepositoryProvider.overrideWithValue(attempts),
       streakRunClockProvider.overrideWithValue(false),
+      summitClimbClockProvider.overrideWithValue(false),
       if (quizzes != null) quizRepositoryProvider.overrideWithValue(quizzes),
     ],
   );
@@ -446,6 +449,22 @@ void main() {
       expect(attempts.starts, isEmpty);
       expect(location(tester), Routes.bossFight('intro-computing'));
       expect(find.byType(BossFightScreen), findsOneWidget);
+    });
+
+    testWidgets('Summit Climb opens the climb itself, with no room', (
+      tester,
+    ) async {
+      final attempts = await _open(
+        tester,
+        location: Routes.quizSetup('intro-computing', mode: 'summitClimb'),
+      );
+      expect(_selected(tester), [GameMode.summitClimb]);
+      await tester.ensureVisible(find.text('Start playing'));
+      await tester.tap(find.text('Start playing'));
+      await tester.pumpAndSettle();
+      expect(attempts.starts, isEmpty);
+      expect(location(tester), Routes.summitClimb('intro-computing'));
+      expect(find.byType(SummitClimbScreen), findsOneWidget);
     });
 
     testWidgets('a double tap starts one run', (tester) async {

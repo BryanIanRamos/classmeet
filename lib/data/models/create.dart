@@ -96,10 +96,18 @@ final class ManualQuestion {
     this.wrongChoices = const [],
     this.isTrue = true,
     this.explanation = '',
+    this.code = '',
+    this.codeLanguage = '',
   });
 
   /// [question] as the builder edits it: the inverse of [toQuestion].
-  factory ManualQuestion.fromQuestion(Question question) {
+  factory ManualQuestion.fromQuestion(Question question) =>
+      _fromQuestion(question).copyWith(
+        code: question.code ?? '',
+        codeLanguage: question.codeLanguage ?? '',
+      );
+
+  static ManualQuestion _fromQuestion(Question question) {
     final options = question.options;
     final correct = options.isEmpty
         ? 0
@@ -137,6 +145,14 @@ final class ManualQuestion {
   final List<String> wrongChoices;
   final bool isTrue;
   final String explanation;
+
+  /// Code the question asks about (D-50), shown under its prompt; empty for
+  /// none. Display only.
+  final String code;
+
+  /// The language name of [code] (`python`, `javascript`, `java`, `c`,
+  /// `cpp`); empty for none.
+  final String codeLanguage;
 
   /// A multiple-choice question has at most four choices (A–D, CP2).
   static const maxWrongChoices = 3;
@@ -198,6 +214,7 @@ final class ManualQuestion {
       prompt.trim().isEmpty &&
       answer.trim().isEmpty &&
       explanation.trim().isEmpty &&
+      !hasCode &&
       wrongChoices.every((c) => c.trim().isEmpty);
 
   /// The choices as the question shows them. Multiple choice puts the
@@ -243,8 +260,13 @@ final class ManualQuestion {
       options: options,
       correctIndex: correctIndex,
       explanation: explanation.isEmpty ? null : explanation,
+      code: hasCode ? code : null,
+      codeLanguage: hasCode && codeLanguage.isNotEmpty ? codeLanguage : null,
     );
   }
+
+  /// Whether the question has code to show.
+  bool get hasCode => code.trim().isNotEmpty;
 
   ManualQuestion copyWith({
     QuestionType? type,
@@ -253,6 +275,8 @@ final class ManualQuestion {
     List<String>? wrongChoices,
     bool? isTrue,
     String? explanation,
+    String? code,
+    String? codeLanguage,
   }) => ManualQuestion(
     type: type ?? this.type,
     prompt: prompt ?? this.prompt,
@@ -260,6 +284,8 @@ final class ManualQuestion {
     wrongChoices: wrongChoices ?? this.wrongChoices,
     isTrue: isTrue ?? this.isTrue,
     explanation: explanation ?? this.explanation,
+    code: code ?? this.code,
+    codeLanguage: codeLanguage ?? this.codeLanguage,
   );
 }
 

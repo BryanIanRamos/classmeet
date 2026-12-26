@@ -138,6 +138,18 @@ const sampleSections = <String, List<ReaderSection>>{
         'A linked list stores each item with a link to the next one, which '
             'makes inserting and removing items easy.',
       ],
+      // sample (D-50): code blocks.
+      codes: [
+        ReaderCode(
+          language: 'c',
+          after: 1,
+          code:
+              'int scores[5] = {90, 85, 77, 92, 88};\n'
+              '\n'
+              '// Index 0 is the first item\n'
+              'printf("%d\\n", scores[3]);  /* 92 */',
+        ),
+      ],
     ),
   ],
   'data-structures-reviewer': [
@@ -149,6 +161,26 @@ const sampleSections = <String, List<ReaderSection>>{
       paragraphs: [
         'A stack is last in, first out: the newest item is removed first.',
         'A queue is first in, first out: the oldest item is removed first.',
+      ],
+      // sample (D-50): code blocks.
+      codes: [
+        ReaderCode(
+          language: 'python',
+          after: 1,
+          code:
+              'stack = []\n'
+              'stack.append("a")\n'
+              'stack.append("b")\n'
+              'print(stack.pop())  # b: the newest item',
+        ),
+        ReaderCode(
+          language: 'javascript',
+          after: 2,
+          code:
+              'const queue = ["a", "b"];\n'
+              'queue.push("c");\n'
+              'console.log(queue.shift()); // "a": the oldest item',
+        ),
       ],
     ),
   ],
@@ -164,6 +196,25 @@ const sampleSections = <String, List<ReaderSection>>{
             'as sorting a list or finding an item in it.',
         'Its efficiency is described with Big-O notation: a linear search '
             'is O(n), while a binary search on a sorted list is O(log n).',
+      ],
+      // sample (D-50): code blocks.
+      codes: [
+        ReaderCode(
+          language: 'python',
+          after: 2,
+          code:
+              'def binary_search(items, target):\n'
+              '    low, high = 0, len(items) - 1\n'
+              '    while low <= high:\n'
+              '        mid = (low + high) // 2\n'
+              '        if items[mid] == target:\n'
+              '            return mid\n'
+              '        if items[mid] < target:\n'
+              '            low = mid + 1\n'
+              '        else:\n'
+              '            high = mid - 1\n'
+              '    return -1',
+        ),
       ],
     ),
     ReaderSection(

@@ -7,6 +7,7 @@ import 'package:classmeet/features/play/presentation/widgets/game_guide_view.dar
 import 'package:classmeet/features/play/presentation/widgets/power_card.dart';
 import 'package:classmeet/features/play/presentation/widgets/power_card_popup.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The power-up cards, their pop-up and the games' guides (D-47).
@@ -21,12 +22,15 @@ Future<void> _pump(
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // No Rive file: the cards show their glyphs (see power_card_art_test).
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light,
-      home: MediaQuery(
-        data: MediaQueryData(size: size, disableAnimations: reduceMotion),
-        child: Scaffold(body: child),
+    ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: MediaQuery(
+          data: MediaQueryData(size: size, disableAnimations: reduceMotion),
+          child: Scaffold(body: child),
+        ),
       ),
     ),
   );

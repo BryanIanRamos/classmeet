@@ -10,7 +10,8 @@ import '../../../../core/widgets/selection/app_radio.dart';
 import '../../../../data/models/quiz.dart';
 
 /// The icon of a game mode: book-open, flame, swords and gamepad-2 (122,
-/// 123, 124), zap for Boss Fight (D-31) and dices for Semester Rush (D-34).
+/// 123, 124), zap for Boss Fight (D-31), dices for Semester Rush (D-34) and
+/// a snowy mountain for Summit Climb (D-49).
 IconData gameModeIcon(GameMode mode) => switch (mode) {
   GameMode.standard => AppIcons.bookOpen,
   GameMode.streakRun => AppIcons.flame,
@@ -18,6 +19,7 @@ IconData gameModeIcon(GameMode mode) => switch (mode) {
   GameMode.quizBattle => AppIcons.gamepad2,
   GameMode.bossFight => AppIcons.zap,
   GameMode.semesterRush => AppIcons.dices,
+  GameMode.summitClimb => AppIcons.mountainSnow,
 };
 
 /// A game mode on the quiz setup (frame 123, "Frame 28"): its icon (24,

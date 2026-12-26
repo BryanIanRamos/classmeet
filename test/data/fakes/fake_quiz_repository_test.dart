@@ -15,7 +15,11 @@ void main() {
 
   test('sample quiz matches 122 and 123', () async {
     final quizzes = await repo.fetchQuizzes();
-    expect(quizzes.map((q) => q.id), ['intro-computing', 'number-systems']);
+    expect(quizzes.map((q) => q.id), [
+      'intro-computing',
+      'number-systems',
+      'programming-basics',
+    ]);
     final q = quizzes.first;
     expect(q.id, 'intro-computing');
     expect(q.title, 'Intro to Computing Quiz');
@@ -26,6 +30,12 @@ void main() {
     expect(q.bestPercent, 85);
     expect((await repo.fetchQuiz('intro-computing')).title, q.title);
     expect((await repo.fetchContinueQuiz())?.id, 'intro-computing');
+  });
+
+  test('the code quiz serves its 8 questions, each with code (D-50)', () async {
+    final questions = await repo.fetchQuestions('programming-basics');
+    expect(questions, hasLength(8));
+    expect(questions.every((q) => q.code != null), isTrue);
   });
 
   test(

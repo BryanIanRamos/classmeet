@@ -23,6 +23,7 @@ import '../../../../data/models/quiz.dart';
 import '../../application/mistake_detail_provider.dart';
 import '../../application/mistake_practice_starter.dart';
 import '../widgets/mistake_row.dart';
+import '../widgets/question_code.dart';
 
 /// One missed question of the Mistake Bank (GAP-32,
 /// `/play/mistakes/question/:questionId`, no frame), opened from its row.
@@ -140,6 +141,9 @@ class MistakeQuestionScreen extends ConsumerWidget {
           ? null
           : () => _practice(context, ref, entry.classCode),
       children: [
+        // The code the question asks about (D-50), under its prompt card.
+        if (question != null && QuestionCode.has(question))
+          QuestionCode(question: question),
         AppInfoRow(title: masteryTitle, caption: masteryOf(entry)),
         if (question == null || answer == null)
           const AppAlert(

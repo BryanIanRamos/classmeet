@@ -116,6 +116,8 @@ Future<void> _until(
       case RushPhase.waiting:
         await _waits.release(tester);
         c.tick();
+      case RushPhase.starting || RushPhase.moving:
+        break;
       case RushPhase.finished || RushPhase.unplayable:
         fail('The match ended first');
     }

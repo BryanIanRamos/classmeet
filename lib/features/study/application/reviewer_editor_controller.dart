@@ -127,27 +127,69 @@ class ReviewerEditorController extends AsyncNotifier<ReviewerEditorState> {
       });
 
   /// Puts [photo] in section [index] at [at] in block [block] (the end of
-  /// the notes when not given; see [ReviewerSectionDraft.withPhoto]).
+  /// the notes when not given; see [ReviewerSectionDraft.withInsert]).
   /// False when the section is full or not there.
-  bool addPhoto(int index, ReviewerPhoto photo, {int? block, int? at}) {
+  bool addPhoto(int index, ReviewerPhoto photo, {int? block, int? at}) =>
+      _addInsert(index, photo, (s) => s.canAddPhoto, block: block, at: at);
+
+  /// Puts an empty code block (D-50) in section [index], as [addPhoto]
+  /// puts a photo. False when the section is full or not there.
+  bool addCode(int index, {String language = '', int? block, int? at}) =>
+      _addInsert(
+        index,
+        ReviewerCode(language: language),
+        (s) => s.canAddCode,
+        block: block,
+        at: at,
+      );
+
+  bool _addInsert(
+    int index,
+    ReviewerInsert insert,
+    bool Function(ReviewerSectionDraft section) fits, {
+    int? block,
+    int? at,
+  }) {
     final sections = state.value?.draft.sections;
     if (sections == null || index < 0 || index >= sections.length) {
       return false;
     }
-    if (!sections[index].canAddPhoto) return false;
+    if (!fits(sections[index])) return false;
     _editSections(
       index,
       (list) =>
-          list[index] = list[index].withPhoto(photo, block: block, at: at),
+          list[index] = list[index].withInsert(insert, block: block, at: at),
     );
     return true;
   }
 
-  /// Takes photo [photo] out of section [index]; the notes around it join.
-  void removePhoto(int index, int photo) => _editSections(
+  /// Takes insert [insert] (a photo or a code block) out of section
+  /// [index]; the notes around it join.
+  void removeInsert(int index, int insert) => _editSections(
     index,
-    (list) => list[index] = list[index].withoutPhoto(photo),
+    (list) => list[index] = list[index].withoutInsert(insert),
   );
+
+  /// The code of code block [insert] of section [index] is now [code].
+  void setCode(int index, int insert, String code) =>
+      _editCode(index, insert, (c) => c.copyWith(code: code));
+
+  /// The language of code block [insert] of section [index] is now
+  /// [language] (a name such as `python`; empty for none).
+  void setCodeLanguage(int index, int insert, String language) =>
+      _editCode(index, insert, (c) => c.copyWith(language: language));
+
+  void _editCode(
+    int index,
+    int insert,
+    ReviewerCode Function(ReviewerCode code) change,
+  ) => _editSections(index, (list) {
+    final section = list[index];
+    if (insert < 0 || insert >= section.inserts.length) return;
+    if (section.inserts[insert] case final ReviewerCode code) {
+      list[index] = section.withInsertAt(insert, change(code));
+    }
+  });
 
   /// Adds an empty section at the end and returns its index; null when the
   /// reviewer is full or not loaded.

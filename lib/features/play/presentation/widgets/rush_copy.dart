@@ -146,6 +146,36 @@ abstract final class RushCopy {
   static const buyLabel = 'Buy';
   static const leaveLabel = 'Leave the Canteen';
 
+  // ── Watching the board ─────────────────────────────────────────────────
+
+  /// "Mika moves 4 spaces", "You take the Shortcut".
+  static String moveTitle(RushMatch m, RushWalk walk) {
+    final name = who(m, walk.playerId);
+    final you = walk.playerId == RushState.you;
+    if (walk.jumps) return '$name ${you ? 'take' : 'takes'} the Shortcut';
+    return '$name ${you ? 'move' : 'moves'} '
+        '${countNoun(walk.steps, 'space')}';
+  }
+
+  /// Why the token walks, and where it stops.
+  static String moveBody(RushWalk walk) {
+    final why = switch (walk.kind) {
+      RushWalkKind.right => 'Right answer: the die counts.',
+      RushWalkKind.missed => 'Missed: just 1 space.',
+      RushWalkKind.freePeriod => 'Free period: a free roll.',
+      RushWalkKind.shortcut => 'Right answer: on to the next Exam Hall.',
+    };
+    return '$why Stops on ${spaceAt(walk.to)}.';
+  }
+
+  /// What the player whose turn begins chose and rolled.
+  static String startBody(RushState s) {
+    final d = s.difficulty;
+    final rolled = 'rolled ${s.rollTotal}';
+    final line = d == null ? 'They $rolled.' : 'Picked ${d.label}, $rolled.';
+    return '$line Right moves ${s.rollTotal}, wrong moves 1.';
+  }
+
   // ── The turn's summary ─────────────────────────────────────────────────
 
   static const nextTurnLabel = 'Next turn';

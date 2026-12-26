@@ -23,7 +23,11 @@ final bossFightArtProvider = FutureProvider<File?>((_) => null);
 /// in the arena's canvas, under its clip and beside its other layers.
 Future<File?> loadBossFightArt(Ref ref) async {
   try {
-    if (!await RiveNative.init()) return null;
+    final init = await RiveNative.init();
+    if (init is RiveNativeInitFailed) {
+      debugPrint('Boss Fight art not loaded: $init');
+      return null;
+    }
     final file = await File.asset(
       AppAnimations.bossFight,
       riveFactory: Factory.flutter,
@@ -138,6 +142,10 @@ enum BossFightMove {
   switchType,
 }
 
+/// The hero owl's face (D-49), its Rive `expression` number by [index]:
+/// [none] leaves the face to the pose (it blinks, or cheers in a victory).
+enum OwlExpression { none, focused, worried, scared, happy }
+
 /// One animated character: breathes while it waits, plays a [BossFightMove]
 /// when told to ([BossFightActorState.play]), and holds its shield, fall or
 /// cheer as long as [guarded], [defeated] or [victory] is on.
@@ -157,6 +165,10 @@ class BossFightActor extends StatefulWidget {
     this.victory = false,
     this.animate = true,
     this.look = OwlLook.starter,
+    this.climbing = false,
+    this.slipping = false,
+    this.hanging = false,
+    this.expression = OwlExpression.none,
   });
 
   final File file;
@@ -170,6 +182,20 @@ class BossFightActor extends StatefulWidget {
 
   /// How the hero owl is dressed; other characters ignore it.
   final OwlLook look;
+
+  /// The hero climbs hand over hand (Summit Climb, D-49); the others
+  /// ignore it, like [hanging] and [expression].
+  final bool climbing;
+
+  /// The hero loses its footing: feet fly up, body tips back, wings thrown
+  /// up. Held while it drops to the rope's end, then [hanging] takes over.
+  final bool slipping;
+
+  /// The hero hangs from the rope after a slip, wings up, feet kicking.
+  final bool hanging;
+
+  /// The hero's face, over whatever pose it is in.
+  final OwlExpression expression;
 
   /// The artboards are squares of this many units.
   static const artboardSize = 1024.0;
@@ -196,8 +222,10 @@ class BossFightActorState extends State<BossFightActor> {
     _controller = RiveWidgetController(
       widget.file,
       artboardSelector: ArtboardSelector.byName(widget.character.artboard),
+      main: DataBind.auto(),
     );
-    _model = _controller.dataBind(DataBind.auto());
+    // The controller made this instance, so it disposes it too.
+    _model = _controller.viewModelInstance!;
     _dress();
     _pose();
     // One that is down already when the arena opens doesn't fall again.
@@ -207,7 +235,6 @@ class BossFightActorState extends State<BossFightActor> {
 
   void _disposeRive() {
     _controller.dispose();
-    _model.dispose();
   }
 
   @override
@@ -277,6 +304,15 @@ class BossFightActorState extends State<BossFightActor> {
     set('defeated', widget.defeated);
     if (widget.character == BossFightCharacter.hero) {
       set('victory', widget.victory);
+      set('climbing', widget.climbing);
+      set('slipping', widget.slipping);
+      set('hanging', widget.hanging);
+      final face = _model.number('expression');
+      final value = widget.expression.index.toDouble();
+      if (face != null && face.value != value) {
+        face.value = value;
+        changed = true;
+      }
     }
     if (widget.character.guard case final guard?) set(guard, widget.guarded);
     if (!changed) return;

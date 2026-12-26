@@ -2,15 +2,18 @@ import 'package:classmeet/core/assets/app_icons.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/core/theme/app_colors.dart';
 import 'package:classmeet/core/widgets/buttons/app_button.dart';
+import 'package:classmeet/core/widgets/display/app_code_block.dart';
 import 'package:classmeet/core/widgets/display/app_status_card.dart';
 import 'package:classmeet/core/widgets/feedback/app_alert.dart';
 import 'package:classmeet/core/widgets/feedback/error_state.dart';
+import 'package:classmeet/core/widgets/inputs/app_dropdown.dart';
 import 'package:classmeet/data/models/material.dart';
 import 'package:classmeet/data/models/reviewer_draft.dart';
 import 'package:classmeet/data/models/styled_text.dart';
 import 'package:classmeet/data/providers.dart';
 import 'package:classmeet/data/repositories/material_repository.dart';
 import 'package:classmeet/data/repositories/repository_exception.dart';
+import 'package:classmeet/features/create/presentation/widgets/code_entry_field.dart';
 import 'package:classmeet/features/study/application/reviewer_editor_controller.dart';
 import 'package:classmeet/features/study/presentation/screens/reader_screen.dart';
 import 'package:classmeet/features/study/presentation/screens/write_reviewer_screen.dart';
@@ -607,6 +610,130 @@ void main() {
         tester.getRect(find.text('Save reviewer')).bottom,
         lessThanOrEqualTo(640 - 300),
       );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('code blocks (D-50)', () {
+    TextEditingController notesOf(WidgetTester tester, [int block = 0]) =>
+        tester
+            .widget<TextField>(_in(WriteReviewerScreen.notesKeyOf(0, block)))
+            .controller!;
+
+    ReviewerSectionDraft firstSection(WidgetTester tester) =>
+        ProviderScope.containerOf(
+              tester.element(find.byType(WriteReviewerScreen)),
+            )
+            .read(reviewerEditorControllerProvider(null))
+            .requireValue
+            .draft
+            .sections
+            .first;
+
+    Finder codeField(int insert) => find.descendant(
+      of: find.byKey(WriteReviewerScreen.codeKeyOf(0, insert)),
+      matching: find.byType(TextField),
+    );
+
+    Future<void> pickLanguage(WidgetTester tester, String label) async {
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byKey(WriteReviewerScreen.codeLanguageKeyOf(0, 0)),
+          matching: find.byKey(AppDropdown.boxKey),
+        ),
+      );
+      await _tap(tester, find.text(label));
+    }
+
+    testWidgets('Add code cuts the notes at the cursor and puts the cursor '
+        'in the code; the reader shows it there; Edit keeps it', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await _enter(tester, WriteReviewerScreen.titleKey, 'Loops');
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'One.\n\nTwo.');
+      notesOf(tester).selection = const TextSelection.collapsed(offset: 5);
+      await tester.pump();
+      await _tap(tester, find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
+
+      expect(find.byKey(WriteReviewerScreen.codeKeyOf(0, 0)), findsOneWidget);
+      expect(notesOf(tester).text, 'One.');
+      expect(notesOf(tester, 1).text, 'Two.');
+      final field = tester.widget<TextField>(codeField(0));
+      expect(field.focusNode!.hasFocus, isTrue, reason: 'cursor in the code');
+      expect(field.autocorrect, isFalse);
+      expect(field.enableSuggestions, isFalse);
+
+      await tester.enterText(codeField(0), 'for i in range(3):\n    print(i)');
+      await tester.pump();
+      await pickLanguage(tester, 'Python');
+      final code = firstSection(tester).codes.single;
+      expect(code.code, 'for i in range(3):\n    print(i)');
+      expect(code.language, 'python');
+
+      await _tap(tester, find.text('Save reviewer'));
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      final block = find.byKey(ReaderReadView.codeKeyOf('written-1-s1', 0));
+      expect(block, findsOneWidget);
+      expect(
+        find.descendant(of: block, matching: find.text('Python')),
+        findsOneWidget,
+      );
+      final rect = tester.getRect(block);
+      expect(tester.getRect(find.text('One.')).bottom, lessThan(rect.top));
+      expect(tester.getRect(find.text('Two.')).top, greaterThan(rect.bottom));
+
+      await _tap(tester, find.byKey(ReaderScreen.editKey));
+      expect(
+        tester.widget<TextField>(codeField(0)).controller!.text,
+        'for i in range(3):\n    print(i)',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(WriteReviewerScreen.codeLanguageKeyOf(0, 0)),
+          matching: find.text('Python'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('x takes the code out and joins the notes', (tester) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'One.\n\nTwo.');
+      notesOf(tester).selection = const TextSelection.collapsed(offset: 5);
+      await tester.pump();
+      await _tap(tester, find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
+      await _tap(tester, find.byKey(WriteReviewerScreen.removeCodeKeyOf(0, 0)));
+      expect(find.byType(CodeEntryField), findsNothing);
+      expect(notesOf(tester).text, 'One.\n\nTwo.');
+      expect(firstSection(tester).inserts, isEmpty);
+    });
+
+    testWidgets('an empty code block is left out of the reader', (
+      tester,
+    ) async {
+      await pumpHome(tester, location: Routes.writeReviewer);
+      await _enter(tester, WriteReviewerScreen.titleKey, 'Loops');
+      await _enter(tester, WriteReviewerScreen.notesKeyOf(0), 'One.');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await _tap(tester, find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await _tap(tester, find.text('Save reviewer'));
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(find.byType(AppCodeBlock), findsNothing);
+    });
+
+    testWidgets('fits a 360 phone with a code block', (tester) async {
+      await pumpHome(
+        tester,
+        location: Routes.writeReviewer,
+        size: const Size(360, 640),
+      );
+      await _tap(tester, find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
+      expect(find.byType(CodeEntryField), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

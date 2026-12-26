@@ -19,6 +19,9 @@ abstract final class AppTypography {
   /// Font family of the Figma "Text Font" styles.
   static const inter = 'Inter';
 
+  /// Monospace font family of code blocks (D-50; no Figma style).
+  static const mono = 'JetBrainsMono';
+
   // Headings.
 
   /// Headings/H1: 48/58 SemiBold.
@@ -297,6 +300,36 @@ abstract final class AppTypography {
     leadingDistribution: TextLeadingDistribution.even,
   );
 
+  // Code (D-50): no Figma style; the app's code blocks in reviewers and
+  // quizzes. A little more line height than body text, so lines of code
+  // stay apart. Ligatures are off: a student sees `->` and `<<` as typed,
+  // not joined into arrows.
+
+  /// Turns off JetBrains Mono's joined characters (`calt`).
+  static const codeFeatures = [FontFeature.disable('calt')];
+
+  /// 14/22 Regular monospace: code in reviewers and quiz questions.
+  static const code = TextStyle(
+    fontFamily: mono,
+    fontSize: 14,
+    height: 22 / 14,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+    fontFeatures: codeFeatures,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// 12/18 Regular monospace: code in the game modes, where room is short.
+  static const codeSmall = TextStyle(
+    fontFamily: mono,
+    fontSize: 12,
+    height: 18 / 12,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+    fontFeatures: codeFeatures,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
   /// Every style by its Figma text-style name (the styles without one are
   /// named after their base style). Used by the token gallery and the
   /// tests.
@@ -326,5 +359,7 @@ abstract final class AppTypography {
     'Button/Tiny': buttonTiny,
     'Text Font/C1 Caption': interC1,
     'Text Font/B1 Body': interB1,
+    'Code/Body': code,
+    'Code/Small': codeSmall,
   };
 }
