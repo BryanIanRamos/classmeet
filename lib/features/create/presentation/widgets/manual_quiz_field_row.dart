@@ -41,6 +41,7 @@ class ManualQuizFieldRow extends StatefulWidget {
     this.textStyle,
     this.errorText,
     this.inputFormatters,
+    this.code = false,
   });
 
   final String label;
@@ -63,6 +64,11 @@ class ManualQuizFieldRow extends StatefulWidget {
 
   /// Limits on what can be typed, such as a maximum length.
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Code is written in it (D-50): no autocorrect, suggestions, smart quotes
+  /// or dashes, and no capital at the start, so the keyboard never changes
+  /// what is typed.
+  final bool code;
 
   @override
   State<ManualQuizFieldRow> createState() => _ManualQuizFieldRowState();
@@ -129,7 +135,17 @@ class _ManualQuizFieldRowState extends State<ManualQuizFieldRow> {
                   textInputAction: widget.multiline
                       ? TextInputAction.newline
                       : widget.textInputAction,
-                  textCapitalization: widget.textCapitalization,
+                  textCapitalization: widget.code
+                      ? TextCapitalization.none
+                      : widget.textCapitalization,
+                  autocorrect: !widget.code,
+                  enableSuggestions: !widget.code,
+                  smartQuotesType: widget.code
+                      ? SmartQuotesType.disabled
+                      : null,
+                  smartDashesType: widget.code
+                      ? SmartDashesType.disabled
+                      : null,
                   style: style,
                   cursorColor: AppColors.sage500,
                   decoration: InputDecoration.collapsed(

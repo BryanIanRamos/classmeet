@@ -172,7 +172,9 @@ void main() {
               ),
             ]),
           ],
-          photos: [ReviewerPhoto('assets/images/onboarding/splash_board.webp')],
+          inserts: [
+            ReviewerPhoto('assets/images/onboarding/splash_board.webp'),
+          ],
         ),
         ReviewerSectionDraft(
           heading: 'Lists',
@@ -227,6 +229,37 @@ void main() {
       prepare: (tester) async {
         await tester.tap(find.text('Save reviewer'));
         await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  // Code (D-50): a code block in the editor, cut into the notes.
+  testWidgets('write-reviewer/06_code', (tester) async {
+    await renderScreen(
+      tester,
+      'write-reviewer/06_code',
+      const WriteReviewerScreen(),
+      overrides: overrides,
+      fullPage: true,
+      prepare: (tester) async {
+        await _type(tester, WriteReviewerScreen.titleKey, 'Loops');
+        await _type(
+          tester,
+          WriteReviewerScreen.notesKeyOf(0),
+          'A for loop repeats its body once per item.\n\n'
+          'range(3) gives 0, 1 and 2.',
+        );
+        _notes(tester).selection = const TextSelection.collapsed(offset: 43);
+        await tester.pump();
+        await tester.tap(find.byKey(WriteReviewerScreen.addCodeKeyOf(0)));
+        await tester.pumpAndSettle();
+        await _type(
+          tester,
+          WriteReviewerScreen.codeKeyOf(0, 0),
+          'for i in range(3):\n    print(i)',
+        );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
       },
