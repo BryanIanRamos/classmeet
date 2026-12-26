@@ -23,11 +23,7 @@ final bossFightArtProvider = FutureProvider<File?>((_) => null);
 /// in the arena's canvas, under its clip and beside its other layers.
 Future<File?> loadBossFightArt(Ref ref) async {
   try {
-    final init = await RiveNative.init();
-    if (init is RiveNativeInitFailed) {
-      debugPrint('Boss Fight art not loaded: $init');
-      return null;
-    }
+    if (!await RiveNative.init()) return null;
     final file = await File.asset(
       AppAnimations.bossFight,
       riveFactory: Factory.flutter,
@@ -222,10 +218,8 @@ class BossFightActorState extends State<BossFightActor> {
     _controller = RiveWidgetController(
       widget.file,
       artboardSelector: ArtboardSelector.byName(widget.character.artboard),
-      main: DataBind.auto(),
     );
-    // The controller made this instance, so it disposes it too.
-    _model = _controller.viewModelInstance!;
+    _model = _controller.dataBind(DataBind.auto());
     _dress();
     _pose();
     // One that is down already when the arena opens doesn't fall again.
@@ -235,6 +229,7 @@ class BossFightActorState extends State<BossFightActor> {
 
   void _disposeRive() {
     _controller.dispose();
+    _model.dispose();
   }
 
   @override

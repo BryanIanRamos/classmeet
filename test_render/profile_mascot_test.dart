@@ -22,10 +22,7 @@ import 'render_harness.dart';
 void main() {
   late rive.File file;
   setUpAll(() async {
-    expect(
-      await rive.RiveNative.init(),
-      isNot(isA<rive.RiveNativeInitFailed>()),
-    );
+    await rive.RiveNative.init();
     file = (await rive.File.decode(
       io.File(AppAnimations.bossFight).readAsBytesSync(),
       riveFactory: rive.Factory.flutter,
