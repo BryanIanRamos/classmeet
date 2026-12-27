@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:classmeet/core/router/routes.dart';
+import 'package:classmeet/core/widgets/buttons/app_button.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
 import 'package:classmeet/data/fakes/samples/quiz_samples.dart';
@@ -260,6 +261,12 @@ void main() {
     expect(
       find.text("Waiting for Ara's vote · ${SummitClimbRules.voteSeconds} s"),
       findsOneWidget,
+    );
+    final votes = find.widgetWithText(AppButton, SummitClimbScreen.voteLabel);
+    expect(
+      tester.widgetList<AppButton>(votes).every((b) => b.onPressed == null),
+      isTrue,
+      reason: 'your vote is in',
     );
     _ctl(tester, code).tick();
     await _run(tester, 100);

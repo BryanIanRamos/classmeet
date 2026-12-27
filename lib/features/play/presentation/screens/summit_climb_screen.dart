@@ -849,7 +849,11 @@ class _Climb extends StatelessWidget {
                       if (value == gear) s.nameOf(key),
                   ],
                   chosen: chosen == gear,
-                  onVote: chosen == null ? () => onVote(gear) : null,
+                  onVote:
+                      chosen == null &&
+                          !s.votes.containsKey(SummitClimbState.you)
+                      ? () => onVote(gear)
+                      : null,
                 ),
               ),
             ],

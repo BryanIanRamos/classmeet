@@ -90,15 +90,17 @@ enum GameGuide {
       GuidePage(
         title: 'Answer to climb',
         body:
-            'You, Mika and Jun share one rope. Each right answer takes the '
-            'team up a switchback. Stuck? Ask the team once a leg.',
+            'You and two climbers share one rope: friends from a room, or '
+            'Mika and Jun. Each right answer takes the team up a '
+            'switchback. Stuck? Ask the team once a leg.',
         art: PlayArt.attack,
       ),
       GuidePage(
         title: 'Slip, then pull',
         body:
             'A wrong answer is a slip. The next question is a quick pull: '
-            'get it right to haul your climber back up.',
+            'get it right to haul your climber back up. With friends, '
+            'one right answer from anyone on the rope is enough.',
         art: PlayArt.heal,
       ),
       GuidePage(
