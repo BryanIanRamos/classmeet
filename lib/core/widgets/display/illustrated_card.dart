@@ -4,6 +4,7 @@ import '../../assets/app_images.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/app_spacing.dart';
+import '../layout/dim_in_dark.dart';
 import '../layout/keep_light.dart';
 import 'app_illustration.dart';
 
@@ -117,7 +118,11 @@ class IllustratedCard extends StatelessWidget {
       ),
     );
     // Fills the parent's width (needs a bounded width, e.g. Expanded in a Row).
-    final wide = SizedBox(width: double.infinity, child: card);
+    // Dimmed in dark mode, so the light art doesn't glow on a dark page.
+    final wide = SizedBox(
+      width: double.infinity,
+      child: DimInDark(child: card),
+    );
     if (onTap == null) return wide;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

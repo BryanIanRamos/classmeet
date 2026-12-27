@@ -7,6 +7,7 @@ import '../../../../core/theme/app_semantic_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display/app_illustration.dart';
+import '../../../../core/widgets/layout/dim_in_dark.dart';
 import '../../../../data/models/study_class.dart';
 
 /// The class a code found, on "Is this your class?" (CF1): the owl on a
@@ -49,44 +50,48 @@ class JoinClassCard extends StatelessWidget {
     final colors = AppSemanticColors.fixedLight;
     final caption = AppTypography.c1.copyWith(color: colors.textSecondary);
     final termLine = termLineOf(studyClass);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.grey300.fixedLight),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(_borderWidth),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: bandHeight,
-              decoration: BoxDecoration(
-                color: AppColors.talon50.fixedLight,
-                borderRadius: BorderRadius.circular(AppRadii.sm),
+    return DimInDark(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          border: Border.all(color: AppColors.grey300.fixedLight),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(_borderWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: bandHeight,
+                decoration: BoxDecoration(
+                  color: AppColors.talon50.fixedLight,
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                ),
+                alignment: Alignment.center,
+                child: const AppIllustration(AppImages.homeJoinPreviewOwl),
               ),
-              alignment: Alignment.center,
-              child: const AppIllustration(AppImages.homeJoinPreviewOwl),
-            ),
-            Padding(
-              padding: _textPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${studyClass.code} · ${studyClass.title}',
-                    style: AppTypography.s1.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(teacherLineOf(studyClass), style: caption),
-                  if (termLine != null) ...[
+              Padding(
+                padding: _textPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${studyClass.code} · ${studyClass.title}',
+                      style: AppTypography.s1.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xxs),
-                    Text(termLine, style: caption),
+                    Text(teacherLineOf(studyClass), style: caption),
+                    if (termLine != null) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(termLine, style: caption),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
