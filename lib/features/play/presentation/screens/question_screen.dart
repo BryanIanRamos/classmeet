@@ -16,10 +16,12 @@ import '../../../../data/models/comment.dart';
 import '../../application/quiz_run_controller.dart';
 import '../widgets/assigned_review.dart';
 import '../widgets/discussion_sheet.dart';
+import '../widgets/game_sound_hooks.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/question_content.dart';
 import '../widgets/question_footer.dart';
 import '../widgets/question_sheets.dart';
+import '../widgets/quiz_run_sounds.dart';
 
 /// Question (v2 QS1–QS3 and feedback QF3/QF4, restyling 124–126; the
 /// wrong-answer sheet, 129): one question of a run at a time, from
@@ -157,7 +159,8 @@ class QuestionScreen extends ConsumerStatefulWidget {
   ConsumerState<QuestionScreen> createState() => _QuestionScreenState();
 }
 
-class _QuestionScreenState extends ConsumerState<QuestionScreen> {
+class _QuestionScreenState extends ConsumerState<QuestionScreen>
+    with GameSoundHooks {
   /// How long the page takes to scroll the answer's feedback into view.
   static const _revealDuration = Duration(milliseconds: 250);
 
@@ -317,9 +320,21 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    loadSounds(QuizRunSounds.all);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final provider = quizRunControllerProvider(widget.attemptId);
     final run = ref.watch(provider);
+    keepSounds();
+    ref.listen(
+      provider,
+      (before, after) =>
+          playCues(QuizRunSounds.cuesOf(before?.value, after.value)),
+    );
     // Scroll the feedback into view the moment the question is over.
     ref.listen(provider.select((s) => s.value?.phase), (previous, phase) {
       final over =
