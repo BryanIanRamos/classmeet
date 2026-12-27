@@ -257,6 +257,26 @@ void main() {
       expect(find.text(RushRoomScreen.needFriendNote), findsOneWidget);
     });
 
+    testWidgets('a Summit Climb room: a rope of 3, computers welcome', (
+      tester,
+    ) async {
+      final room = await openFor(RoomGame.summitClimb);
+      await _pump(tester, location: Routes.rushRoom(room.code));
+      expect(find.text('Summit Climb room'), findsOneWidget);
+      expect(find.text('Summit Climb · a rope of 3'), findsOneWidget);
+      expect(find.text('Players (1 of 3)'), findsOneWidget);
+      expect(find.byKey(RushRoomScreen.addComputerKey), findsOneWidget);
+      expect(find.text(RushRoomScreen.lengthLabel), findsNothing);
+      expect(find.text(RushRoomScreen.needMoreNote), findsOneWidget);
+      expect(
+        RushRoomScreen.inviteTextOf(room),
+        contains(
+          'Summit Climb with me on ClassMeet: Intro to Computing '
+          'Quiz, a rope of 3.',
+        ),
+      );
+    });
+
     test('the invite text names the game', () async {
       final room = await openFor(RoomGame.quizBattle);
       expect(

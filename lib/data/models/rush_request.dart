@@ -1,5 +1,5 @@
-/// What the host of a Semester Rush match asks a person at the table, and
-/// what comes back (D-36). The host's phone runs the match; a person's
+/// What the host of a match with friends asks a person (D-36, D-37,
+/// D-52), and what comes back. The host's phone runs the match; a person's
 /// choices and answers reach it as replies to its requests, each with a
 /// time limit. Values travel as names (a difficulty's, an item's) and ids,
 /// the way they would over the network.
@@ -13,7 +13,9 @@ enum RushRequestKind {
   /// A question: an option, or a typed answer.
   answer,
 
-  /// A rival for a Duel, or a partner for Group Study: a player's id.
+  /// A rival for a Duel, or a partner for Group Study: a player's id. Or
+  /// one of named [RushRequest.options], such as Summit Climb's gear at a
+  /// camp: its name.
   pick,
 
   /// The Canteen: what to buy, in order.
@@ -45,7 +47,8 @@ final class RushRequest {
   final Duration limit;
 
   /// The choices: difficulties (turn), option texts (answer), player ids
-  /// (pick), or what the Canteen sells them (shop: item names, `credit`).
+  /// or names (pick), or what the Canteen sells them (shop: item names,
+  /// `credit`).
   final List<String> options;
 
   /// The question's difficulty (answer).
@@ -77,7 +80,7 @@ final class RushReply {
     this.took = Duration.zero,
   });
 
-  /// Turn: the difficulty's name. Pick: the player's id.
+  /// Turn: the difficulty's name. Pick: the player's id, or the option.
   final String? choice;
 
   /// Turn: the item used before choosing, and its target (a Swap).

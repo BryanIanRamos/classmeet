@@ -223,6 +223,25 @@ void main() {
       expect(after.game, RoomGame.streakRace);
     });
 
+    test('a Summit Climb room is a rope of 3: friends or computers '
+        '(D-52)', () async {
+      final room = await openFor(RoomGame.summitClimb);
+      expect(room.canStart, isFalse);
+      await repo.addComputer(room.code, RushLevel.sophomore);
+      final held = await repo.invite(room.code, 'ara-dela-cruz');
+      expect(held.taken, hasLength(3));
+      expect(held.isFull, isTrue);
+      await expectLater(
+        repo.addComputer(room.code, RushLevel.senior),
+        throwsA(isA<RepositoryException>()),
+      );
+      await waits.releaseAll();
+      final ready = await repo.watchRoom(room.code).first;
+      expect(statesOf(ready)['ara-dela-cruz'], RushSeatState.ready);
+      expect(ready.canStart, isTrue);
+      expect((await repo.start(room.code)).game, RoomGame.summitClimb);
+    });
+
     test("Ara's invite is to a Semester Rush room", () async {
       final invites = await repo.fetchInvites();
       expect(invites.single.game, RoomGame.semesterRush);
@@ -533,6 +552,21 @@ void main() {
         ),
       );
       expect(pick!.choice, 'eya-santos');
+      // A vote among named choices, such as Summit Climb's gear (D-52).
+      const gear = ['rope', 'lantern', 'tent'];
+      for (var i = 0; i < 20; i++) {
+        final vote = await reply(
+          code,
+          const RushRequest(
+            playerId: 'ara-dela-cruz',
+            kind: RushRequestKind.pick,
+            round: 1,
+            limit: Duration(seconds: 15),
+            options: gear,
+          ),
+        );
+        expect(gear, contains(vote!.choice));
+      }
     });
 
     test('Eya leaves in round 5', () async {

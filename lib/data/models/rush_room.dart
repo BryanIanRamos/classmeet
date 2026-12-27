@@ -33,13 +33,17 @@ enum RushLevel {
   final double accuracy;
 }
 
-/// The game a room plays (D-37): Semester Rush (D-36), a Streak Run race
-/// or a Quiz Battle. Each has its own number of players; computer
-/// classmates and a match length belong to Semester Rush.
+/// The game a room plays (D-37): Semester Rush (D-36), a Streak Run race,
+/// a Quiz Battle or a Summit Climb (D-52). Each has its own number of
+/// players; computer classmates can fill Semester Rush and Summit Climb
+/// seats, and only Semester Rush has a match length.
 enum RoomGame {
   semesterRush('Semester Rush', 2, 6),
   streakRace('Streak Run race', 2, 6),
-  quizBattle('Quiz Battle', 2, 2);
+  quizBattle('Quiz Battle', 2, 2),
+
+  /// Always 3 on the rope: a room of 2 climbs with a computer classmate.
+  summitClimb('Summit Climb', 2, 3);
 
   const RoomGame(this.label, this.minSeats, this.maxSeats);
 
@@ -50,7 +54,7 @@ enum RoomGame {
   final int maxSeats;
 
   /// The host can fill seats with computer classmates.
-  bool get allowsComputers => this == semesterRush;
+  bool get allowsComputers => this == semesterRush || this == summitClimb;
 
   /// The host chooses how long the match runs ([RushLength]).
   bool get hasLength => this == semesterRush;

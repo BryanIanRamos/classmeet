@@ -64,12 +64,16 @@ class RushRoomScreen extends ConsumerStatefulWidget {
   static String detailOf(RushRoom room) => switch (room.game) {
     RoomGame.semesterRush => lengthOf(room.length),
     RoomGame.streakRace ||
-    RoomGame.quizBattle => '${room.game.label} · ${_sizeOf(room.game)}',
+    RoomGame.quizBattle ||
+    RoomGame.summitClimb => '${room.game.label} · ${_sizeOf(room.game)}',
   };
 
-  /// "up to 6 players", "1 on 1".
-  static String _sizeOf(RoomGame game) =>
-      game.maxSeats == 2 ? '1 on 1' : 'up to ${game.maxSeats} players';
+  /// "up to 6 players", "1 on 1", "a rope of 3".
+  static String _sizeOf(RoomGame game) => switch (game) {
+    RoomGame.summitClimb => 'a rope of ${game.maxSeats}',
+    _ when game.maxSeats == 2 => '1 on 1',
+    _ => 'up to ${game.maxSeats} players',
+  };
   static const notReadyNote = 'The match starts once everyone in is ready.';
   static const fullNote = 'The room is full.';
   static const leaveTitle = 'Leave the room?';
@@ -151,6 +155,7 @@ class RushRoomScreen extends ConsumerStatefulWidget {
     }),
     RoomGame.streakRace => Routes.streakRace(room.code),
     RoomGame.quizBattle => Routes.quizBattleRoom(room.code),
+    RoomGame.summitClimb => null,
   };
 
   static Key seatKeyOf(String id) => ValueKey('rush-seat-$id');
