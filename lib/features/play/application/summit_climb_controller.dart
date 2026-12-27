@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/mascot.dart';
 import '../../../data/models/quiz.dart';
+import '../../../data/models/rush_request.dart';
+import '../../../data/models/rush_room.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/repository_exception.dart';
+import '../../../data/repositories/rush_room_repository.dart';
 import '../../profile/application/profile_providers.dart';
 import 'bank_misses.dart';
 import 'missed_answer.dart';
@@ -70,6 +73,12 @@ abstract final class SummitClimbRules {
   /// How often a classmate who answered wrong slips (when you got it right
   /// and nobody has slipped yet this leg).
   static const mateSlipChance = 0.4;
+
+  /// In a room (D-52): how long people have to vote at a camp, and how many
+  /// replies in a row someone misses before they are away (a computer
+  /// climbs for them until they are back).
+  static const voteSeconds = 15;
+  static const missesToAway = 2;
 
   /// Study points: per switchback, per classmate you pulled up, and for
   /// making the summit.
@@ -528,24 +537,317 @@ final class SummitClimbState {
 /// at a camp [vote] picks the gear and [leaveCamp] climbs on. At the end
 /// the missed questions go to the Mistake Bank and the study points are
 /// added.
+///
+/// In a room ([SummitClimbController.room], D-52) the room's others climb
+/// beside you ([teamOf]). As in the other games with friends, this phone
+/// runs the climb: each person's answers and camp votes come as replies to
+/// requests through the [RushRoomRepository], within the question's (or
+/// the vote's) time. Someone who misses [SummitClimbRules.missesToAway]
+/// replies in a row is marked away; while away, and after leaving, a
+/// computer classmate climbs their place.
 class SummitClimbController extends AsyncNotifier<SummitClimbState> {
-  SummitClimbController(this.quizId);
+  SummitClimbController(this._quizId) : room = null;
 
-  final String quizId;
+  /// The climb of room [code], with its people.
+  SummitClimbController.room(String code) : room = code, _quizId = '';
+
+  /// The room the climb is played in; null with computer classmates.
+  final String? room;
+
+  /// The quiz; a room's comes with the room.
+  String _quizId;
+
+  late RushRoomRepository _rooms;
+
+  /// The question, and the camp (by step), last put to the people.
+  int? _askedDraw;
+  int? _askedCamp;
+
+  /// Replies each person missed in a row.
+  final Map<String, int> _misses = {};
 
   SummitDice get _dice => ref.read(summitDiceProvider);
 
   @override
   Future<SummitClimbState> build() async {
+    final code = room;
+    if (code == null) {
+      final questions = await ref
+          .watch(quizRepositoryProvider)
+          .fetchQuestions(_quizId);
+      final start = SummitClimbState(
+        deck: _deckOf(questions),
+        team: [for (final mate in SummitMate.values) mate.teammate],
+      );
+      if (start.deck.isEmpty) return start;
+      return _draw(start, SummitAsk.climb);
+    }
+    _askedDraw = null;
+    _askedCamp = null;
+    _misses.clear();
+    _rooms = ref.watch(rushRoomRepositoryProvider);
+    final now = await _rooms.watchRoom(code).first;
+    if (now.me == null) {
+      throw RepositoryException('Not a player in room $code');
+    }
+    _quizId = now.quizId;
     final questions = await ref
         .watch(quizRepositoryProvider)
-        .fetchQuestions(quizId);
+        .fetchQuestions(now.quizId);
+    final team = teamOf(now);
+    final (away, left) = _absentOf(now, team);
     final start = SummitClimbState(
       deck: _deckOf(questions),
-      team: [for (final mate in SummitMate.values) mate.teammate],
+      team: team,
+      online: true,
+      hostId: now.iAmHost ? SummitClimbState.you : now.hostId,
+      away: away,
+      left: left,
     );
+    final watch = _rooms.watchRoom(code).listen(_onRoom, onError: (_) {});
+    ref.onDispose(watch.cancel);
+    // The people hear each question (and each camp's vote) as it comes, the
+    // first question included.
+    listenSelf((_, next) {
+      final climb = next.value;
+      if (climb != null) _askPeople(code, climb);
+    });
     if (start.deck.isEmpty) return start;
     return _draw(start, SummitAsk.climb);
+  }
+
+  /// The rope in [room] (D-52): the others in seat order, people and
+  /// computer classmates, then Mika or Jun (whichever name is free) when
+  /// only one came. People are called by their first name; a computer
+  /// classmate of the room wears Mika's owl, a second one Jun's.
+  static List<SummitTeammate> teamOf(RushRoom room) {
+    final team = <SummitTeammate>[];
+    var computers = 0;
+    for (final seat in room.players) {
+      if (seat.isMe) continue;
+      if (team.length == 2) break;
+      final level = seat.level;
+      team.add(
+        level == null
+            ? SummitTeammate(
+                id: seat.id,
+                name: seat.name.split(' ').first,
+                accuracy: RushLevel.sophomore.accuracy,
+                isPerson: true,
+              )
+            : SummitTeammate(
+                id: seat.id,
+                name: seat.name,
+                accuracy: level.accuracy,
+                look: SummitMate
+                    .values[computers++ % SummitMate.values.length]
+                    .look,
+              ),
+      );
+    }
+    for (final mate in SummitMate.values) {
+      if (team.length >= 2) break;
+      if (team.any((m) => m.name == mate.label || m.id == mate.name)) {
+        continue;
+      }
+      team.add(mate.teammate);
+    }
+    return team;
+  }
+
+  /// The people of [team] who are away, and those gone, by [room]'s seats.
+  static (Set<String>, Set<String>) _absentOf(
+    RushRoom room,
+    List<SummitTeammate> team,
+  ) {
+    final away = <String>{};
+    final left = <String>{};
+    for (final m in team) {
+      if (!m.isPerson) continue;
+      final state = room.seatOf(m.id)?.state;
+      if (state == null || state == RushSeatState.left) {
+        left.add(m.id);
+      } else if (state == RushSeatState.away) {
+        away.add(m.id);
+      }
+    }
+    return (away, left);
+  }
+
+  void _onRoom(RushRoom now) {
+    final s = state.value;
+    if (s == null || s.finished) return;
+    final (away, left) = _absentOf(now, s.team);
+    if (away.length == s.away.length &&
+        away.containsAll(s.away) &&
+        left.length == s.left.length &&
+        left.containsAll(s.left)) {
+      return;
+    }
+    state = AsyncData(_standIns(s.copyWith(away: away, left: left)));
+  }
+
+  /// Someone still awaited whom a computer now climbs for answers (or
+  /// votes) at once.
+  SummitClimbState _standIns(SummitClimbState s) {
+    final gone = [
+      for (final m in s.team)
+        if (s.pending.contains(m.id) && !s.answersThemselves(m)) m,
+    ];
+    if (gone.isEmpty) return s;
+    final pending = {...s.pending}..removeAll(gone.map((m) => m.id));
+    if (s.phase == SummitPhase.camp) {
+      final voted = s.copyWith(
+        votes: {
+          ...s.votes,
+          for (final m in gone)
+            m.id: SummitGear.values[_dice.below(SummitGear.values.length)],
+        },
+        pending: pending,
+      );
+      return _maybeGeared(voted);
+    }
+    var next = s.copyWith(
+      mateRight: {
+        ...s.mateRight,
+        for (final m in gone) m.id: _dice.chance(m.accuracy),
+      },
+      mateAnsweredAt: {
+        ...s.mateAnsweredAt,
+        for (final m in gone) m.id: s.elapsed,
+      },
+      pending: pending,
+    );
+    final asked = next.mateOf(next.asking ?? '');
+    if (asked != null && !next.answersThemselves(asked)) {
+      next = next.copyWith(
+        asking: () => null,
+        suggestion: () => (asked.id, _pickOf(next, asked)),
+      );
+    }
+    return next;
+  }
+
+  /// Puts the question on screen (or the camp's vote) to the people of the
+  /// room, once.
+  void _askPeople(String code, SummitClimbState s) {
+    if (s.finished) return;
+    if (s.phase == SummitPhase.question && _askedDraw != s.drawn) {
+      _askedDraw = s.drawn;
+      final limit = Duration(seconds: s.secondsLeft);
+      for (final id in s.pending) {
+        unawaited(_askAnswer(code, id, s.drawn, s.question, limit));
+      }
+    } else if (s.phase == SummitPhase.camp && _askedCamp != s.step) {
+      _askedCamp = s.step;
+      for (final id in s.pending) {
+        unawaited(_askVote(code, id, s.step, s.drawn));
+      }
+    }
+  }
+
+  Future<void> _askAnswer(
+    String code,
+    String id,
+    int drawn,
+    Question q,
+    Duration limit,
+  ) async {
+    RushReply? reply;
+    try {
+      reply = await _rooms.request(
+        code,
+        RushRequest(
+          playerId: id,
+          kind: RushRequestKind.answer,
+          round: drawn,
+          limit: limit,
+          options: q.options,
+          correctOption: q.correctIndex,
+        ),
+      );
+    } on RepositoryException {
+      reply = null;
+    }
+    if (!ref.mounted) return;
+    final s = _playing;
+    if (s == null ||
+        s.phase != SummitPhase.question ||
+        s.drawn != drawn ||
+        !s.pending.contains(id)) {
+      return;
+    }
+    _heard(code, id, missed: reply == null);
+    final option = reply?.option;
+    var next = s.copyWith(
+      mateRight: {...s.mateRight, id: option == q.correctIndex},
+      mateAnsweredAt: {...s.mateAnsweredAt, id: s.elapsed},
+      mateOption: option == null ? null : {...s.mateOption, id: option},
+      pending: {...s.pending}..remove(id),
+    );
+    if (next.asking == id) {
+      next = next.copyWith(
+        asking: () => null,
+        suggestion: option == null ? null : () => (id, option),
+      );
+    }
+    state = AsyncData(next);
+  }
+
+  Future<void> _askVote(String code, String id, int step, int drawn) async {
+    RushReply? reply;
+    try {
+      reply = await _rooms.request(
+        code,
+        RushRequest(
+          playerId: id,
+          kind: RushRequestKind.pick,
+          round: drawn,
+          limit: const Duration(seconds: SummitClimbRules.voteSeconds),
+          options: [for (final gear in SummitGear.values) gear.name],
+        ),
+      );
+    } on RepositoryException {
+      reply = null;
+    }
+    if (!ref.mounted) return;
+    final s = _playing;
+    if (s == null ||
+        s.phase != SummitPhase.camp ||
+        s.step != step ||
+        !s.pending.contains(id)) {
+      return;
+    }
+    _heard(code, id, missed: reply == null);
+    final gear = SummitGear.values
+        .where((g) => g.name == reply?.choice)
+        .firstOrNull;
+    state = AsyncData(
+      _maybeGeared(
+        s.copyWith(
+          votes: gear == null ? null : {...s.votes, id: gear},
+          pending: {...s.pending}..remove(id),
+        ),
+      ),
+    );
+  }
+
+  /// Counts [id]'s missed replies in a row; at
+  /// [SummitClimbRules.missesToAway] they are away.
+  void _heard(String code, String id, {required bool missed}) {
+    if (!missed) {
+      _misses.remove(id);
+      return;
+    }
+    final misses = (_misses[id] ?? 0) + 1;
+    if (misses < SummitClimbRules.missesToAway) {
+      _misses[id] = misses;
+      return;
+    }
+    _misses.remove(id);
+    unawaited(
+      _rooms.setAway(code, id, away: true).then<void>((_) {}, onError: (_) {}),
+    );
   }
 
   /// The playable questions, shuffled with the dice, so a test's dice give
@@ -655,7 +957,12 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
   /// had not answered, and so did anyone of the room still answering.
   void tick() {
     final s = _playing;
-    if (s == null || s.phase != SummitPhase.question || s.done) return;
+    if (s == null) return;
+    if (s.phase == SummitPhase.camp) {
+      _tickVote(s);
+      return;
+    }
+    if (s.phase != SummitPhase.question || s.done) return;
     final left = s.secondsLeft - 1;
     final next = s.copyWith(
       secondsLeft: math.max(0, left),
@@ -671,6 +978,20 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     );
   }
 
+  /// At a camp in a room: the people's time to vote runs down; at zero the
+  /// votes in so far count.
+  void _tickVote(SummitClimbState s) {
+    if (!s.waiting || s.gear != null) return;
+    final left = s.secondsLeft - 1;
+    if (left > 0) {
+      state = AsyncData(s.copyWith(secondsLeft: left));
+      return;
+    }
+    state = AsyncData(
+      _maybeGeared(s.copyWith(secondsLeft: 0, pending: const {})),
+    );
+  }
+
   /// Whoever of the room has not answered missed the question.
   SummitClimbState _closed(SummitClimbState s) => s.waiting
       ? s.copyWith(
@@ -680,6 +1001,7 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
             for (final id in s.pending) id: s.elapsed,
           },
           pending: const {},
+          asking: () => null,
         )
       : s;
 
@@ -728,21 +1050,42 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
   }
 
   /// Asks the team (once a leg): a teammate suggests an answer. A computer
-  /// classmate is right as often as they usually are.
+  /// classmate is right as often as they usually are; a person of the room
+  /// suggests their own answer, once it comes.
   void askTeam() {
     final s = _playing;
     if (s == null || !s.canAsk || s.team.isEmpty) return;
     final mate = _adviserOf(s);
+    if (s.answersThemselves(mate)) {
+      final option = s.mateOption[mate.id];
+      if (option != null) {
+        state = AsyncData(
+          s.copyWith(suggestion: () => (mate.id, option), askedLeg: s.leg),
+        );
+        return;
+      }
+      if (s.pending.contains(mate.id)) {
+        state = AsyncData(s.copyWith(asking: () => mate.id, askedLeg: s.leg));
+        return;
+      }
+    }
+    state = AsyncData(
+      s.copyWith(
+        suggestion: () => (mate.id, _pickOf(s, mate)),
+        askedLeg: s.leg,
+      ),
+    );
+  }
+
+  /// What the computer suggests for [mate]: right as often as they are.
+  int _pickOf(SummitClimbState s, SummitTeammate mate) {
     final q = s.question;
     final open = [
       for (var i = 0; i < q.options.length; i++)
         if (!s.hidden.contains(i) && i != q.correctIndex) i,
     ];
     final right = open.isEmpty || _dice.chance(mate.accuracy);
-    final pick = right ? q.correctIndex : open[_dice.below(open.length)];
-    state = AsyncData(
-      s.copyWith(suggestion: () => (mate.id, pick), askedLeg: s.leg),
-    );
+    return right ? q.correctIndex : open[_dice.below(open.length)];
   }
 
   /// After the question: the climb moves on.
@@ -858,6 +1201,7 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
             m.id: SummitGear.values[_dice.below(SummitGear.values.length)],
       },
       pending: voters,
+      secondsLeft: voters.isEmpty ? null : SummitClimbRules.voteSeconds,
       gear: () => null,
       news: SummitNews.campReached,
     );
@@ -885,9 +1229,16 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
         s.votes.containsKey(SummitClimbState.you)) {
       return;
     }
-    final voted = s.copyWith(votes: {...s.votes, SummitClimbState.you: gear});
-    state = AsyncData(voted.waiting ? voted : _geared(voted));
+    state = AsyncData(
+      _maybeGeared(s.copyWith(votes: {...s.votes, SummitClimbState.you: gear})),
+    );
   }
+
+  /// The gear, once your vote is in and nobody else's is awaited.
+  SummitClimbState _maybeGeared(SummitClimbState s) =>
+      s.gear == null && s.votes.containsKey(SummitClimbState.you) && !s.waiting
+      ? _geared(s)
+      : s;
 
   /// The team's gear: the most votes; a tie goes the host's way (yours
   /// when you play with computer classmates).
@@ -938,7 +1289,10 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
   }
 
   Future<void> _finish(SummitClimbState s) async {
-    unawaited(bankMisses(ref, quizId, s.missed.map((m) => m.question)));
+    unawaited(bankMisses(ref, _quizId, s.missed.map((m) => m.question)));
+    if (room case final code?) {
+      unawaited(_rooms.finish(code).then<void>((_) {}, onError: (_) {}));
+    }
     try {
       if (s.studyPoints > 0) {
         await ref
@@ -954,11 +1308,44 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     }
   }
 
-  /// Climbs again from Base.
+  /// Climbs again from Base (with computer classmates).
   void restart() => ref.invalidateSelf();
+
+  /// In a room: you leave mid-climb; a computer classmate climbs your place
+  /// for the others, and you get no study points.
+  Future<void> leave() async {
+    final code = room;
+    if (code == null) return;
+    try {
+      await _rooms.leave(code);
+    } on RepositoryException {
+      // Leaving anyway.
+    }
+  }
+
+  /// In a room, after the climb: the room opens again with the same people
+  /// (the page then goes back to it); false when it could not, as when it
+  /// closed.
+  Future<bool> playAgain() async {
+    final code = room;
+    if (code == null) return false;
+    try {
+      await _rooms.playAgain(code);
+      return true;
+    } on RepositoryException {
+      return false;
+    }
+  }
 }
 
+/// A climb with computer classmates, by quiz id.
 final summitClimbControllerProvider = AsyncNotifierProvider.autoDispose
     .family<SummitClimbController, SummitClimbState, String>(
       SummitClimbController.new,
+    );
+
+/// A climb with friends, by room code (D-52).
+final summitRoomClimbControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<SummitClimbController, SummitClimbState, String>(
+      SummitClimbController.room,
     );
