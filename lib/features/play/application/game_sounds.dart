@@ -30,6 +30,21 @@ final gameSoundsOnProvider = NotifierProvider<GameSoundsOnController, bool>(
 /// A sound and when it plays, counted from what caused it.
 typedef GameSoundCue = ({AppSound sound, Duration at});
 
+GameSoundCue cueNow(AppSound sound) => (sound: sound, at: Duration.zero);
+
+/// A timer ticks aloud from here down, in every game.
+const tickFrom = 5;
+
+/// The tick of a clock that went from [before] to [after] seconds.
+List<GameSoundCue> tickCue(int? before, int? after) =>
+    after != null &&
+        before != null &&
+        after < before &&
+        after > 0 &&
+        after <= tickFrom
+    ? [cueNow(AppSound.tick)]
+    : const [];
+
 /// Plays a game's sounds while its screen is open; closing the screen drops
 /// the ones still to come. Silent when the setting is off.
 class GameSounds {

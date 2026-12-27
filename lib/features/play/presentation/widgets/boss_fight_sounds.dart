@@ -7,10 +7,25 @@ import 'boss_fight_actors.dart';
 /// the fight to the next.
 abstract final class BossFightSounds {
   /// Every sound the fight can play, to load when it opens.
-  static const all = AppSound.values;
-
-  /// The Hourglass ticks aloud from here down.
-  static const tickFrom = 5;
+  static const all = [
+    AppSound.tap,
+    AppSound.correct,
+    AppSound.wrong,
+    AppSound.tick,
+    AppSound.timeUp,
+    AppSound.victory,
+    AppSound.defeat,
+    AppSound.hit,
+    AppSound.powerHit,
+    AppSound.hurt,
+    AppSound.guard,
+    AppSound.armorBreak,
+    AppSound.cardPop,
+    AppSound.spellCast,
+    AppSound.heal,
+    AppSound.enemySpell,
+    AppSound.enemyDown,
+  ];
 
   /// How long after the last blow a beaten enemy falls.
   static const fallDelay = Duration(milliseconds: 160);
@@ -27,7 +42,7 @@ abstract final class BossFightSounds {
     if (after.strikes > before.strikes) return _strike(after, animate);
     if (after.casts > before.casts) {
       return [
-        _now(
+        cueNow(
           after.playerHearts > before.playerHearts
               ? AppSound.heal
               : AppSound.spellCast,
@@ -36,14 +51,14 @@ abstract final class BossFightSounds {
     }
     if (after.phase != before.phase) {
       return switch (after.phase) {
-        BossFightPhase.won => [_now(AppSound.victory)],
-        BossFightPhase.lost => [_now(AppSound.defeat)],
+        BossFightPhase.won => [cueNow(AppSound.victory)],
+        BossFightPhase.lost => [cueNow(AppSound.defeat)],
         BossFightPhase.camp => [
-          _now(after.healed > 0 ? AppSound.heal : AppSound.tap),
+          cueNow(after.healed > 0 ? AppSound.heal : AppSound.tap),
         ],
         // A new round: from the map, from camp or after a hit.
         BossFightPhase.answering => [
-          _now(
+          cueNow(
             after.known.length > before.known.length
                 ? AppSound.spellCast
                 : after.playerHearts > before.playerHearts
@@ -58,14 +73,8 @@ abstract final class BossFightSounds {
         BossFightPhase.enemyHit => const [],
       };
     }
-    final left = after.secondsLeft;
-    if (left != null && left != before.secondsLeft && left <= tickFrom) {
-      return [_now(AppSound.tick)];
-    }
-    return const [];
+    return tickCue(before.secondsLeft, after.secondsLeft);
   }
-
-  static GameSoundCue _now(AppSound sound) => (sound: sound, at: Duration.zero);
 
   static List<GameSoundCue> _strike(BossFightState after, bool animate) {
     final outcome = after.outcome!;
@@ -77,7 +86,7 @@ abstract final class BossFightSounds {
     Duration at(int ms) => animate ? Duration(milliseconds: ms) : Duration.zero;
     if (!outcome.right) {
       return [
-        _now(outcome.timedOut ? AppSound.timeUp : AppSound.wrong),
+        cueNow(outcome.timedOut ? AppSound.timeUp : AppSound.wrong),
         (
           sound: outcome.shielded ? AppSound.guard : AppSound.hurt,
           at: at(strike.blows.last),
@@ -85,7 +94,7 @@ abstract final class BossFightSounds {
       ];
     }
     return [
-      _now(AppSound.correct),
+      cueNow(AppSound.correct),
       for (final (i, ms) in strike.blows.indexed)
         (
           sound: i == 0 && outcome.armorBroken
