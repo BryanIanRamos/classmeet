@@ -251,6 +251,9 @@ abstract final class Routes {
   /// mode.
   static String summitClimb(String quizId) => '/play/summit-climb/$quizId';
 
+  /// A Summit Climb in the room [code] (D-52), once its host starts.
+  static String summitClimbRoom(String code) => '/play/summit-climb-room/$code';
+
   /// Debug only: the Summit Climb's mountain with buttons that play its
   /// moments (D-49), to tune the animation.
   static const summitClimbPreview = '/play/summit-climb-preview';

@@ -109,6 +109,12 @@ final playBranch = StatefulShellBranch(
               SummitClimbScreen(quizId: state.pathParameters['quizId']!),
         ),
         GoRoute(
+          path: 'summit-climb-room/:code',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (_, state) =>
+              SummitClimbScreen.room(code: state.pathParameters['code']!),
+        ),
+        GoRoute(
           path: 'quiz-battle/:code',
           parentNavigatorKey: rootNavigatorKey,
           builder: (_, state) =>

@@ -57,9 +57,16 @@ import '../widgets/summit_mountain.dart';
 /// The close button or Back asks "Leave the climb?" first; the ? opens the
 /// guide (shown by itself the first time).
 class SummitClimbScreen extends ConsumerStatefulWidget {
-  const SummitClimbScreen({super.key, required this.quizId});
+  const SummitClimbScreen({super.key, required this.quizId}) : code = null;
+
+  /// The climb of room [code], with its people (D-52).
+  const SummitClimbScreen.room({super.key, required String this.code})
+    : quizId = '';
 
   final String quizId;
+
+  /// The room the climb is played in; null with computer classmates.
+  final String? code;
 
   static const title = 'Summit Climb';
   static const closeLabel = 'Leave climb';
@@ -67,6 +74,9 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
   static const leaveTitle = 'Leave the climb?';
   static const leaveBody =
       "The team turns back, and you won't get study points for this climb.";
+  static const leaveRoomBody =
+      'A computer classmate climbs your place for the others, and you '
+      "won't get study points for this climb.";
   static const leaveLabel = 'Leave';
   static const askLabel = 'Ask the team';
   static const climbOnLabel = 'Climb on';
@@ -143,10 +153,11 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
       ? 'You slipped! Pull yourself up'
       : '${slip.label} slipped! Pull them up';
 
-  static String slipBodyOf(SummitSlip slip) =>
+  /// In a room the others pull you up too ([online]).
+  static String slipBodyOf(SummitSlip slip, {bool online = false}) =>
       'Answer one quick question in ${SummitClimbRules.pullSeconds} '
-      'seconds. ${slip.isYou ? 'Miss it' : 'If nobody pulls'}, the rope '
-      'loses 1.';
+      'seconds. ${slip.isYou && !online ? 'Miss it' : 'If nobody pulls'}, '
+      'the rope loses 1.';
 
   /// The one sentence about what just happened, or null.
   static String? newsOf(SummitClimbState s) {
@@ -188,6 +199,26 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
         ? "$name's first call on this climb"
         : '$name got $right of ${s.asked} right on this climb';
   }
+
+  /// "Asking Ara…": a person of the room is asked, the answer to come.
+  static String askingOf(String name) => 'Asking $name…';
+
+  /// "Waiting for Ara · 12 s", once you answered (or voted) in a room.
+  static String waitingOf(SummitClimbState s) {
+    final names = [
+      for (final m in s.team)
+        if (s.pending.contains(m.id)) m.name,
+    ];
+    final camp = s.phase == SummitPhase.camp;
+    final who = names.length == 1
+        ? (camp ? "${names.single}'s vote" : names.single)
+        : (camp ? '${names.join(' and ')}\'s votes' : names.join(' and '));
+    return 'Waiting for $who · ${s.secondsLeft} s';
+  }
+
+  /// A person of the room away, or gone: a computer climbs for them.
+  static const awayNote = 'Away · computer climbs';
+  static const leftNote = 'Left · computer climbs';
 
   /// "Jun is pulling too", "Ara and Mika are pulling too".
   static String pullingOf(List<String> names) =>
@@ -245,8 +276,14 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
 
   late final PlayIntroHost _intro;
 
-  SummitClimbController get _controller =>
-      ref.read(summitClimbControllerProvider(widget.quizId).notifier);
+  /// The climb, with computer classmates or in a room.
+  AsyncNotifierProvider<SummitClimbController, SummitClimbState>
+  get _provider => switch (widget.code) {
+    final code? => summitRoomClimbControllerProvider(code),
+    null => summitClimbControllerProvider(widget.quizId),
+  };
+
+  SummitClimbController get _controller => ref.read(_provider.notifier);
 
   @override
   void initState() {
@@ -262,8 +299,11 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
       onSawCard: (id) => unawaited(intro.sawCard(id)),
     )..addListener(_onIntro);
     if (ref.read(summitClimbClockProvider)) {
+      // In a room the others climb on, so the clock never waits.
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!_asking && !_intro.paused) _controller.tick();
+        if (widget.code != null || (!_asking && !_intro.paused)) {
+          _controller.tick();
+        }
       });
     }
   }
@@ -298,18 +338,35 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
 
   Future<void> _leave() async {
     if (_asking) return;
-    final s = ref.read(summitClimbControllerProvider(widget.quizId)).value;
+    final s = ref.read(_provider).value;
     if (_asksToLeave(s)) {
       _asking = true;
       final leave = await showLeaveGameSheet(
         context,
         title: SummitClimbScreen.leaveTitle,
-        body: SummitClimbScreen.leaveBody,
+        body: widget.code == null
+            ? SummitClimbScreen.leaveBody
+            : SummitClimbScreen.leaveRoomBody,
       );
       _asking = false;
       if (!leave || !mounted) return;
+      await _controller.leave();
+      if (!mounted) return;
     }
     _close();
+  }
+
+  /// Climbs again: from Base with computer classmates, or back in the room
+  /// with everyone (it says so when it closed meanwhile).
+  Future<void> _climbAgain() async {
+    final code = widget.code;
+    if (code == null) {
+      _controller.restart();
+      return;
+    }
+    await _controller.playAgain();
+    if (!mounted) return;
+    context.pushReplacement(Routes.rushRoom(code));
   }
 
   void _cheerFor() {
@@ -343,7 +400,7 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
 
   @override
   Widget build(BuildContext context) {
-    final provider = summitClimbControllerProvider(widget.quizId);
+    final provider = _provider;
     keepSounds();
     ref.listen(
       provider,
@@ -368,13 +425,17 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
       body = _Climb(
         climb: s,
         you: ref.watch(myOwlLookProvider),
+        looks: {
+          for (final m in s.team)
+            if (m.isPerson) m.id: ref.watch(owlLookOfProvider(m.id)),
+        },
         cheer: _cheer,
         onAnswer: _controller.answer,
         onAsk: _controller.askTeam,
         onVote: _controller.vote,
         onLeaveCamp: _controller.leaveCamp,
         onMissed: (miss) => showStreakMissedSheet(context, miss),
-        onClimbAgain: _controller.restart,
+        onClimbAgain: () => unawaited(_climbAgain()),
         onReview: () => context.push(Routes.mistakeBank),
         onBack: _close,
       );
@@ -466,6 +527,7 @@ class _Climb extends StatelessWidget {
   const _Climb({
     required this.climb,
     required this.you,
+    this.looks = const {},
     required this.cheer,
     required this.onAnswer,
     required this.onAsk,
@@ -479,6 +541,9 @@ class _Climb extends StatelessWidget {
 
   final SummitClimbState climb;
   final OwlLook you;
+
+  /// The owls of the room's people, by id.
+  final Map<String, OwlLook> looks;
   final bool cheer;
   final ValueChanged<int> onAnswer;
   final VoidCallback onAsk;
@@ -489,10 +554,17 @@ class _Climb extends StatelessWidget {
   final VoidCallback onReview;
   final VoidCallback onBack;
 
-  /// Your owl, or the teammate's.
+  /// Your owl, a person's own, or the computer classmate's.
   OwlLook _lookOf(String id) => id == SummitClimbState.you
       ? you
-      : climb.mateOf(id)?.look ?? OwlLook.starter;
+      : looks[id] ?? climb.mateOf(id)?.look ?? OwlLook.starter;
+
+  /// Under a person of the room who is away or gone.
+  String? _noteOf(String id) => climb.left.contains(id)
+      ? SummitClimbScreen.leftNote
+      : climb.away.contains(id)
+      ? SummitClimbScreen.awayNote
+      : null;
 
   /// Left to right on the rope: the first teammate, you, the second.
   List<String> get _order => [
@@ -573,6 +645,7 @@ class _Climb extends StatelessWidget {
             look: _lookOf(id),
             isYou: id == SummitClimbState.you,
             mood: moodOf(id),
+            note: _noteOf(id),
           ),
     ];
   }
@@ -624,17 +697,20 @@ class _Climb extends StatelessWidget {
     final q = s.question;
     final slip = s.slip;
     final shared = s.sharedClues;
+    // Who pulls with you; in a room the others pull you up too.
     final helpers = [
       if (slip?.mate case final hanging?)
         for (final mate in s.team)
           if (mate.id != hanging.id) mate.name,
+      if (slip != null && slip.isYou && s.online)
+        for (final mate in s.team) mate.name,
     ];
     final low = s.secondsLeft <= 5;
     return [
       if (slip != null) ...[
         AppAlert(
           title: SummitClimbScreen.slipTitleOf(slip),
-          message: SummitClimbScreen.slipBodyOf(slip),
+          message: SummitClimbScreen.slipBodyOf(slip, online: s.online),
           tone: AppAlertTone.warning,
           icon: AppIcons.handHelping,
         ),
@@ -691,6 +767,13 @@ class _Climb extends StatelessWidget {
           line: SummitClimbScreen.recordOf(s, who),
         ),
         const SizedBox(height: AppSpacing.sm),
+      ] else if (s.asking case final who?) ...[
+        SummitSuggestion(
+          look: _lookOf(who),
+          title: SummitClimbScreen.askingOf(s.nameOf(who)),
+          line: SummitClimbScreen.recordOf(s, who),
+        ),
+        const SizedBox(height: AppSpacing.sm),
       ],
       for (final (i, option) in q.options.indexed)
         if (!s.hidden.contains(i))
@@ -718,6 +801,10 @@ class _Climb extends StatelessWidget {
           SummitClimbScreen.pullingOf(helpers),
           style: AppTypography.c2.copyWith(color: c.textGrey),
         ),
+      if (s.answered && s.waiting) ...[
+        const SizedBox(height: AppSpacing.xs),
+        _Waiting(SummitClimbScreen.waitingOf(s)),
+      ],
     ];
   }
 
@@ -769,6 +856,12 @@ class _Climb extends StatelessWidget {
           ],
         ),
       ),
+      if (chosen == null &&
+          s.votes.containsKey(SummitClimbState.you) &&
+          s.waiting) ...[
+        const SizedBox(height: AppSpacing.md),
+        _Waiting(SummitClimbScreen.waitingOf(s)),
+      ],
       if (chosen != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppAlert(
@@ -881,6 +974,32 @@ class _Climb extends StatelessWidget {
     ];
   }
 }
+
+/// Who of the room is still answering (or voting), and the time left.
+class _Waiting extends StatelessWidget {
+  const _Waiting(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Icon(AppIcons.hourglass, size: _waitingIcon, color: c.iconGrey),
+        const SizedBox(width: AppSpacing.xxs),
+        Expanded(
+          child: Text(
+            text,
+            style: AppTypography.c1.copyWith(color: c.textSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+const double _waitingIcon = 16;
 
 /// What just happened, in one line with an icon.
 class _News extends StatelessWidget {
