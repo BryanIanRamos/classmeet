@@ -31,10 +31,12 @@ import '../../application/streak_run_controller.dart';
 import '../widgets/battle_card_parts.dart';
 import '../widgets/boss_fight_arena.dart';
 import '../widgets/frost_overlay.dart';
+import '../widgets/game_sound_hooks.dart';
 import '../widgets/hint_fade.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
 import '../widgets/question_typed_answer.dart';
+import '../widgets/quiz_battle_sounds.dart';
 import '../widgets/quiz_pill.dart';
 import '../widgets/round_prompt.dart';
 import '../widgets/streak_run_parts.dart';
@@ -200,7 +202,8 @@ class QuizBattleScreen extends ConsumerStatefulWidget {
   ConsumerState<QuizBattleScreen> createState() => _QuizBattleScreenState();
 }
 
-class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
+class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen>
+    with GameSoundHooks {
   Timer? _clock;
   Timer? _advance;
 
@@ -216,6 +219,7 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
   @override
   void initState() {
     super.initState();
+    loadSounds(QuizBattleSounds.all);
     final intro = ref.read(playIntroProvider.notifier);
     _intro = PlayIntroHost(
       guide: GameGuide.quizBattle,
@@ -245,6 +249,7 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
   /// The guide or a card came or went: Back's rule changes, and a round
   /// that waited goes on.
   void _onIntro() {
+    hearCard(_intro);
     setState(() {});
     if (!_intro.paused && _advanceWaiting) {
       _advanceWaiting = false;
@@ -320,9 +325,11 @@ class _QuizBattleScreenState extends ConsumerState<QuizBattleScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = quizBattleControllerProvider(widget.code);
+    keepSounds();
     ref.listen(provider, (before, after) {
       final was = before?.value;
       final now = after.value;
+      playCues(QuizBattleSounds.cuesOf(was, now, animate: soundsAnimate));
       if (now == null || now.finished) return;
       _announce(was, now);
       final shown =

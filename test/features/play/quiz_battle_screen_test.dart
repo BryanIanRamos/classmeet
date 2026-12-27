@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:classmeet/core/assets/app_sounds.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
@@ -21,12 +22,14 @@ import 'package:classmeet/features/play/presentation/widgets/game_guide_view.dar
 import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
 import 'package:classmeet/features/play/presentation/widgets/power_card.dart';
 import 'package:classmeet/features/play/presentation/widgets/power_card_popup.dart';
+import 'package:classmeet/features/play/presentation/widgets/quiz_battle_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../home/home_test_helpers.dart';
 import 'mistake_bank_test_helpers.dart' show setTextScale, useSize;
+import 'recording_sound_player.dart';
 
 /// A Quiz Battle on screen (D-37, D-40): the handoff from the room, the
 /// card stops, a round in the arena, waiting for the friend, what the round
@@ -82,6 +85,7 @@ class _Scripted extends FakeRushRoomRepository {
 
 late _Waits _waits;
 late _Scripted _rooms;
+late RecordingSoundPlayer _sounds;
 
 /// A battle room with Ara in it, ready; started when [start].
 Future<String> _room({bool start = true}) async {
@@ -123,6 +127,7 @@ Future<void> _pump(
     overrides: [
       if (intros != null) devicePrefsProvider.overrideWithValue(intros),
       rushRoomRepositoryProvider.overrideWithValue(_rooms),
+      soundPlayerProvider.overrideWithValue(_sounds = RecordingSoundPlayer()),
       streakRunClockProvider.overrideWithValue(false),
       quizBattleRandomProvider.overrideWithValue(Random(1)),
     ],
@@ -200,6 +205,21 @@ void main() {
     expect(find.text('Ara'), findsOneWidget, reason: 'the arena tag');
     await _passStop(tester);
     expect(find.text('Round 1 · 20 seconds left'), findsOneWidget);
+  });
+
+  testWidgets('sounds: the answer, then the blow at the reveal', (
+    tester,
+  ) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.quizBattleRoom(code));
+    expect(_sounds.loaded.toSet(), QuizBattleSounds.all.toSet());
+    await _passStop(tester);
+    final typed = _battle(tester, code).round!.isTyped;
+    _sounds.take();
+    await _answer(tester, code, right: true);
+    expect(_sounds.take(), [typed ? AppSound.tap : AppSound.correct]);
+    await _waits.release(tester);
+    expect(_sounds.take(), [if (typed) AppSound.correct, AppSound.hit]);
   });
 
   testWidgets('a round: waiting for Ara, then who was faster', (tester) async {
