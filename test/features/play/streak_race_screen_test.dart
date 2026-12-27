@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:classmeet/core/assets/app_sounds.dart';
 import 'package:classmeet/core/router/routes.dart';
 import 'package:classmeet/data/fakes/fake_config.dart';
 import 'package:classmeet/data/fakes/fake_rush_room_repository.dart';
@@ -12,12 +13,14 @@ import 'package:classmeet/features/play/application/streak_run_controller.dart';
 import 'package:classmeet/features/play/presentation/screens/rush_room_screen.dart';
 import 'package:classmeet/features/play/presentation/screens/streak_race_screen.dart';
 import 'package:classmeet/features/play/presentation/widgets/leave_game_sheet.dart';
+import 'package:classmeet/features/play/presentation/widgets/streak_sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../home/home_test_helpers.dart';
 import 'mistake_bank_test_helpers.dart' show setTextScale, useSize;
+import 'recording_sound_player.dart';
 
 /// A Streak Run race on screen (D-37): the handoff from the room, the
 /// racers strip, waiting for the others, watching, the results, play
@@ -62,6 +65,7 @@ class _Scripted extends FakeRushRoomRepository {
 
 late _Waits _waits;
 late _Scripted _rooms;
+late RecordingSoundPlayer _sounds;
 
 /// A race room with Ara in it, ready; started when [start].
 Future<String> _room({bool start = true}) async {
@@ -100,6 +104,7 @@ Future<void> _pump(
     size: size,
     overrides: [
       rushRoomRepositoryProvider.overrideWithValue(_rooms),
+      soundPlayerProvider.overrideWithValue(_sounds = RecordingSoundPlayer()),
       streakRunClockProvider.overrideWithValue(false),
     ],
   );
@@ -187,6 +192,22 @@ void main() {
     expect(find.byType(StreakRaceScreen), findsOneWidget);
     expect(find.text(StreakRaceScreen.title), findsOneWidget);
     expect(_onCard('ara-dela-cruz', 'Ara'), findsOneWidget);
+  });
+
+  testWidgets('sounds: right answers ring higher with the combo', (
+    tester,
+  ) async {
+    final code = await _room();
+    await _pump(tester, location: Routes.streakRace(code));
+    expect(_sounds.loaded.toSet(), StreakSounds.all.toSet());
+    await _answer(tester, code, right: true);
+    await _answer(tester, code, right: true);
+    await _answer(tester, code, right: false);
+    expect(_sounds.take(), [
+      AppSound.correct,
+      AppSound.streak2,
+      AppSound.streakLost,
+    ]);
   });
 
   testWidgets('the user answers, waits for Ara, and the next question comes', (

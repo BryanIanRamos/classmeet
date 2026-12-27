@@ -22,8 +22,10 @@ import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/missed_answer.dart';
 import '../../application/streak_race_controller.dart';
 import '../../application/streak_run_controller.dart';
+import '../widgets/game_sound_hooks.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/streak_run_parts.dart';
+import '../widgets/streak_sounds.dart';
 import 'streak_run_screen.dart';
 
 /// A Streak Run race (D-37, `/play/streak-race/:code`; no Figma frame,
@@ -140,7 +142,8 @@ class StreakRaceScreen extends ConsumerStatefulWidget {
   ConsumerState<StreakRaceScreen> createState() => _StreakRaceScreenState();
 }
 
-class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen> {
+class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen>
+    with GameSoundHooks {
   Timer? _clock;
   Timer? _advance;
 
@@ -150,6 +153,7 @@ class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen> {
   @override
   void initState() {
     super.initState();
+    loadSounds(StreakSounds.all);
     if (ref.read(streakRunClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
         _controller.tick();
@@ -202,9 +206,11 @@ class _StreakRaceScreenState extends ConsumerState<StreakRaceScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = streakRaceControllerProvider(widget.code);
+    keepSounds();
     ref.listen(provider, (before, after) {
       final was = before?.value;
       final now = after.value;
+      playCues(StreakSounds.raceCues(was, now));
       if (now == null || now.finished || now.questions.isEmpty) return;
       final closed =
           now.questionDone &&

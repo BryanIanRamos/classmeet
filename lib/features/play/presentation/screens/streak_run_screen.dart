@@ -24,8 +24,10 @@ import '../../../../data/models/quiz.dart';
 import '../../../planner/presentation/widgets/plan_row.dart';
 import '../../application/missed_answer.dart';
 import '../../application/streak_run_controller.dart';
+import '../widgets/game_sound_hooks.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/streak_run_parts.dart';
+import '../widgets/streak_sounds.dart';
 
 /// Streak Run (v2 PP6, `/play/streak-run/:quizId`), from the quiz setup in
 /// the Streak Run mode, and its results (PP7) on the same page.
@@ -113,7 +115,8 @@ class StreakRunScreen extends ConsumerStatefulWidget {
   ConsumerState<StreakRunScreen> createState() => _StreakRunScreenState();
 }
 
-class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
+class _StreakRunScreenState extends ConsumerState<StreakRunScreen>
+    with GameSoundHooks {
   Timer? _clock;
   Timer? _advance;
 
@@ -126,6 +129,7 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
   @override
   void initState() {
     super.initState();
+    loadSounds(StreakSounds.all);
     if (ref.read(streakRunClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!_asking) _controller.tick();
@@ -174,9 +178,11 @@ class _StreakRunScreenState extends ConsumerState<StreakRunScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = streakRunControllerProvider(widget.quizId);
+    keepSounds();
     ref.listen(provider, (before, after) {
       final was = before?.value;
       final now = after.value;
+      playCues(StreakSounds.runCues(was, now));
       if (now == null || now.finished) return;
       final newAnswer =
           now.answered &&
