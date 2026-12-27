@@ -13,6 +13,7 @@ import '../../../../core/widgets/feedback/app_loader.dart';
 import '../../../../core/widgets/feedback/empty_state.dart';
 import '../../../../core/widgets/feedback/error_state.dart';
 import '../../application/semester_rush_controller.dart';
+import '../widgets/game_sound_hooks.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/rush_board.dart';
 import '../widgets/rush_copy.dart';
@@ -20,6 +21,7 @@ import '../widgets/rush_online.dart';
 import '../widgets/rush_panels.dart';
 import '../widgets/rush_question_view.dart';
 import '../widgets/rush_results_view.dart';
+import '../widgets/semester_rush_sounds.dart';
 
 /// Semester Rush (D-34), ClassMeet's own study board game with no Figma
 /// frame: the board with the standings in its middle and, under it, the
@@ -46,7 +48,8 @@ class SemesterRushScreen extends ConsumerStatefulWidget {
   ConsumerState<SemesterRushScreen> createState() => _SemesterRushState();
 }
 
-class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
+class _SemesterRushState extends ConsumerState<SemesterRushScreen>
+    with GameSoundHooks {
   /// Ticks the question timers; the controller ignores it otherwise.
   Timer? _clock;
 
@@ -56,6 +59,7 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
   @override
   void initState() {
     super.initState();
+    loadSounds(SemesterRushSounds.all);
     if (ref.read(semesterRushClockProvider)) {
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!_pausedForSheet) _controller.tick();
@@ -126,6 +130,17 @@ class _SemesterRushState extends ConsumerState<SemesterRushScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = semesterRushControllerProvider(widget.setup);
+    keepSounds();
+    ref.listen(provider, (before, after) {
+      playCues(
+        SemesterRushSounds.cuesOf(
+          before?.value,
+          after.value,
+          pace: ref.read(semesterRushPaceProvider),
+          animate: soundsAnimate,
+        ),
+      );
+    });
     final view = ref.watch(provider);
     final s = view.value;
     final colors = context.colors;
