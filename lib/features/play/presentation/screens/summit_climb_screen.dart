@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/assets/app_icons.dart';
+import '../../../../core/assets/app_sounds.dart';
 import '../../../../core/format/count_noun.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -29,12 +30,14 @@ import '../../application/play_intro_controller.dart';
 import '../../application/power_cards.dart';
 import '../../application/summit_climb_controller.dart';
 import '../widgets/boss_fight_art.dart';
+import '../widgets/game_sound_hooks.dart';
 import '../widgets/leave_game_sheet.dart';
 import '../widgets/play_intro_layer.dart';
 import '../widgets/power_card.dart';
 import '../widgets/question_code.dart';
 import '../widgets/streak_run_parts.dart';
 import '../widgets/summit_climb_parts.dart';
+import '../widgets/summit_climb_sounds.dart';
 import '../widgets/summit_mountain.dart';
 
 /// Summit Climb (D-49, `/play/summit-climb/:quizId`): the co-op mountain
@@ -218,7 +221,8 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
   ConsumerState<SummitClimbScreen> createState() => _SummitClimbScreenState();
 }
 
-class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen> {
+class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
+    with GameSoundHooks {
   Timer? _clock;
   Timer? _advance;
   Timer? _calm;
@@ -237,6 +241,7 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen> {
   @override
   void initState() {
     super.initState();
+    loadSounds([...SummitClimbSounds.all, AppSound.cardPop]);
     final intro = ref.read(playIntroProvider.notifier);
     _intro = PlayIntroHost(
       guide: GameGuide.summitClimb,
@@ -254,7 +259,9 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen> {
   }
 
   void _onIntro() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    hearCard(_intro);
+    setState(() {});
   }
 
   @override
@@ -304,6 +311,7 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen> {
   }
 
   void _onClimb(SummitClimbState? was, SummitClimbState? now) {
+    playCues(SummitClimbSounds.cuesOf(was, now));
     if (now == null || now.finished) return;
     final newAnswer =
         now.phase == SummitPhase.question &&
@@ -324,6 +332,7 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = summitClimbControllerProvider(widget.quizId);
+    keepSounds();
     ref.listen(
       provider,
       (before, after) => _onClimb(before?.value, after.value),
