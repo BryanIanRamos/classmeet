@@ -7,19 +7,36 @@ import 'core/theme/app_theme.dart';
 import 'features/profile/application/accessibility_controller.dart';
 import 'features/profile/application/theme_mode_controller.dart';
 
-class ClassMeetApp extends ConsumerWidget {
+class ClassMeetApp extends ConsumerStatefulWidget {
   const ClassMeetApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ClassMeetApp> createState() => _ClassMeetAppState();
+}
+
+class _ClassMeetAppState extends ConsumerState<ClassMeetApp> {
+  /// The mode the pages on screen were built in.
+  bool? _built;
+
+  @override
+  Widget build(BuildContext context) {
     final a11y = ref.watch(accessibilityProvider);
     final dark = ref.watch(darkModeProvider);
-    // The palette reads this when painted (D-53). A new key rebuilds every
-    // page from scratch, so nothing keeps the other mode's colours; the
-    // router keeps the page the student is on.
+    // The palette reads this when painted (D-53).
     AppBrightness.dark = dark;
+    if (_built != null && _built != dark) {
+      // The mode changed: one empty frame first, so every page is torn down
+      // and built again in the new mode. A new key alone is not enough: the
+      // navigators have global keys, so their pages would move over with
+      // text and icons still drawn in the old mode's colours. The router
+      // keeps the page the student is on.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _built = dark);
+      });
+      return const ColoredBox(color: AppColors.white);
+    }
+    _built = dark;
     return MaterialApp.router(
-      key: ValueKey(dark),
       title: 'ClassMeet',
       debugShowCheckedModeBanner: false,
       theme: dark ? AppTheme.dark : AppTheme.light,

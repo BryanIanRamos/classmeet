@@ -129,6 +129,35 @@ void main() {
     expect(_page(tester).toARGB32(), 0xFFFFFFFF);
   });
 
+  testWidgets('a page on a tab is drawn again in the new mode, both ways', (
+    tester,
+  ) async {
+    useSize(tester, const Size(428, 926));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpHome(
+      tester,
+      overrides: [devicePrefsProvider.overrideWithValue(MemoryDevicePrefs())],
+    );
+    final greeting = find.textContaining('Good evening');
+    expect(greeting, findsOneWidget);
+    final light = tester.renderObject(greeting);
+
+    final theme = container(tester).read(themeChoiceProvider.notifier);
+    await theme.set(AppThemeChoice.dark);
+    await tester.pumpAndSettle();
+    expect(AppBrightness.dark, isTrue);
+    final dark = tester.renderObject(greeting);
+    // A new render object paints the new mode; one moved over from the old
+    // tree keeps the old mode's colours.
+    expect(identical(dark, light), isFalse);
+
+    await theme.set(AppThemeChoice.light);
+    await tester.pumpAndSettle();
+    expect(AppBrightness.dark, isFalse);
+    expect(identical(tester.renderObject(greeting), dark), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a saved Dark opens dark', (tester) async {
     await _open(tester, stored: {PrefKeys.appearanceTheme: 'dark'});
     expect(AppBrightness.dark, isTrue);
