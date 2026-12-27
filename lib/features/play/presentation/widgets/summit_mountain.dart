@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/assets/app_icons.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -11,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../data/models/mascot.dart';
 import '../../../profile/presentation/widgets/owl_view.dart';
 import 'boss_fight_art.dart';
+import 'summit_backdrop.dart';
 
 /// One climber on the Summit Climb's rope (D-49).
 final class SummitClimber {
@@ -433,11 +435,7 @@ class _SummitMountainState extends State<SummitMountain>
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(painter: _ScenePainter(route)),
-                    ),
-                  ),
+                  Positioned.fill(child: RepaintBoundary(child: _scene(route))),
                   ..._stopsLayer(route),
                   Positioned.fill(
                     child: ListenableBuilder(
@@ -449,6 +447,24 @@ class _SummitMountainState extends State<SummitMountain>
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  /// The mountain behind the route: the Rive scene when the file has it
+  /// and the route is the one it is drawn for, else the painted one.
+  Widget _scene(_Route route) {
+    final painted = CustomPaint(painter: _ScenePainter(route));
+    if (widget.legs != SummitBackdropArt.legs) return painted;
+    return Consumer(
+      builder: (context, ref, _) {
+        final file = ref.watch(bossFightArtProvider).value;
+        if (file == null) return painted;
+        return SummitBackdropArt(
+          file: file,
+          animate: !(MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+          fallback: painted,
         );
       },
     );
