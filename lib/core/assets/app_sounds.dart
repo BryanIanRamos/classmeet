@@ -17,7 +17,10 @@ enum AppSound {
   victory('victory'),
   defeat('defeat'),
 
-  // Boss Fight.
+  /// A power-up or an item is used.
+  powerUp('power_up'),
+
+  // Fights: Boss Fight and Quiz Battle.
   /// The player's blow lands.
   hit('hit'),
 
@@ -36,7 +39,36 @@ enum AppSound {
   spellCast('spell_cast'),
   heal('heal'),
   enemySpell('enemy_spell'),
-  enemyDown('enemy_down');
+  enemyDown('enemy_down'),
+
+  // Streak games: `correct`, higher for each step of the combo.
+  streak2('streak_2'),
+  streak3('streak_3'),
+  streak4('streak_4'),
+  streak5('streak_5'),
+
+  /// A wrong answer ends a combo.
+  streakLost('streak_lost'),
+
+  // Summit Climb.
+  climb('climb'),
+  slip('slip'),
+  pullUp('pull_up'),
+  ropeFray('rope_fray'),
+  storm('storm'),
+
+  // Semester Rush.
+  dice('dice'),
+
+  /// A token lands on the next space.
+  hop('hop'),
+  shortcut('shortcut'),
+  yourTurn('your_turn'),
+  coin('coin'),
+  trap('trap'),
+
+  /// Finals week begins.
+  schoolBell('school_bell');
 
   const AppSound(this.file);
 

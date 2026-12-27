@@ -238,6 +238,148 @@ def enemy_down(rng):
                  for i, n in enumerate(["C6", "E6", "G6"])])
 
 
+# --- Streaks ----------------------------------------------------------------
+
+def _streak(first, second, sparkles):
+    """`correct`, higher and brighter for each step of the combo."""
+    parts = [(0, 0.8, mallet(first)), (0.085, 1, mallet(second, 0.7, 0.12)),
+             (0.085, 0.3, bell(second, 0.7, 0.12))]
+    parts += [(0.17 + 0.05 * i, 0.3, bell(n, 0.5, 0.08)) for i, n in enumerate(sparkles)]
+    return mix(*parts)
+
+
+def streak_2(rng):
+    return _streak("G5", "C6", ["E6"])
+
+
+def streak_3(rng):
+    return _streak("A5", "D6", ["F#6", "A6"])
+
+
+def streak_4(rng):
+    return _streak("B5", "E6", ["G6", "B6"])
+
+
+def streak_5(rng):
+    return _streak("C6", "G6", ["C7", "E7", "G7"])
+
+
+def streak_lost(rng):
+    # The combo falls down the stairs.
+    line = ["C6", "G#5", "F5", "C#5"]
+    return mix(*[(0.075 * i, 0.9 - 0.1 * i, mallet(n, 0.4, 0.06)) for i, n in enumerate(line)],
+               (0.32, 0.8, thump(rng, 620, 180, 0.2, 0.04, 0.4)))
+
+
+def power_up(rng):
+    t = times(0.3)
+    zip_ = np.tanh(1.6 * sweep(t, 420, 1500, 1.4)) * swell(t, 0.3)
+    return mix((0, 0.4, zip_), (0.2, 0.8, bell("E6", 0.6, 0.1)), (0.26, 0.7, bell("B6", 0.6, 0.1)))
+
+
+# --- Summit Climb -----------------------------------------------------------
+
+def _boot(rng):
+    """A boot on gravel."""
+    t = times(0.1)
+    return (noise(rng, 0.1, 700, 3600) * decay(t, 0.018, 0.002)
+            + 0.6 * sweep(t, 620, 260) * decay(t, 0.02, 0.001))
+
+
+def climb(rng):
+    steps = [(0.13 * i, 0.8, _boot(rng)) for i in range(3)]
+    notes = [(0.13 * i, 0.45, mallet(n, 0.4, 0.07)) for i, n in enumerate(["C5", "E5", "G5"])]
+    return mix(*steps, *notes)
+
+
+def slip(rng):
+    t = times(0.45)
+    whistle = sweep(t, 1500, 420, 0.8) * swell(t, 0.62) * np.minimum((0.45 - t) / 0.03, 1)
+    scrabble = [(0.05 * i, 0.4, _boot(rng)) for i in range(4)]
+    # The rope catches at 0.45 s, when the climber stops falling.
+    return mix((0, 0.5, whistle), *scrabble, (0.45, 1, thump(rng, 560, 200, 0.2, 0.04, 0.5)))
+
+
+def pull_up(rng):
+    # Two heaves on the rope, then up.
+    t = times(0.16)
+    heave = np.tanh(2 * sweep(t, 260, 520)) * swell(t, 0.16)
+    creak = noise(rng, 0.16, 600, 2400) * swell(t, 0.16)
+    one = mix((0, 0.5, heave), (0, 0.4, creak))
+    return mix((0, 0.8, one), (0.2, 1, one), (0.4, 0.8, mallet("G5")), (0.48, 0.9, mallet("C6")),
+               (0.48, 0.25, bell("C6", 0.6, 0.1)))
+
+
+def rope_fray(rng):
+    # A creak under strain, then a strand snaps.
+    t = times(0.3)
+    creak = np.sign(np.sin(2 * np.pi * np.cumsum(48 + 70 * t / t[-1]) / RATE))
+    creak = creak * noise(rng, 0.3, 500, 2200) * swell(t, 0.4)
+    snap = noise(rng, 0.12, 1400, 7000) * decay(times(0.12), 0.012, 0.0005)
+    return mix((0, 0.6, creak), (0.3, 1, snap), (0.3, 0.7, thump(rng, 900, 240, 0.18, 0.03, 0.5)))
+
+
+def storm(rng):
+    t = times(1.5)
+    gust = noise(rng, 1.5, 350, 1500) * swell(t, 1.5) * (0.75 + 0.25 * np.sin(2 * np.pi * 3.1 * t))
+    crack = noise(rng, 0.8, 300, 4000) * decay(times(0.8), 0.13, 0.002)
+    return mix((0, 0.5, gust), (0.35, 1, crack), (0.35, 0.6, thump(rng, 420, 90, 0.7, 0.16, 0.2)))
+
+
+# --- Semester Rush ----------------------------------------------------------
+
+def dice(rng):
+    parts, at = [], 0.0
+    for i in range(7):
+        t = times(0.05)
+        f = rng.uniform(900, 1700)
+        click = np.sin(2 * np.pi * f * t) * decay(t, 0.006, 0.0005)
+        parts.append((at, 1 - 0.09 * i, click + 0.6 * noise(rng, 0.05, 1500, 6000) * decay(t, 0.005, 0.0005)))
+        at += 0.045 + 0.014 * i
+    return mix(*parts)
+
+
+def hop(rng):
+    t = times(0.09)
+    return sweep(t, 520, 880, 0.6) * decay(t, 0.02, 0.002) + 0.3 * _tock(t)
+
+
+def _tock(t):
+    return np.sin(2 * np.pi * 1320 * t) * decay(t, 0.006, 0.0005)
+
+
+def shortcut(rng):
+    t = times(0.8)
+    slide = sweep(t, 380, 1500, 0.9) * swell(t, 0.8)
+    air = noise(rng, 0.8, 900, 5000) * swell(t, 0.8)
+    # It lands at 0.8 s, when the jump does.
+    return mix((0, 0.45, slide), (0, 0.4, air), (0.8, 0.9, mallet("C6")), (0.8, 0.3, bell("G6", 0.6, 0.1)))
+
+
+def your_turn(rng):
+    return mix((0, 0.8, bell("G5", 0.6, 0.1)), (0.13, 1, bell("D6", 0.8, 0.14)))
+
+
+def coin(rng):
+    return mix((0, 0.8, bell("B5", 0.2, 0.04)), (0.07, 1, bell("E6", 0.7, 0.13)))
+
+
+def trap(rng):
+    # A spring, then the snap of the jaws.
+    t = times(0.32)
+    spring = np.sin(2 * np.pi * np.cumsum(
+        480 * (1 + 0.35 * np.sin(2 * np.pi * 21 * t) * (1 - t / 0.32))) / RATE)
+    snap = noise(rng, 0.1, 1200, 6500) * decay(times(0.1), 0.012, 0.0005)
+    return mix((0, 1, snap), (0, 0.8, thump(rng, 760, 210, 0.18, 0.035, 0.4)),
+               (0.05, 0.5, np.tanh(1.5 * spring) * decay(t, 0.09)))
+
+
+def school_bell(rng):
+    # The clapper strikes 14 times a second.
+    ring = [(0.07 * i, 0.8, bell("E6", 0.35, 0.05)) for i in range(12)]
+    return mix(*ring, *[(at, 0.35, bell("A6", 0.3, 0.04)) for at, _, _ in ring[::2]])
+
+
 # How loud each one is on a phone: its loudest 50 ms above PHONE_LOW, in dBFS.
 # Frequent ones sit back.
 SOUNDS = {
@@ -245,6 +387,11 @@ SOUNDS = {
     time_up: -15, victory: -14, defeat: -15, hit: -13, power_hit: -11.5,
     hurt: -13, guard: -14, armor_break: -14, spell_cast: -16, heal: -16,
     enemy_spell: -16, enemy_down: -15,
+    streak_2: -15, streak_3: -14.5, streak_4: -14.5, streak_5: -14,
+    streak_lost: -15, power_up: -16,
+    climb: -17, slip: -15, pull_up: -15, rope_fray: -14, storm: -14,
+    dice: -18, hop: -21, shortcut: -17, your_turn: -17, coin: -18,
+    trap: -14, school_bell: -17,
 }
 PEAK = 10 ** (-1.5 / 20)
 PHONE_LOW = 400
