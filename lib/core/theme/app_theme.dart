@@ -10,23 +10,27 @@ import 'app_typography.dart';
 /// Material [ColorScheme] and [TextTheme] below make stock Material widgets
 /// and plain `Text` fall back to design values instead of Material defaults.
 abstract final class AppTheme {
-  /// The light theme, the only one designed so far.
-  static final ThemeData light = _build();
+  /// The light theme.
+  static final ThemeData light = _build(Brightness.light);
 
-  static ThemeData _build() {
+  /// The dark theme (D-53): the same tokens, which take their dark values
+  /// while [AppBrightness.dark] is on.
+  static final ThemeData dark = _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
     const colors = AppSemanticColors.light;
-    const scheme = ColorScheme(
-      brightness: Brightness.light,
+    final scheme = ColorScheme(
+      brightness: brightness,
       primary: AppColors.sage500,
-      onPrimary: AppColors.white,
+      onPrimary: AppColors.onFill,
       primaryContainer: AppColors.sage100,
       onPrimaryContainer: AppColors.sage900,
       secondary: AppColors.plume500,
-      onSecondary: AppColors.white,
+      onSecondary: AppColors.onFill,
       secondaryContainer: AppColors.plume100,
       onSecondaryContainer: AppColors.plume500,
       error: AppColors.ember500,
-      onError: AppColors.white,
+      onError: AppColors.onFill,
       errorContainer: AppColors.ember100,
       onErrorContainer: AppColors.ember700,
       surface: AppColors.white,
@@ -69,6 +73,7 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       fontFamily: AppTypography.jakarta,
+      brightness: brightness,
       textTheme: textTheme,
       scaffoldBackgroundColor: colors.surfaceWhite,
       extensions: const [colors],

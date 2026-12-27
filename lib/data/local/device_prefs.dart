@@ -64,6 +64,10 @@ abstract final class PrefKeys {
   static const a11yReduceMotion = 'a11y.reduceMotion';
   static const a11yBoldText = 'a11y.boldText';
 
+  /// Settings → Accessibility → Theme (D-53): system, light or dark, by
+  /// name.
+  static const appearanceTheme = 'appearance.theme';
+
   /// Games (D-47): the how-to-play guides and the power-up cards this
   /// device has shown in full, as comma-separated names.
   static const playSeenGuides = 'play.seenGuides';
@@ -83,6 +87,7 @@ abstract final class PrefKeys {
     a11yTextSize,
     a11yReduceMotion,
     a11yBoldText,
+    appearanceTheme,
     playSeenGuides,
     playSeenCards,
     playSounds,

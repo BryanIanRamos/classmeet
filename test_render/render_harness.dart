@@ -34,7 +34,11 @@ const renderPixelRatio = 2.0;
 /// 62-high iOS status bar and the 24-high home indicator (task 1.5).
 const renderViewPadding = EdgeInsets.only(top: 62, bottom: 24);
 
-const rendersDir = 'design/renders';
+/// `--dart-define=RENDER_DARK=true` renders in dark mode (D-53), into
+/// `design/renders-dark/`.
+const renderDark = bool.fromEnvironment('RENDER_DARK');
+
+const rendersDir = renderDark ? 'design/renders-dark' : 'design/renders';
 const refDir = 'design/ref';
 
 final _boundary = GlobalKey(debugLabel: 'render boundary');
@@ -126,6 +130,7 @@ Future<void> _pumpAt(
     ..padding = padding
     ..viewPadding = padding;
 
+  AppBrightness.dark = renderDark;
   await tester.pumpWidget(
     RepaintBoundary(
       key: _boundary,
@@ -134,7 +139,7 @@ Future<void> _pumpAt(
         retry: (_, _) => null,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
+          theme: renderDark ? AppTheme.dark : AppTheme.light,
           home: screen,
         ),
       ),

@@ -34,32 +34,74 @@ final class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.surfaceLightGrey,
   });
 
-  /// The light theme, the only one designed so far.
+  /// The roles, in light and dark (D-53). Most are palette colours, which
+  /// follow the mode themselves; text and icons that the palette's dark
+  /// values would make too faint get their own dark value here, and the
+  /// "white" roles (on a coloured fill) stay white.
   static const light = AppSemanticColors(
     textPrimary: AppColors.grey900,
     textSecondary: AppColors.grey500,
     textGrey: AppColors.grey400,
-    textLightGrey: AppColors.grey300,
-    textDisabled: AppColors.grey200,
-    textPrimaryWhite: AppColors.white,
+    textLightGrey: _lightGrey,
+    textDisabled: _disabled,
+    textPrimaryWhite: AppColors.onFill,
     textSecondaryWhite: Color(0x99FFFFFF),
-    textAccent: AppColors.plume500,
-    textSecondaryAccent: AppColors.sage500,
-    textLinks: AppColors.plume300,
+    textAccent: _accent,
+    textSecondaryAccent: _secondaryAccent,
+    textLinks: _links,
     textSuccess: AppColors.sprout500,
     textWarning: AppColors.talon500,
     iconBlack: AppColors.grey900,
     iconGrey: AppColors.grey400,
-    iconLightGrey: AppColors.grey300,
-    iconDisabled: AppColors.grey200,
-    iconWhite: AppColors.white,
-    iconAccent: AppColors.plume500,
-    iconSecondaryAccent: AppColors.sage500,
+    iconLightGrey: _lightGrey,
+    iconDisabled: _disabled,
+    iconWhite: AppColors.onFill,
+    iconAccent: _accent,
+    iconSecondaryAccent: _secondaryAccent,
     iconSuccess: AppColors.sprout500,
     iconWarning: AppColors.talon500,
     surfaceWhite: AppColors.white,
     surfaceLightGrey: AppColors.grey50,
   );
+
+  /// The light roles as plain colours, whatever the mode: for art cards
+  /// (`KeepLight`), whose art stays light.
+  static final fixedLight = light._fixed();
+
+  AppSemanticColors _fixed() => AppSemanticColors(
+    textPrimary: textPrimary.fixedLight,
+    textSecondary: textSecondary.fixedLight,
+    textGrey: textGrey.fixedLight,
+    textLightGrey: textLightGrey.fixedLight,
+    textDisabled: textDisabled.fixedLight,
+    textPrimaryWhite: textPrimaryWhite.fixedLight,
+    textSecondaryWhite: textSecondaryWhite.fixedLight,
+    textAccent: textAccent.fixedLight,
+    textSecondaryAccent: textSecondaryAccent.fixedLight,
+    textLinks: textLinks.fixedLight,
+    textSuccess: textSuccess.fixedLight,
+    textWarning: textWarning.fixedLight,
+    iconBlack: iconBlack.fixedLight,
+    iconGrey: iconGrey.fixedLight,
+    iconLightGrey: iconLightGrey.fixedLight,
+    iconDisabled: iconDisabled.fixedLight,
+    iconWhite: iconWhite.fixedLight,
+    iconAccent: iconAccent.fixedLight,
+    iconSecondaryAccent: iconSecondaryAccent.fixedLight,
+    iconSuccess: iconSuccess.fixedLight,
+    iconWarning: iconWarning.fixedLight,
+    surfaceWhite: surfaceWhite.fixedLight,
+    surfaceLightGrey: surfaceLightGrey.fixedLight,
+  );
+
+  /// The same roles: they follow [AppBrightness] (see [AppColor]).
+  static const dark = light;
+
+  static const _lightGrey = AppColor(0xFFD2D5DB, dark: Color(0xFF5D6575));
+  static const _disabled = AppColor(0xFFE5E7EA, dark: Color(0xFF465062));
+  static const _accent = AppColor(0xFF084457, dark: Color(0xFF8CC0CF));
+  static const _secondaryAccent = AppColor(0xFF42807F, dark: Color(0xFF7DB8B3));
+  static const _links = AppColor(0xFF6F9DA8, dark: Color(0xFF8CC0CF));
 
   /// Figma `text-primary-black`.
   final Color textPrimary;
