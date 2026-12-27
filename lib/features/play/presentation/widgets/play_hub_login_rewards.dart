@@ -94,17 +94,18 @@ class PlayHubLoginRewards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     final days = week.days;
     final claimed = days.where((d) => d.isClaimed).length;
     // The line is coloured up to the middle of the first day not yet claimed.
     final reached = math.min(claimed, days.length - 1);
-    Color lineAt(bool covered) => covered ? AppColors.sage300 : AppColors.white;
+    Color lineAt(bool covered) =>
+        covered ? AppColors.sage300.fixedLight : AppColors.white.fixedLight;
 
     return IllustratedCard(
       art: art,
-      color: AppColors.sage50,
-      borderColor: AppColors.sage300,
+      color: AppColors.sage50.fixedLight,
+      borderColor: AppColors.sage300.fixedLight,
       padding: const EdgeInsets.symmetric(
         horizontal: _insetX,
         vertical: _insetY,
@@ -142,9 +143,9 @@ class PlayHubLoginRewards extends StatelessWidget {
               if (days.isNotEmpty) ...[
                 const SizedBox(width: _badgeGap),
                 DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: AppColors.sage300,
-                    borderRadius: BorderRadius.all(
+                  decoration: BoxDecoration(
+                    color: AppColors.sage300.fixedLight,
+                    borderRadius: const BorderRadius.all(
                       Radius.circular(AppRadii.xxl),
                     ),
                   ),

@@ -568,12 +568,12 @@ class _RushWalkerState extends State<RushWalker>
                   decoration: BoxDecoration(
                     color: colour,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.white),
+                    border: Border.all(color: AppColors.onFill),
                   ),
                   child: Text(
                     '$landed',
                     style: AppTypography.c3Bold.copyWith(
-                      color: AppColors.white,
+                      color: AppColors.onFill,
                       height: 1,
                     ),
                   ),

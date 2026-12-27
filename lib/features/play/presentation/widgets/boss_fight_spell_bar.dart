@@ -175,7 +175,7 @@ class _SpellChip extends StatelessWidget {
       BossFightSpellState.on => (
         AppColors.sage500,
         AppColors.sage500,
-        AppColors.white,
+        AppColors.onFill,
         AppColors.sage700,
       ),
       BossFightSpellState.off => (
@@ -241,7 +241,7 @@ class _SpellChip extends StatelessWidget {
                         ? const Icon(
                             AppIcons.check,
                             size: BossFightSpellBar.checkSize,
-                            color: AppColors.white,
+                            color: AppColors.onFill,
                           )
                         : Text(
                             '${spell.cost}',
@@ -345,12 +345,12 @@ class _FreshPopState extends State<_FreshPop>
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: AppColors.sage700,
-          border: Border.all(color: AppColors.white),
+          border: Border.all(color: AppColors.onFill),
           borderRadius: BorderRadius.circular(AppRadii.sm),
         ),
         child: Text(
           BossFightSpellBar.newLabel,
-          style: AppTypography.c3Bold.copyWith(color: AppColors.white),
+          style: AppTypography.c3Bold.copyWith(color: AppColors.onFill),
         ),
       ),
     );

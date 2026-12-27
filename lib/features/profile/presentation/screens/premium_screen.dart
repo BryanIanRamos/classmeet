@@ -280,7 +280,7 @@ class _PlanCard extends StatelessWidget {
                     child: Icon(
                       AppIcons.check,
                       size: PremiumScreen.tickIconSize,
-                      color: highlighted ? AppColors.white : AppColors.sage500,
+                      color: highlighted ? AppColors.onFill : AppColors.sage500,
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),

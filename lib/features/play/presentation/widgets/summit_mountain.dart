@@ -636,7 +636,7 @@ class _NameTag extends StatelessWidget {
     child: Text(
       you ? 'You' : name,
       style: AppTypography.c3Bold.copyWith(
-        color: you ? AppColors.white : AppColors.grey900,
+        color: you ? AppColors.onFill : AppColors.grey900,
       ),
     ),
   );
@@ -654,9 +654,9 @@ class _Badge extends StatelessWidget {
     decoration: BoxDecoration(
       color: fill,
       shape: BoxShape.circle,
-      border: Border.all(color: AppColors.white, width: 1.5),
+      border: Border.all(color: AppColors.onFill, width: 1.5),
     ),
-    child: Icon(icon, size: _badgeIcon, color: AppColors.white),
+    child: Icon(icon, size: _badgeIcon, color: AppColors.onFill),
   );
 }
 
@@ -683,8 +683,8 @@ class _StopLabel extends StatelessWidget {
         ? AppColors.sprout500
         : next
         ? AppColors.sage500
-        : AppColors.white;
-    final ink = done || next ? AppColors.white : AppColors.grey600;
+        : AppColors.onFill;
+    final ink = done || next ? AppColors.onFill : AppColors.grey600;
     final pill = Container(
       padding: _labelPad,
       decoration: BoxDecoration(
@@ -751,7 +751,7 @@ class _ScenePainter extends CustomPainter {
     );
 
     // Clouds drifting past the slopes.
-    final cloud = Paint()..color = AppColors.white.withValues(alpha: 0.85);
+    final cloud = Paint()..color = AppColors.onFill.withValues(alpha: 0.85);
     final rnd = math.Random(11);
     for (var y = top - 60; y < base - 100; y += 210 + rnd.nextDouble() * 80) {
       final x = rnd.nextDouble() * w;
@@ -876,7 +876,7 @@ class _ScenePainter extends CustomPainter {
       snow.lineTo(w / 2 - _Route.halfWidth(f) * w, yOf(f));
     }
     snow.close();
-    canvas.drawPath(snow, Paint()..color = AppColors.white);
+    canvas.drawPath(snow, Paint()..color = AppColors.onFill);
 
     // Camp ledges.
     final ledge = Paint()..color = AppColors.grey200;
@@ -959,7 +959,7 @@ class _PathPainter extends CustomPainter {
       ..strokeWidth = _routeWidth
       ..strokeCap = StrokeCap.round;
     final ahead = Paint()
-      ..color = AppColors.white
+      ..color = AppColors.onFill
       ..strokeWidth = _routeWidth
       ..strokeCap = StrokeCap.round;
     final nodes = route.nodes;
@@ -982,7 +982,7 @@ class _PathPainter extends CustomPainter {
     for (var i = 0; i <= route.legs; i++) {
       final c = route.stop(i);
       canvas
-        ..drawCircle(c, _dotOuter, Paint()..color = AppColors.white)
+        ..drawCircle(c, _dotOuter, Paint()..color = AppColors.onFill)
         ..drawCircle(
           c,
           _dotInner,

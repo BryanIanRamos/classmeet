@@ -190,7 +190,7 @@ class QuestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = QuestCardLook.of(quest.kind);
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     final action = _action();
     final status = look.hasStatusRow ? _status(colors) : null;
     final blocks = <Widget>[
@@ -200,13 +200,16 @@ class QuestCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: _barPadding),
           child: TalonProgressBar(
             value: quest.fraction,
-            color: look.accent,
+            color: look.accent.fixedLight,
             trackColor: look.barTrack,
           ),
         ),
       ?status,
       if (look.note case final note?)
-        Text(note, style: AppTypography.c1.copyWith(color: look.noteColor)),
+        Text(
+          note,
+          style: AppTypography.c1.copyWith(color: look.noteColor?.fixedLight),
+        ),
       AppButton(
         label: action.label,
         onPressed: action.onPressed,
@@ -219,8 +222,8 @@ class QuestCard extends StatelessWidget {
 
     return IllustratedCard(
       art: art ?? look.art,
-      color: look.fill,
-      borderColor: look.border,
+      color: look.fill.fixedLight,
+      borderColor: look.border.fixedLight,
       padding: EdgeInsets.symmetric(
         horizontal: _border + look.inset,
         vertical: _border + AppSpacing.md,
@@ -245,7 +248,11 @@ class QuestCard extends StatelessWidget {
       children: [
         SizedBox.square(
           dimension: iconSlot,
-          child: Icon(look.icon, size: AppListRow.iconSize, color: look.accent),
+          child: Icon(
+            look.icon,
+            size: AppListRow.iconSize,
+            color: look.accent.fixedLight,
+          ),
         ),
         const SizedBox(width: AppListRow.leadingGap),
         Expanded(
@@ -260,7 +267,9 @@ class QuestCard extends StatelessWidget {
                   quest.title,
                   maxLines: _titleLines,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.s1.copyWith(color: look.accent),
+                  style: AppTypography.s1.copyWith(
+                    color: look.accent.fixedLight,
+                  ),
                 ),
                 ?subtitle,
               ],

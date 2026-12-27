@@ -283,7 +283,7 @@ void main() {
       await pump(tester, AppCheckbox(value: true, onChanged: (_) {}));
       final icon = tester.widget<Icon>(find.byIcon(AppIcons.check));
       expect(icon.size, 20);
-      expect(icon.color, AppColors.white);
+      expect(icon.color, AppColors.onFill);
       expect(
         decorationOf(tester, find.byType(AppCheckbox)).color,
         AppColors.sage500,

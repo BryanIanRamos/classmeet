@@ -248,13 +248,13 @@ class _LearningProgressScreenState
           Text(
             label,
             style: AppTypography.c2.copyWith(
-              color: now ? AppColors.white : colors.textSecondary,
+              color: now ? AppColors.onFill : colors.textSecondary,
             ),
           ),
           Text(
             '${(score * 100).round()}%',
             style: AppTypography.h5.copyWith(
-              color: now ? AppColors.white : colors.textPrimary,
+              color: now ? AppColors.onFill : colors.textPrimary,
             ),
           ),
         ],

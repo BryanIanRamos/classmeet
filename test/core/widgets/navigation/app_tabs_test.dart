@@ -178,7 +178,7 @@ void main() {
         ),
       );
       expect(fillOf(tester, 0), AppColors.sage500);
-      expect(labelColor(tester, 'Tab 1'), AppColors.white);
+      expect(labelColor(tester, 'Tab 1'), AppColors.onFill);
       expect(fillOf(tester, 1), AppColors.grey100);
       expect(labelColor(tester, 'Tab 2'), AppColors.grey500);
     });
@@ -204,7 +204,7 @@ void main() {
         ),
       );
       expect(fillOf(tester, 0), AppColors.sage500);
-      expect(labelColor(tester, 'Selected'), AppColors.white);
+      expect(labelColor(tester, 'Selected'), AppColors.onFill);
       expect(fillOf(tester, 1), AppColors.sage50);
       expect(labelColor(tester, 'Hover'), AppColors.sage500);
       expect(fillOf(tester, 2), AppColors.white);

@@ -352,7 +352,7 @@ class _SettingPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTypography.b4.copyWith(color: AppColors.white),
+        style: AppTypography.b4.copyWith(color: AppColors.onFill),
       ),
     );
   }

@@ -176,7 +176,7 @@ class _PowerCardPopupState extends State<PowerCardPopup>
                     child: Text(
                       PowerCardPopup.headingOf(card),
                       textAlign: TextAlign.center,
-                      style: AppTypography.h5.copyWith(color: AppColors.white),
+                      style: AppTypography.h5.copyWith(color: AppColors.onFill),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -232,8 +232,8 @@ class _PowerCardPopupState extends State<PowerCardPopup>
                                       key: PowerCardPopup.timerKey,
                                       value: 1 - countdown.value,
                                       minHeight: PowerCardPopup.timerHeight,
-                                      color: AppColors.white,
-                                      backgroundColor: AppColors.white
+                                      color: AppColors.onFill,
+                                      backgroundColor: AppColors.onFill
                                           .withValues(
                                             alpha:
                                                 PowerCardPopup.timerTrackAlpha,
@@ -249,7 +249,7 @@ class _PowerCardPopupState extends State<PowerCardPopup>
                             PowerCardPopup.tapHint,
                             textAlign: TextAlign.center,
                             style: AppTypography.c1.copyWith(
-                              color: AppColors.white,
+                              color: AppColors.onFill,
                             ),
                           ),
                         ],
@@ -311,12 +311,16 @@ class _Back extends StatelessWidget {
         color: tone == PowerCardTone.night ? AppColors.grey900 : tone.ink,
         borderRadius: BorderRadius.circular(PowerCardSize.large.radius),
         border: Border.all(
-          color: AppColors.white,
+          color: AppColors.onFill,
           width: PowerCardSize.large.border,
         ),
       ),
       child: const Center(
-        child: Icon(AppIcons.sparkles, size: glyphSize, color: AppColors.white),
+        child: Icon(
+          AppIcons.sparkles,
+          size: glyphSize,
+          color: AppColors.onFill,
+        ),
       ),
     );
   }

@@ -190,7 +190,11 @@ class _Day extends StatelessWidget {
     final colors = context.colors;
     final (Color fill, Color? ring, Color mark) = switch (state) {
       StreakDayState.studied => (AppColors.sage100, null, AppColors.plume500),
-      StreakDayState.todayStudied => (AppColors.sage500, null, AppColors.white),
+      StreakDayState.todayStudied => (
+        AppColors.sage500,
+        null,
+        AppColors.onFill,
+      ),
       StreakDayState.today => (
         AppColors.white,
         AppColors.sage500,

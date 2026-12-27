@@ -97,10 +97,10 @@ class _Stop extends StatelessWidget {
     final (fill, ink, glyph) = switch (status) {
       _Status.defeated => (
         AppColors.sprout500,
-        AppColors.white,
+        AppColors.onFill,
         AppIcons.check,
       ),
-      _Status.next => (AppColors.sage500, AppColors.white, enemy.glyph),
+      _Status.next => (AppColors.sage500, AppColors.onFill, enemy.glyph),
       _Status.ahead => (AppColors.grey100, AppColors.grey500, enemy.glyph),
     };
     final statusLabel = switch (status) {

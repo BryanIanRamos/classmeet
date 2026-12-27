@@ -125,7 +125,7 @@ class BattlePath extends StatelessWidget {
         child: Icon(
           AppIcons.layers,
           size: stopIconSize,
-          color: current || done ? AppColors.white : AppColors.grey500,
+          color: current || done ? AppColors.onFill : AppColors.grey500,
         ),
       );
     }
@@ -324,7 +324,7 @@ class BattleCardRow extends StatelessWidget {
                   child: Icon(
                     battleCardIcon(card),
                     size: glyphSize,
-                    color: selected ? AppColors.white : AppColors.sage700,
+                    color: selected ? AppColors.onFill : AppColors.sage700,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -668,7 +668,7 @@ class _Played extends StatelessWidget {
           child: Icon(
             card == null ? AppIcons.minus : battleCardIcon(card),
             size: BattleCardRow.glyphSize,
-            color: card == null ? AppColors.grey500 : AppColors.white,
+            color: card == null ? AppColors.grey500 : AppColors.onFill,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),

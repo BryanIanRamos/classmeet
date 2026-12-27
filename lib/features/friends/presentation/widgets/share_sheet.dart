@@ -437,7 +437,7 @@ class _ShareTarget extends StatelessWidget {
     final enabled = onTap != null;
     final (Color fill, Color glyph) = switch ((enabled, strong)) {
       (false, _) => (AppColors.grey100, AppColors.grey400),
-      (true, true) => (AppColors.sage500, AppColors.white),
+      (true, true) => (AppColors.sage500, AppColors.onFill),
       (true, false) => (AppColors.sage100, AppColors.plume500),
     };
     return Expanded(

@@ -240,7 +240,7 @@ class _DontAskAgain extends StatelessWidget {
                       ? const Icon(
                           AppIcons.check,
                           size: checkSize,
-                          color: AppColors.white,
+                          color: AppColors.onFill,
                         )
                       : null,
                 ),

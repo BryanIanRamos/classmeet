@@ -268,7 +268,7 @@ class _Node extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: isRoot
-                ? AppTypography.b3Bold.copyWith(color: AppColors.white)
+                ? AppTypography.b3Bold.copyWith(color: AppColors.onFill)
                 : AppTypography.b4.copyWith(color: AppColors.plume500),
           ),
         ),

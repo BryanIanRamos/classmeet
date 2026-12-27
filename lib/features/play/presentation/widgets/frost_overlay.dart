@@ -219,7 +219,7 @@ class FrostPainter extends CustomPainter {
   void _ferns(Canvas canvas, Rect rect, double side) {
     final random = Random(_seed);
     final paint = Paint()
-      ..color = AppColors.white.withValues(alpha: 0.95 * amount)
+      ..color = AppColors.onFill.withValues(alpha: 0.95 * amount)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -284,7 +284,7 @@ class FrostPainter extends CustomPainter {
   void _flakes(Canvas canvas, Size size) {
     final random = Random(_seed + 1);
     final paint = Paint()
-      ..color = AppColors.white.withValues(alpha: 0.95 * amount)
+      ..color = AppColors.onFill.withValues(alpha: 0.95 * amount)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     final shade = Paint()

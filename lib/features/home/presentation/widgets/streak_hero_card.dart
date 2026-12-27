@@ -41,11 +41,11 @@ class StreakHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.textPrimary;
+    final color = AppSemanticColors.fixedLight.textPrimary;
     return AppCard(
-      color: AppColors.ember100,
-      pressedColor: AppColors.ember100,
-      borderColor: AppColors.ember300,
+      color: AppColors.ember100.fixedLight,
+      pressedColor: AppColors.ember100.fixedLight,
+      borderColor: AppColors.ember300.fixedLight,
       radius: AppRadii.lg,
       padding: const EdgeInsets.all(padding),
       child: LayoutBuilder(

@@ -51,7 +51,7 @@ class DailyProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.colors.textSecondaryAccent;
+    final accent = AppSemanticColors.fixedLight.textSecondaryAccent;
     final remaining = progress.remaining;
     return IllustratedCard(
       art: AppImages.homeHeroProgress,
@@ -68,7 +68,7 @@ class DailyProgressCard extends StatelessWidget {
           const SizedBox(height: _rowGap),
           Text(
             'You got this!',
-            style: AppTypography.h5.copyWith(color: AppColors.black),
+            style: AppTypography.h5.copyWith(color: AppColors.black.fixedLight),
           ),
           const SizedBox(height: _rowGap),
           Padding(

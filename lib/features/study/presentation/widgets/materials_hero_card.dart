@@ -42,11 +42,11 @@ class MaterialsHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.colors.textPrimary;
+    final ink = AppSemanticColors.fixedLight.textPrimary;
     return IllustratedCard(
       art: AppImages.studyCreateSomethingNew,
       artAlignment: _artAlignment,
-      color: AppColors.plume300,
+      color: AppColors.plume300.fixedLight,
       minHeight: height,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

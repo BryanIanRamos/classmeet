@@ -98,12 +98,12 @@ class PlayHubStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     final ink = colors.textPrimary;
     return MergeSemantics(
       child: IllustratedCard(
         art: art ?? tone.art,
-        color: tone.fill,
+        color: tone.fill.fixedLight,
         minHeight: height,
         padding: const EdgeInsets.symmetric(
           horizontal: _horizontalPadding,

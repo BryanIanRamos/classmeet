@@ -58,9 +58,9 @@ void main() {
       expect(deco.border, isNull);
       expect(
         tester.widget<Text>(find.text('Title')).style!.color,
-        AppColors.white,
+        AppColors.onFill,
       );
-      expect(tester.widget<Icon>(find.byType(Icon)).color, AppColors.white);
+      expect(tester.widget<Icon>(find.byType(Icon)).color, AppColors.onFill);
     }
   });
 

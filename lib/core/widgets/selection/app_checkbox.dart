@@ -122,7 +122,7 @@ class AppCheckbox extends StatelessWidget {
           ? Icon(
               value == null ? AppIcons.minus : AppIcons.check,
               size: size.iconSize,
-              color: AppColors.white,
+              color: AppColors.onFill,
             )
           : null,
     );

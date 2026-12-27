@@ -108,7 +108,7 @@ class AppAlert extends StatelessWidget {
 
   /// Icon colour; public for tests.
   Color get iconColor =>
-      style == AppAlertStyle.filled ? AppColors.white : tone.strong;
+      style == AppAlertStyle.filled ? AppColors.onFill : tone.strong;
 
   @override
   Widget build(BuildContext context) {

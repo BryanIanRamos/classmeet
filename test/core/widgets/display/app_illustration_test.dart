@@ -121,8 +121,11 @@ void main() {
                   )
                   .decoration
               as BoxDecoration;
-      expect(decoration.color, AppColors.ember500);
-      expect((decoration.border! as Border).top.color, AppColors.ember700);
+      expect(decoration.color, AppColors.ember500.fixedLight);
+      expect(
+        (decoration.border! as Border).top.color,
+        AppColors.ember700.fixedLight,
+      );
     });
 
     testWidgets('art covers the card, anchored right, behind the text', (
@@ -135,7 +138,7 @@ void main() {
       final art = tester.widget<AppIllustration>(find.byType(AppIllustration));
       expect(art.fit, BoxFit.cover);
       expect(art.alignment, Alignment.centerRight);
-      expect(art.placeholderColor, AppColors.sage300);
+      expect(art.placeholderColor, AppColors.sage300.fixedLight);
       expect(tester.getSize(find.byType(AppIllustration)).height, 120);
     });
 

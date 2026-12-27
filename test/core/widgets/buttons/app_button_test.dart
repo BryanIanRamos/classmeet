@@ -327,7 +327,7 @@ void main() {
           tone.pressed,
           reason: '$tone',
         );
-        expect(style.foregroundColor!.resolve({}), AppColors.white);
+        expect(style.foregroundColor!.resolve({}), AppColors.onFill);
         expect(
           style.side!.resolve({WidgetState.focused})!.color,
           tone.focusRing,
@@ -406,7 +406,7 @@ void main() {
       expect(muted.foregroundColor!.resolve(disabled), colors.textGrey);
       final toned = off(AppButtonDisabledLook.toned);
       expect(toned.backgroundColor!.resolve(disabled), AppColors.sage500);
-      expect(toned.foregroundColor!.resolve(disabled), AppColors.white);
+      expect(toned.foregroundColor!.resolve(disabled), AppColors.onFill);
       final light = off(AppButtonDisabledLook.light);
       expect(light.backgroundColor!.resolve(disabled), AppColors.grey50);
       expect(light.foregroundColor!.resolve(disabled), colors.textGrey);

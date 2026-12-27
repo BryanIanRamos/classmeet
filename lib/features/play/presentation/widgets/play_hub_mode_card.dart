@@ -64,7 +64,7 @@ class PlayHubModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     return Semantics(
       button: onTap != null,
       label: '$label, $caption',
@@ -75,7 +75,7 @@ class PlayHubModeCard extends StatelessWidget {
         artFit: artFit,
         artAlignment: artAlignment,
         color: colors.surfaceLightGrey,
-        borderColor: AppColors.sage300,
+        borderColor: AppColors.sage300.fixedLight,
         minHeight: height,
         padding: const EdgeInsets.all(_inset),
         onTap: onTap,

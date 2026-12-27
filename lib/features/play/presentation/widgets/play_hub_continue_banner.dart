@@ -84,8 +84,8 @@ class PlayHubContinueBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return IllustratedCard(
       art: art,
-      color: AppColors.plume500,
-      borderColor: AppColors.plume300,
+      color: AppColors.plume500.fixedLight,
+      borderColor: AppColors.plume300.fixedLight,
       // The doodle runs to the card's edges, so the content pads itself.
       padding: EdgeInsets.zero,
       child: _Doodle(
@@ -98,7 +98,7 @@ class PlayHubContinueBanner extends StatelessWidget {
   }
 
   Widget _content(BuildContext context) {
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,9 +145,9 @@ class PlayHubContinueBanner extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: onPlay,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: AppColors.sage50,
-                    borderRadius: BorderRadius.all(
+                  decoration: BoxDecoration(
+                    color: AppColors.sage50.fixedLight,
+                    borderRadius: const BorderRadius.all(
                       Radius.circular(AppRadii.xs),
                     ),
                   ),
@@ -202,17 +202,19 @@ class _PlayNowButton extends StatelessWidget {
   static const _label = PlayHubContinueBanner.playLabel;
 
   Color _background(Set<WidgetState> states) {
-    if (states.contains(WidgetState.disabled)) return AppColors.grey200;
+    if (states.contains(WidgetState.disabled)) {
+      return AppColors.grey200.fixedLight;
+    }
     if (states.contains(WidgetState.pressed) ||
         states.contains(WidgetState.hovered)) {
-      return AppColors.plume100;
+      return AppColors.plume100.fixedLight;
     }
-    return AppColors.plume50;
+    return AppColors.plume50.fixedLight;
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     // AppButton's own style (size, pill, focus ring, flat states) with this
     // button's colours; the AppButton itself is never built.
     final style = AppButton(

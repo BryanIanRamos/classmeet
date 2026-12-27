@@ -77,7 +77,7 @@ void main() {
           AppAnswerOptionState.selected,
           AppColors.sage500,
           AppColors.sage500,
-          AppColors.white,
+          AppColors.onFill,
           true,
           null,
         ),

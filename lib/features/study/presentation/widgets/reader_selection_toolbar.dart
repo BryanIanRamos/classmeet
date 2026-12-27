@@ -55,7 +55,7 @@ class ReaderSelectionToolbar extends StatelessWidget {
                     padding: buttonPadding,
                     child: Text(
                       action.label,
-                      style: AppTypography.c3.copyWith(color: AppColors.white),
+                      style: AppTypography.c3.copyWith(color: AppColors.onFill),
                     ),
                   ),
                 ),

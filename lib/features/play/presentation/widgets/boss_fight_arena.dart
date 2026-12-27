@@ -612,7 +612,7 @@ class _BackdropPainter extends CustomPainter {
       h * 0.1,
       Paint()..color = AppColors.talon300,
     );
-    final cloud = Paint()..color = AppColors.white;
+    final cloud = Paint()..color = AppColors.onFill;
     for (final (x, y, scale) in _clouds) {
       final r = h * 0.06 * scale;
       final c = Offset(w * x, h * y);

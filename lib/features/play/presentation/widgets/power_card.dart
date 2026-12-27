@@ -48,7 +48,7 @@ extension PowerCardToneColors on PowerCardTone {
 
   /// The name and the line.
   Color get text =>
-      this == PowerCardTone.night ? AppColors.white : AppColors.grey900;
+      this == PowerCardTone.night ? AppColors.onFill : AppColors.grey900;
 }
 
 /// How big a [PowerCardView] is drawn. Its width comes from its parent.

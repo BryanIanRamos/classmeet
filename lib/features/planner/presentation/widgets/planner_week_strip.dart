@@ -46,7 +46,7 @@ class PlannerWeekStrip extends StatelessWidget {
     required DateTime today,
   }) {
     if (day.tasks.isEmpty) return null;
-    if (selected) return AppColors.white;
+    if (selected) return AppColors.onFill;
     return day.date.isAfter(today) ? AppColors.sage100 : AppColors.sage500;
   }
 
@@ -66,7 +66,7 @@ class PlannerWeekStrip extends StatelessWidget {
     final colors = context.colors;
     final isSelected = sameDay(day.date, selected);
     final dot = dotColorOf(day, selected: isSelected, today: today);
-    final textColor = isSelected ? AppColors.white : colors.textPrimary;
+    final textColor = isSelected ? AppColors.onFill : colors.textPrimary;
     return Semantics(
       button: true,
       selected: isSelected,
@@ -93,7 +93,7 @@ class PlannerWeekStrip extends StatelessWidget {
                     maxLines: 1,
                     style: AppTypography.c2.copyWith(
                       color: isSelected
-                          ? AppColors.white
+                          ? AppColors.onFill
                           : colors.textSecondary,
                     ),
                   ),

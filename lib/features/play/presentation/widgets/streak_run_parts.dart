@@ -327,7 +327,7 @@ class StreakComboBadge extends StatelessWidget {
     child: Text(
       'Combo x$combo',
       style: AppTypography.b4.copyWith(
-        color: AppColors.white,
+        color: AppColors.onFill,
         fontWeight: FontWeight.w700,
       ),
     ),

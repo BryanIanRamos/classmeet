@@ -46,13 +46,13 @@ class JoinClassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final colors = AppSemanticColors.fixedLight;
     final caption = AppTypography.c1.copyWith(color: colors.textSecondary);
     final termLine = termLineOf(studyClass);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.grey300),
+        border: Border.all(color: AppColors.grey300.fixedLight),
       ),
       child: Padding(
         padding: const EdgeInsets.all(_borderWidth),
@@ -62,7 +62,7 @@ class JoinClassCard extends StatelessWidget {
             Container(
               height: bandHeight,
               decoration: BoxDecoration(
-                color: AppColors.talon50,
+                color: AppColors.talon50.fixedLight,
                 borderRadius: BorderRadius.circular(AppRadii.sm),
               ),
               alignment: Alignment.center,

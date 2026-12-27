@@ -85,17 +85,17 @@ class TalonBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return IllustratedCard(
       art: art,
-      color: AppColors.talon100,
-      borderColor: AppColors.talon700,
+      color: AppColors.talon100.fixedLight,
+      borderColor: AppColors.talon700.fixedLight,
       padding: _padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Balance(talons: talons),
-          const SizedBox(
+          SizedBox(
             key: dividerKey,
             height: _dividerHeight,
-            child: ColoredBox(color: AppColors.talon700),
+            child: ColoredBox(color: AppColors.talon700.fixedLight),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -142,17 +142,23 @@ class _Balance extends StatelessWidget {
         children: [
           Text(
             'YOUR TALON BALANCE',
-            style: AppTypography.b3.copyWith(color: AppColors.talon700),
+            style: AppTypography.b3.copyWith(
+              color: AppColors.talon700.fixedLight,
+            ),
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             '$talons',
-            style: AppTypography.h3.copyWith(color: AppColors.talon900),
+            style: AppTypography.h3.copyWith(
+              color: AppColors.talon900.fixedLight,
+            ),
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             nounFor(talons, 'talon'),
-            style: AppTypography.c1.copyWith(color: AppColors.talon700),
+            style: AppTypography.c1.copyWith(
+              color: AppColors.talon700.fixedLight,
+            ),
           ),
         ],
       ),
@@ -172,12 +178,16 @@ class _GetMore extends StatelessWidget {
       children: [
         Text(
           TalonBalanceCard.needMoreTitle,
-          style: AppTypography.b3.copyWith(color: AppColors.talon900),
+          style: AppTypography.b3.copyWith(
+            color: AppColors.talon900.fixedLight,
+          ),
         ),
         const SizedBox(height: AppSpacing.xxs),
         Text(
           TalonBalanceCard.needMoreLine,
-          style: AppTypography.c1.copyWith(color: AppColors.talon700),
+          style: AppTypography.c1.copyWith(
+            color: AppColors.talon700.fixedLight,
+          ),
         ),
       ],
     );
@@ -209,14 +219,16 @@ class _Link extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: AppTypography.c2.copyWith(color: AppColors.talon900),
+                  style: AppTypography.c2.copyWith(
+                    color: AppColors.talon900.fixedLight,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.xxs),
-              const Icon(
+              Icon(
                 AppIcons.chevronRight,
                 size: TalonBalanceCard._chevronSize,
-                color: AppColors.talon900,
+                color: AppColors.talon900.fixedLight,
               ),
             ],
           ),

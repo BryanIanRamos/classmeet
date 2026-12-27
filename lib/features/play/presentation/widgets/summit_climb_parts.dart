@@ -139,8 +139,10 @@ class SummitMountainPanel extends StatelessWidget {
                 child: SummitPill(
                   icon: AppIcons.cloudLightning,
                   label: stormLabel,
-                  fill: stormNear ? AppColors.ember500 : AppColors.grey900,
-                  ink: AppColors.white,
+                  fill: stormNear
+                      ? AppColors.ember500
+                      : AppColors.grey900.fixedLight,
+                  ink: AppColors.onFill,
                 ),
               ),
             ),
@@ -240,7 +242,7 @@ class _AltitudePainter extends CustomPainter {
     }
     final team = Offset(x, y(SummitMountain.altitudeOf(legs, at)));
     canvas
-      ..drawCircle(team, _dotRing, Paint()..color = AppColors.white)
+      ..drawCircle(team, _dotRing, Paint()..color = AppColors.onFill)
       ..drawCircle(team, _dot, Paint()..color = AppColors.sage500);
   }
 

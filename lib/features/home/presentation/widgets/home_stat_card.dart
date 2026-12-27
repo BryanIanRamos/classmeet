@@ -81,7 +81,7 @@ class HomeStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.colors.textPrimary;
+    final ink = AppSemanticColors.fixedLight.textPrimary;
     TextStyle style(TextStyle base) => base.copyWith(color: ink);
     Widget label(String text, TextStyle base) =>
         Text(text, maxLines: 1, softWrap: false, style: style(base));
@@ -92,8 +92,8 @@ class HomeStatCard extends StatelessWidget {
       excludeSemantics: true,
       child: IllustratedCard(
         art: tone.art,
-        color: tone.fill,
-        borderColor: tone.border,
+        color: tone.fill.fixedLight,
+        borderColor: tone.border.fixedLight,
         minHeight: height,
         padding: _padding,
         onTap: onTap,
@@ -132,7 +132,7 @@ class HomeStatCard extends StatelessWidget {
                         Icon(
                           AppIcons.chevronRight,
                           size: _chevronSize,
-                          color: context.colors.iconBlack,
+                          color: AppSemanticColors.fixedLight.iconBlack,
                         ),
                       ],
                     ),

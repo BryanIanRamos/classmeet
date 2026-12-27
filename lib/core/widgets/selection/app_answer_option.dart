@@ -25,7 +25,7 @@ enum AppAnswerOptionState {
     border: AppColors.sage500,
     ring: AppColors.sage50,
     dot: AppColors.sage50,
-    label: AppColors.white,
+    label: AppColors.onFill,
   ),
 
   /// Chosen, not yet checked, in the v2 quiz player (QS3): Sage-100 fill

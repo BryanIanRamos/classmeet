@@ -94,7 +94,7 @@ class AppToggle extends StatelessWidget {
         height: knobSize,
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.white,
+          color: AppColors.onFill,
         ),
       ),
     );

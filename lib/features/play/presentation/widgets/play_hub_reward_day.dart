@@ -149,7 +149,7 @@ class PlayHubRewardDay extends StatelessWidget {
                 ),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: look.fill,
+                    color: look.fill.fixedLight,
                     shape: BoxShape.circle,
                   ),
                   child: SizedBox.square(
@@ -158,7 +158,7 @@ class PlayHubRewardDay extends StatelessWidget {
                       child: Icon(
                         look.icon,
                         size: iconSize,
-                        color: look.iconColor,
+                        color: look.iconColor.fixedLight,
                       ),
                     ),
                   ),
@@ -171,7 +171,7 @@ class PlayHubRewardDay extends StatelessWidget {
             width: circle,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: look.fill,
+                color: look.fill.fixedLight,
                 borderRadius: const BorderRadius.all(
                   Radius.circular(AppRadii.xxl),
                 ),
@@ -188,7 +188,7 @@ class PlayHubRewardDay extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         style: AppTypography.c3Bold.copyWith(
-                          color: look.labelColor,
+                          color: look.labelColor.fixedLight,
                         ),
                       ),
                     ),

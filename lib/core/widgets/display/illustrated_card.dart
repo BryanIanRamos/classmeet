@@ -4,6 +4,7 @@ import '../../assets/app_images.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../theme/app_spacing.dart';
+import '../layout/keep_light.dart';
 import 'app_illustration.dart';
 
 /// A card with illustration art behind Flutter-rendered text (D-01): the art
@@ -67,11 +68,13 @@ class IllustratedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.all(Radius.circular(radius));
+    // The art is light in both modes, so the card and its copy are too.
+    final color = this.color.fixedLight;
     final card = DecoratedBox(
       decoration: BoxDecoration(
         color: color,
         borderRadius: shape,
-        border: Border.all(color: borderColor ?? color),
+        border: Border.all(color: (borderColor ?? color).fixedLight),
       ),
       child: ClipRRect(
         borderRadius: shape,
@@ -104,7 +107,10 @@ class IllustratedCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              Padding(padding: padding, child: child),
+              Padding(
+                padding: padding,
+                child: KeepLight(child: child),
+              ),
             ],
           ),
         ),

@@ -40,7 +40,7 @@ class JoinBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return IllustratedCard(
       art: AppImages.homeJoinLearnTogether,
-      color: AppColors.talon100,
+      color: AppColors.talon100.fixedLight,
       radius: AppRadii.none,
       minHeight: height,
       padding: const EdgeInsets.only(left: copyStart),
@@ -59,13 +59,17 @@ class JoinBanner extends StatelessWidget {
                 children: [
                   Text(
                     'Learn together',
-                    style: AppTypography.s1.copyWith(color: AppColors.talon900),
+                    style: AppTypography.s1.copyWith(
+                      color: AppColors.talon900.fixedLight,
+                    ),
                   ),
                   const SizedBox(height: _rowGap),
                   Text(
                     'Join your class to access shared materials, quizzes, '
                     'and announcements.',
-                    style: AppTypography.c1.copyWith(color: AppColors.talon700),
+                    style: AppTypography.c1.copyWith(
+                      color: AppColors.talon700.fixedLight,
+                    ),
                   ),
                 ],
               ),
