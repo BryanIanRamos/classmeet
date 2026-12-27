@@ -117,6 +117,16 @@ class QuizSetupScreen extends ConsumerWidget {
       'Create a room and invite a friend or share its code.';
   static Key streakOnlineKey({required bool online}) =>
       ValueKey('streak-online-$online');
+  static const summitRoomNote =
+      'Climb a mountain on this quiz with 2 friends on one rope: right '
+      'answers climb, and you pull each other up when someone slips. Create '
+      'a room and invite friends or share its code; computer classmates '
+      'fill empty places.';
+  static const summitPracticeNote =
+      'Climb with Mika and Jun, two computer classmates, on one rope: right '
+      'answers climb, and you pull each other up when someone slips.';
+  static Key summitOnlineKey({required bool online}) =>
+      ValueKey('summit-online-$online');
   static const startLabel = 'Start playing';
   static const createRoomLabel = 'Create room';
   static const roomFailedTitle = "Couldn't open a room";
@@ -338,9 +348,20 @@ class QuizSetupScreen extends ConsumerWidget {
                   const SizedBox(height: gap),
                 ],
                 if (setup.mode == GameMode.streakRun) ...[
-                  _StreakPlayWith(
+                  _PlayWith(
                     online: setup.streakOnline,
+                    offLabel: streakSoloLabel,
+                    keyOf: streakOnlineKey,
                     onSelect: controller.setStreakOnline,
+                  ),
+                  const SizedBox(height: gap),
+                ],
+                if (setup.mode == GameMode.summitClimb) ...[
+                  _PlayWith(
+                    online: setup.summitOnline,
+                    offLabel: rushPracticeLabel,
+                    keyOf: summitOnlineKey,
+                    onSelect: controller.setSummitOnline,
                   ),
                   const SizedBox(height: gap),
                 ],
@@ -398,6 +419,14 @@ class QuizSetupScreen extends ConsumerWidget {
                   const SizedBox(height: gap),
                   _Note(
                     text: setup.streakOnline ? streakRaceNote : streakSoloNote,
+                  ),
+                ],
+                if (setup.mode == GameMode.summitClimb) ...[
+                  const SizedBox(height: gap),
+                  _Note(
+                    text: setup.summitOnline
+                        ? summitRoomNote
+                        : summitPracticeNote,
                   ),
                 ],
                 if (setup.mode == GameMode.quizBattle) ...[
@@ -569,10 +598,19 @@ class _FormatChips extends ConsumerWidget {
 /// Boss Fight's level (D-37): Easy, Normal and Hard chips, and the
 /// Streak Run's "Play with" (D-37): a race with friends online, or a
 /// solo run.
-class _StreakPlayWith extends StatelessWidget {
-  const _StreakPlayWith({required this.online, required this.onSelect});
+/// "Play with": friends online, or [offLabel] (a solo run, computer
+/// classmates).
+class _PlayWith extends StatelessWidget {
+  const _PlayWith({
+    required this.online,
+    required this.offLabel,
+    required this.keyOf,
+    required this.onSelect,
+  });
 
   final bool online;
+  final String offLabel;
+  final Key Function({required bool online}) keyOf;
   final ValueChanged<bool> onSelect;
 
   @override
@@ -592,10 +630,8 @@ class _StreakPlayWith extends StatelessWidget {
         children: [
           for (final choice in const [true, false])
             AppChip.choice(
-              key: QuizSetupScreen.streakOnlineKey(online: choice),
-              label: choice
-                  ? QuizSetupScreen.rushOnlineLabel
-                  : QuizSetupScreen.streakSoloLabel,
+              key: keyOf(online: choice),
+              label: choice ? QuizSetupScreen.rushOnlineLabel : offLabel,
               selected: online == choice,
               onSelected: (_) => onSelect(choice),
             ),

@@ -451,14 +451,39 @@ void main() {
       expect(find.byType(BossFightScreen), findsOneWidget);
     });
 
-    testWidgets('Summit Climb opens the climb itself, with no room', (
-      tester,
-    ) async {
+    testWidgets('Summit Climb opens a room for a rope of 3 by default '
+        '(D-52)', (tester) async {
       final attempts = await _open(
         tester,
         location: Routes.quizSetup('intro-computing', mode: 'summitClimb'),
       );
       expect(_selected(tester), [GameMode.summitClimb]);
+      expect(find.text(QuizSetupScreen.summitRoomNote), findsOneWidget);
+      final create = find.text(QuizSetupScreen.createRoomLabel);
+      await tester.ensureVisible(create);
+      await tester.pumpAndSettle();
+      await tester.tap(create);
+      await tester.pumpAndSettle();
+      expect(attempts.starts, isEmpty);
+      expect(find.byType(RushRoomScreen), findsOneWidget);
+      expect(find.text('Summit Climb · a rope of 3'), findsOneWidget);
+    });
+
+    testWidgets('Summit Climb with computer classmates opens the climb '
+        'itself, with no room', (tester) async {
+      final attempts = await _open(
+        tester,
+        location: Routes.quizSetup('intro-computing', mode: 'summitClimb'),
+      );
+      expect(_selected(tester), [GameMode.summitClimb]);
+      final practice = find.byKey(
+        QuizSetupScreen.summitOnlineKey(online: false),
+      );
+      await tester.ensureVisible(practice);
+      await tester.pumpAndSettle();
+      await tester.tap(practice);
+      await tester.pumpAndSettle();
+      expect(find.text(QuizSetupScreen.summitPracticeNote), findsOneWidget);
       await tester.ensureVisible(find.text('Start playing'));
       await tester.tap(find.text('Start playing'));
       await tester.pumpAndSettle();

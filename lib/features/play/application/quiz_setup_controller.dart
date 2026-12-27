@@ -26,6 +26,7 @@ final class QuizSetupState {
     this.rushLevel = RushLevel.sophomore,
     this.bossLevel = BossFightLevel.normal,
     this.streakOnline = true,
+    this.summitOnline = true,
   });
 
   final GameMode mode;
@@ -49,11 +50,16 @@ final class QuizSetupState {
   /// run.
   final bool streakOnline;
 
+  /// Summit Climb (D-52): a rope of 3 with friends online in a room, or
+  /// with two computer classmates.
+  final bool summitOnline;
+
   /// "Create room" rather than "Start playing": a game with friends
   /// online.
   bool get opensRoom => switch (mode) {
     GameMode.semesterRush => rushOnline,
     GameMode.streakRun => streakOnline,
+    GameMode.summitClimb => summitOnline,
     GameMode.quizBattle => true,
     _ => false,
   };
@@ -83,6 +89,7 @@ final class QuizSetupState {
     RushLevel? rushLevel,
     BossFightLevel? bossLevel,
     bool? streakOnline,
+    bool? summitOnline,
   }) => QuizSetupState(
     mode: mode ?? this.mode,
     format: format ?? this.format,
@@ -95,6 +102,7 @@ final class QuizSetupState {
     rushLevel: rushLevel ?? this.rushLevel,
     bossLevel: bossLevel ?? this.bossLevel,
     streakOnline: streakOnline ?? this.streakOnline,
+    summitOnline: summitOnline ?? this.summitOnline,
   );
 }
 
@@ -179,6 +187,10 @@ class QuizSetupController extends Notifier<QuizSetupState> {
   void setStreakOnline(bool online) =>
       state = state.copyWith(streakOnline: online, failed: false);
 
+  /// Summit Climb: friends online, or computer classmates (D-52).
+  void setSummitOnline(bool online) =>
+      state = state.copyWith(summitOnline: online, failed: false);
+
   /// Boss Fight's level (D-37).
   void setBossLevel(BossFightLevel level) =>
       state = state.copyWith(bossLevel: level);
@@ -191,7 +203,7 @@ class QuizSetupController extends Notifier<QuizSetupState> {
   }
 
   /// "Create room" (Semester Rush online, D-36; a Streak Run race,
-  /// D-37): a room for the mode's game on the quiz titled [quizTitle], with
+  /// D-37; a Summit Climb rope, D-52): a room for the mode's game on the quiz titled [quizTitle], with
   /// the student as host; null when it failed ([QuizSetupState.failed]) or
   /// one is being made already.
   Future<RushRoom?> createRoom(String quizTitle) async {
@@ -208,6 +220,7 @@ class QuizSetupController extends Notifier<QuizSetupState> {
             game: switch (setup.mode) {
               GameMode.streakRun => RoomGame.streakRace,
               GameMode.quizBattle => RoomGame.quizBattle,
+              GameMode.summitClimb => RoomGame.summitClimb,
               _ => RoomGame.semesterRush,
             },
           );
