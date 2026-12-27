@@ -17,6 +17,7 @@ void main() {
       PrefKeys.a11yTextSize,
       PrefKeys.a11yReduceMotion,
       PrefKeys.a11yBoldText,
+      PrefKeys.appearanceTheme,
       PrefKeys.playSeenGuides,
       PrefKeys.playSeenCards,
       PrefKeys.playSounds,

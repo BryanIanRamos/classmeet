@@ -81,7 +81,7 @@ class DownloadsPackInfo extends StatelessWidget {
                 pack.title,
                 maxLines: maxLines,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.s1.copyWith(color: AppColors.black),
+                style: AppTypography.s1.copyWith(color: AppColors.grey900),
               ),
               const SizedBox(height: lineGap),
               Text(

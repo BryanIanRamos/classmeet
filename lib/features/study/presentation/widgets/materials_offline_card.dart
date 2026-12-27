@@ -146,7 +146,7 @@ class _Header extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.s1.copyWith(
-                              color: AppColors.black,
+                              color: AppColors.grey900,
                             ),
                           ),
                           Padding(

@@ -111,7 +111,7 @@ class ClassesRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.s1.copyWith(
-                          color: AppColors.black,
+                          color: AppColors.grey900,
                         ),
                       ),
                       const SizedBox(height: lineGap),

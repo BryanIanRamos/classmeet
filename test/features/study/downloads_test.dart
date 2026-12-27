@@ -834,7 +834,7 @@ void main() {
       expect(colorOf('Storage used'), AppColors.grey900);
       expect(colorOf('120 MB / 500 MB'), AppColors.grey500);
       expect(colorOf('Downloaded packs'), AppColors.grey900);
-      expect(colorOf(packTitles.first), AppColors.black);
+      expect(colorOf(packTitles.first), AppColors.grey900);
       expect(colorOf('Reviewers + 3 quizzes · 48 MB'), AppColors.grey400);
       expect(colorOf('Download on Wi-Fi only'), AppColors.grey900);
       expect(colorOf('Avoid using mobile data'), AppColors.grey500);

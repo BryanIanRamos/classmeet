@@ -177,7 +177,9 @@ class SearchResultRow extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.s1.copyWith(color: AppColors.black),
+                      style: AppTypography.s1.copyWith(
+                        color: AppColors.grey900,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     if (padMeta)

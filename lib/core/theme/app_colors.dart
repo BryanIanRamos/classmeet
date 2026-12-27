@@ -171,6 +171,20 @@ final class AppColor extends Color {
 
   @override
   double get b => AppBrightness.dark ? dark.b : super.b;
+
+  /// Equal to any colour with the same value now, a plain [Color] too (the
+  /// base class also asks for the same runtime type).
+  @override
+  bool operator ==(Object other) =>
+      other is Color &&
+      other.a == a &&
+      other.r == r &&
+      other.g == g &&
+      other.b == b &&
+      other.colorSpace == colorSpace;
+
+  @override
+  int get hashCode => Object.hash(a, r, g, b, colorSpace);
 }
 
 /// A colour's light value (D-53): for art and art cards, which look the same
