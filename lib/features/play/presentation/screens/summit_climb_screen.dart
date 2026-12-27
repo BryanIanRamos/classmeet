@@ -98,7 +98,7 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
   /// The rope's spacing on the mountain, in legs.
   static const ropeGap = 0.1;
 
-  static const _you = 'You';
+  static const _you = SummitClimbState.you;
 
   /// Base, Camp 1, … Summit.
   static String stopOf(int i) => i <= 0
@@ -152,14 +152,18 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
   static String? newsOf(SummitClimbState s) {
     final who = s.newsWho;
     final about = s.newsAbout;
+    final whoName = who == null ? '' : s.nameOf(who);
+    final aboutName = about == null ? '' : s.nameOf(about);
     return switch (s.news) {
-      SummitNews.pulledUp when about == _you => 'You climbed back up.',
-      SummitNews.pulledUp when who == _you => 'You pulled $about up!',
-      SummitNews.pulledUp => '$who pulled $about up.',
+      SummitNews.pulledUp when about == _you && who == _you =>
+        'You climbed back up.',
+      SummitNews.pulledUp when about == _you => '$whoName pulled you up!',
+      SummitNews.pulledUp when who == _you => 'You pulled $aboutName up!',
+      SummitNews.pulledUp => '$whoName pulled $aboutName up.',
       SummitNews.ropeFrayed when about == _you =>
         'The team hauled you up, but the rope frayed.',
       SummitNews.ropeFrayed =>
-        'Nobody reached $about in time. The rope '
+        'Nobody reached $aboutName in time. The rope '
             'frayed.',
       _ => null,
     };
@@ -172,22 +176,28 @@ class SummitClimbScreen extends ConsumerStatefulWidget {
       : 'Asked the team · next call at ${stopOf(s.leg + 1)}';
 
   static String suggestionOf(SummitClimbState s) {
-    final (mate, option) = s.suggestion!;
-    return '${mate.label} suggests ${s.question.options[option]}';
+    final (who, option) = s.suggestion!;
+    return '${s.nameOf(who)} suggests ${s.question.options[option]}';
   }
 
   /// "Mika got 4 of 5 right on this climb".
-  static String recordOf(SummitClimbState s, SummitMate mate) {
-    final right = s.mateRightCount[mate] ?? 0;
+  static String recordOf(SummitClimbState s, String id) {
+    final name = s.nameOf(id);
+    final right = s.mateRightCount[id] ?? 0;
     return s.asked == 0
-        ? "${mate.label}'s first call on this climb"
-        : '${mate.label} got $right of ${s.asked} right on this climb';
+        ? "$name's first call on this climb"
+        : '$name got $right of ${s.asked} right on this climb';
   }
 
+  /// "Jun is pulling too", "Ara and Mika are pulling too".
+  static String pullingOf(List<String> names) =>
+      '${names.join(' and ')} ${names.length == 1 ? 'is' : 'are'} pulling '
+      'too. One right answer is enough.';
+
   /// "Your piece", "Mika shared", "Jun is sharing…".
-  static String clueWhoOf(String who, {required bool shared}) {
-    if (who == _you) return 'Your piece';
-    return shared ? '$who shared' : '$who is sharing…';
+  static String clueWhoOf(String name, {required bool shared}) {
+    if (name == 'You') return 'Your piece';
+    return shared ? '$name shared' : '$name is sharing…';
   }
 
   static String clueOf(String option) => "It's not $option";
@@ -313,11 +323,13 @@ class _SummitClimbScreenState extends ConsumerState<SummitClimbScreen>
   void _onClimb(SummitClimbState? was, SummitClimbState? now) {
     playCues(SummitClimbSounds.cuesOf(was, now));
     if (now == null || now.finished) return;
-    final newAnswer =
+    // The question is over (everyone of the room answered too): show the
+    // answer a moment, then climb on.
+    final over =
         now.phase == SummitPhase.question &&
-        now.answered &&
-        (was == null || !was.answered || was.drawn != now.drawn);
-    if (newAnswer) {
+        now.done &&
+        (was == null || !was.done || was.drawn != now.drawn);
+    if (over) {
       _advance?.cancel();
       _advance = Timer(SummitClimbScreen.feedbackDelay, () {
         unawaited(_controller.next());
@@ -477,18 +489,24 @@ class _Climb extends StatelessWidget {
   final VoidCallback onReview;
   final VoidCallback onBack;
 
-  OwlLook _lookOf(String name) => switch (name) {
-    'Mika' => SummitMate.mika.look,
-    'Jun' => SummitMate.jun.look,
-    _ => you,
-  };
+  /// Your owl, or the teammate's.
+  OwlLook _lookOf(String id) => id == SummitClimbState.you
+      ? you
+      : climb.mateOf(id)?.look ?? OwlLook.starter;
 
-  OwlExpression _faceOf(String name) {
+  /// Left to right on the rope: the first teammate, you, the second.
+  List<String> get _order => [
+    if (climb.team.isNotEmpty) climb.team.first.id,
+    SummitClimbState.you,
+    for (final mate in climb.team.skip(1)) mate.id,
+  ];
+
+  OwlExpression _faceOf(String id) {
     final s = climb;
     if (s.phase == SummitPhase.stormed) return OwlExpression.scared;
     if (s.phase == SummitPhase.snapped) return OwlExpression.worried;
     if (s.slip case final slip?) {
-      return slip.label == name ? OwlExpression.scared : OwlExpression.worried;
+      return slip.id == id ? OwlExpression.scared : OwlExpression.worried;
     }
     if (cheer || s.won || s.phase == SummitPhase.camp) {
       return OwlExpression.happy;
@@ -502,16 +520,16 @@ class _Climb extends StatelessWidget {
     const gap = SummitClimbScreen.ropeGap;
     final center = math.max(s.height, gap);
     return [
-      for (final (i, name) in const ['Mika', 'You', 'Jun'].indexed)
+      for (final (i, id) in _order.indexed)
         SummitClimber(
-          name: name,
-          look: _lookOf(name),
-          isYou: name == 'You',
+          name: s.nameOf(id),
+          look: _lookOf(id),
+          isYou: id == SummitClimbState.you,
           at: s.won
               ? legs.toDouble()
               : (center + (1 - i) * gap).clamp(0.0, legs.toDouble()),
-          slipped: s.slip?.label == name,
-          expression: _faceOf(name),
+          slipped: s.slip?.id == id,
+          expression: _faceOf(id),
           cheering: s.won,
         ),
     ];
@@ -519,44 +537,42 @@ class _Climb extends StatelessWidget {
 
   List<SummitTeamEntry> get _team {
     final s = climb;
-    SummitMood moodOf(String name, SummitMate? mate) {
-      if (s.slip?.label == name) return SummitMood.slipped;
+    SummitMood moodOf(String id) {
+      final isYou = id == SummitClimbState.you;
+      if (s.slip?.id == id) return SummitMood.slipped;
       if (s.answered) {
-        final right = mate == null ? s.youRight : (s.mateRight[mate] ?? false);
+        if (s.pending.contains(id)) return SummitMood.thinking;
+        final right = isYou ? s.youRight : (s.mateRight[id] ?? false);
         return right ? SummitMood.right : SummitMood.missed;
       }
       if (s.ask == SummitAsk.pull) {
-        return mate == null ? SummitMood.ready : SummitMood.pulling;
+        return isYou ? SummitMood.ready : SummitMood.pulling;
       }
       if (s.ask == SummitAsk.clue) return SummitMood.clue;
-      if (mate == null) return SummitMood.ready;
-      return s.mateAnswered(mate) ? SummitMood.answered : SummitMood.thinking;
+      if (isYou) return SummitMood.ready;
+      return s.mateAnswered(id) ? SummitMood.answered : SummitMood.thinking;
     }
 
     final camp = s.phase == SummitPhase.camp;
     return [
-      for (final (name, mate) in const [
-        ('Mika', SummitMate.mika),
-        ('You', null),
-        ('Jun', SummitMate.jun),
-      ])
+      for (final id in _order)
         if (camp)
           SummitTeamEntry(
-            name: name,
-            look: _lookOf(name),
-            isYou: mate == null,
-            mood: s.votes[name] == null ? SummitMood.ready : SummitMood.voted,
-            note: switch (s.votes[name]) {
+            name: s.nameOf(id),
+            look: _lookOf(id),
+            isYou: id == SummitClimbState.you,
+            mood: s.votes[id] == null ? SummitMood.ready : SummitMood.voted,
+            note: switch (s.votes[id]) {
               final gear? => 'Votes ${gear.label}',
               null => 'Deciding vote',
             },
           )
         else
           SummitTeamEntry(
-            name: name,
-            look: _lookOf(name),
-            isYou: mate == null,
-            mood: moodOf(name, mate),
+            name: s.nameOf(id),
+            look: _lookOf(id),
+            isYou: id == SummitClimbState.you,
+            mood: moodOf(id),
           ),
     ];
   }
@@ -608,11 +624,11 @@ class _Climb extends StatelessWidget {
     final q = s.question;
     final slip = s.slip;
     final shared = s.sharedClues;
-    final helper = switch (slip?.mate) {
-      SummitMate.mika => SummitMate.jun,
-      SummitMate.jun => SummitMate.mika,
-      null => null,
-    };
+    final helpers = [
+      if (slip?.mate case final hanging?)
+        for (final mate in s.team)
+          if (mate.id != hanging.id) mate.name,
+    ];
     final low = s.secondsLeft <= 5;
     return [
       if (slip != null) ...[
@@ -636,7 +652,7 @@ class _Climb extends StatelessWidget {
           SummitClue(
             look: _lookOf(who),
             who: SummitClimbScreen.clueWhoOf(
-              who,
+              s.nameOf(who),
               shared: shared.contains((who, option)),
             ),
             clue: shared.contains((who, option))
@@ -668,11 +684,11 @@ class _Climb extends StatelessWidget {
         QuestionCode(question: q, compact: true),
         const SizedBox(height: AppSpacing.sm),
       ],
-      if (s.suggestion case (final mate, _)) ...[
+      if (s.suggestion case (final who, _)) ...[
         SummitSuggestion(
-          look: mate.look,
+          look: _lookOf(who),
           title: SummitClimbScreen.suggestionOf(s),
-          line: SummitClimbScreen.recordOf(s, mate),
+          line: SummitClimbScreen.recordOf(s, who),
         ),
         const SizedBox(height: AppSpacing.sm),
       ],
@@ -697,9 +713,9 @@ class _Climb extends StatelessWidget {
           expand: true,
           onPressed: s.canAsk ? onAsk : null,
         ),
-      if (helper != null)
+      if (helpers.isNotEmpty)
         Text(
-          '${helper.label} is pulling too. One right answer is enough.',
+          SummitClimbScreen.pullingOf(helpers),
           style: AppTypography.c2.copyWith(color: c.textGrey),
         ),
     ];
@@ -743,7 +759,7 @@ class _Climb extends StatelessWidget {
                   gear: gear,
                   voters: [
                     for (final MapEntry(:key, :value) in s.votes.entries)
-                      if (value == gear) key,
+                      if (value == gear) s.nameOf(key),
                   ],
                   chosen: chosen == gear,
                   onVote: chosen == null ? () => onVote(gear) : null,
@@ -776,14 +792,9 @@ class _Climb extends StatelessWidget {
     final c = context.colors;
     final s = climb;
     final rows = [
-      ('You', null, s.right, s.rescues),
-      for (final mate in SummitMate.values)
-        (
-          mate.label,
-          mate,
-          s.mateRightCount[mate] ?? 0,
-          s.mateRescues[mate] ?? 0,
-        ),
+      (SummitClimbState.you, s.right, s.rescues),
+      for (final mate in s.team)
+        (mate.id, s.mateRightCount[mate.id] ?? 0, s.mateRescues[mate.id] ?? 0),
     ];
     return [
       Semantics(
@@ -810,12 +821,12 @@ class _Climb extends StatelessWidget {
         style: AppTypography.c1Bold.copyWith(color: c.textGrey),
       ),
       const SizedBox(height: AppSpacing.xs),
-      for (final (name, mate, right, rescues) in rows)
+      for (final (id, right, rescues) in rows)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.xs),
           child: _TeamRow(
-            name: name,
-            look: mate?.look ?? you,
+            name: s.nameOf(id),
+            look: _lookOf(id),
             line: '$right of ${s.asked} right',
             rescues: rescues,
           ),

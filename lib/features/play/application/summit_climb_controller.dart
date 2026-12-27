@@ -112,6 +112,34 @@ enum SummitMate {
   /// How often they answer right.
   final double accuracy;
   final OwlLook look;
+
+  /// On the rope, by their own id (`mika`).
+  SummitTeammate get teammate =>
+      SummitTeammate(id: name, name: label, accuracy: accuracy, look: look);
+}
+
+/// Someone on the rope beside you (D-49, D-52): a computer classmate, or a
+/// person of the room, who answers for themselves.
+final class SummitTeammate {
+  const SummitTeammate({
+    required this.id,
+    required this.name,
+    required this.accuracy,
+    this.look,
+    this.isPerson = false,
+  });
+
+  /// A computer classmate's own id (`mika`), or the seat's id.
+  final String id;
+  final String name;
+
+  /// How often they answer right when the computer plays them: a computer
+  /// classmate always, a person only while away or after leaving.
+  final double accuracy;
+
+  /// A computer classmate's owl; null for a person, whose own owl shows.
+  final OwlLook? look;
+  final bool isPerson;
 }
 
 /// A piece of team gear, voted for at a camp.
@@ -141,14 +169,17 @@ enum SummitAsk {
 /// Where a climb stands.
 enum SummitPhase { question, camp, summit, snapped, stormed }
 
-/// Who slipped and hangs on the rope: you, or a classmate.
+/// Who slipped and hangs on the rope: you, or a teammate.
 final class SummitSlip {
   const SummitSlip.you() : mate = null;
-  const SummitSlip.mate(SummitMate this.mate);
+  const SummitSlip.mate(SummitTeammate this.mate);
 
-  final SummitMate? mate;
+  final SummitTeammate? mate;
   bool get isYou => mate == null;
-  String get label => mate?.label ?? 'You';
+
+  /// [SummitClimbState.you], or the teammate's id.
+  String get id => mate?.id ?? SummitClimbState.you;
+  String get label => mate?.name ?? 'You';
 }
 
 /// What just happened, for the line under the mountain.
@@ -193,6 +224,9 @@ final summitClimbClockProvider = Provider<bool>((_) => true);
 final class SummitClimbState {
   const SummitClimbState({
     required this.deck,
+    this.team = const [],
+    this.online = false,
+    this.hostId = you,
     this.drawn = 0,
     this.step = 0,
     this.rope = SummitClimbRules.rope,
@@ -206,9 +240,14 @@ final class SummitClimbState {
     this.timedOut = false,
     this.mateRight = const {},
     this.mateAnsweredAt = const {},
+    this.mateOption = const {},
+    this.pending = const {},
+    this.away = const {},
+    this.left = const {},
     this.hidden = const {},
     this.clues = const [],
     this.suggestion,
+    this.asking,
     this.askedLeg = -1,
     this.mateSlipLeg = -1,
     this.lantern = false,
@@ -229,9 +268,21 @@ final class SummitClimbState {
 
   static const noPick = -1;
 
+  /// Your id in the per-climber maps ([votes], [clues], [newsWho] …).
+  static const you = 'you';
+
   /// The quiz's questions, shuffled; drawn in turn, again from the top if
   /// the climb needs more.
   final List<Question> deck;
+
+  /// The two on the rope beside you: on the left, then on the right.
+  final List<SummitTeammate> team;
+
+  /// Played with friends in a room (D-52).
+  final bool online;
+
+  /// Whose vote settles a tie at camp: you, or the room's host.
+  final String hostId;
   final int drawn;
 
   /// Switchbacks climbed, 0 to [SummitClimbRules.steps].
@@ -253,19 +304,32 @@ final class SummitClimbState {
   final int picked;
   final bool timedOut;
 
-  /// How each classmate answered the question, and when (in seconds) they
-  /// lock it in.
-  final Map<SummitMate, bool> mateRight;
-  final Map<SummitMate, int> mateAnsweredAt;
+  /// How each teammate answered the question (by id), and when (in
+  /// seconds) they lock it in.
+  final Map<String, bool> mateRight;
+  final Map<String, int> mateAnsweredAt;
+
+  /// The option each person of the room picked.
+  final Map<String, int> mateOption;
+
+  /// People of the room whose answer (or camp vote) has not come yet.
+  final Set<String> pending;
+
+  /// People of the room a computer climbs for: away, or gone for good.
+  final Set<String> away;
+  final Set<String> left;
 
   /// Options the Lantern took away.
   final Set<int> hidden;
 
-  /// The rope clue's pieces: whose, and the option it rules out.
+  /// The rope clue's pieces: whose (an id), and the option it rules out.
   final List<(String, int)> clues;
 
-  /// The team's suggestion once asked: who, and the option.
-  final (SummitMate, int)? suggestion;
+  /// The team's suggestion once asked: who (an id), and the option.
+  final (String, int)? suggestion;
+
+  /// The person asked for a suggestion, until their answer comes.
+  final String? asking;
 
   /// The leg the team was last asked on, and the leg a classmate last
   /// slipped on.
@@ -275,26 +339,25 @@ final class SummitClimbState {
   /// The Lantern lights the next question.
   final bool lantern;
 
-  /// At a camp: each climber's vote ("You" and the classmates), and the
-  /// gear the team took.
+  /// At a camp: each climber's vote (by id), and the gear the team took.
   final Map<String, SummitGear> votes;
   final SummitGear? gear;
 
   final SummitNews news;
 
   /// Who the news is by (who slipped, who pulled) and, for a pull, who
-  /// was pulled.
+  /// was pulled: ids.
   final String? newsWho;
   final String? newsAbout;
 
   /// Questions asked, and the ones you got right.
   final int asked;
   final int right;
-  final Map<SummitMate, int> mateRightCount;
+  final Map<String, int> mateRightCount;
 
-  /// Classmates you pulled up, and those each classmate pulled up.
+  /// Teammates you pulled up, and those each teammate pulled up.
   final int rescues;
-  final Map<SummitMate, int> mateRescues;
+  final Map<String, int> mateRescues;
   final List<MissedQuestion> missed;
   final bool saved;
   final bool saveFailed;
@@ -309,7 +372,31 @@ final class SummitClimbState {
   /// The storm in legs.
   double get stormHeight => storm / SummitClimbRules.stepsPerLeg;
 
+  /// The teammate with [id], if on the rope.
+  SummitTeammate? mateOf(String id) {
+    for (final mate in team) {
+      if (mate.id == id) return mate;
+    }
+    return null;
+  }
+
+  /// "You", or the teammate's name.
+  String nameOf(String id) => id == you ? 'You' : (mateOf(id)?.name ?? id);
+
+  /// Whether [mate] answers the question themselves: a person of the room
+  /// who is there.
+  bool answersThemselves(SummitTeammate mate) =>
+      mate.isPerson && !away.contains(mate.id) && !left.contains(mate.id);
+
+  /// You have answered (or run out of time).
   bool get answered => picked != noPick || timedOut;
+
+  /// Someone of the room is still answering (or voting).
+  bool get waiting => pending.isNotEmpty;
+
+  /// The question is over: you and everyone of the room answered, or the
+  /// clock ran out.
+  bool get done => answered && !waiting;
   bool get youRight =>
       picked != noPick && picked == question.correctIndex && !timedOut;
 
@@ -340,12 +427,13 @@ final class SummitClimbState {
 
   int get xp => studyPoints * SummitClimbRules.xpPerStudyPoint;
 
-  /// Whether [mate] has locked in their answer.
-  bool mateAnswered(SummitMate mate) =>
-      answered || elapsed >= (mateAnsweredAt[mate] ?? 0);
+  /// Whether the teammate [id] has locked in their answer.
+  bool mateAnswered(String id) =>
+      !pending.contains(id) &&
+      (answered || elapsed >= (mateAnsweredAt[id] ?? 0));
 
-  /// The rope clue's pieces shared so far: yours and Mika's at once,
-  /// Jun's a moment later.
+  /// The rope clue's pieces shared so far: yours and the first teammate's
+  /// at once, the second's a moment later.
   List<(String, int)> get sharedClues => [
     for (final (i, clue) in clues.indexed)
       if (i < 2 || answered || elapsed >= SummitClimbRules.lateClueSeconds)
@@ -364,11 +452,16 @@ final class SummitClimbState {
     int? elapsed,
     int? picked,
     bool? timedOut,
-    Map<SummitMate, bool>? mateRight,
-    Map<SummitMate, int>? mateAnsweredAt,
+    Map<String, bool>? mateRight,
+    Map<String, int>? mateAnsweredAt,
+    Map<String, int>? mateOption,
+    Set<String>? pending,
+    Set<String>? away,
+    Set<String>? left,
     Set<int>? hidden,
     List<(String, int)>? clues,
-    (SummitMate, int)? Function()? suggestion,
+    (String, int)? Function()? suggestion,
+    String? Function()? asking,
     int? askedLeg,
     int? mateSlipLeg,
     bool? lantern,
@@ -379,14 +472,17 @@ final class SummitClimbState {
     String? Function()? newsAbout,
     int? asked,
     int? right,
-    Map<SummitMate, int>? mateRightCount,
+    Map<String, int>? mateRightCount,
     int? rescues,
-    Map<SummitMate, int>? mateRescues,
+    Map<String, int>? mateRescues,
     List<MissedQuestion>? missed,
     bool? saved,
     bool? saveFailed,
   }) => SummitClimbState(
     deck: deck,
+    team: team,
+    online: online,
+    hostId: hostId,
     drawn: drawn ?? this.drawn,
     step: step ?? this.step,
     rope: rope ?? this.rope,
@@ -400,9 +496,14 @@ final class SummitClimbState {
     timedOut: timedOut ?? this.timedOut,
     mateRight: mateRight ?? this.mateRight,
     mateAnsweredAt: mateAnsweredAt ?? this.mateAnsweredAt,
+    mateOption: mateOption ?? this.mateOption,
+    pending: pending ?? this.pending,
+    away: away ?? this.away,
+    left: left ?? this.left,
     hidden: hidden ?? this.hidden,
     clues: clues ?? this.clues,
     suggestion: suggestion != null ? suggestion() : this.suggestion,
+    asking: asking != null ? asking() : this.asking,
     askedLeg: askedLeg ?? this.askedLeg,
     mateSlipLeg: mateSlipLeg ?? this.mateSlipLeg,
     lantern: lantern ?? this.lantern,
@@ -423,9 +524,10 @@ final class SummitClimbState {
 }
 
 /// Runs a Summit Climb on a quiz's questions (D-49). The screen drives the
-/// clock with [tick] and moves on with [next] after showing an answer; at a
-/// camp [vote] picks the gear and [leaveCamp] climbs on. At the end the
-/// missed questions go to the Mistake Bank and the study points are added.
+/// clock with [tick] and moves on with [next] once the question is over;
+/// at a camp [vote] picks the gear and [leaveCamp] climbs on. At the end
+/// the missed questions go to the Mistake Bank and the study points are
+/// added.
 class SummitClimbController extends AsyncNotifier<SummitClimbState> {
   SummitClimbController(this.quizId);
 
@@ -438,21 +540,28 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     final questions = await ref
         .watch(quizRepositoryProvider)
         .fetchQuestions(quizId);
-    final playable = [
+    final start = SummitClimbState(
+      deck: _deckOf(questions),
+      team: [for (final mate in SummitMate.values) mate.teammate],
+    );
+    if (start.deck.isEmpty) return start;
+    return _draw(start, SummitAsk.climb);
+  }
+
+  /// The playable questions, shuffled with the dice, so a test's dice give
+  /// a known order.
+  List<Question> _deckOf(List<Question> questions) {
+    final deck = [
       for (final q in questions)
         if (q.options.length >= 2) q,
     ];
-    // Shuffled with the dice, so a test's dice give a known order.
-    final deck = [...playable];
     for (var i = deck.length - 1; i > 0; i--) {
       final j = _dice.below(i + 1);
       final t = deck[i];
       deck[i] = deck[j];
       deck[j] = t;
     }
-    final start = SummitClimbState(deck: deck);
-    if (deck.isEmpty) return start;
-    return _draw(start, SummitAsk.climb);
+    return deck;
   }
 
   SummitClimbState? get _playing {
@@ -461,19 +570,27 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     return climb;
   }
 
-  /// The next question from the deck, as [ask].
+  /// The next question from the deck, as [ask]. Computer classmates (and
+  /// people a computer climbs for) answer at once; people of the room are
+  /// awaited ([SummitClimbState.pending]), except one who hangs on the
+  /// rope.
   SummitClimbState _draw(SummitClimbState s, SummitAsk ask) {
     final drawn = s.drawn + 1;
     final q = s.deck[(drawn - 1) % s.deck.length];
     final seconds = ask == SummitAsk.pull
         ? SummitClimbRules.pullSeconds
         : SummitClimbRules.secondsPerQuestion;
-    final right = {
-      for (final m in SummitMate.values) m: _dice.chance(m.accuracy),
+    final hanging = ask == SummitAsk.pull ? s.slip?.mate?.id : null;
+    final asked = {
+      for (final m in s.team)
+        if (s.answersThemselves(m) && m.id != hanging) m.id,
     };
-    final at = {
-      for (final m in SummitMate.values) m: 2 + _dice.below(seconds ~/ 2),
-    };
+    final rolled = [
+      for (final m in s.team)
+        if (!asked.contains(m.id)) m,
+    ];
+    final right = {for (final m in rolled) m.id: _dice.chance(m.accuracy)};
+    final at = {for (final m in rolled) m.id: 2 + _dice.below(seconds ~/ 2)};
     final wrong = [
       for (var i = 0; i < q.options.length; i++)
         if (i != q.correctIndex) i,
@@ -487,9 +604,10 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
       ...wrong,
     ]..shuffle(math.Random(drawn))).take(hides).toSet();
     final clueAsk = ask == SummitAsk.clue && wrong.length >= 2;
+    final holders = [SummitClimbState.you, for (final m in s.team) m.id];
     final clues = clueAsk
         ? [
-            for (final (i, who) in const ['You', 'Mika', 'Jun'].indexed)
+            for (final (i, who) in holders.indexed)
               if (i < wrong.length) (who, wrong[i]),
           ]
         : const <(String, int)>[];
@@ -503,9 +621,12 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
       timedOut: false,
       mateRight: right,
       mateAnsweredAt: at,
+      mateOption: const {},
+      pending: asked,
       hidden: hidden,
       clues: clues,
       suggestion: () => null,
+      asking: () => null,
       lantern: s.lantern && hides == 0,
       storm:
           math.max(
@@ -530,29 +651,44 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     state = AsyncData(_scored(s.copyWith(picked: option)));
   }
 
-  /// One second passes; at zero the question counts as missed.
+  /// One second passes. At zero the question is over: you missed it if you
+  /// had not answered, and so did anyone of the room still answering.
   void tick() {
     final s = _playing;
-    if (s == null || s.phase != SummitPhase.question || s.answered) return;
+    if (s == null || s.phase != SummitPhase.question || s.done) return;
     final left = s.secondsLeft - 1;
     final next = s.copyWith(
       secondsLeft: math.max(0, left),
       elapsed: s.elapsed + 1,
     );
-    state = AsyncData(left > 0 ? next : _scored(next.copyWith(timedOut: true)));
+    if (left > 0) {
+      state = AsyncData(next);
+      return;
+    }
+    final closed = _closed(next);
+    state = AsyncData(
+      closed.answered ? closed : _scored(closed.copyWith(timedOut: true)),
+    );
   }
 
-  /// Tallies an answered question: who got it right, and what you missed.
+  /// Whoever of the room has not answered missed the question.
+  SummitClimbState _closed(SummitClimbState s) => s.waiting
+      ? s.copyWith(
+          mateRight: {...s.mateRight, for (final id in s.pending) id: false},
+          mateAnsweredAt: {
+            ...s.mateAnsweredAt,
+            for (final id in s.pending) id: s.elapsed,
+          },
+          pending: const {},
+        )
+      : s;
+
+  /// Tallies your answer: right, or missed.
   SummitClimbState _scored(SummitClimbState s) {
-    final counts = {...s.mateRightCount};
-    for (final m in SummitMate.values) {
-      if (s.mateRight[m] ?? false) counts[m] = (counts[m] ?? 0) + 1;
-    }
     final right = s.youRight;
     return s.copyWith(
       asked: s.asked + 1,
       right: right ? s.right + 1 : s.right,
-      mateRightCount: counts,
       missed: right
           ? s.missed
           : [
@@ -567,12 +703,36 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     );
   }
 
-  /// Asks the team (once a leg): the surest classmate suggests an answer,
-  /// right as often as they usually are.
+  /// Tallies the team's answers once the question is over.
+  SummitClimbState _tallied(SummitClimbState s) {
+    final counts = {...s.mateRightCount};
+    for (final m in s.team) {
+      if (s.mateRight[m.id] ?? false) counts[m.id] = (counts[m.id] ?? 0) + 1;
+    }
+    return s.copyWith(mateRightCount: counts);
+  }
+
+  /// Who answers "Ask the team": the person of the room with the best
+  /// record so far, else the surest computer classmate.
+  SummitTeammate _adviserOf(SummitClimbState s) {
+    SummitTeammate? best;
+    for (final m in s.team) {
+      if (!s.answersThemselves(m)) continue;
+      if (best == null ||
+          (s.mateRightCount[m.id] ?? 0) > (s.mateRightCount[best.id] ?? 0)) {
+        best = m;
+      }
+    }
+    if (best != null) return best;
+    return s.team.reduce((a, b) => b.accuracy > a.accuracy ? b : a);
+  }
+
+  /// Asks the team (once a leg): a teammate suggests an answer. A computer
+  /// classmate is right as often as they usually are.
   void askTeam() {
     final s = _playing;
-    if (s == null || !s.canAsk) return;
-    const mate = SummitMate.mika;
+    if (s == null || !s.canAsk || s.team.isEmpty) return;
+    final mate = _adviserOf(s);
     final q = s.question;
     final open = [
       for (var i = 0; i < q.options.length; i++)
@@ -581,17 +741,18 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     final right = open.isEmpty || _dice.chance(mate.accuracy);
     final pick = right ? q.correctIndex : open[_dice.below(open.length)];
     state = AsyncData(
-      s.copyWith(suggestion: () => (mate, pick), askedLeg: s.leg),
+      s.copyWith(suggestion: () => (mate.id, pick), askedLeg: s.leg),
     );
   }
 
-  /// After an answer: the climb moves on.
+  /// After the question: the climb moves on.
   Future<void> next() async {
     final s = _playing;
-    if (s == null || s.phase != SummitPhase.question || !s.answered) return;
+    if (s == null || s.phase != SummitPhase.question || !s.done) return;
+    final tallied = _tallied(s);
     final after = switch (s.ask) {
-      SummitAsk.pull => _afterPull(s),
-      SummitAsk.climb || SummitAsk.clue => _afterClimb(s),
+      SummitAsk.pull => _afterPull(tallied),
+      SummitAsk.climb || SummitAsk.clue => _afterClimb(tallied),
     };
     await _settle(after);
   }
@@ -619,18 +780,18 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     if (step % SummitClimbRules.stepsPerLeg == 0) {
       return _camp(climbed);
     }
-    // A classmate who got it wrong may slip (once a leg).
+    // A teammate who got it wrong may slip (once a leg).
     final leg = step ~/ SummitClimbRules.stepsPerLeg;
     if (s.mateSlipLeg != leg) {
-      for (final m in SummitMate.values.reversed) {
-        if (!(s.mateRight[m] ?? true) &&
+      for (final m in s.team.reversed) {
+        if (!(s.mateRight[m.id] ?? true) &&
             _dice.chance(SummitClimbRules.mateSlipChance)) {
           return _draw(
             climbed.copyWith(
               slip: () => SummitSlip.mate(m),
               mateSlipLeg: leg,
               news: SummitNews.mateSlipped,
-              newsWho: () => m.label,
+              newsWho: () => m.id,
             ),
             SummitAsk.pull,
           );
@@ -644,16 +805,22 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
 
   SummitClimbState _afterPull(SummitClimbState s) {
     final slip = s.slip;
-    // You pull, and so does the classmate still on the path: one right
-    // answer is enough. Your own slip is yours to answer.
-    final helper = slip?.mate == null
-        ? null
-        : SummitMate.values.firstWhere((m) => m != slip!.mate);
-    final helped = helper != null && (s.mateRight[helper] ?? false);
-    final pulled = s.youRight || helped;
+    // You pull, and so do the teammates still on the path: one right
+    // answer is enough. Your own slip is yours to answer; in a room the
+    // others pull you too (D-52).
+    final helpers = slip == null
+        ? const <SummitTeammate>[]
+        : slip.isYou
+        ? (s.online ? s.team : const <SummitTeammate>[])
+        : [
+            for (final m in s.team)
+              if (m.id != slip.id) m,
+          ];
+    final helper = helpers.where((m) => s.mateRight[m.id] ?? false).firstOrNull;
+    final pulled = s.youRight || helper != null;
     final mateRescues = {...s.mateRescues};
-    if (!s.youRight && helped) {
-      mateRescues[helper] = (mateRescues[helper] ?? 0) + 1;
+    if (!s.youRight && helper != null) {
+      mateRescues[helper.id] = (mateRescues[helper.id] ?? 0) + 1;
     }
     final rope = pulled ? s.rope : s.rope - 1;
     final up = s.copyWith(
@@ -662,8 +829,9 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
       rescues: s.youRight && slip?.mate != null ? s.rescues + 1 : s.rescues,
       mateRescues: mateRescues,
       news: pulled ? SummitNews.pulledUp : SummitNews.ropeFrayed,
-      newsWho: () => s.youRight || slip?.mate == null ? 'You' : helper?.label,
-      newsAbout: () => slip?.label,
+      newsWho: () =>
+          s.youRight || helper == null ? SummitClimbState.you : helper.id,
+      newsAbout: () => slip?.id,
     );
     if (rope <= 0) return up.copyWith(phase: SummitPhase.snapped);
     final clue =
@@ -671,19 +839,29 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     return _draw(up, clue ? SummitAsk.clue : SummitAsk.climb);
   }
 
-  SummitClimbState _camp(SummitClimbState s) => s.copyWith(
-    phase: SummitPhase.camp,
-    rope: math.min(SummitClimbRules.rope, s.rope + SummitClimbRules.campRope),
-    storm:
-        s.storm -
-        SummitClimbRules.campStormBack * SummitClimbRules.stormPerQuestion,
-    votes: {
-      for (final m in SummitMate.values)
-        m.label: SummitGear.values[_dice.below(SummitGear.values.length)],
-    },
-    gear: () => null,
-    news: SummitNews.campReached,
-  );
+  /// A camp: the rope mended, the storm pushed back, and the computer
+  /// classmates' votes in; people of the room vote for themselves.
+  SummitClimbState _camp(SummitClimbState s) {
+    final voters = {
+      for (final m in s.team)
+        if (s.answersThemselves(m)) m.id,
+    };
+    return s.copyWith(
+      phase: SummitPhase.camp,
+      rope: math.min(SummitClimbRules.rope, s.rope + SummitClimbRules.campRope),
+      storm:
+          s.storm -
+          SummitClimbRules.campStormBack * SummitClimbRules.stormPerQuestion,
+      votes: {
+        for (final m in s.team)
+          if (!voters.contains(m.id))
+            m.id: SummitGear.values[_dice.below(SummitGear.values.length)],
+      },
+      pending: voters,
+      gear: () => null,
+      news: SummitNews.campReached,
+    );
+  }
 
   /// The storm catches whoever is last: the climb ends there.
   Future<void> _settle(SummitClimbState s) async {
@@ -697,20 +875,41 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
     if (out.finished) await _finish(out);
   }
 
-  /// At a camp: your vote. The gear with the most votes wins; a three-way
-  /// split goes your way.
+  /// At a camp: your vote. Once every vote is in, the gear with the most
+  /// votes wins.
   void vote(SummitGear gear) {
     final s = state.value;
-    if (s == null || s.phase != SummitPhase.camp || s.gear != null) return;
-    final votes = {...s.votes, 'You': gear};
+    if (s == null ||
+        s.phase != SummitPhase.camp ||
+        s.gear != null ||
+        s.votes.containsKey(SummitClimbState.you)) {
+      return;
+    }
+    final voted = s.copyWith(votes: {...s.votes, SummitClimbState.you: gear});
+    state = AsyncData(voted.waiting ? voted : _geared(voted));
+  }
+
+  /// The team's gear: the most votes; a tie goes the host's way (yours
+  /// when you play with computer classmates).
+  SummitClimbState _geared(SummitClimbState s) {
     final tally = <SummitGear, int>{};
-    for (final g in votes.values) {
+    for (final g in s.votes.values) {
       tally[g] = (tally[g] ?? 0) + 1;
     }
     final top = tally.values.reduce(math.max);
-    final winner = top > 1
-        ? tally.entries.firstWhere((e) => e.value == top).key
-        : gear;
+    final tied = [
+      for (final MapEntry(:key, :value) in tally.entries)
+        if (value == top) key,
+    ];
+    final host = s.votes[s.hostId];
+    final mine = s.votes[SummitClimbState.you];
+    final winner = tied.length == 1
+        ? tied.single
+        : tied.contains(host)
+        ? host!
+        : tied.contains(mine)
+        ? mine!
+        : tied.first;
     final geared = switch (winner) {
       SummitGear.rope => s.copyWith(
         rope: math.min(
@@ -726,7 +925,7 @@ class SummitClimbController extends AsyncNotifier<SummitClimbState> {
                 SummitClimbRules.stormPerQuestion,
       ),
     };
-    state = AsyncData(geared.copyWith(votes: votes, gear: () => winner));
+    return geared.copyWith(gear: () => winner);
   }
 
   /// Leaves camp, once the gear is chosen: the next leg's first question.

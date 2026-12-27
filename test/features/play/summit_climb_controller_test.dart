@@ -149,17 +149,17 @@ void main() {
           p == SummitMate.mika.accuracy || p == SummitClimbRules.mateSlipChance;
       await _play(c, right: true);
       var s = _climb(c);
-      expect(s.slip?.mate, SummitMate.jun);
+      expect(s.slip?.id, 'jun');
       expect(s.news, SummitNews.mateSlipped);
-      expect(s.newsWho, 'Jun');
+      expect(s.newsWho, 'jun');
       expect(s.ask, SummitAsk.pull);
 
       await _play(c, right: true);
       s = _climb(c);
       expect(s.slip, isNull);
       expect(s.rescues, 1);
-      expect(s.newsWho, 'You');
-      expect(s.newsAbout, 'Jun');
+      expect(s.newsWho, SummitClimbState.you);
+      expect(s.newsAbout, 'jun');
       expect(s.rope, SummitClimbRules.rope);
     },
   );
@@ -174,15 +174,15 @@ void main() {
     expect(s.slip, isNull);
     expect(s.rope, SummitClimbRules.rope);
     expect(s.rescues, 0);
-    expect(s.mateRescues[SummitMate.mika], 1);
-    expect(s.newsWho, 'Mika');
+    expect(s.mateRescues['mika'], 1);
+    expect(s.newsWho, 'mika');
   });
 
   test('nobody pulls: the rope frays, and one slip a leg', () async {
     final c = await _start();
     _dice.roll = (p) => p == SummitClimbRules.mateSlipChance;
     await _play(c, right: true);
-    expect(_climb(c).slip?.mate, SummitMate.jun);
+    expect(_climb(c).slip?.id, 'jun');
     await _play(c, right: false);
     var s = _climb(c);
     expect(s.rope, SummitClimbRules.rope - 1);
@@ -200,7 +200,7 @@ void main() {
     var s = _climb(c);
     expect(s.ask, SummitAsk.clue);
     expect(s.clues, hasLength(3));
-    expect(s.clues.map((c) => c.$1), ['You', 'Mika', 'Jun']);
+    expect(s.clues.map((c) => c.$1), [SummitClimbState.you, 'mika', 'jun']);
     expect(s.clues.map((c) => c.$2), isNot(contains(s.question.correctIndex)));
     expect(s.sharedClues, hasLength(2));
     for (var i = 0; i < SummitClimbRules.lateClueSeconds; i++) {
@@ -216,7 +216,7 @@ void main() {
     expect(_climb(c).canAsk, isTrue);
     _ctl(c).askTeam();
     var s = _climb(c);
-    expect(s.suggestion?.$1, SummitMate.mika);
+    expect(s.suggestion?.$1, 'mika');
     expect(s.suggestion?.$2, s.question.correctIndex);
     expect(s.canAsk, isFalse);
     await _play(c, right: true);
@@ -246,14 +246,14 @@ void main() {
     expect(s.rope, SummitClimbRules.rope);
     // Three more questions climbed the storm, the camp pushed it back two.
     expect(s.storm, closeTo(stormBefore + 0.35 * (3 - 1 - 2), 1e-9));
-    expect(s.votes, {'Mika': SummitGear.tent, 'Jun': SummitGear.tent});
+    expect(s.votes, {'mika': SummitGear.tent, 'jun': SummitGear.tent});
 
     // Two votes for the Tent beat yours.
     final storm = s.storm;
     _ctl(c).vote(SummitGear.rope);
     s = _climb(c);
     expect(s.gear, SummitGear.tent);
-    expect(s.votes['You'], SummitGear.rope);
+    expect(s.votes[SummitClimbState.you], SummitGear.rope);
     expect(s.storm, closeTo(storm - 0.35 * 3, 1e-9));
     _ctl(c).vote(SummitGear.lantern);
     expect(_climb(c).gear, SummitGear.tent, reason: 'one vote a camp');
@@ -273,7 +273,7 @@ void main() {
     _dice.picks.addAll([0, 1]);
     await _play(c, right: true);
     var s = _climb(c);
-    expect(s.votes, {'Mika': SummitGear.rope, 'Jun': SummitGear.lantern});
+    expect(s.votes, {'mika': SummitGear.rope, 'jun': SummitGear.lantern});
     _ctl(c).vote(SummitGear.tent);
     expect(_climb(c).gear, SummitGear.tent);
 
